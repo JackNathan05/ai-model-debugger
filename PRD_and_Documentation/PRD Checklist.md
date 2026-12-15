@@ -129,11 +129,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Support deterministic execution where possible (fixed seeds, controlled sampling)
 
 ### Functional Requirements: Activation Extraction
-- [ ] Capture activations from supported transformer components
-- [ ] Support extraction from multiple model layers
-- [ ] Capture the residual stream and relevant intermediate computations
-- [ ] Store activations in a format suitable for downstream interpretability operations
-- [ ] Support token-level activation inspection
+- [x] Capture activations from supported transformer components (`aimd.activations`: resid_pre, mlp_in, mlp_out, attn_out, logits)
+- [x] Support extraction from multiple model layers
+- [x] Capture the residual stream and relevant intermediate computations
+- [x] Store activations in a format suitable for downstream interpretability operations (Parquet, one row per component/layer/position)
+- [x] Support token-level activation inspection (filtered single-token reads; UI view comes in Phase 1.2/1.5)
 
 ### Technical Requirements
 - [x] Python

@@ -1,0 +1,502 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
+import { ErrorBox } from "./components/ErrorBox";
+import { FitCheckView } from "./components/FitCheckView";
+import { Help } from "./components/Help";
+import { OutputView } from "./components/OutputView";
+import { Sidebar } from "./components/Sidebar";
+import { WorkerStatus } from "./components/WorkerStatus";
+import {
+  defaultLoad,
+  defaultModelId,
+  formatCount,
+  generationProblem,
+  latestGenerateJob,
+  modelOptionLabel,
+  reconcileTranscoder,
+  runBlockReason,
+  sortNewestFirst,
+  statusLabel,
+  transcodersFor,
+} from "./logic";
+import type {
+  DType,
+  Experiment,
+  FitCheckResponse,
+  GenerateResult,
+  GenerationSettings,
+  HealthResponse,
+  JobInfo,
+  LoadConfig,
+  ModelsResponse,
+  ReproMetadata,
+} from "./types";
+
+const DEFAULT_GENERATION: GenerationSettings = { max_new_tokens: 16, temperature: 0, top_p: 1, seed: 0 };
+const HEALTH_INTERVAL_MS = 5000;
+const FIT_DEBOUNCE_MS = 350;
+
+type Phase = "idle" | "submitting" | "polling" | "fetching";
+
+interface Output {
+  prompt: string;
+  result: GenerateResult;
+  repro: ReproMetadata | null | undefined;
+}
+
+const msg = (e: unknown) => (e instanceof ApiError ? e.message + (e.hint ? ` ${e.hint}` : "") : String(e));
+
+export default function App() {
+  // ---- backend state ----
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [registry, setRegistry] = useState<ModelsResponse | null>(null);
+  const [registryError, setRegistryError] = useState<unknown>(null);
+  const [experiments, setExperiments] = useState<Experiment[] | null>(null);
+  const [expLoading, setExpLoading] = useState(false);
+  const [expError, setExpError] = useState<string | null>(null);
+
+  // ---- form state ----
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [load, setLoad] = useState<LoadConfig>(defaultLoad("", ""));
+  const [title, setTitle] = useState("");
+  const [prompt, setPrompt] = useState("The capital of France is");
+  const [gen, setGen] = useState<GenerationSettings>(DEFAULT_GENERATION);
+
+  // ---- fit-check ----
+  const [fit, setFit] = useState<FitCheckResponse | null>(null);
+  const [fitPending, setFitPending] = useState(false);
+  const [fitError, setFitError] = useState<string | null>(null);
+
+  // ---- run ----
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [job, setJob] = useState<JobInfo | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [output, setOutput] = useState<Output | null>(null);
+  const [opening, setOpening] = useState(false);
+  const runAbort = useRef<AbortController | null>(null);
+
+  // Health: poll so the status dot follows the worker.
+  useEffect(() => {
+    const ctl = new AbortController();
+    const tick = () =>
+      api
+        .health(ctl.signal)
+        .then((h) => {
+          setHealth(h);
+          setHealthError(null);
+        })
+        .catch((e) => {
+          if (!ctl.signal.aborted) {
+            setHealth(null);
+            setHealthError(msg(e));
+          }
+        });
+    void tick();
+    const t = setInterval(tick, HEALTH_INTERVAL_MS);
+    return () => {
+      ctl.abort();
+      clearInterval(t);
+    };
+  }, []);
+
+  const loadRegistry = useCallback(() => {
+    setRegistryError(null);
+    api
+      .models()
+      .then((r) => {
+        setRegistry(r);
+        setLoad((l) => {
+          const modelId = l.model_id && r.models.some((m) => m.id === l.model_id) ? l.model_id : defaultModelId(r.models);
+          return { ...l, model_id: modelId, transcoder_set_id: reconcileTranscoder(r.transcoder_sets, modelId, l.transcoder_set_id) };
+        });
+      })
+      .catch(setRegistryError);
+  }, []);
+
+  const refreshExperiments = useCallback(() => {
+    setExpLoading(true);
+    api
+      .listExperiments({ limit: 100 })
+      .then((list) => {
+        setExperiments(sortNewestFirst(list));
+        setExpError(null);
+      })
+      .catch((e) => setExpError(msg(e)))
+      .finally(() => setExpLoading(false));
+  }, []);
+
+  useEffect(() => {
+    loadRegistry();
+    refreshExperiments();
+  }, [loadRegistry, refreshExperiments]);
+
+  const workerOk = health ? health.worker === "ok" : healthError ? false : null;
+
+  // Live fit-check, debounced; re-run when the worker comes back.
+  useEffect(() => {
+    if (!load.model_id || !load.transcoder_set_id) {
+      setFit(null);
+      return;
+    }
+    const ctl = new AbortController();
+    setFitPending(true);
+    const t = setTimeout(() => {
+      api
+        .fitCheck({ load, job_type: "generate" }, ctl.signal)
+        .then((f) => {
+          setFit(f);
+          setFitError(null);
+        })
+        .catch((e) => {
+          if (ctl.signal.aborted) return;
+          setFit(null);
+          setFitError(msg(e));
+        })
+        .finally(() => {
+          if (!ctl.signal.aborted) setFitPending(false);
+        });
+    }, FIT_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(t);
+      ctl.abort();
+    };
+  }, [load, workerOk]);
+
+  const models = registry?.models ?? [];
+  const model = models.find((m) => m.id === load.model_id);
+  const compatibleSets = useMemo(
+    () => transcodersFor(registry?.transcoder_sets ?? [], load.model_id),
+    [registry, load.model_id],
+  );
+  const tcSet = compatibleSets.find((t) => t.id === load.transcoder_set_id);
+
+  const running = phase !== "idle";
+  const block =
+    runBlockReason({
+      modelId: load.model_id,
+      transcoderSetId: load.transcoder_set_id,
+      prompt,
+      workerOk,
+      fit,
+      fitPending,
+      fitError,
+      running,
+    }) ?? generationProblem(gen);
+
+  function setModel(modelId: string) {
+    setLoad((l) => ({
+      ...l,
+      model_id: modelId,
+      transcoder_set_id: reconcileTranscoder(registry?.transcoder_sets ?? [], modelId, l.transcoder_set_id),
+    }));
+  }
+
+  async function run() {
+    if (block) return;
+    const ctl = new AbortController();
+    runAbort.current = ctl;
+    setError(null);
+    setOutput(null);
+    setJob(null);
+    setPhase("submitting");
+    const submittedPrompt = prompt;
+    try {
+      const out = await api.runGenerate(
+        { title: title.trim() || null, prompt: submittedPrompt, load },
+        gen,
+        {
+          signal: ctl.signal,
+          onExperiment: (e) => {
+            setSelectedId(e.id);
+            setExperiments((list) => sortNewestFirst([e, ...(list ?? []).filter((x) => x.id !== e.id)]));
+          },
+          onJob: (j) => {
+            setJob(j);
+            setPhase(j.status === "succeeded" ? "fetching" : "polling");
+          },
+        },
+      );
+      setOutput({ prompt: submittedPrompt, result: out.result, repro: out.job.repro });
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === "aborted")) setError(e);
+    } finally {
+      runAbort.current = null;
+      setPhase("idle");
+    }
+  }
+
+  function stopWaiting() {
+    runAbort.current?.abort();
+  }
+
+  async function openExperiment(id: string) {
+    if (running) return;
+    setSelectedId(id);
+    setOpening(true);
+    setError(null);
+    setOutput(null);
+    setJob(null);
+    try {
+      const { experiment, jobs } = await api.getExperiment(id);
+      setTitle(experiment.title ?? "");
+      setPrompt(experiment.prompt);
+      setLoad(experiment.load);
+      const done = latestGenerateJob(jobs);
+      if (done) {
+        if (done.repro?.generation) setGen(done.repro.generation);
+        const result = await api.getJobResult(done.job_id);
+        if (result.kind === "generate") setOutput({ prompt: experiment.prompt, result, repro: done.repro });
+        setJob(done);
+      } else {
+        const last = sortNewestFirst(jobs)[0];
+        if (last) {
+          setJob(last);
+          if (last.status === "failed" || last.status === "cancelled") setError(jobFailure(last));
+        }
+      }
+    } catch (e) {
+      setError(e);
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  function newExperiment() {
+    if (running) return;
+    setSelectedId(null);
+    setTitle("");
+    setOutput(null);
+    setJob(null);
+    setError(null);
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <h1>AI Model Debugger</h1>
+        {MOCK_MODE && <span className="badge badge-mock" title="Responses are fake; no backend is used">mock data</span>}
+        <span className="spacer" />
+        <WorkerStatus health={health} error={healthError} />
+      </header>
+
+      <div className="layout">
+        <Sidebar
+          experiments={experiments}
+          models={models}
+          loading={expLoading}
+          error={expError}
+          selectedId={selectedId}
+          disabled={running}
+          onSelect={(id) => void openExperiment(id)}
+          onNew={newExperiment}
+          onRefresh={refreshExperiments}
+        />
+
+        <main className="main">
+          <h2 className="panel-title">Prompt &amp; Output</h2>
+
+          {registryError !== null && (
+            <div>
+              <ErrorBox error={registryError} />
+              <button type="button" className="btn btn-secondary" onClick={loadRegistry}>
+                Retry loading models
+              </button>
+            </div>
+          )}
+
+          <section className="card form">
+            <div className="row">
+              <label className="field">
+                <span>Model</span>
+                <select value={load.model_id} onChange={(e) => setModel(e.target.value)} disabled={!registry || running}>
+                  {!registry && <option value="">Loading models...</option>}
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {modelOptionLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>
+                  Transcoder set <Help term="transcoder" />
+                </span>
+                <select
+                  value={load.transcoder_set_id}
+                  onChange={(e) => setLoad((l) => ({ ...l, transcoder_set_id: e.target.value }))}
+                  disabled={!registry || running || compatibleSets.length === 0}
+                >
+                  {compatibleSets.length === 0 && <option value="">No compatible transcoder set</option>}
+                  {compatibleSets.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {model && (
+              <p className="model-info small muted">
+                {model.architecture} &middot; {formatCount(model.n_params)} parameters &middot; {model.n_layers} layers &middot; d_model{" "}
+                {model.d_model} &middot; trained in {model.native_dtype} &middot; role: {model.role}
+                {tcSet && (
+                  <>
+                    {" "}| transcoders: {tcSet.kind}, {formatCount(tcSet.width)} features/layer, ~{tcSet.download_gb} GB download
+                  </>
+                )}
+              </p>
+            )}
+            {model?.gated && (
+              <p className="note small">
+                Gated model <Help term="gated" />: the worker needs a Hugging Face token that has accepted the license for{" "}
+                <code>{model.hf_repo}</code>.
+              </p>
+            )}
+
+            <details className="advanced">
+              <summary>Advanced load options</summary>
+              <div className="row">
+                <label className="field">
+                  <span>
+                    Precision (dtype) <Help term="dtype" />
+                  </span>
+                  <select
+                    value={load.dtype}
+                    onChange={(e) => setLoad((l) => ({ ...l, dtype: e.target.value as DType }))}
+                    disabled={running}
+                  >
+                    <option value="float32">float32 (default)</option>
+                    <option value="float16">float16</option>
+                  </select>
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={load.lazy_encoder}
+                    onChange={(e) => setLoad((l) => ({ ...l, lazy_encoder: e.target.checked }))}
+                    disabled={running}
+                  />
+                  Lazy encoder <Help term="lazy" />
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={load.lazy_decoder}
+                    onChange={(e) => setLoad((l) => ({ ...l, lazy_decoder: e.target.checked }))}
+                    disabled={running}
+                  />
+                  Lazy decoder <Help term="lazy" />
+                </label>
+              </div>
+            </details>
+
+            <FitCheckView fit={fit} pending={fitPending} error={fitError} />
+
+            <label className="field">
+              <span>Title (optional)</span>
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Capital of France" disabled={running} />
+            </label>
+
+            <label className="field">
+              <span>Prompt</span>
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                rows={4}
+                spellCheck={false}
+                disabled={running}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void run();
+                }}
+              />
+            </label>
+
+            <div className="row">
+              <label className="field narrow">
+                <span>
+                  Max new tokens <Help term="maxNewTokens" />
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={2048}
+                  step={1}
+                  value={Number.isNaN(gen.max_new_tokens) ? "" : gen.max_new_tokens}
+                  onChange={(e) => setGen((g) => ({ ...g, max_new_tokens: e.target.valueAsNumber }))}
+                  disabled={running}
+                />
+              </label>
+              <label className="field narrow">
+                <span>
+                  Temperature <Help term="temperature" />
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={Number.isNaN(gen.temperature) ? "" : gen.temperature}
+                  onChange={(e) => setGen((g) => ({ ...g, temperature: e.target.valueAsNumber }))}
+                  disabled={running}
+                />
+              </label>
+              <label className="field narrow">
+                <span>
+                  Seed <Help term="seed" />
+                </span>
+                <input
+                  type="number"
+                  step={1}
+                  value={Number.isNaN(gen.seed) ? "" : gen.seed}
+                  onChange={(e) => setGen((g) => ({ ...g, seed: e.target.valueAsNumber }))}
+                  disabled={running}
+                />
+              </label>
+            </div>
+
+            <div className="run-row">
+              <button type="button" className="btn btn-primary" onClick={() => void run()} disabled={block !== null}>
+                {running ? "Running..." : "Run"}
+              </button>
+              {running && (
+                <button type="button" className="btn btn-secondary" onClick={stopWaiting} title="Stop waiting in the UI. The job may still finish on the worker.">
+                  Stop waiting
+                </button>
+              )}
+              {block && !running && <span className="block-reason small">{block}</span>}
+              {!block && !running && <span className="muted small">Ctrl+Enter to run. Each run is saved as a new experiment.</span>}
+            </div>
+
+            {(running || opening) && (
+              <div className="progress" aria-live="polite">
+                <span className="spinner" aria-hidden="true" />
+                <span>
+                  {opening
+                    ? "Opening experiment..."
+                    : phase === "submitting"
+                      ? "Creating experiment and submitting job..."
+                      : phase === "fetching"
+                        ? "Fetching result..."
+                        : job
+                          ? `${statusLabel(job)}${job.message ? ` - ${job.message}` : ""}`
+                          : "Waiting..."}
+                </span>
+                {job && job.status === "running" && (
+                  <progress max={1} value={job.progress} aria-label="Job progress" />
+                )}
+              </div>
+            )}
+          </section>
+
+          {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
+
+          {output && <OutputView prompt={output.prompt} result={output.result} repro={output.repro} />}
+          {!output && !running && !opening && error === null && (
+            <p className="muted empty">Run a prompt to see the model's output, its tokens and its next-token probabilities.</p>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

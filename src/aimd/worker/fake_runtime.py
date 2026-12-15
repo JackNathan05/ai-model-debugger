@@ -1,0 +1,305 @@
+"""Fake runtime: same interface as TorchRuntime, no torch, deterministic results.
+
+Used with WORKER_DRY_RUN=1 for API/UI development and by the tests. Results are
+well-formed contracts.*Result models derived from the prompt / token ids, so the same
+request always gives the same answer.
+
+Test hooks (prompt substrings): "__oom__" fails with out_of_memory, "__boom__" with internal.
+"""
+
+from __future__ import annotations
+
+import math
+import platform
+import random
+import time
+import zlib
+from pathlib import Path
+
+import numpy as np
+
+from aimd import activations as act
+from aimd import fitcheck
+from aimd.contracts import (
+    ActiveFeature,
+    AttributeParams,
+    AttributeResult,
+    CaptureActivationsParams,
+    CaptureActivationsResult,
+    ErrorCode,
+    ExtractFeaturesParams,
+    ExtractFeaturesResult,
+    GenerateParams,
+    GenerateResult,
+    GraphEdge,
+    GraphNode,
+    InterveneParams,
+    InterveneResult,
+    JobRequest,
+    LoadConfig,
+    ReproMetadata,
+    SoftwareVersions,
+    JobType,
+    TokenProb,
+    WorkerCapabilities,
+)
+from aimd.registry import Registry, load_registry
+from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
+
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+BOS_ID = 0
+VOCAB = [" Paris", " the", " a", " London", " France", " Berlin", " capital", " city", ".", ","]
+TOP_K = 10
+
+
+def _h(*parts) -> int:
+    return zlib.crc32("|".join(str(p) for p in parts).encode())
+
+
+def _vocab_id(word: str, vocab_size: int) -> int:
+    return 1 + _h("tok", word) % (vocab_size - 1)
+
+
+def _softmax(xs: list[float]) -> list[float]:
+    m = max(xs)
+    e = [math.exp(x - m) for x in xs]
+    s = sum(e)
+    return [v / s for v in e]
+
+
+class FakeRuntime:
+    def __init__(
+        self,
+        registry: Registry | None = None,
+        data_dir: str | Path = DEFAULT_DATA_DIR,
+        worker_id: str = "fake-worker",
+        address: str = "localhost:8001",
+        free_memory_gb: float = 22.0,
+        total_memory_gb: float = 24.0,
+        delay_s: float = 0.0,
+    ):
+        self.registry = registry or load_registry()
+        self.data_dir = Path(data_dir)
+        self.worker_id = worker_id
+        self.address = address
+        self.free_memory_gb = free_memory_gb
+        self.total_memory_gb = total_memory_gb
+        self.delay_s = delay_s
+        self.loaded: LoadConfig | None = None
+        self.load_count = 0
+        self.last_tokens: list[int] | None = None  # for tests: ids the last job actually ran on
+
+    # ------------------------------------------------------------------ capabilities
+    def _software(self) -> SoftwareVersions:
+        return SoftwareVersions(python=platform.python_version(), torch="none (dry run)")
+
+    def capabilities(self) -> WorkerCapabilities:
+        return WorkerCapabilities(
+            worker_id=self.worker_id,
+            address=self.address,
+            device_name="Fake GPU (dry run)",
+            compute_capability=(8, 9),
+            total_memory_gb=self.total_memory_gb,
+            free_memory_gb=self.free_memory_gb,
+            host_ram_gb=64.0,
+            native_bf16=True,
+            loaded_model_id=self.loaded.model_id if self.loaded else None,
+            loaded_transcoder_set_id=self.loaded.transcoder_set_id if self.loaded else None,
+            cached_assets=[m.id for m in self.registry.models] + [t.id for t in self.registry.transcoder_sets],
+            software=self._software(),
+        )
+
+    # ------------------------------------------------------------------ helpers
+    def _ensure_loaded(self, request: JobRequest) -> None:
+        if self.loaded == request.load:
+            return
+        self.loaded = None
+        fc = fitcheck.check(self.registry, request.load, self.capabilities(), JobType(request.params.kind))
+        if not fc.fits:
+            raise JobFailure(
+                ErrorCode.does_not_fit,
+                f"This configuration needs about {fc.estimated_gb} GB of GPU memory but only "
+                f"{fc.available_gb} GB is available on this worker.",
+                "; ".join(fc.suggestions) or None,
+            )
+        self.loaded = request.load
+        self.load_count += 1
+
+    def _tokenize(self, request: JobRequest, vocab_size: int) -> tuple[list[int], list[str]]:
+        if request.input_token_ids is not None:
+            ids = list(request.input_token_ids)
+            strs = [self._tok_str(i) for i in ids]
+            return ids, strs
+        words = request.params.prompt.split()
+        words = [w if i == 0 else " " + w for i, w in enumerate(words)]
+        return [BOS_ID] + [_vocab_id(w, vocab_size) for w in words], ["<|bos|>"] + words
+
+    @staticmethod
+    def _tok_str(token_id: int) -> str:
+        return "<|bos|>" if token_id == BOS_ID else f"<{token_id}>"
+
+    def _next_token_dist(self, ids: list[int], vocab_size: int, k: int = TOP_K, shift: int = 0) -> list[TokenProb]:
+        logits = [5.0 - i * 0.7 + ((_h("l", *ids, i, shift) % 100) / 200.0) for i in range(len(VOCAB))]
+        probs = _softmax(logits)
+        out = [TokenProb(token=w, token_id=_vocab_id(w, vocab_size), prob=round(p * 0.9, 6))
+               for w, p in zip(VOCAB, probs)]
+        return sorted(out, key=lambda t: -t.prob)[:k]
+
+    # ------------------------------------------------------------------ run
+    def run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
+        model, tc = resolve_load(self.registry, request.load)
+        progress(0.05, "loading model")
+        self._ensure_loaded(request)
+        prompt = request.params.prompt
+        if "__oom__" in prompt:
+            raise JobFailure(ErrorCode.out_of_memory, "The GPU ran out of memory (simulated).",
+                             "Use float16 or enable lazy_encoder.")
+        if "__boom__" in prompt:
+            raise RuntimeError("simulated internal failure")
+
+        ids, strs = self._tokenize(request, model.vocab_size)
+        if not ids:
+            raise JobFailure(ErrorCode.invalid_request, "The prompt is empty.")
+        bad = [t for t in ids if not 0 <= t < model.vocab_size]
+        if bad:
+            raise JobFailure(ErrorCode.invalid_request, f"Token ids out of range for {model.id}: {bad[:5]}")
+        self.last_tokens = ids
+        progress(0.3, "running")
+        if self.delay_s:
+            time.sleep(self.delay_s)
+
+        p = request.params
+        seed = 0
+        generation = None
+        if isinstance(p, GenerateParams):
+            seed, generation = p.generation.seed, p.generation
+            result = self._generate(ids, strs, p, model.vocab_size)
+        elif isinstance(p, CaptureActivationsParams):
+            result = self._capture(job_id, ids, strs, p, model, request)
+        elif isinstance(p, ExtractFeaturesParams):
+            result = self._extract(ids, strs, p, model, tc)
+        elif isinstance(p, AttributeParams):
+            result = self._attribute(ids, strs, p, model, tc)
+        elif isinstance(p, InterveneParams):
+            if p.generation is not None:
+                seed, generation = p.generation.seed, p.generation
+            result = self._intervene(ids, p, model, tc)
+        else:  # pragma: no cover
+            raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
+
+        repro = self._repro(request, ids, seed, generation)
+        progress(1.0, "done")
+        return RunOutcome(result, repro, "dry run (fake results)")
+
+    def _repro(self, request: JobRequest, ids: list[int], seed: int, generation) -> ReproMetadata:
+        model, tc = resolve_load(self.registry, request.load)
+        load = request.load
+        return ReproMetadata(
+            model_id=model.id, model_revision=model.revision,
+            transcoder_set_id=tc.id, transcoder_revision=tc.revision,
+            dtype=load.dtype, lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+            offload=load.offload, seed=seed, generation=generation,
+            input_token_ids=ids, tokenizer_repo=model.hf_repo,
+            software=self._software(), worker_id=self.worker_id, device_name="Fake GPU (dry run)",
+        )
+
+    def _generate(self, ids, strs, p: GenerateParams, vocab_size) -> GenerateResult:
+        n = min(p.generation.max_new_tokens, 8)
+        out_ids, text, seq = [], "", list(ids)
+        for step in range(n):
+            tok = self._next_token_dist(seq, vocab_size, k=1, shift=p.generation.seed if p.generation.temperature else 0)[0]
+            out_ids.append(tok.token_id)
+            text += tok.token
+            seq.append(tok.token_id)
+        return GenerateResult(input_tokens=strs, output_text=text, output_token_ids=out_ids,
+                              next_token_top_k=self._next_token_dist(ids, vocab_size))
+
+    def _capture(self, job_id, ids, strs, p: CaptureActivationsParams, model, request) -> CaptureActivationsResult:
+        layers = list(range(model.n_layers)) if p.layers is None else sorted(set(p.layers))
+        for layer in layers:
+            if not 0 <= layer < model.n_layers:
+                raise JobFailure(ErrorCode.invalid_request, f"layer {layer} out of range 0..{model.n_layers - 1}")
+        rng = np.random.default_rng(_h("cap", *ids) % (2**32))
+        dim = 16  # small fake width keeps dry-run files tiny
+        cap = act.Capture(token_ids=ids, token_strs=strs)
+        for c in p.components:
+            if c is act.ActivationComponent.logits:
+                cap.tensors[(c, act.LOGITS_LAYER)] = rng.standard_normal((len(ids), dim), dtype=np.float32)
+            else:
+                for layer in layers:
+                    cap.tensors[(c, layer)] = rng.standard_normal((len(ids), dim), dtype=np.float32)
+        path = self.data_dir / "activations" / f"{job_id}.parquet"
+        act.write(path, cap, metadata={"dry_run": True, "model_id": model.id})
+        return CaptureActivationsResult(storage_ref=path.as_posix(), index=act.index(path))
+
+    def _extract(self, ids, strs, p: ExtractFeaturesParams, model, tc) -> ExtractFeaturesResult:
+        layers = list(range(model.n_layers)) if p.layers is None else sorted(set(p.layers))
+        k = min(p.top_k_per_position, 4)
+        feats = []
+        for layer in layers:
+            for pos, t in enumerate(ids):
+                for j in range(k):
+                    f = _h("f", layer, t, j) % tc.width
+                    feats.append(ActiveFeature(layer=layer, position=pos, feature=f,
+                                               activation=round(10.0 / (j + 1) + (_h("a", layer, t) % 100) / 100, 4)))
+        return ExtractFeaturesResult(input_tokens=strs, features=feats)
+
+    def _attribute(self, ids, strs, p: AttributeParams, model, tc) -> AttributeResult:
+        vocab = model.vocab_size
+        if p.target_tokens:
+            probs = _softmax([-i for i in range(len(p.target_tokens))])
+            targets = [TokenProb(token=t, token_id=_vocab_id(t, vocab), prob=round(q, 6))
+                       for t, q in zip(p.target_tokens, probs)]
+        else:
+            targets = self._next_token_dist(ids, vocab, k=min(p.max_n_logits, 3))
+        n_pos = len(ids)
+        rnd = random.Random(_h("attr", *ids))
+        nodes: list[GraphNode] = [GraphNode(id=f"t:P{i}", kind="token", position=i, label=s)
+                                  for i, s in enumerate(strs)]
+        feat_nodes = []
+        layers = sorted(rnd.sample(range(model.n_layers), k=min(6, model.n_layers)))
+        for layer in layers:
+            for pos in sorted({rnd.randrange(n_pos), n_pos - 1}):
+                f = rnd.randrange(tc.width)
+                node = GraphNode(id=f"f:L{layer}:P{pos}:{f}", kind="feature", layer=layer, position=pos,
+                                 feature=f, activation=round(rnd.uniform(0.5, 20.0), 4))
+                feat_nodes.append(node)
+        err = GraphNode(id=f"e:L{layers[-1]}:P{n_pos - 1}", kind="error", layer=layers[-1], position=n_pos - 1)
+        logit_nodes = [GraphNode(id=f"l:{t.token_id}", kind="logit", position=n_pos - 1, label=t.token)
+                       for t in targets]
+        nodes += feat_nodes + [err] + logit_nodes
+        edges: list[GraphEdge] = []
+        for fn in feat_nodes:
+            edges.append(GraphEdge(source=f"t:P{fn.position}", target=fn.id, weight=round(rnd.uniform(0.1, 2), 4)))
+        for a, b in zip(feat_nodes, feat_nodes[1:]):
+            if a.layer < b.layer:
+                edges.append(GraphEdge(source=a.id, target=b.id, weight=round(rnd.uniform(-1, 2), 4)))
+        for ln in logit_nodes:
+            for src in feat_nodes[-3:] + [err]:
+                edges.append(GraphEdge(source=src.id, target=ln.id, weight=round(rnd.uniform(-0.5, 3), 4)))
+        return AttributeResult(
+            input_tokens=strs, logit_targets=targets, nodes=nodes, edges=edges,
+            n_active_features=1000 + len(ids) * 37,
+            pruning={"method": "fake (dry run)", "max_feature_nodes": p.max_feature_nodes,
+                     "n_feature_nodes_kept": len(feat_nodes), "n_edges_kept": len(edges)},
+            storage_ref=None,
+        )
+
+    def _intervene(self, ids, p: InterveneParams, model, tc) -> InterveneResult:
+        for iv in p.interventions:
+            if iv.layer >= model.n_layers or iv.position >= len(ids) or iv.feature >= tc.width:
+                raise JobFailure(ErrorCode.invalid_request,
+                                 f"Intervention {iv.model_dump()} is out of range for {len(ids)} tokens, "
+                                 f"{model.n_layers} layers, {tc.width} features.")
+        vocab = model.vocab_size
+        base = self._next_token_dist(ids, vocab)
+        shift = _h("iv", *[(i.layer, i.position, i.feature, i.value) for i in p.interventions], p.freeze_attention)
+        mod = self._next_token_dist(ids, vocab, shift=shift)
+        bp = {t.token_id: t.prob for t in base}
+        kl = sum(q * math.log(q / max(next((t.prob for t in mod if t.token_id == tid), 1e-9), 1e-9))
+                 for tid, q in bp.items() if q > 0)
+        text = None
+        if p.generation is not None:
+            text = "".join(t.token for t in mod[: min(p.generation.max_new_tokens, 4)])
+        return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=base, modified_top_k=mod,
+                               kl_divergence=round(max(kl, 0.0), 6), generated_text=text)

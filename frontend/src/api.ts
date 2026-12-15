@@ -1,0 +1,204 @@
+// Typed client for the backend API (docs/api-spec.md, "Backend API"). The UI talks only to /api/*.
+
+import {
+  TERMINAL_STATUSES,
+  type ErrorCode,
+  type Experiment,
+  type ExperimentCreate,
+  type ExperimentDetail,
+  type FitCheckRequest,
+  type FitCheckResponse,
+  type GenerateParams,
+  type GenerateResult,
+  type HealthResponse,
+  type JobInfo,
+  type JobParams,
+  type JobResult,
+  type ModelsResponse,
+} from "./types";
+
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+/** Client-side codes for failures that never reached (or never came back from) the backend. */
+export type ClientErrorCode = "network" | "http" | "aborted";
+
+export class ApiError extends Error {
+  readonly code: ErrorCode | ClientErrorCode;
+  readonly hint: string | null;
+  readonly status: number | null;
+
+  constructor(code: ErrorCode | ClientErrorCode, message: string, hint: string | null = null, status: number | null = null) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.hint = hint;
+    this.status = status;
+  }
+}
+
+const UNREACHABLE_HINT =
+  "Start the backend (FastAPI on port 8000), or run the UI without it using `npm run dev:mock`.";
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
+/** Turn a non-2xx response into an ApiError, preferring the spec's {"error": {code, message, hint}} body. */
+export async function errorFromResponse(res: Response): Promise<ApiError> {
+  let body: unknown = null;
+  try {
+    const text = await res.text();
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (isRecord(body) && isRecord(body.error) && typeof body.error.message === "string") {
+    const e = body.error;
+    const code = (typeof e.code === "string" ? e.code : "internal") as ErrorCode;
+    const hint = typeof e.hint === "string" ? e.hint : null;
+    return new ApiError(code, e.message as string, hint, res.status);
+  }
+  // FastAPI's own request-validation errors: {"detail": [...] | "..."}
+  if (isRecord(body) && "detail" in body) {
+    const d = body.detail;
+    const msg = Array.isArray(d)
+      ? d
+          .map((x) => (isRecord(x) ? `${Array.isArray(x.loc) ? x.loc.join(".") + ": " : ""}${String(x.msg ?? "")}` : String(x)))
+          .join("; ")
+      : String(d);
+    return new ApiError("invalid_request", `The request was rejected: ${msg}`, null, res.status);
+  }
+  if (res.status >= 500 && body === null) {
+    // The Vite proxy answers 5xx with an empty body when nothing listens on :8000.
+    return new ApiError("network", "The backend API did not respond.", UNREACHABLE_HINT, res.status);
+  }
+  return new ApiError("http", `Unexpected response from the backend (HTTP ${res.status}).`, null, res.status);
+}
+
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new ApiError("aborted", "Cancelled."));
+    const t = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(t);
+      reject(new ApiError("aborted", "Cancelled."));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export interface PollOptions {
+  intervalMs?: number;
+  signal?: AbortSignal;
+  onUpdate?: (job: JobInfo) => void;
+}
+
+export interface RunGenerateCallbacks {
+  signal?: AbortSignal;
+  intervalMs?: number;
+  onExperiment?: (e: Experiment) => void;
+  onJob?: (job: JobInfo) => void;
+}
+
+export interface RunGenerateOutcome {
+  experiment: Experiment;
+  job: JobInfo;
+  result: GenerateResult;
+}
+
+export function createApi(fetchImpl: FetchLike, base = "/api") {
+  async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetchImpl(base + path, {
+        method,
+        headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+      });
+    } catch {
+      if (signal?.aborted) throw new ApiError("aborted", "Cancelled.");
+      throw new ApiError("network", "Could not reach the backend API.", UNREACHABLE_HINT);
+    }
+    if (!res.ok) throw await errorFromResponse(res);
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  }
+
+  const api = {
+    health: (signal?: AbortSignal) => request<HealthResponse>("GET", "/health", undefined, signal),
+    models: (signal?: AbortSignal) => request<ModelsResponse>("GET", "/models", undefined, signal),
+    fitCheck: (req: FitCheckRequest, signal?: AbortSignal) => request<FitCheckResponse>("POST", "/fit-check", req, signal),
+
+    listExperiments: (opts: { limit?: number; offset?: number } = {}, signal?: AbortSignal) => {
+      const q = new URLSearchParams();
+      if (opts.limit !== undefined) q.set("limit", String(opts.limit));
+      if (opts.offset !== undefined) q.set("offset", String(opts.offset));
+      const qs = q.toString();
+      return request<Experiment[]>("GET", `/experiments${qs ? `?${qs}` : ""}`, undefined, signal);
+    },
+    createExperiment: (body: ExperimentCreate, signal?: AbortSignal) => request<Experiment>("POST", "/experiments", body, signal),
+    getExperiment: (id: string, signal?: AbortSignal) =>
+      request<ExperimentDetail>("GET", `/experiments/${encodeURIComponent(id)}`, undefined, signal),
+    updateNotes: (id: string, notes: string | null, signal?: AbortSignal) =>
+      request<Experiment>("PATCH", `/experiments/${encodeURIComponent(id)}`, { notes }, signal),
+
+    submitJob: (experimentId: string, params: JobParams, signal?: AbortSignal) =>
+      request<JobInfo>("POST", `/experiments/${encodeURIComponent(experimentId)}/jobs`, { params }, signal),
+    getJob: (jobId: string, signal?: AbortSignal) => request<JobInfo>("GET", `/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
+    getJobResult: (jobId: string, signal?: AbortSignal) =>
+      request<JobResult>("GET", `/jobs/${encodeURIComponent(jobId)}/result`, undefined, signal),
+
+    /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */
+    async pollJob(jobId: string, opts: PollOptions = {}): Promise<JobInfo> {
+      const interval = opts.intervalMs ?? 1000;
+      for (;;) {
+        const job = await api.getJob(jobId, opts.signal);
+        opts.onUpdate?.(job);
+        if (TERMINAL_STATUSES.includes(job.status)) return job;
+        await sleep(interval, opts.signal);
+      }
+    },
+
+    /**
+     * The Prompt & Output flow: create an experiment, submit a generate job, poll it, fetch its result.
+     * A failed or cancelled job is thrown as an ApiError carrying the job's own error.
+     */
+    async runGenerate(
+      create: ExperimentCreate,
+      generation: GenerateParams["generation"],
+      cb: RunGenerateCallbacks = {},
+    ): Promise<RunGenerateOutcome> {
+      const experiment = await api.createExperiment(create, cb.signal);
+      cb.onExperiment?.(experiment);
+      const submitted = await api.submitJob(experiment.id, { kind: "generate", prompt: create.prompt, generation }, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      const result = await api.getJobResult(job.job_id, cb.signal);
+      if (result.kind !== "generate") {
+        throw new ApiError("internal", `Expected a generate result but got "${result.kind}".`);
+      }
+      return { experiment, job, result };
+    },
+  };
+  return api;
+}
+
+export function jobFailure(job: JobInfo): ApiError {
+  if (job.error) return new ApiError(job.error.code, job.error.message, job.error.hint ?? null);
+  if (job.status === "cancelled") return new ApiError("aborted", "The job was cancelled.");
+  return new ApiError("internal", `The job ended with status "${job.status}" and no error details.`);
+}
+
+export type Api = ReturnType<typeof createApi>;
+
+export const MOCK_MODE = import.meta.env.VITE_MOCK === "1";
+
+// The mock is imported lazily so production builds do not include it.
+const mockedFetch: FetchLike = (input, init) => import("./mock").then((m) => m.mockFetch(input, init));
+
+export const api: Api = createApi(MOCK_MODE ? mockedFetch : (input, init) => fetch(input, init));

@@ -1,0 +1,526 @@
+"""Real runtime: circuit-tracer ReplacementModel on the TransformerLens backend.
+
+Holds ONE resident model + transcoder set keyed by LoadConfig and reloads only when the
+LoadConfig changes (ADR-001 obs. 7). Every job tokenizes exactly once: either the
+experiment's canonical `input_token_ids` or `model.ensure_tokenized(prompt)`; the same 1-D
+token tensor is passed to model(), attribute() and feature_intervention() (ADR-001 obs. 6).
+Model weights are never modified: interventions are hooks on a forward pass.
+"""
+
+from __future__ import annotations
+
+import gc
+import importlib.metadata as md
+import logging
+import platform
+import socket
+import threading
+import time
+from pathlib import Path
+
+import torch
+
+from aimd import activations as act
+from aimd import fitcheck
+from aimd.contracts import (
+    ActiveFeature,
+    AttributeParams,
+    AttributeResult,
+    CaptureActivationsParams,
+    CaptureActivationsResult,
+    ErrorCode,
+    ExtractFeaturesParams,
+    ExtractFeaturesResult,
+    GenerateParams,
+    GenerateResult,
+    GenerationSettings,
+    GraphEdge,
+    GraphNode,
+    InterveneParams,
+    InterveneResult,
+    JobRequest,
+    JobType,
+    LoadConfig,
+    OffloadMode,
+    ReproMetadata,
+    SoftwareVersions,
+    TokenProb,
+    WorkerCapabilities,
+)
+from aimd.registry import DType, Registry, load_registry
+from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
+
+log = logging.getLogger("aimd.worker.runtime")
+
+GB = 1024**3
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+TORCH_DTYPES = {DType.float32: torch.float32, DType.float16: torch.float16, DType.bfloat16: torch.bfloat16}
+TOP_K = 10
+
+# Graph pruning defaults (readable graph for the UI).
+NODE_THRESHOLD = 0.8
+EDGE_THRESHOLD = 0.98
+MAX_FEATURE_NODES_SHOWN = 200
+MAX_EDGES_SHOWN = 3000
+
+
+def _version(pkg: str) -> str | None:
+    try:
+        return md.version(pkg)
+    except md.PackageNotFoundError:
+        return None
+
+
+def _is_gated_error(exc: BaseException) -> bool:
+    seen = set()
+    e: BaseException | None = exc
+    while e is not None and id(e) not in seen:
+        seen.add(id(e))
+        name = type(e).__name__
+        text = str(e).lower()
+        if name in {"GatedRepoError"} or "gated repo" in text or "access to model" in text \
+                or "401" in text and "unauthorized" in text or "403" in text and "forbidden" in text:
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
+class TorchRuntime:
+    def __init__(
+        self,
+        registry: Registry | None = None,
+        data_dir: str | Path = DEFAULT_DATA_DIR,
+        worker_id: str | None = None,
+        address: str = "localhost:8001",
+        cap_to_free_memory: bool = True,
+        save_full_graph: bool = True,
+    ):
+        self.registry = registry or load_registry()
+        self.data_dir = Path(data_dir)
+        self.worker_id = worker_id or f"{socket.gethostname()}-gpu"
+        self.address = address
+        self.save_full_graph = save_full_graph
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self._model = None
+        self._load: LoadConfig | None = None
+        self._lock = threading.Lock()
+        self._cache_scan: tuple[float, list[str]] | None = None
+        if self.device.type == "cuda" and cap_to_free_memory:
+            # ADR-001 obs. 2: on Windows the driver silently spills into system RAM. Cap the
+            # allocator at the dedicated VRAM that was free at start-up so we OOM instead.
+            free, total = torch.cuda.mem_get_info()
+            frac = max(0.1, min(1.0, free * 0.97 / total))
+            torch.cuda.set_per_process_memory_fraction(frac)
+            log.info("capped CUDA allocator at %.2f GB (%.0f%% of %.2f GB)", frac * total / GB, frac * 100, total / GB)
+
+    # ------------------------------------------------------------------ capabilities
+    def software(self) -> SoftwareVersions:
+        return SoftwareVersions(
+            python=platform.python_version(),
+            torch=torch.__version__,
+            cuda=torch.version.cuda,
+            transformers=_version("transformers"),
+            transformer_lens=_version("transformer-lens") or _version("transformer_lens"),
+            circuit_tracer=_version("circuit-tracer") or _version("circuit_tracer"),
+        )
+
+    def device_name(self) -> str:
+        return torch.cuda.get_device_name(0) if self.device.type == "cuda" else "cpu"
+
+    def _cached_assets(self) -> list[str]:
+        """Registry ids whose pinned revision is in the local Hugging Face cache (cached 60 s)."""
+        now = time.monotonic()
+        if self._cache_scan and now - self._cache_scan[0] < 60:
+            return self._cache_scan[1]
+        try:
+            from huggingface_hub import scan_cache_dir
+
+            revs: dict[str, set[str]] = {}
+            for repo in scan_cache_dir().repos:
+                if repo.repo_type == "model":
+                    revs[repo.repo_id] = {r.commit_hash for r in repo.revisions}
+        except Exception:  # no cache dir yet, permission problems...
+            revs = {}
+        ids = [m.id for m in self.registry.models if m.revision in revs.get(m.hf_repo, set())]
+        ids += [t.id for t in self.registry.transcoder_sets if t.revision in revs.get(t.hf_repo, set())]
+        self._cache_scan = (now, ids)
+        return ids
+
+    def capabilities(self) -> WorkerCapabilities:
+        try:
+            import psutil
+
+            host_ram = psutil.virtual_memory().total / GB
+        except Exception:
+            host_ram = 0.0
+        if self.device.type == "cuda":
+            free, total = torch.cuda.mem_get_info()  # dedicated VRAM (ADR-001 obs. 2)
+            cc = torch.cuda.get_device_capability(0)
+        else:
+            free = total = 0
+            cc = None
+        return WorkerCapabilities(
+            worker_id=self.worker_id,
+            address=self.address,
+            device_name=self.device_name(),
+            compute_capability=cc,
+            total_memory_gb=round(total / GB, 3),
+            free_memory_gb=round(free / GB, 3),
+            host_ram_gb=round(host_ram, 3),
+            native_bf16=bool(cc and cc >= (8, 0)),
+            loaded_model_id=self._load.model_id if self._load else None,
+            loaded_transcoder_set_id=self._load.transcoder_set_id if self._load else None,
+            cached_assets=self._cached_assets(),
+            software=self.software(),
+        )
+
+    # ------------------------------------------------------------------ loading
+    def unload(self) -> None:
+        self._model = None
+        self._load = None
+        gc.collect()
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    def _ensure_loaded(self, load: LoadConfig, job_type: JobType, progress: ProgressFn):
+        if self._model is not None and self._load == load:
+            return self._model
+        model_spec, tc = resolve_load(self.registry, load)
+        self.unload()
+        fc = fitcheck.check(self.registry, load, self.capabilities(), job_type)
+        if not fc.fits:
+            raise JobFailure(
+                ErrorCode.does_not_fit,
+                f"{model_spec.display_name} with {tc.id} ({load.dtype.value}) needs about {fc.estimated_gb} GB "
+                f"of GPU memory, but only {fc.available_gb} GB is available on {self.device_name()}.",
+                "; ".join(fc.suggestions) or None,
+            )
+        progress(0.02, f"loading {model_spec.display_name} + {tc.id}")
+        from circuit_tracer import ReplacementModel
+
+        t0 = time.perf_counter()
+        try:
+            model = ReplacementModel.from_pretrained(
+                model_spec.hf_repo, tc.circuit_tracer_ref, backend="transformerlens",
+                device=self.device, dtype=TORCH_DTYPES[load.dtype],
+                lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+            )
+        except torch.cuda.OutOfMemoryError:
+            raise
+        except Exception as e:
+            self.unload()
+            if _is_gated_error(e) or model_spec.gated and ("401" in str(e) or "403" in str(e)):
+                raise JobFailure(
+                    ErrorCode.gated_model_no_access,
+                    f"{model_spec.display_name} is gated on Hugging Face and this worker has no access.",
+                    f"Accept the license at https://huggingface.co/{model_spec.hf_repo} and set HF_TOKEN "
+                    "(or run `huggingface-cli login`) on the worker.",
+                ) from e
+            raise
+        model.eval()
+        self._model, self._load = model, load
+        log.info("loaded %s + %s in %.1fs", model_spec.id, tc.id, time.perf_counter() - t0)
+        return model
+
+    # ------------------------------------------------------------------ run
+    def run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
+        with self._lock:
+            if self.device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats()
+            t0 = time.perf_counter()
+            try:
+                outcome = self._run(job_id, request, progress)
+            except torch.cuda.OutOfMemoryError as e:
+                self.unload()
+                raise JobFailure(
+                    ErrorCode.out_of_memory,
+                    "The GPU ran out of memory while running this job. The model was unloaded.",
+                    "Use float16, enable lazy_encoder/lazy_decoder, lower the attribution batch_size or "
+                    "max_feature_nodes, use a shorter prompt, or run on a larger GPU.",
+                ) from e
+            secs = time.perf_counter() - t0
+            peak = torch.cuda.max_memory_allocated() / GB if self.device.type == "cuda" else 0.0
+            outcome.message = f"{secs:.1f}s, peak GPU {peak:.2f} GB"
+            return outcome
+
+    def _tokens(self, model, request: JobRequest, vocab_size: int) -> torch.Tensor:
+        if request.input_token_ids is not None:
+            ids = list(request.input_token_ids)
+            if not ids:
+                raise JobFailure(ErrorCode.invalid_request, "input_token_ids is empty.")
+            bad = [t for t in ids if not 0 <= t < vocab_size]
+            if bad:
+                raise JobFailure(ErrorCode.invalid_request, f"Token ids out of vocabulary range: {bad[:5]}")
+            return torch.tensor(ids, dtype=torch.long, device=model.cfg.device)
+        if not request.params.prompt:
+            raise JobFailure(ErrorCode.invalid_request, "The prompt is empty.")
+        return model.ensure_tokenized(request.params.prompt).to(model.cfg.device)
+
+    def _run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
+        p = request.params
+        job_type = JobType(p.kind)
+        model_spec, tc = resolve_load(self.registry, request.load)
+        model = self._ensure_loaded(request.load, job_type, progress)
+        tokens = self._tokens(model, request, model.cfg.d_vocab)
+        ids = [int(t) for t in tokens.tolist()]
+        strs = [model.tokenizer.decode([t]) for t in ids]
+
+        seed, generation = 0, None
+        if isinstance(p, GenerateParams):
+            seed, generation = p.generation.seed, p.generation
+        elif isinstance(p, InterveneParams) and p.generation is not None:
+            seed, generation = p.generation.seed, p.generation
+        torch.manual_seed(seed)
+
+        repro = ReproMetadata(
+            model_id=model_spec.id, model_revision=model_spec.revision,
+            transcoder_set_id=tc.id, transcoder_revision=tc.revision,
+            dtype=request.load.dtype, lazy_encoder=request.load.lazy_encoder,
+            lazy_decoder=request.load.lazy_decoder, offload=request.load.offload,
+            seed=seed, generation=generation, input_token_ids=ids, tokenizer_repo=model_spec.hf_repo,
+            software=self.software(), worker_id=self.worker_id, device_name=self.device_name(),
+        )
+        progress(0.1, f"running {job_type.value}")
+        if isinstance(p, GenerateParams):
+            result = self._generate(model, tokens, strs, p)
+        elif isinstance(p, CaptureActivationsParams):
+            result = self._capture(model, job_id, tokens, p, repro)
+        elif isinstance(p, ExtractFeaturesParams):
+            result = self._extract(model, tokens, strs, p)
+        elif isinstance(p, AttributeParams):
+            result = self._attribute(model, job_id, tokens, strs, p, request.load, progress)
+        elif isinstance(p, InterveneParams):
+            result = self._intervene(model, tokens, p, tc.width)
+        else:  # pragma: no cover
+            raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
+        progress(1.0, "done")
+        return RunOutcome(result, repro)
+
+    # ------------------------------------------------------------------ helpers
+    def _top_k(self, model, probs: torch.Tensor, k: int = TOP_K) -> list[TokenProb]:
+        p, idx = probs.float().topk(k)
+        return [TokenProb(token=model.tokenizer.decode([int(i)]), token_id=int(i), prob=float(q))
+                for q, i in zip(p.tolist(), idx.tolist())]
+
+    @staticmethod
+    def _last_probs(logits: torch.Tensor) -> torch.Tensor:
+        if logits.dim() == 3:
+            logits = logits[0]
+        return torch.softmax(logits[-1].float(), dim=-1)
+
+    @staticmethod
+    def _sample(probs: torch.Tensor, g: GenerationSettings, gen: torch.Generator) -> int:
+        if g.temperature <= 0:
+            return int(probs.argmax())
+        logits = probs.clamp_min(1e-20).log() / g.temperature
+        p = torch.softmax(logits, dim=-1)
+        if g.top_p < 1.0:
+            sp, si = p.sort(descending=True)
+            keep = sp.cumsum(-1) - sp < g.top_p
+            p = torch.zeros_like(p).scatter(0, si[keep], sp[keep])
+            p = p / p.sum()
+        return int(torch.multinomial(p.cpu(), 1, generator=gen))
+
+    # ------------------------------------------------------------------ jobs
+    @torch.no_grad()
+    def _generate(self, model, tokens, strs, p: GenerateParams) -> GenerateResult:
+        g = p.generation
+        top_k = self._top_k(model, self._last_probs(model(tokens.unsqueeze(0))))
+        kwargs = dict(max_new_tokens=g.max_new_tokens, do_sample=g.temperature > 0, verbose=False,
+                      return_type="tokens", stop_at_eos=True)
+        if g.temperature > 0:
+            kwargs.update(temperature=g.temperature, top_p=g.top_p if g.top_p < 1.0 else None)
+        torch.manual_seed(g.seed)
+        out = model.generate(tokens.unsqueeze(0), **kwargs)
+        new_ids = [int(t) for t in out[0, tokens.shape[0]:].tolist()]
+        return GenerateResult(input_tokens=strs, output_text=model.tokenizer.decode(new_ids),
+                              output_token_ids=new_ids, next_token_top_k=top_k)
+
+    def _capture(self, model, job_id, tokens, p: CaptureActivationsParams, repro) -> CaptureActivationsResult:
+        try:
+            cap = act.capture(model, tokens, components=p.components, layers=p.layers)
+        except ValueError as e:
+            raise JobFailure(ErrorCode.invalid_request, str(e)) from e
+        path = self.data_dir / "activations" / f"{job_id}.parquet"
+        act.write(path, cap, metadata=repro.model_dump(mode="json"))
+        return CaptureActivationsResult(storage_ref=path.as_posix(), index=act.index(path))
+
+    def _extract(self, model, tokens, strs, p: ExtractFeaturesParams) -> ExtractFeaturesResult:
+        n_layers = model.cfg.n_layers
+        layers = list(range(n_layers)) if p.layers is None else sorted(set(p.layers))
+        for layer in layers:
+            if not 0 <= layer < n_layers:
+                raise JobFailure(ErrorCode.invalid_request, f"layer {layer} out of range 0..{n_layers - 1}")
+        _, acts = model.get_activations(tokens, sparse=True)
+        acts = acts.coalesce().cpu()
+        idx, vals = acts.indices(), acts.values().float()
+        wanted = torch.zeros(n_layers, dtype=torch.bool)
+        wanted[layers] = True
+        keep = wanted[idx[0]] & (vals != 0)
+        idx, vals = idx[:, keep], vals[keep]
+        n_pos = tokens.shape[0]
+        group = idx[0] * n_pos + idx[1]
+        order = torch.argsort(vals, descending=True)  # by activation
+        order = order[torch.argsort(group[order], stable=True)]  # then grouped by (layer, pos)
+        feats: list[ActiveFeature] = []
+        counts: dict[int, int] = {}
+        for i in order.tolist():
+            gkey = int(group[i])
+            if counts.get(gkey, 0) >= p.top_k_per_position:
+                continue
+            counts[gkey] = counts.get(gkey, 0) + 1
+            feats.append(ActiveFeature(layer=int(idx[0, i]), position=int(idx[1, i]),
+                                       feature=int(idx[2, i]), activation=float(vals[i])))
+        return ExtractFeaturesResult(input_tokens=strs, features=feats)
+
+    def _attribute(self, model, job_id, tokens, strs, p: AttributeParams, load: LoadConfig,
+                   progress: ProgressFn) -> AttributeResult:
+        from circuit_tracer import attribute
+        from circuit_tracer.graph import prune_graph
+
+        progress(0.15, "computing attribution graph")
+        graph = attribute(
+            tokens, model,
+            attribution_targets=list(p.target_tokens) if p.target_tokens else None,
+            max_n_logits=p.max_n_logits, desired_logit_prob=p.desired_logit_prob,
+            batch_size=p.batch_size, max_feature_nodes=p.max_feature_nodes,
+            offload=None if load.offload is OffloadMode.none else load.offload.value,
+            verbose=False,
+        )
+        if graph.input_tokens.tolist() != tokens.tolist():
+            raise JobFailure(ErrorCode.internal, "Attribution graph tokens differ from the job's tokens.")
+        progress(0.85, "pruning graph")
+        # Move everything to CPU for pruning / serialisation; frees GPU memory early.
+        graph.to("cpu")
+        graph.selected_features = graph.selected_features.cpu()
+        graph.activation_values = graph.activation_values.cpu()
+        graph.input_tokens = graph.input_tokens.cpu()
+        graph.adjacency_matrix = graph.adjacency_matrix.float()
+        graph.logit_probabilities = graph.logit_probabilities.float()
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
+
+        storage_ref = None
+        if self.save_full_graph:
+            gpath = self.data_dir / "graphs" / f"{job_id}.pt"
+            gpath.parent.mkdir(parents=True, exist_ok=True)
+            graph.to_pt(str(gpath))
+            storage_ref = gpath.as_posix()
+
+        return self._graph_to_result(graph, strs, storage_ref, prune_graph)
+
+    def _graph_to_result(self, graph, strs, storage_ref, prune_graph) -> AttributeResult:
+        n_pos = int(graph.n_pos)
+        n_layers = int(graph.cfg.n_layers)
+        n_feat = int(graph.selected_features.shape[0])
+        n_err = n_layers * n_pos
+        n_logits = len(graph.logit_targets)
+        A = graph.adjacency_matrix
+        n_total = A.shape[0]
+
+        pr = prune_graph(graph, node_threshold=NODE_THRESHOLD, edge_threshold=EDGE_THRESHOLD)
+        node_mask = pr.node_mask.clone()
+        # Cap feature nodes for readability: keep the most influential (lowest cumulative score).
+        feat_kept = torch.nonzero(node_mask[:n_feat]).flatten()
+        n_feat_after_prune = int(feat_kept.numel())
+        if feat_kept.numel() > MAX_FEATURE_NODES_SHOWN:
+            order = torch.argsort(pr.cumulative_scores[feat_kept])
+            drop = feat_kept[order[MAX_FEATURE_NODES_SHOWN:]]
+            node_mask[drop] = False
+        edge_mask = pr.edge_mask & node_mask[:, None] & node_mask[None, :]
+        tgt, src = torch.nonzero(edge_mask, as_tuple=True)
+        w = A[tgt, src]
+        n_edges_after_prune = int(w.numel())
+        if w.numel() > MAX_EDGES_SHOWN:
+            top = torch.argsort(w.abs(), descending=True)[:MAX_EDGES_SHOWN]
+            tgt, src, w = tgt[top], src[top], w[top]
+
+        locs = graph.active_features[graph.selected_features]  # (n_feat, 3): layer, pos, feature
+        acts = graph.activation_values
+
+        def node(i: int) -> GraphNode:
+            if i < n_feat:
+                layer, pos, f = (int(x) for x in locs[i])
+                return GraphNode(id=f"f:L{layer}:P{pos}:{f}", kind="feature", layer=layer, position=pos,
+                                 feature=f, activation=float(acts[i]))
+            if i < n_feat + n_err:
+                layer, pos = divmod(i - n_feat, n_pos)
+                return GraphNode(id=f"e:L{layer}:P{pos}", kind="error", layer=layer, position=pos)
+            if i < n_feat + n_err + n_pos:
+                pos = i - n_feat - n_err
+                return GraphNode(id=f"t:P{pos}", kind="token", position=pos, label=strs[pos])
+            lt = graph.logit_targets[i - (n_total - n_logits)]
+            return GraphNode(id=f"l:{lt.vocab_idx}", kind="logit", position=n_pos - 1, label=lt.token_str)
+
+        kept = torch.nonzero(node_mask).flatten().tolist()
+        nodes_by_idx = {i: node(i) for i in kept}
+        edges = [GraphEdge(source=nodes_by_idx[s].id, target=nodes_by_idx[t].id, weight=float(x))
+                 for t, s, x in zip(tgt.tolist(), src.tolist(), w.tolist())]
+        logit_targets = [TokenProb(token=lt.token_str, token_id=int(lt.vocab_idx), prob=float(pv))
+                         for lt, pv in zip(graph.logit_targets, graph.logit_probabilities.tolist())]
+        pruning = {
+            "method": "circuit_tracer.graph.prune_graph, then top-N cap",
+            "node_threshold": NODE_THRESHOLD,
+            "edge_threshold": EDGE_THRESHOLD,
+            "max_feature_nodes_shown": MAX_FEATURE_NODES_SHOWN,
+            "max_edges_shown": MAX_EDGES_SHOWN,
+            "feature_rank": "cumulative node influence on logit targets",
+            "edge_rank": "|attribution estimate|",
+            "n_selected_features": n_feat,
+            "n_feature_nodes_after_prune": n_feat_after_prune,
+            "n_feature_nodes_kept": sum(1 for i in kept if i < n_feat),
+            "n_error_nodes_kept": sum(1 for i in kept if n_feat <= i < n_feat + n_err),
+            "n_edges_after_prune": n_edges_after_prune,
+            "n_edges_kept": len(edges),
+            "n_nodes_full": n_total,
+            "edge_weight": "estimated direct attribution (not a validated causal effect)",
+        }
+        return AttributeResult(
+            input_tokens=strs, logit_targets=logit_targets, nodes=list(nodes_by_idx.values()), edges=edges,
+            n_active_features=int(graph.active_features.shape[0]), pruning=pruning, storage_ref=storage_ref,
+        )
+
+    @torch.no_grad()
+    def _intervene(self, model, tokens, p: InterveneParams, width: int) -> InterveneResult:
+        n_pos, n_layers = tokens.shape[0], model.cfg.n_layers
+        for iv in p.interventions:
+            if iv.layer >= n_layers or iv.position >= n_pos or iv.feature >= width:
+                raise JobFailure(ErrorCode.invalid_request,
+                                 f"Intervention {iv.model_dump()} is out of range for {n_pos} tokens, "
+                                 f"{n_layers} layers, {width} features.")
+        ivs = [(iv.layer, iv.position, iv.feature, iv.value) for iv in p.interventions]
+        constrained = None
+        if p.constrained_layers is not None:
+            a, b = p.constrained_layers
+            constrained = range(a, b + 1)  # inclusive (start, end)
+
+        base_p = self._last_probs(model(tokens.unsqueeze(0)))
+        new_logits, _ = model.feature_intervention(tokens, ivs, constrained_layers=constrained,
+                                                   freeze_attention=p.freeze_attention, return_activations=False)
+        new_p = self._last_probs(new_logits)
+        kl = float((base_p * (base_p.clamp_min(1e-12).log() - new_p.clamp_min(1e-12).log())).sum())
+
+        text = None
+        if p.generation is not None:
+            # Greedy/sampled loop without KV cache: the intervention stays applied at its prompt
+            # positions on every step, and positions always match the canonical token ids.
+            g = p.generation
+            gen = torch.Generator().manual_seed(g.seed)
+            seq, out_ids, probs = tokens, [], new_p
+            eos = model.tokenizer.eos_token_id
+            for step in range(g.max_new_tokens):
+                if step > 0:
+                    logits, _ = model.feature_intervention(seq, ivs, constrained_layers=constrained,
+                                                           freeze_attention=p.freeze_attention,
+                                                           return_activations=False)
+                    probs = self._last_probs(logits)
+                nxt = self._sample(probs, g, gen)
+                out_ids.append(nxt)
+                if eos is not None and nxt == eos:
+                    break
+                seq = torch.cat([seq, torch.tensor([nxt], device=seq.device)])
+            text = model.tokenizer.decode(out_ids)
+
+        return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=self._top_k(model, base_p),
+                               modified_top_k=self._top_k(model, new_p), kl_divergence=max(kl, 0.0),
+                               generated_text=text)

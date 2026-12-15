@@ -1,0 +1,411 @@
+// In-browser fake of the backend API (docs/api-spec.md). Enabled with VITE_MOCK=1 (`npm run dev:mock`).
+// Responses follow the shapes in src/aimd/contracts.py; fit-check uses the same formula as aimd.fitcheck.
+//
+// Mock behaviour worth knowing:
+// - The fake worker is an 8 GB GPU with the qwen3 transcoders cached.
+// - Gated models (Llama, Gemma) fail with gated_model_no_access: the fake worker has no Hugging Face token.
+// - A prompt containing "#oom" fails with out_of_memory, "#fail" with an internal error.
+// - Jobs stay queued ~0.6 s, then run for ~2.5 s with rising progress.
+
+import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
+import type {
+  ErrorCode,
+  Experiment,
+  ExperimentCreate,
+  FitCheckRequest,
+  FitCheckResponse,
+  GenerateParams,
+  GenerateResult,
+  JobInfo,
+  LoadConfig,
+  ModelSpec,
+  ModelsResponse,
+  ReproMetadata,
+  TokenProb,
+  TranscoderSetSpec,
+} from "./types";
+
+export const MOCK_REGISTRY: ModelsResponse = {
+  models: [
+    {
+      id: "qwen3-0.6b", display_name: "Qwen3 0.6B", hf_repo: "Qwen/Qwen3-0.6B",
+      revision: "c1899de289a04d12100db370d81485cdf75e47ca", architecture: "qwen3", backend: "transformerlens",
+      role: "development", gated: false, n_params: 751632384, n_layers: 28, d_model: 1024, d_mlp: 3072,
+      vocab_size: 151936, native_dtype: "bfloat16",
+    },
+    {
+      id: "llama-3.2-1b", display_name: "Llama 3.2 1B", hf_repo: "meta-llama/Llama-3.2-1B",
+      revision: "4e20de362430cd3b72f300e6b0f18e50e7166e08", architecture: "llama", backend: "transformerlens",
+      role: "development", gated: true, n_params: 1235814400, n_layers: 16, d_model: 2048, d_mlp: 8192,
+      vocab_size: 128256, native_dtype: "bfloat16",
+    },
+    {
+      id: "gemma-2-2b", display_name: "Gemma 2 2B", hf_repo: "google/gemma-2-2b",
+      revision: "c5ebcd40d208330abc697524c919956e692655cf", architecture: "gemma2", backend: "transformerlens",
+      role: "reference", gated: true, n_params: 2614341888, n_layers: 26, d_model: 2304, d_mlp: 9216,
+      vocab_size: 256000, native_dtype: "float32",
+    },
+  ],
+  transcoder_sets: [
+    {
+      id: "qwen3-0.6b-plt-lowl0", model_id: "qwen3-0.6b", hf_repo: "mwhanna/qwen3-0.6b-transcoders-lowl0",
+      revision: "f28e5268fa1f3f685e028a8ba64a553e862dc7c3", circuit_tracer_ref: "mwhanna/qwen3-0.6b-transcoders-lowl0",
+      kind: "per_layer", n_layers: 28, d_model: 1024, width: 163840, stored_dtype: "bfloat16", has_skip: false,
+      download_gb: 18.8, feature_input_hook: "mlp.hook_in", feature_output_hook: "mlp.hook_out",
+    },
+    {
+      id: "llama-3.2-1b-plt", model_id: "llama-3.2-1b", hf_repo: "mntss/transcoder-Llama-3.2-1B",
+      revision: "c37a82c1ec4cea30d424850d159b17b720ce19e2", circuit_tracer_ref: "llama",
+      kind: "per_layer", n_layers: 16, d_model: 2048, width: 131072, stored_dtype: "bfloat16", has_skip: true,
+      download_gb: 17.32, feature_input_hook: "hook_resid_mid", feature_output_hook: "hook_mlp_out",
+    },
+    {
+      id: "gemma-scope-plt-16k", model_id: "gemma-2-2b", hf_repo: "mwhanna/gemma-scope-transcoders",
+      revision: "3412e19be8f72d47f8683cb92028a46513222b2b", circuit_tracer_ref: "gemma",
+      kind: "per_layer", n_layers: 26, d_model: 2304, width: 16384, stored_dtype: "float32", has_skip: false,
+      download_gb: 7.86, feature_input_hook: "ln2.hook_normalized", feature_output_hook: "hook_mlp_out",
+    },
+  ],
+};
+
+const WORKER = {
+  worker_id: "mock-worker-1",
+  device_name: "NVIDIA GeForce RTX 4060 (mock)",
+  free_memory_gb: 7.2,
+  native_bf16: true,
+  cached_assets: ["qwen3-0.6b", "qwen3-0.6b-plt-lowl0"],
+  software: { python: "3.11.9", torch: "2.5.1", cuda: "12.4", transformers: "4.46.3", transformer_lens: "2.15.0", circuit_tracer: "0.3.0" },
+};
+
+const QUEUED_MS = 600;
+const RUN_MS = 2500;
+
+// ---- helpers -------------------------------------------------------------
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+function apiError(status: number, code: ErrorCode, message: string, hint: string | null = null): Response {
+  return json(status, { error: { code, message, hint } });
+}
+
+function uid(prefix: string): string {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function resolve(load: LoadConfig): { model: ModelSpec; tc: TranscoderSetSpec } | Response {
+  const model = MOCK_REGISTRY.models.find((m) => m.id === load.model_id);
+  if (!model) {
+    const known = MOCK_REGISTRY.models.map((m) => m.id).join(", ");
+    return apiError(400, "unsupported_model", `Model '${load.model_id}' is not supported. Supported models: ${known}.`);
+  }
+  const tc = MOCK_REGISTRY.transcoder_sets.find((t) => t.id === load.transcoder_set_id);
+  if (!tc || tc.model_id !== model.id) {
+    const options = transcodersFor(MOCK_REGISTRY.transcoder_sets, model.id).map((t) => t.id).join(", ") || "none";
+    return apiError(
+      400,
+      "incompatible_assets",
+      `Transcoder set '${load.transcoder_set_id}' cannot be used with '${model.id}'. Compatible sets for '${model.id}': ${options}.`,
+    );
+  }
+  return { model, tc };
+}
+
+export function mockFitCheck(req: FitCheckRequest): FitCheckResponse | Response {
+  const r = resolve(req.load);
+  if (r instanceof Response) return r;
+  const { model, tc } = r;
+  const load = req.load;
+  const breakdown = estimateMemory(model, tc, load, req.job_type);
+  const needed = breakdownTotal(breakdown);
+  const available = Math.round(WORKER.free_memory_gb * (1 - SAFETY_MARGIN) * 1000) / 1000;
+  const warnings: string[] = [];
+  const suggestions: string[] = [];
+  if (model.gated) warnings.push(`${model.display_name} is gated: the worker needs a Hugging Face token with access.`);
+  if (load.dtype === "float16" && model.native_dtype !== "float16") {
+    warnings.push(
+      `${model.display_name} was trained in ${model.native_dtype}; float16 can overflow. Compare against a float32 baseline before trusting results.`,
+    );
+  }
+  if (load.lazy_encoder || load.lazy_decoder) warnings.push("Lazy transcoder weights are read from disk on access: slower, but far less memory.");
+  if (!WORKER.cached_assets.includes(tc.id)) warnings.push(`Transcoders are not cached on this worker; first run downloads ~${tc.download_gb} GB.`);
+
+  const fits = needed <= available;
+  if (!fits) {
+    const trials: [string, LoadConfig][] = [];
+    if (load.dtype === "float32") trials.push(["use float16", { ...load, dtype: "float16" }]);
+    if (!load.lazy_decoder) trials.push(["enable lazy_decoder", { ...load, lazy_decoder: true }]);
+    if (!load.lazy_encoder) trials.push(["enable lazy_encoder", { ...load, lazy_encoder: true }]);
+    if (load.dtype === "float32" && !load.lazy_encoder) {
+      trials.push(["use float16 and enable lazy_encoder + lazy_decoder", { ...load, dtype: "float16", lazy_encoder: true, lazy_decoder: true }]);
+    }
+    for (const [label, alt] of trials) {
+      const altNeeded = breakdownTotal(estimateMemory(model, tc, alt, req.job_type));
+      if (altNeeded <= available) suggestions.push(`${label} (estimated ${altNeeded} GB)`);
+    }
+    if (suggestions.length === 0) {
+      const floor = breakdownTotal(estimateMemory(model, tc, { ...load, dtype: "float16", lazy_encoder: true, lazy_decoder: true }, req.job_type));
+      suggestions.push(`Use a worker with at least ${(floor / (1 - SAFETY_MARGIN)).toFixed(1)} GB free GPU memory (e.g. a rented GPU).`);
+    }
+  }
+  return {
+    fits,
+    estimated_gb: needed,
+    available_gb: available,
+    headroom_gb: Math.round((available - needed) * 1000) / 1000,
+    breakdown,
+    warnings,
+    suggestions,
+  };
+}
+
+/** Naive word-piece split that keeps leading spaces, like BPE tokenizers do. */
+export function mockTokenize(prompt: string): string[] {
+  return prompt.match(/\s*[A-Za-z]+|\s*\d|\s*[^\sA-Za-z\d]|\s+$/g) ?? [];
+}
+
+function tokenId(tok: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < tok.length; i++) h = Math.imul(h ^ tok.charCodeAt(i), 16777619);
+  return (h >>> 0) % 150000;
+}
+
+const CONTINUATIONS: [RegExp, string, string[]][] = [
+  [/capital of france/i, " Paris. Paris is also the largest city in France.", [" Paris", " the", " a", " located", " Lyon"]],
+  [/capital of texas|dallas/i, " Austin. The city is located in Travis County.", [" Austin", " Dallas", " Houston", " the", " San"]],
+  [/opposite of/i, " small. Words with opposite meanings are called antonyms.", [" small", " little", " tiny", " short", " the"]],
+];
+
+function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenIds: number[] } {
+  const input = mockTokenize(params.prompt);
+  const match = CONTINUATIONS.find(([re]) => re.test(params.prompt));
+  const text = match?.[1] ?? " the model continues the text with a plausible sentence about the topic.";
+  const candidates = match?.[2] ?? [" the", " a", " and", ",", " of"];
+  const probsRaw = [0.62, 0.14, 0.07, 0.04, 0.025];
+  const top: TokenProb[] = candidates.map((t, i) => ({ token: t, token_id: tokenId(t), prob: probsRaw[i] ?? 0.01 }));
+  const outTokens = mockTokenize(text).slice(0, params.generation.max_new_tokens);
+  return {
+    result: {
+      kind: "generate",
+      input_tokens: input,
+      output_text: outTokens.join(""),
+      output_token_ids: outTokens.map(tokenId),
+      next_token_top_k: top,
+    },
+    tokenIds: input.map(tokenId),
+  };
+}
+
+// ---- state ---------------------------------------------------------------
+
+interface MockJob {
+  info: JobInfo;
+  submittedAt: number;
+  params: GenerateParams;
+  load: LoadConfig;
+  outcome: { result: GenerateResult; tokenIds: number[] } | { error: { code: ErrorCode; message: string; hint: string | null } };
+}
+
+const experiments = new Map<string, Experiment>();
+const jobs = new Map<string, MockJob>();
+
+function repro(load: LoadConfig, model: ModelSpec, tc: TranscoderSetSpec, params: GenerateParams, ids: number[]): ReproMetadata {
+  return {
+    model_id: model.id, model_revision: model.revision, transcoder_set_id: tc.id, transcoder_revision: tc.revision,
+    dtype: load.dtype, lazy_encoder: load.lazy_encoder, lazy_decoder: load.lazy_decoder, offload: load.offload,
+    seed: params.generation.seed, generation: params.generation, input_token_ids: ids, tokenizer_repo: model.hf_repo,
+    software: WORKER.software, worker_id: WORKER.worker_id, device_name: WORKER.device_name,
+  };
+}
+
+function submitJob(exp: Experiment, params: GenerateParams, now: number, finished = false): JobInfo {
+  const r = resolve(exp.load) as { model: ModelSpec; tc: TranscoderSetSpec };
+  let outcome: MockJob["outcome"];
+  if (r.model.gated) {
+    outcome = {
+      error: {
+        code: "gated_model_no_access",
+        message: `${r.model.display_name} is a gated model and the worker has no Hugging Face access to it.`,
+        hint: `Accept the license for ${r.model.hf_repo} on Hugging Face and set HF_TOKEN on the worker, or use Qwen3 0.6B.`,
+      },
+    };
+  } else if (params.prompt.includes("#oom")) {
+    outcome = {
+      error: {
+        code: "out_of_memory",
+        message: "The GPU ran out of memory while running the model.",
+        hint: "Use float16, enable lazy encoder/decoder, or shorten the prompt.",
+      },
+    };
+  } else if (params.prompt.includes("#fail")) {
+    outcome = { error: { code: "internal", message: "The worker hit an unexpected error (mock).", hint: null } };
+  } else {
+    outcome = fakeGenerate(params);
+  }
+  const info: JobInfo = {
+    job_id: uid("job"),
+    experiment_id: exp.id,
+    job_type: "generate",
+    status: "queued",
+    progress: 0,
+    message: null,
+    created_at: new Date(now).toISOString(),
+  };
+  const job: MockJob = { info, submittedAt: finished ? now - QUEUED_MS - RUN_MS - 1 : now, params, load: exp.load, outcome };
+  jobs.set(info.job_id, job);
+  return refresh(job, now);
+}
+
+function refresh(job: MockJob, now: number): JobInfo {
+  const elapsed = now - job.submittedAt;
+  const i = job.info;
+  if (elapsed < QUEUED_MS) return { ...i };
+  if (!i.started_at) i.started_at = new Date(job.submittedAt + QUEUED_MS).toISOString();
+  if (elapsed < QUEUED_MS + RUN_MS) {
+    i.status = "running";
+    i.progress = Math.min(0.95, (elapsed - QUEUED_MS) / RUN_MS);
+    i.message = i.progress < 0.4 ? "Loading model and transcoders" : "Generating";
+    return { ...i };
+  }
+  if (i.status === "running" || i.status === "queued") {
+    i.finished_at = new Date(job.submittedAt + QUEUED_MS + RUN_MS).toISOString();
+    if ("error" in job.outcome) {
+      i.status = "failed";
+      i.error = job.outcome.error;
+      i.message = null;
+    } else {
+      const r = resolve(job.load) as { model: ModelSpec; tc: TranscoderSetSpec };
+      i.status = "succeeded";
+      i.progress = 1;
+      i.message = null;
+      i.result_ref = `results/${i.job_id}.json`;
+      i.repro = repro(job.load, r.model, r.tc, job.params, job.outcome.tokenIds);
+      const exp = experiments.get(i.experiment_id);
+      if (exp && !exp.input_token_ids) exp.input_token_ids = job.outcome.tokenIds;
+    }
+  }
+  return { ...i };
+}
+
+function createExperiment(body: ExperimentCreate, now: number): Experiment {
+  const exp: Experiment = {
+    id: uid("exp"),
+    title: body.title ?? null,
+    prompt: body.prompt,
+    load: body.load,
+    input_token_ids: null,
+    created_at: new Date(now).toISOString(),
+    notes: null,
+  };
+  experiments.set(exp.id, exp);
+  return exp;
+}
+
+export function resetMock(): void {
+  experiments.clear();
+  jobs.clear();
+  const base = Date.now();
+  const load: LoadConfig = {
+    model_id: "qwen3-0.6b", transcoder_set_id: "qwen3-0.6b-plt-lowl0", dtype: "float32",
+    lazy_encoder: true, lazy_decoder: true, offload: "none",
+  };
+  const seeds: [string, string, number][] = [
+    ["The opposite of \"large\" is", "Antonyms", 2 * 86400e3],
+    ["Fact: the capital of the state containing Dallas is", "Two-hop: Dallas -> Texas -> Austin", 3600e3],
+    ["The capital of France is", "Capital of France", 600e3],
+  ];
+  for (const [prompt, title, ago] of seeds) {
+    const exp = createExperiment({ prompt, title, load }, base - ago);
+    submitJob(exp, { kind: "generate", prompt, generation: { max_new_tokens: 16, temperature: 0, top_p: 1, seed: 0 } }, base - ago, true);
+  }
+  for (const j of jobs.values()) refresh(j, base);
+}
+
+resetMock();
+
+// ---- router --------------------------------------------------------------
+
+async function readBody<T>(init?: RequestInit): Promise<T | null> {
+  if (typeof init?.body !== "string") return null;
+  try {
+    return JSON.parse(init.body) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function mockFetch(input: string, init?: RequestInit, opts: { latencyMs?: number } = {}): Promise<Response> {
+  const latency = opts.latencyMs ?? 120;
+  if (latency > 0) await new Promise((r) => setTimeout(r, latency));
+  if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
+  const url = new URL(input, "http://mock.local");
+  const method = (init?.method ?? "GET").toUpperCase();
+  const path = url.pathname.replace(/\/+$/, "");
+  const now = Date.now();
+  let m: RegExpMatchArray | null;
+
+  if (method === "GET" && path === "/api/health") return json(200, { status: "ok", worker: "ok" });
+  if (method === "GET" && path === "/api/models") return json(200, MOCK_REGISTRY);
+  if (method === "GET" && path === "/api/worker") {
+    return json(200, {
+      worker_id: WORKER.worker_id, address: "http://localhost:8001", device_name: WORKER.device_name,
+      compute_capability: [8, 9], total_memory_gb: 8.0, free_memory_gb: WORKER.free_memory_gb, host_ram_gb: 32,
+      native_bf16: WORKER.native_bf16, loaded_model_id: null, loaded_transcoder_set_id: null,
+      cached_assets: WORKER.cached_assets, software: WORKER.software,
+    });
+  }
+  if (method === "POST" && path === "/api/fit-check") {
+    const body = await readBody<FitCheckRequest>(init);
+    if (!body?.load) return json(422, { detail: [{ loc: ["body", "load"], msg: "Field required" }] });
+    const r = mockFitCheck({ load: body.load, job_type: body.job_type ?? "attribute" });
+    return r instanceof Response ? r : json(200, r);
+  }
+  if (method === "GET" && path === "/api/experiments") {
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const all = [...experiments.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    return json(200, all.slice(offset, offset + limit));
+  }
+  if (method === "POST" && path === "/api/experiments") {
+    const body = await readBody<ExperimentCreate>(init);
+    if (!body?.prompt) return json(422, { detail: [{ loc: ["body", "prompt"], msg: "String should have at least 1 character" }] });
+    const r = resolve(body.load);
+    if (r instanceof Response) return r;
+    return json(201, createExperiment(body, now));
+  }
+  if ((m = path.match(/^\/api\/experiments\/([^/]+)$/))) {
+    const exp = experiments.get(decodeURIComponent(m[1]!));
+    if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
+    if (method === "GET") {
+      const expJobs = [...jobs.values()].filter((j) => j.info.experiment_id === exp.id).map((j) => refresh(j, now));
+      return json(200, { experiment: exp, jobs: expJobs });
+    }
+    if (method === "PATCH") {
+      const body = await readBody<{ notes: string | null }>(init);
+      exp.notes = body?.notes ?? null;
+      return json(200, exp);
+    }
+  }
+  if (method === "POST" && (m = path.match(/^\/api\/experiments\/([^/]+)\/jobs$/))) {
+    const exp = experiments.get(decodeURIComponent(m[1]!));
+    if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
+    const body = await readBody<{ params: GenerateParams }>(init);
+    if (!body?.params || body.params.kind !== "generate") {
+      return apiError(400, "invalid_request", "The mock backend only implements generate jobs.");
+    }
+    return json(202, submitJob(exp, body.params, now));
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)(\/result)?$/))) {
+    const job = jobs.get(decodeURIComponent(m[1]!));
+    if (!job) return apiError(404, "invalid_request", "Job not found.");
+    const info = refresh(job, now);
+    if (!m[2]) return json(200, info);
+    if (info.status !== "succeeded" || "error" in job.outcome) {
+      return apiError(409, "invalid_request", `The job has no result (status: ${info.status}).`);
+    }
+    return json(200, job.outcome.result);
+  }
+  return apiError(404, "invalid_request", `Mock backend has no route for ${method} ${path}.`);
+}

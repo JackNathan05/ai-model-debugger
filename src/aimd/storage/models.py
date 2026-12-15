@@ -1,0 +1,84 @@
+"""SQLAlchemy ORM models for experiment storage.
+
+Tables are created with ``Base.metadata.create_all`` for now; Alembic migrations come later,
+so any change to these models must be additive until then.
+
+All column types are portable (SQLite and PostgreSQL). Pydantic sub-models (LoadConfig,
+JobError, ReproMetadata) are stored as JSON produced by ``model_dump(mode="json")``.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
+
+
+class UTCDateTime(TypeDecorator):
+    """Timezone-aware UTC datetime that survives SQLite (which drops tzinfo).
+
+    Aware values are converted to UTC before storage; naive values are assumed to already be
+    UTC. Values read back are always aware UTC datetimes.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is not None:
+            value = value.astimezone(timezone.utc)
+        if dialect.name == "sqlite":
+            return value.replace(tzinfo=None)
+        return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+    def process_result_value(self, value: datetime | None, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+
+# JSON where Python None is stored as SQL NULL (not the JSON literal 'null').
+NullableJSON = JSON(none_as_null=True)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ExperimentRow(Base):
+    __tablename__ = "experiments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    load_config: Mapped[dict] = mapped_column(JSON, nullable=False)
+    input_token_ids: Mapped[list[int] | None] = mapped_column(NullableJSON, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+
+
+class JobRow(Base):
+    __tablename__ = "jobs"
+
+    job_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    experiment_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("experiments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    job_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    progress: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    error: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+    result_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    repro: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+
+    __table_args__ = (Index("ix_jobs_experiment_created", "experiment_id", "created_at"),)

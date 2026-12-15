@@ -1,0 +1,322 @@
+"""Backend API (docs/api-spec.md, "Backend API").
+
+The API owns experiments. It validates configurations against the registry, builds
+JobRequests for the worker (tokenize once: token ids returned by the first job are stored on
+the experiment and sent with every later job), persists job state and caches results.
+
+It depends only on the Protocols in aimd.ports, never on aimd.storage or aimd.worker.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, TypeAdapter, ValidationError
+
+from aimd.api.errors import (
+    ApiError,
+    install_error_handlers,
+    not_found,
+    registry_error,
+    worker_unavailable,
+)
+from aimd.contracts import (
+    ErrorCode,
+    Experiment,
+    ExperimentCreate,
+    FitCheckRequest,
+    FitCheckResponse,
+    JobError,
+    JobInfo,
+    JobParams,
+    JobRequest,
+    JobResult,
+    JobStatus,
+    WorkerCapabilities,
+)
+from aimd.fitcheck import check as fit_check
+from aimd.ports import ExperimentStore, NotFoundError, WorkerClient, WorkerUnavailableError
+from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
+
+CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+FINISHED = {JobStatus.succeeded, JobStatus.failed, JobStatus.cancelled}
+
+_job_result_adapter: TypeAdapter = TypeAdapter(JobResult)
+
+
+# ---------------------------------------------------------------------------
+# Request / response bodies specific to the API
+# ---------------------------------------------------------------------------
+
+
+class HealthResponse(BaseModel):
+    status: str
+    worker: str
+
+
+class ModelsResponse(BaseModel):
+    models: list[ModelSpec]
+    transcoder_sets: list[TranscoderSetSpec]
+
+
+class ExperimentDetail(BaseModel):
+    experiment: Experiment
+    jobs: list[JobInfo]
+
+
+class NotesUpdate(BaseModel):
+    notes: str | None
+
+
+class JobSubmit(BaseModel):
+    params: JobParams
+
+
+# ---------------------------------------------------------------------------
+# App factory
+# ---------------------------------------------------------------------------
+
+
+def create_app(
+    store: ExperimentStore,
+    worker: WorkerClient,
+    registry: Registry | None = None,
+) -> FastAPI:
+    reg = registry if registry is not None else load_registry()
+
+    app = FastAPI(
+        title="AI Model Debugger API",
+        version="0.1.0",
+        description=(
+            "Backend API for the AI Model Debugger. Attribution edge weights are estimates, "
+            "not validated causal effects (PRD §10.5)."
+        ),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    install_error_handlers(app)
+    app.state.store = store
+    app.state.worker = worker
+    app.state.registry = reg
+
+    # -- helpers -----------------------------------------------------------------------
+
+    def _get_experiment(experiment_id: str) -> Experiment:
+        try:
+            return store.get_experiment(experiment_id)
+        except NotFoundError:
+            raise not_found("experiment", experiment_id) from None
+
+    def _get_job(job_id: str) -> JobInfo:
+        try:
+            return store.get_job(job_id)
+        except NotFoundError:
+            raise not_found("job", job_id) from None
+
+    def _capabilities() -> WorkerCapabilities:
+        try:
+            return worker.capabilities()
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+
+    def _resolve(model_id: str, transcoder_set_id: str) -> None:
+        try:
+            reg.resolve(model_id, transcoder_set_id)
+        except RegistryError as exc:
+            raise registry_error(reg, exc, model_id) from None
+
+    def _remember_token_ids(job: JobInfo) -> None:
+        """Tokenize once: keep the first job's token ids on the experiment."""
+        if job.status is not JobStatus.succeeded or job.repro is None or not job.repro.input_token_ids:
+            return
+        try:
+            experiment = store.get_experiment(job.experiment_id)
+        except NotFoundError:
+            return
+        if experiment.input_token_ids is None:
+            store.set_input_token_ids(job.experiment_id, list(job.repro.input_token_ids))
+
+    def _merge(stored: JobInfo, fresh: JobInfo) -> JobInfo:
+        """Take the worker's view, but keep what only the API knows."""
+        update: dict = {}
+        if fresh.result_ref is None and stored.result_ref is not None:
+            update["result_ref"] = stored.result_ref
+        if fresh.experiment_id != stored.experiment_id:
+            update["experiment_id"] = stored.experiment_id
+        return fresh.model_copy(update=update) if update else fresh
+
+    def _mark_forgotten(job: JobInfo) -> JobInfo:
+        now = datetime.now(timezone.utc)
+        return job.model_copy(
+            update={
+                "status": JobStatus.failed,
+                "finished_at": now,
+                "message": "The worker no longer has a record of this job.",
+                "error": JobError(
+                    code=ErrorCode.internal,
+                    message=(
+                        "The worker no longer has a record of this job, most likely because it was "
+                        "restarted while the job was queued or running. The job did not finish."
+                    ),
+                    hint="Run the job again from the experiment page.",
+                ),
+            }
+        )
+
+    def _refresh(job: JobInfo) -> JobInfo:
+        if job.status in FINISHED:
+            return job
+        try:
+            fresh = worker.status(job.job_id)
+        except NotFoundError:
+            updated = _mark_forgotten(job)
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        else:
+            updated = _merge(job, fresh)
+        store.save_job(updated)
+        _remember_token_ids(updated)
+        return updated
+
+    # -- endpoints ---------------------------------------------------------------------
+
+    @app.get("/api/health", response_model=HealthResponse)
+    def health() -> HealthResponse:
+        try:
+            worker.capabilities()
+            worker_state = "ok"
+        except Exception:  # any failure to reach the worker counts as unavailable here
+            worker_state = "unavailable"
+        return HealthResponse(status="ok", worker=worker_state)
+
+    @app.get("/api/models", response_model=ModelsResponse)
+    def models() -> ModelsResponse:
+        return ModelsResponse(models=reg.models, transcoder_sets=reg.transcoder_sets)
+
+    @app.get("/api/worker", response_model=WorkerCapabilities)
+    def worker_capabilities() -> WorkerCapabilities:
+        return _capabilities()
+
+    @app.post("/api/fit-check", response_model=FitCheckResponse)
+    def fit_check_endpoint(request: FitCheckRequest) -> FitCheckResponse:
+        _resolve(request.load.model_id, request.load.transcoder_set_id)
+        caps = _capabilities()
+        return fit_check(reg, request.load, caps, request.job_type)
+
+    @app.post("/api/experiments", response_model=Experiment, status_code=201)
+    def create_experiment(data: ExperimentCreate) -> Experiment:
+        _resolve(data.load.model_id, data.load.transcoder_set_id)
+        if not data.prompt.strip():
+            raise ApiError(
+                422,
+                ErrorCode.invalid_request,
+                "The prompt is empty.",
+                "Type the text you want the model to process.",
+            )
+        return store.create_experiment(data)
+
+    @app.get("/api/experiments", response_model=list[Experiment])
+    def list_experiments(
+        limit: int = Query(50, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ) -> list[Experiment]:
+        return store.list_experiments(limit=limit, offset=offset)
+
+    @app.get("/api/experiments/{experiment_id}", response_model=ExperimentDetail)
+    def get_experiment(experiment_id: str) -> ExperimentDetail:
+        experiment = _get_experiment(experiment_id)
+        return ExperimentDetail(experiment=experiment, jobs=store.list_jobs(experiment_id))
+
+    @app.patch("/api/experiments/{experiment_id}", response_model=Experiment)
+    def update_experiment(experiment_id: str, body: NotesUpdate) -> Experiment:
+        _get_experiment(experiment_id)
+        return store.update_notes(experiment_id, body.notes)
+
+    @app.post("/api/experiments/{experiment_id}/jobs", response_model=JobInfo, status_code=202)
+    def submit_job(experiment_id: str, body: JobSubmit) -> JobInfo:
+        experiment = _get_experiment(experiment_id)
+        if body.params.prompt != experiment.prompt:
+            raise ApiError(
+                400,
+                ErrorCode.invalid_request,
+                "The job's prompt is different from the experiment's prompt. Every job in an "
+                "experiment must use the same prompt so results can be compared token by token.",
+                "Send the experiment's prompt unchanged, or create a new experiment for a new prompt.",
+            )
+        # Re-check in case the registry changed since the experiment was created.
+        _resolve(experiment.load.model_id, experiment.load.transcoder_set_id)
+        request = JobRequest(
+            experiment_id=experiment.id,
+            load=experiment.load,
+            params=body.params,
+            input_token_ids=experiment.input_token_ids,
+        )
+        try:
+            info = worker.submit(request)
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        if info.experiment_id != experiment.id:
+            info = info.model_copy(update={"experiment_id": experiment.id})
+        store.save_job(info)
+        _remember_token_ids(info)
+        return info
+
+    @app.get("/api/jobs/{job_id}", response_model=JobInfo)
+    def get_job(job_id: str) -> JobInfo:
+        return _refresh(_get_job(job_id))
+
+    @app.get("/api/jobs/{job_id}/result")
+    def get_result(job_id: str) -> dict:
+        job = _get_job(job_id)
+        try:
+            return store.get_result(job_id)
+        except NotFoundError:
+            pass
+
+        job = _refresh(job)
+        if job.status is not JobStatus.succeeded:
+            if job.status in FINISHED:
+                message = f"This job {job.status.value} and has no result."
+                if job.error is not None:
+                    message = f"{message} {job.error.message}"
+                hint = job.error.hint if job.error and job.error.hint else "Run the job again."
+            else:
+                message = f"This job is still {job.status.value}; its result is not ready yet."
+                hint = "Wait until the job's status is 'succeeded', then ask for the result again."
+            raise ApiError(409, ErrorCode.invalid_request, message, hint)
+
+        try:
+            raw = worker.result(job_id)
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        except NotFoundError:
+            raise ApiError(
+                404,
+                ErrorCode.internal,
+                "The job finished, but the worker no longer has its result (it may have restarted) "
+                "and no copy was saved.",
+                "Run the job again.",
+            ) from None
+
+        try:
+            result = _job_result_adapter.validate_python(raw)
+        except ValidationError:
+            raise ApiError(
+                502,
+                ErrorCode.internal,
+                "The worker returned a result in an unexpected format, so it was not saved.",
+                "Check that the worker and API are the same version, then run the job again.",
+            ) from None
+        payload = result.model_dump(mode="json")
+        result_ref = store.save_result(job_id, payload)
+        store.save_job(job.model_copy(update={"result_ref": result_ref}))
+        return payload
+
+    return app

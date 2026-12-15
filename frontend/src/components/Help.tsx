@@ -1,0 +1,34 @@
+// Small "?" tooltips for technical terms (PRD Phase 1.5: tooltips for technical terminology).
+
+export const GLOSSARY = {
+  transcoder:
+    "A transcoder is a small helper network trained to imitate one MLP layer of the model using a large set of sparse, more interpretable 'features'. A transcoder set has one per layer and must be trained for the exact model you pick.",
+  gated:
+    "Gated models require accepting the publisher's license on Hugging Face. The worker needs a Hugging Face token with access before it can download them.",
+  dtype:
+    "The number format the weights are loaded in. float32 is the most precise and uses the most memory; float16 halves memory but can overflow on models trained in another format.",
+  lazy:
+    "Lazy loading keeps the transcoder encoder/decoder weights on disk and reads them only when needed. Much less GPU memory, somewhat slower.",
+  fitCheck:
+    "Before running, the backend estimates how much GPU memory this setup needs (model weights + resident transcoder weights + working memory) and compares it with what the worker has free. It is an estimate, not a measurement.",
+  temperature:
+    "Controls randomness. 0 always picks the most likely next token (deterministic); higher values sample more freely.",
+  seed: "Fixed random seed so a sampled run can be reproduced exactly.",
+  maxNewTokens: "The maximum number of tokens the model may generate after your prompt.",
+  tokens:
+    "The model reads text as tokens: words or pieces of words. The number is each token's position, which later views (features, attribution) refer to. A middle dot marks a space.",
+  topK:
+    "The model's probability for each candidate next token right after your prompt (softmax of the final-position logits). These are measured outputs of the model, not estimates.",
+  repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
+} as const;
+
+export type GlossaryTerm = keyof typeof GLOSSARY;
+
+export function Help({ term }: { term: GlossaryTerm }) {
+  const text = GLOSSARY[term];
+  return (
+    <span className="help" tabIndex={0} role="note" aria-label={text}>
+      ?<span className="help-bubble" role="tooltip">{text}</span>
+    </span>
+  );
+}

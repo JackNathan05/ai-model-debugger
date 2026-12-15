@@ -1,0 +1,328 @@
+"""SQL-backed ExperimentStore (SQLite by default, portable to PostgreSQL).
+
+Schema: see aimd.storage.models. Tables are created with ``create_all`` at start-up;
+Alembic migrations come later.
+
+Design notes
+- One short-lived Session per call (``sessionmaker``), so one store instance can be shared by
+  FastAPI worker threads. SQLite connections use ``check_same_thread=False``.
+- Every write runs in a single transaction; on any error it is rolled back, so a failed write
+  never leaves partial data behind (PRD 10.2). On SQLite each transaction starts with
+  ``BEGIN IMMEDIATE`` so read-check-write sequences (e.g. token-id immutability) are atomic
+  across threads and processes. Foreign keys and WAL journal mode are enabled per connection.
+- Job results (attribution graphs can be several MB) are JSON files in ``results_dir``,
+  written atomically (temp file + ``os.replace``); the DB only holds the path (``result_ref``).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from aimd.contracts import Experiment, ExperimentCreate, JobInfo
+from aimd.ports import NotFoundError
+from aimd.storage.models import Base, ExperimentRow, JobRow
+
+_SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class SqlExperimentStore:
+    """ExperimentStore backed by SQLAlchemy plus a directory of JSON result files."""
+
+    def __init__(self, db_url: str = "sqlite:///data/aimd.db", results_dir: str | Path = "data/results") -> None:
+        url = make_url(db_url)
+        self._is_sqlite = url.get_backend_name() == "sqlite"
+        engine_kwargs: dict = {}
+        if self._is_sqlite:
+            database = url.database
+            in_memory = not database or database == ":memory:" or "mode=memory" in str(url)
+            engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+            if in_memory:
+                engine_kwargs["poolclass"] = StaticPool
+            elif not database.startswith("file:"):
+                Path(database).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        else:
+            engine_kwargs["pool_pre_ping"] = True
+
+        self._engine: Engine = create_engine(url, **engine_kwargs)
+        if self._is_sqlite:
+            self._install_sqlite_hooks(self._engine)
+
+        Base.metadata.create_all(self._engine)
+        self._sessions = sessionmaker(bind=self._engine, expire_on_commit=False)
+
+        self._results_dir = Path(results_dir).expanduser().resolve()
+        self._results_dir.mkdir(parents=True, exist_ok=True)
+
+        self._clock_lock = threading.Lock()
+        self._last_created: datetime | None = None
+
+    # ------------------------------------------------------------------ infrastructure
+
+    @staticmethod
+    def _install_sqlite_hooks(engine: Engine) -> None:
+        @event.listens_for(engine, "connect")
+        def _on_connect(dbapi_conn, _record):
+            # Let SQLAlchemy (not pysqlite) control transactions, so BEGIN covers reads too.
+            dbapi_conn.isolation_level = None
+            cur = dbapi_conn.cursor()
+            cur.execute("PRAGMA foreign_keys=ON")
+            cur.execute("PRAGMA journal_mode=WAL")
+            cur.execute("PRAGMA synchronous=NORMAL")
+            cur.execute("PRAGMA busy_timeout=30000")
+            cur.close()
+
+        @event.listens_for(engine, "begin")
+        def _on_begin(conn):
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+    @contextmanager
+    def _tx(self) -> Iterator[Session]:
+        """One session, one transaction: commit on success, roll back on any error."""
+        with self._sessions() as session:
+            with session.begin():
+                yield session
+
+    def close(self) -> None:
+        """Release pooled connections (useful for tests and shutdown)."""
+        self._engine.dispose()
+
+    @property
+    def results_dir(self) -> Path:
+        return self._results_dir
+
+    def _next_created_at(self) -> datetime:
+        """Strictly increasing creation time within this process, so newest-first order is stable."""
+        with self._clock_lock:
+            now = _utcnow()
+            if self._last_created is not None and now <= self._last_created:
+                now = self._last_created + timedelta(microseconds=1)
+            self._last_created = now
+            return now
+
+    # ------------------------------------------------------------------ conversion
+
+    @staticmethod
+    def _to_experiment(row: ExperimentRow) -> Experiment:
+        return Experiment.model_validate(
+            {
+                "id": row.id,
+                "title": row.title,
+                "prompt": row.prompt,
+                "load": row.load_config,
+                "input_token_ids": row.input_token_ids,
+                "created_at": row.created_at,
+                "notes": row.notes,
+            }
+        )
+
+    @staticmethod
+    def _to_job(row: JobRow) -> JobInfo:
+        return JobInfo.model_validate(
+            {
+                "job_id": row.job_id,
+                "experiment_id": row.experiment_id,
+                "job_type": row.job_type,
+                "status": row.status,
+                "progress": row.progress,
+                "message": row.message,
+                "created_at": row.created_at,
+                "started_at": row.started_at,
+                "finished_at": row.finished_at,
+                "error": row.error,
+                "result_ref": row.result_ref,
+                "repro": row.repro,
+            }
+        )
+
+    @staticmethod
+    def _apply_job(row: JobRow, job: JobInfo) -> None:
+        data = job.model_dump(mode="json")
+        row.experiment_id = job.experiment_id
+        row.job_type = data["job_type"]
+        row.status = data["status"]
+        row.progress = job.progress
+        row.message = job.message
+        row.created_at = job.created_at
+        row.started_at = job.started_at
+        row.finished_at = job.finished_at
+        row.error = data["error"]
+        # A JobInfo refreshed from the worker has no result_ref; keep the one we recorded.
+        if job.result_ref is not None:
+            row.result_ref = job.result_ref
+        row.repro = data["repro"]
+
+    @staticmethod
+    def _get_experiment_row(session: Session, experiment_id: str) -> ExperimentRow:
+        row = session.get(ExperimentRow, experiment_id)
+        if row is None:
+            raise NotFoundError(f"experiment {experiment_id!r} not found")
+        return row
+
+    # ------------------------------------------------------------------ experiments
+
+    def create_experiment(self, data: ExperimentCreate) -> Experiment:
+        row = ExperimentRow(
+            id=str(uuid.uuid4()),
+            title=data.title,
+            prompt=data.prompt,
+            load_config=data.load.model_dump(mode="json"),
+            input_token_ids=None,
+            notes=None,
+            created_at=self._next_created_at(),
+        )
+        with self._tx() as session:
+            session.add(row)
+            session.flush()
+            return self._to_experiment(row)
+
+    def get_experiment(self, experiment_id: str) -> Experiment:
+        with self._tx() as session:
+            return self._to_experiment(self._get_experiment_row(session, experiment_id))
+
+    def list_experiments(self, limit: int = 50, offset: int = 0) -> list[Experiment]:
+        if limit < 0 or offset < 0:
+            raise ValueError("limit and offset must be >= 0")
+        stmt = (
+            select(ExperimentRow)
+            .order_by(ExperimentRow.created_at.desc(), ExperimentRow.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        with self._tx() as session:
+            return [self._to_experiment(r) for r in session.scalars(stmt)]
+
+    def set_input_token_ids(self, experiment_id: str, token_ids: list[int]) -> Experiment:
+        ids = [int(t) for t in token_ids]
+        with self._tx() as session:
+            row = self._get_experiment_row(session, experiment_id)
+            if row.input_token_ids is not None:
+                if list(row.input_token_ids) != ids:
+                    raise ValueError(
+                        f"experiment {experiment_id!r} already has different input_token_ids; "
+                        "token ids are immutable once set (ADR-001 obs. 6)"
+                    )
+                return self._to_experiment(row)
+            row.input_token_ids = ids
+            session.flush()
+            return self._to_experiment(row)
+
+    def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
+        with self._tx() as session:
+            row = self._get_experiment_row(session, experiment_id)
+            row.notes = notes
+            session.flush()
+            return self._to_experiment(row)
+
+    # ------------------------------------------------------------------ jobs
+
+    def save_job(self, job: JobInfo) -> JobInfo:
+        for attempt in range(3):
+            try:
+                with self._tx() as session:
+                    self._get_experiment_row(session, job.experiment_id)
+                    row = session.get(JobRow, job.job_id)
+                    if row is None:
+                        row = JobRow(job_id=job.job_id)
+                        self._apply_job(row, job)
+                        session.add(row)
+                    else:
+                        self._apply_job(row, job)
+                    session.flush()
+                    return self._to_job(row)
+            except IntegrityError:
+                # Lost an insert race with another writer of the same job_id: retry as update.
+                if attempt == 2:
+                    raise
+        raise AssertionError("unreachable")
+
+    def get_job(self, job_id: str) -> JobInfo:
+        with self._tx() as session:
+            row = session.get(JobRow, job_id)
+            if row is None:
+                raise NotFoundError(f"job {job_id!r} not found")
+            return self._to_job(row)
+
+    def list_jobs(self, experiment_id: str) -> list[JobInfo]:
+        stmt = (
+            select(JobRow)
+            .where(JobRow.experiment_id == experiment_id)
+            .order_by(JobRow.created_at.asc(), JobRow.job_id.asc())
+        )
+        with self._tx() as session:  # unknown experiment -> [] (callers check via get_experiment)
+            return [self._to_job(r) for r in session.scalars(stmt)]
+
+    # ------------------------------------------------------------------ results
+
+    def _result_path(self, job_id: str) -> Path:
+        if not _SAFE_ID.match(job_id):
+            raise ValueError(f"unsafe job id for a result file name: {job_id!r}")
+        return self._results_dir / f"{job_id}.json"
+
+    def save_result(self, job_id: str, result: dict) -> str:
+        path = self._result_path(job_id)
+        # Serialize first: a non-serializable result fails before touching the disk.
+        payload = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{job_id}.", suffix=".tmp", dir=self._results_dir)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(payload)
+                fh.flush()
+                os.fsync(fh.fileno())
+            self._replace(tmp_name, path)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
+            raise
+
+        result_ref = str(path)
+        with self._tx() as session:
+            row = session.get(JobRow, job_id)
+            if row is not None:
+                row.result_ref = result_ref
+        return result_ref
+
+    @staticmethod
+    def _replace(src: str, dst: Path) -> None:
+        # On Windows os.replace can fail briefly while another thread has dst open for reading.
+        for attempt in range(10):
+            try:
+                os.replace(src, dst)
+                return
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.05)
+
+    def get_result(self, job_id: str) -> dict:
+        try:
+            path = self._result_path(job_id)
+        except ValueError:
+            raise NotFoundError(f"result for job {job_id!r} not found") from None
+        try:
+            with open(path, "rb") as fh:
+                return json.loads(fh.read().decode("utf-8"))
+        except FileNotFoundError:
+            raise NotFoundError(f"result for job {job_id!r} not found") from None

@@ -59,11 +59,16 @@ class Capture:
 
 def capture(
     model: "HookedTransformer",
-    prompt: str,
+    prompt: "str | Sequence[int] | torch.Tensor",
     components: Sequence[ActivationComponent] = tuple(ActivationComponent),
     layers: Iterable[int] | None = None,
 ) -> Capture:
-    """Run one forward pass and capture the requested components. Weights are not modified."""
+    """Run one forward pass and capture the requested components. Weights are not modified.
+
+    `prompt` is either text (tokenized with `model.to_tokens`) or the exact token ids to run
+    (a list of ints or a 1-D / (1, n) tensor). Pass token ids whenever an experiment already
+    has canonical ids, so positions line up with attribution and interventions (ADR-001 obs. 6).
+    """
     import torch
 
     layer_list = list(range(model.cfg.n_layers)) if layers is None else sorted(set(layers))
@@ -76,7 +81,10 @@ def capture(
         for c in components if c is not ActivationComponent.logits
         for layer in layer_list
     }
-    tokens = model.to_tokens(prompt)
+    if isinstance(prompt, str):
+        tokens = model.to_tokens(prompt)
+    else:
+        tokens = torch.as_tensor(prompt, dtype=torch.long).reshape(1, -1).to(model.cfg.device)
     with torch.no_grad():
         logits, cache = model.run_with_cache(tokens, names_filter=lambda n: n in wanted)
 
