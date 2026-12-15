@@ -20,8 +20,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
 | | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
-| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature interventions with baseline comparison in the feature and graph details (built for the PoC, 2026-12-15) |
-| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output, Feature Explorer and Attribution Graph areas done; workflow steps 1 to 5 work in the UI. Interventions and workspace wait on Phase 1.4 |
+| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature suppress / scale / set at chosen tokens, with baseline comparison, saved history (built for the PoC, 2026-12-15). Open: patching, multi-intervention comparison, changed activations and attribution, reproduce button, DG 1.4 |
+| | 1.5 Core application & UX | 🟨 | ⬜ | All five interface areas exist and the full 8-step workflow works in the UI (2026-12-15). Open: Research / Exploration modes, experiment reports, user docs, DG 1.5 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
@@ -318,53 +318,53 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 > The PRD calls this one of the most important components of the product.
 
 ### Functional Requirements: Intervention Controls
-- [ ] Suppress a selected feature
-- [ ] Amplify a selected feature
-- [ ] Set a feature to a specified activation value
-- [ ] Replace or patch one feature activation with another
-- [ ] Intervene at selected token positions
-- [ ] Intervene at selected computational locations
-- [ ] Compare multiple interventions
+- [x] Suppress a selected feature _"Suppress" in feature and graph-node details (2026-12-15)_
+- [x] Amplify a selected feature _"Scale" by any factor_
+- [x] Set a feature to a specified activation value
+- [ ] Replace or patch one feature activation with another _Not built_
+- [x] Intervene at selected token positions _Choose tokens; defaults to where the feature fired_
+- [ ] Intervene at selected computational locations _Layer is fixed by the chosen feature; no other locations yet_
+- [ ] Compare multiple interventions _Past interventions are listed, but not compared side by side; the API accepts several features at once, the UI sends one_
 
 ### Functional Requirements: Experiment Execution
-- [ ] Preserve the original model execution as a baseline
-- [ ] Apply the requested intervention to the original model
-- [ ] Execute the modified model
-- [ ] Capture the modified activations
-- [ ] Record the modified output
-- [ ] Calculate differences between baseline and intervention
-- [ ] Preserve all intervention parameters
+- [x] Preserve the original model execution as a baseline
+- [x] Apply the requested intervention to the original model _circuit-tracer feature_intervention on the real model, attention frozen by default_
+- [x] Execute the modified model
+- [ ] Capture the modified activations _Not built: results hold output probabilities only_
+- [x] Record the modified output _Next-token probabilities, and optional generated text_
+- [x] Calculate differences between baseline and intervention _Probability change per token and KL divergence_
+- [x] Preserve all intervention parameters _Echoed into each saved result_
 
 ### Functional Requirements: Comparison Interface
-- [ ] Original model output
-- [ ] Modified model output
-- [ ] Token probability differences
-- [ ] Changes in relevant feature activations
-- [ ] Changes in attribution relationships, where available
-- [ ] Intervention parameters
-- [ ] Side-by-side original vs. modified view
+- [x] Original model output
+- [x] Modified model output
+- [x] Token probability differences
+- [ ] Changes in relevant feature activations _Not built_
+- [ ] Changes in attribution relationships, where available _Not built_
+- [x] Intervention parameters
+- [x] Side-by-side original vs. modified view
 
 ### Functional Requirements: Experiment Safety
-- [ ] Interventions run on isolated execution instances or controlled model state
-- [ ] Original model weights are never modified
-- [ ] Every intervention is reversible
-- [ ] Experiments preserve the original baseline
-- [ ] Failed interventions do not corrupt future experiments
+- [x] Interventions run on isolated execution instances or controlled model state _Temporary hooks during the forward pass_
+- [x] Original model weights are never modified _Interventions are hooks; weights are not written_
+- [x] Every intervention is reversible _Nothing persists after the job_
+- [x] Experiments preserve the original baseline
+- [ ] Failed interventions do not corrupt future experiments _Bad requests fail with a plain error (tested); a run after a failed one is not yet tested_
 
 ### Deliverables
-- [ ] Intervention execution engine
-- [ ] Feature manipulation controls
-- [ ] Original-vs-modified comparison interface
-- [ ] Intervention history
-- [ ] Experiment metadata storage
+- [x] Intervention execution engine
+- [x] Feature manipulation controls
+- [x] Original-vs-modified comparison interface _Single intervention_
+- [x] Intervention history _Listed under the feature, restored on reopen_
+- [x] Experiment metadata storage
 
 ### Acceptance Criteria
-- [ ] A user can select a feature and suppress or amplify it
-- [ ] The intervention is applied to the original model, not just to a visualization
-- [ ] The system produces a new model execution
-- [ ] The resulting output can be compared with the original
-- [ ] Intervention parameters and results are saved
-- [ ] The user can reproduce an experiment
+- [x] A user can select a feature and suppress or amplify it _Done in the app for the PoC (L17:109547: yen 51% to 35%)_
+- [x] The intervention is applied to the original model, not just to a visualization
+- [x] The system produces a new model execution
+- [x] The resulting output can be compared with the original
+- [x] Intervention parameters and results are saved
+- [ ] The user can reproduce an experiment _Parameters are saved and generation is deterministic; re-running a saved intervention is not yet a button or a test_
 
 ### 🚦 Decision Gate 1.4: Intervention Semantics and Scientific Validity
 - [ ] 1. How will feature activations be modified?
@@ -397,7 +397,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Feature search
 - [x] Layer filtering
 - [x] Activation strengths
-- [x] Feature metadata. _Descriptions still need the first real labels (see Phase 1.2)_
+- [x] Feature metadata. _Including Claude-written descriptions (2026-12-15)_
 
 ### Interface Area 3: Attribution Graph
 - [x] Interactive directed graph
@@ -407,21 +407,21 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Graph filtering
 
 ### Interface Area 4: Intervention Laboratory
-- [ ] Feature modification controls
-- [ ] Intervention execution
-- [ ] Experiment comparison
-- [ ] Intervention history
+- [x] Feature modification controls
+- [x] Intervention execution
+- [x] Experiment comparison _Original vs. modified for one intervention_
+- [x] Intervention history
 
 ### Interface Area 5: Experiment Workspace
-- [ ] Saved experiments
-- [ ] Experiment metadata
-- [ ] Previous results
-- [ ] Graph snapshots
-- [ ] Reproducibility information
+- [x] Saved experiments
+- [x] Experiment metadata
+- [x] Previous results _Reopening restores output, graphs, interventions and the research record_
+- [x] Graph snapshots _Saved graphs per prompt_
+- [x] Reproducibility information _"Reproducibility details" panel_
 
 ### Additional Requirements
 - [ ] Responsive, desktop-first interface
-- [ ] Persistent experiment context
+- [x] Persistent experiment context
 - [x] Clear loading and execution states
 - [x] Useful error messages
 - [x] Tooltips for technical terminology
@@ -430,7 +430,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Both modes run on the same underlying data and experiment infrastructure (§3.3)
 - [x] Exportable graph data
 - [ ] Exportable experiment reports
-- [ ] Users can move between workflow steps without losing the original experiment's context (§4)
+- [x] Users can move between workflow steps without losing the original experiment's context (§4)
 
 ### Technology Stack (proposed; confirm at decision gates)
 - [x] Frontend: React + TypeScript + Cytoscape.js. _React 19, TypeScript, Cytoscape.js 3.35 (graph view loaded on demand)_
@@ -442,7 +442,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Deliverables
 - [ ] Complete application interface
 - [ ] Integrated backend services
-- [ ] Graph visualization environment
+- [x] Graph visualization environment
 - [ ] Experiment workspace
 - [ ] User documentation
 
@@ -452,9 +452,9 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] 3. Inspect its internal features
 - [x] 4. Generate an attribution graph
 - [x] 5. Select and investigate a feature
-- [ ] 6. Perform an intervention
-- [ ] 7. Compare the results
-- [ ] 8. Save the experiment
+- [x] 6. Perform an intervention _PoC walkthrough 2026-12-15_
+- [x] 7. Compare the results
+- [x] 8. Save the experiment
 
 ### 🚦 Decision Gate 1.5: Product Architecture and UX
 - [ ] 1. Standalone desktop app or browser-based app?
