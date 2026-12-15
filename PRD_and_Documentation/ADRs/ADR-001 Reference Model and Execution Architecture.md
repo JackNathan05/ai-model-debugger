@@ -1,6 +1,6 @@
 # ADR-001: Reference Model and Execution Architecture
 
-**Status:** Proposed. Pending the RTX 2060 memory test (§ Pending Evidence).
+**Status:** Accepted (2026-12-14, Jack)
 **Date:** 2026-12-14
 **Decision gate:** DG 1.1: Model and Execution Architecture
 **Owner:** Jack
@@ -49,7 +49,7 @@ Full evidence: [DG-1.1 Assets and Hardware Findings](../Research/DG-1.1%20Assets
 ## Decision
 
 1. **Reference model:** Gemma 2 2B with Gemma Scope per-layer transcoders (cross-layer transcoders are optional later), using circuit-tracer on the TransformerLens backend. It's used for scientific validation (PoC demo, Phase 1.6), not day-to-day development.
-2. **Development model:** a model under 2B parameters on the same TransformerLens backend that fits the RTX 2060. **Candidate:** Qwen3 0.6B (ungated, PLT). **Alternative:** Llama 3.2 1B (gated, PLT + CLT, which mirrors Gemma 2's transcoder options). _Final choice pending the memory test._
+2. **Development model:** **Qwen3 0.6B** with `mwhanna/qwen3-0.6b-transcoders-lowl0`, fp32, **lazy transcoder encoders and decoders** (required on 6 GB). Measured: full pipeline at 4.12 GB peak on the RTX 2060. Llama 3.2 1B (PLT + CLT) stays in the registry as an alternative to evaluate once Meta grants access.
 3. **Execution topology:** **one GPU worker at a time**, reached by a configurable address. Supported worker locations:
    - Local PC (default, all development)
    - Rented cloud GPU, 16–24 GB (on demand, only for reference-model runs that can't run locally)

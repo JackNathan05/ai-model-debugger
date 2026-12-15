@@ -17,7 +17,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
-| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ⬜ | DG 1.1 research done, decision pending |
+| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed (ADR-001). Build work in progress |
 | | 1.2 Feature extraction & explorer | ⬜ | ⬜ | |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
@@ -162,15 +162,15 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Unsupported configurations produce understandable errors
 
 ### 🚦 Decision Gate 1.1: Model and Execution Architecture
-- [ ] 1. Which model architecture will serve as the initial reference implementation?
-- [ ] 2. Gemma 2 2B, or choose the model by availability and maturity of pretrained interpretability assets?
-- [ ] 3. Which transformer components must be captured in the first release?
-- [ ] 4. One GPU worker or a distributed execution environment?
-- [ ] 5. Bring-your-own local model, or predefined models only?
-- [ ] **Required outcome:** documented reference model, supported execution configuration and agreed activation extraction interface
+- [x] 1. Which model architecture will serve as the initial reference implementation?
+- [x] 2. Gemma 2 2B, or choose the model by availability and maturity of pretrained interpretability assets?
+- [x] 3. Which transformer components must be captured in the first release?
+- [x] 4. One GPU worker or a distributed execution environment?
+- [x] 5. Bring-your-own local model, or predefined models only?
+- [x] **Required outcome:** documented reference model, supported execution configuration and agreed activation extraction interface
 - [ ] Reference implementation is reliable before model support expands
 
-**Decision:** _Proposed: Gemma 2 2B as the reference model (run on demand); a small model under 2B as the local development model; a single worker at a configurable address; predefined models only. Pending the RTX 2060 memory test._
+**Decision:** _Accepted: Gemma 2 2B as the reference model (on a rented GPU, on demand); Qwen3 0.6B with lazy transcoders as the local development model; a single worker at a configurable address; predefined models only._
 **ADR:** [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)
 
 ---
@@ -1337,7 +1337,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 | Done | Decision | Stage | ADR | Owner | Date |
 |---|---|---|---|---|---|
-| 🟨 | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Proposed) | Jack | 2026-12-14 |
+| ✅ | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Accepted) | Jack | 2026-12-14 |
 | ⬜ | Feature extraction method | 1.2 | | | |
 | ⬜ | Attribution methodology | 1.3 | | | |
 | ⬜ | Graph data schema | 1.3 | | | |
