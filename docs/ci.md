@@ -28,6 +28,5 @@ docker pull ghcr.io/jacknathan05/aimd-worker:<commit sha>  # exact code for a re
 
 The image holds code and pinned dependencies only: no model weights, no Hugging Face token.
 The package is linked to the public repository through the
-`org.opencontainers.image.source` label. If it shows as private, change its visibility to
-public once under the package's settings on GitHub, so a rented GPU can pull it without
-logging in.
+`org.opencontainers.image.source` label and is public: anyone, including a rented GPU, can pull
+it without logging in (checked 2026-12-15).
