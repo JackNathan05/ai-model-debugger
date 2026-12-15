@@ -51,6 +51,10 @@ def main() -> None:
     ap.add_argument("--transcoders", required=True)
     ap.add_argument("--dtype", default="float32", choices=DTYPES)
     ap.add_argument("--offload", default=None, choices=["cpu", "disk"])
+    ap.add_argument("--lazy-encoder", action="store_true",
+                    help="Read transcoder encoder weights from disk on access instead of holding them in memory")
+    ap.add_argument("--eager-decoder", action="store_true",
+                    help="Hold decoder weights in memory (circuit-tracer default is lazy)")
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--max-feature-nodes", type=int, default=4096)
     ap.add_argument("--prompt", default="Fact: the capital of the state containing Dallas is")
@@ -86,7 +90,8 @@ def main() -> None:
     try:
         t0 = time.perf_counter()
         model = ReplacementModel.from_pretrained(
-            args.model, args.transcoders, backend="transformerlens", dtype=DTYPES[args.dtype]
+            args.model, args.transcoders, backend="transformerlens", dtype=DTYPES[args.dtype],
+            lazy_encoder=args.lazy_encoder, lazy_decoder=not args.eager_decoder,
         )
         result["load_seconds"] = round(time.perf_counter() - t0, 1)
         result["memory"].append(gpu_state("after_load"))
@@ -146,7 +151,8 @@ def main() -> None:
     result["peak_gpu_gb"] = round(torch.cuda.max_memory_allocated() / GB, 3)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    name = f"{args.model.replace('/', '_')}_{args.dtype}_{args.offload or 'nooffload'}.json"
+    lazy = "lazyenc" if args.lazy_encoder else "eagerenc"
+    name = f"{args.model.replace('/', '_')}_{args.dtype}_{lazy}_{args.offload or 'nooffload'}.json"
     (out / name).write_text(json.dumps(result, indent=2))
     print(f"\nstatus={result['status']} peak_gpu={result['peak_gpu_gb']}GB -> {out / name}")
 

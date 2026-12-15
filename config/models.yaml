@@ -1,0 +1,97 @@
+# Registry of supported (predefined) models and interpretability assets.
+# ADR-001: predefined models only. Bring-your-own models are deferred to Phase 3.1.
+#
+# Sizes and shapes were read from Hugging Face safetensors metadata on 2026-12-14.
+# Revisions are pinned for reproducibility (PRD §10.3); bump them deliberately.
+
+models:
+  - id: qwen3-0.6b
+    display_name: Qwen3 0.6B
+    hf_repo: Qwen/Qwen3-0.6B
+    revision: c1899de289a04d12100db370d81485cdf75e47ca
+    architecture: qwen3
+    backend: transformerlens
+    role: development
+    gated: false
+    n_params: 751632384          # as stored in safetensors (includes untied lm_head copy)
+    n_layers: 28
+    d_model: 1024
+    d_mlp: 3072
+    vocab_size: 151936
+    native_dtype: bfloat16
+
+  - id: llama-3.2-1b
+    display_name: Llama 3.2 1B
+    hf_repo: meta-llama/Llama-3.2-1B
+    revision: 4e20de362430cd3b72f300e6b0f18e50e7166e08
+    architecture: llama
+    backend: transformerlens
+    role: development
+    gated: true                  # requires accepting Meta's license on Hugging Face
+    n_params: 1235814400
+    n_layers: 16
+    d_model: 2048
+    d_mlp: 8192
+    vocab_size: 128256
+    native_dtype: bfloat16
+
+  - id: gemma-2-2b
+    display_name: Gemma 2 2B
+    hf_repo: google/gemma-2-2b
+    revision: c5ebcd40d208330abc697524c919956e692655cf
+    architecture: gemma2
+    backend: transformerlens
+    role: reference
+    gated: true                  # requires accepting Gemma terms on Hugging Face
+    n_params: 2614341888
+    n_layers: 26
+    d_model: 2304
+    d_mlp: 9216
+    vocab_size: 256000
+    native_dtype: float32
+
+transcoder_sets:
+  - id: qwen3-0.6b-plt-lowl0
+    model_id: qwen3-0.6b
+    hf_repo: mwhanna/qwen3-0.6b-transcoders-lowl0
+    revision: f28e5268fa1f3f685e028a8ba64a553e862dc7c3
+    circuit_tracer_ref: mwhanna/qwen3-0.6b-transcoders-lowl0
+    kind: per_layer
+    n_layers: 28
+    d_model: 1024
+    width: 163840
+    stored_dtype: bfloat16
+    has_skip: false
+    download_gb: 18.80
+    feature_input_hook: mlp.hook_in
+    feature_output_hook: mlp.hook_out
+
+  - id: llama-3.2-1b-plt
+    model_id: llama-3.2-1b
+    hf_repo: mntss/transcoder-Llama-3.2-1B
+    revision: c37a82c1ec4cea30d424850d159b17b720ce19e2
+    circuit_tracer_ref: llama
+    kind: per_layer
+    n_layers: 16
+    d_model: 2048
+    width: 131072
+    stored_dtype: bfloat16
+    has_skip: true               # W_skip: d_model x d_model per layer
+    download_gb: 17.32
+    feature_input_hook: hook_resid_mid
+    feature_output_hook: hook_mlp_out
+
+  - id: gemma-scope-plt-16k
+    model_id: gemma-2-2b
+    hf_repo: mwhanna/gemma-scope-transcoders
+    revision: 3412e19be8f72d47f8683cb92028a46513222b2b
+    circuit_tracer_ref: gemma
+    kind: per_layer
+    n_layers: 26
+    d_model: 2304
+    width: 16384
+    stored_dtype: float32
+    has_skip: false
+    download_gb: 7.86
+    feature_input_hook: ln2.hook_normalized
+    feature_output_hook: hook_mlp_out

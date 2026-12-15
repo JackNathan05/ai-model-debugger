@@ -1,0 +1,244 @@
+"""Worker contract (ADR-001).
+
+The API backend talks to a GPU worker only through these messages, so a worker on the
+local PC and one on a rented cloud GPU are interchangeable. Every result carries
+ReproMetadata so an experiment can be reproduced exactly (PRD §10.3).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+from typing import Annotated, Literal, Union
+
+from pydantic import BaseModel, Field
+
+from aimd.registry import DType
+
+# ---------------------------------------------------------------------------
+# Capabilities
+# ---------------------------------------------------------------------------
+
+
+class SoftwareVersions(BaseModel):
+    python: str
+    torch: str
+    cuda: str | None = None
+    transformers: str | None = None
+    transformer_lens: str | None = None
+    circuit_tracer: str | None = None
+
+
+class WorkerCapabilities(BaseModel):
+    """Sent by a worker when it connects, and refreshed on request."""
+
+    worker_id: str
+    address: str
+    device_name: str
+    compute_capability: tuple[int, int] | None = None
+    total_memory_gb: float = Field(ge=0)
+    free_memory_gb: float = Field(ge=0)
+    host_ram_gb: float = Field(ge=0)
+    native_bf16: bool
+    loaded_model_id: str | None = None
+    loaded_transcoder_set_id: str | None = None
+    cached_assets: list[str] = Field(default_factory=list, description="Registry ids already downloaded")
+    software: SoftwareVersions
+
+
+# ---------------------------------------------------------------------------
+# Load configuration and fit-check
+# ---------------------------------------------------------------------------
+
+
+class OffloadMode(str, Enum):
+    none = "none"
+    cpu = "cpu"
+    disk = "disk"
+
+
+class LoadConfig(BaseModel):
+    """What to put on the worker. Validated against the registry before any job runs."""
+
+    model_id: str
+    transcoder_set_id: str
+    dtype: DType = DType.float32
+    lazy_encoder: bool = False
+    lazy_decoder: bool = True
+    offload: OffloadMode = OffloadMode.none
+
+
+class JobType(str, Enum):
+    generate = "generate"
+    capture_activations = "capture_activations"
+    extract_features = "extract_features"
+    attribute = "attribute"
+    intervene = "intervene"
+
+
+class MemoryBreakdown(BaseModel):
+    cuda_context_gb: float
+    model_weights_gb: float
+    transcoder_resident_gb: float
+    workspace_gb: float
+
+    @property
+    def total_gb(self) -> float:
+        return round(
+            self.cuda_context_gb + self.model_weights_gb + self.transcoder_resident_gb + self.workspace_gb, 3
+        )
+
+
+class FitCheckRequest(BaseModel):
+    load: LoadConfig
+    job_type: JobType = JobType.attribute
+
+
+class FitCheckResponse(BaseModel):
+    fits: bool
+    estimated_gb: float
+    available_gb: float
+    headroom_gb: float
+    breakdown: MemoryBreakdown
+    warnings: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list, description="Changes that would make it fit")
+
+
+# ---------------------------------------------------------------------------
+# Jobs
+# ---------------------------------------------------------------------------
+
+
+class ActivationComponent(str, Enum):
+    """Components captured in the first release (ADR-001 decision 5)."""
+
+    resid_pre = "resid_pre"
+    mlp_in = "mlp_in"
+    mlp_out = "mlp_out"
+    attn_out = "attn_out"
+    logits = "logits"
+
+
+class GenerationSettings(BaseModel):
+    max_new_tokens: int = Field(default=16, ge=1, le=2048)
+    temperature: float = Field(default=0.0, ge=0.0)
+    top_p: float = Field(default=1.0, gt=0.0, le=1.0)
+    seed: int = 0
+
+
+class GenerateParams(BaseModel):
+    kind: Literal["generate"] = "generate"
+    prompt: str
+    generation: GenerationSettings = GenerationSettings()
+
+
+class CaptureActivationsParams(BaseModel):
+    kind: Literal["capture_activations"] = "capture_activations"
+    prompt: str
+    components: list[ActivationComponent] = Field(default_factory=lambda: list(ActivationComponent))
+    layers: list[int] | None = Field(default=None, description="None = all layers")
+
+
+class ExtractFeaturesParams(BaseModel):
+    kind: Literal["extract_features"] = "extract_features"
+    prompt: str
+    layers: list[int] | None = None
+    top_k_per_position: int = Field(default=64, ge=1)
+
+
+class AttributeParams(BaseModel):
+    kind: Literal["attribute"] = "attribute"
+    prompt: str
+    target_tokens: list[str] | None = Field(default=None, description="None = auto-select salient logits")
+    max_n_logits: int = Field(default=10, ge=1)
+    desired_logit_prob: float = Field(default=0.95, gt=0.0, le=1.0)
+    batch_size: int = Field(default=64, ge=1)
+    max_feature_nodes: int | None = Field(default=4096, ge=1)
+
+
+class FeatureIntervention(BaseModel):
+    layer: int = Field(ge=0)
+    position: int = Field(ge=0)
+    feature: int = Field(ge=0)
+    value: float
+
+
+class InterveneParams(BaseModel):
+    kind: Literal["intervene"] = "intervene"
+    prompt: str
+    interventions: list[FeatureIntervention] = Field(min_length=1)
+    freeze_attention: bool = True
+    constrained_layers: tuple[int, int] | None = None
+    generation: GenerationSettings | None = Field(default=None, description="None = single forward pass")
+
+
+JobParams = Annotated[
+    Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams],
+    Field(discriminator="kind"),
+]
+
+
+class JobRequest(BaseModel):
+    experiment_id: str
+    load: LoadConfig
+    params: JobParams
+
+
+class JobStatus(str, Enum):
+    queued = "queued"
+    running = "running"
+    succeeded = "succeeded"
+    failed = "failed"
+    cancelled = "cancelled"
+
+
+class ErrorCode(str, Enum):
+    unsupported_model = "unsupported_model"
+    incompatible_assets = "incompatible_assets"
+    does_not_fit = "does_not_fit"
+    out_of_memory = "out_of_memory"
+    gated_model_no_access = "gated_model_no_access"
+    invalid_request = "invalid_request"
+    worker_unavailable = "worker_unavailable"
+    internal = "internal"
+
+
+class JobError(BaseModel):
+    code: ErrorCode
+    message: str = Field(description="Plain-language explanation shown to the user")
+    hint: str | None = Field(default=None, description="What the user can do about it")
+
+
+class ReproMetadata(BaseModel):
+    """Everything needed to reproduce a result (PRD §10.3)."""
+
+    model_id: str
+    model_revision: str
+    transcoder_set_id: str
+    transcoder_revision: str
+    dtype: DType
+    lazy_encoder: bool
+    lazy_decoder: bool
+    offload: OffloadMode
+    seed: int | None = None
+    generation: GenerationSettings | None = None
+    input_token_ids: list[int]
+    tokenizer_repo: str
+    software: SoftwareVersions
+    worker_id: str
+    device_name: str
+
+
+class JobInfo(BaseModel):
+    job_id: str
+    experiment_id: str
+    job_type: JobType
+    status: JobStatus
+    progress: float = Field(default=0.0, ge=0.0, le=1.0)
+    message: str | None = None
+    created_at: datetime
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    error: JobError | None = None
+    result_ref: str | None = Field(default=None, description="Storage reference for the result payload")
+    repro: ReproMetadata | None = None

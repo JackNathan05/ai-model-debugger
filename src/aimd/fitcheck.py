@@ -1,0 +1,123 @@
+"""Fit-check: predict whether a load configuration fits on a worker before running it.
+
+PRD 1.1 requires that unsupported configurations produce understandable errors. Running a
+job and waiting for a CUDA out-of-memory crash is slow and unhelpful, so the backend asks
+first. The estimate is conservative: weights are counted exactly from registry shapes, and
+fixed allowances cover the CUDA context and per-job working memory.
+
+The allowances below are initial values. Calibrate them against measured runs in
+experiments/results/ (see ADR-001, Pending Evidence).
+"""
+
+from __future__ import annotations
+
+from aimd.contracts import (
+    FitCheckResponse,
+    JobType,
+    LoadConfig,
+    MemoryBreakdown,
+    OffloadMode,
+    WorkerCapabilities,
+)
+from aimd.registry import DType, Registry
+
+GB = 1024**3
+
+# Uncalibrated initial allowances (GB).
+CUDA_CONTEXT_GB = 0.40
+WORKSPACE_GB = {
+    JobType.generate: 0.25,
+    JobType.capture_activations: 0.50,
+    JobType.extract_features: 0.50,
+    JobType.attribute: 1.50,
+    JobType.intervene: 0.50,
+}
+SAFETY_MARGIN = 0.10  # keep 10% of free memory in reserve
+
+
+def _gb(n_bytes: float) -> float:
+    return round(n_bytes / GB, 3)
+
+
+def estimate(registry: Registry, load: LoadConfig, job_type: JobType) -> MemoryBreakdown:
+    model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
+    b = load.dtype.nbytes
+
+    resident_tc_params = tc.small_params
+    if not load.lazy_encoder:
+        resident_tc_params += tc.params_per_matrix
+    if not load.lazy_decoder:
+        resident_tc_params += tc.params_per_matrix
+
+    return MemoryBreakdown(
+        cuda_context_gb=CUDA_CONTEXT_GB,
+        model_weights_gb=_gb(model.n_params * b),
+        transcoder_resident_gb=_gb(resident_tc_params * b),
+        workspace_gb=WORKSPACE_GB[job_type],
+    )
+
+
+def check(
+    registry: Registry,
+    load: LoadConfig,
+    worker: WorkerCapabilities,
+    job_type: JobType = JobType.attribute,
+) -> FitCheckResponse:
+    breakdown = estimate(registry, load, job_type)
+    available = round(worker.free_memory_gb * (1 - SAFETY_MARGIN), 3)
+    needed = breakdown.total_gb
+    warnings: list[str] = []
+    suggestions: list[str] = []
+
+    model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
+    if model.gated:
+        warnings.append(f"{model.display_name} is gated: the worker needs a Hugging Face token with access.")
+    if load.dtype is DType.bfloat16 and not worker.native_bf16:
+        warnings.append(f"{worker.device_name} has no native bfloat16; it will be emulated and slow. Prefer float16.")
+    if load.dtype is DType.float16 and model.native_dtype is not DType.float16:
+        warnings.append(
+            f"{model.display_name} was trained in {model.native_dtype.value}; float16 can overflow. "
+            "Compare against a float32 baseline before trusting results."
+        )
+    if load.lazy_encoder or load.lazy_decoder:
+        warnings.append("Lazy transcoder weights are read from disk on access: slower, but far less memory.")
+    if load.offload is not OffloadMode.none:
+        warnings.append("Offload only reduces memory during attribution; the model must still fit to load.")
+    if tc.id not in worker.cached_assets:
+        warnings.append(f"Transcoders are not cached on this worker; first run downloads ~{tc.download_gb} GB.")
+
+    fits = needed <= available
+    if not fits:
+        trials: list[tuple[str, LoadConfig]] = []
+        if load.dtype is DType.float32:
+            trials.append(("use float16", load.model_copy(update={"dtype": DType.float16})))
+        if not load.lazy_decoder:
+            trials.append(("enable lazy_decoder", load.model_copy(update={"lazy_decoder": True})))
+        if not load.lazy_encoder:
+            trials.append(("enable lazy_encoder", load.model_copy(update={"lazy_encoder": True})))
+        if load.dtype is DType.float32 and not load.lazy_encoder:
+            trials.append((
+                "use float16 and enable lazy_encoder + lazy_decoder",
+                load.model_copy(update={"dtype": DType.float16, "lazy_encoder": True, "lazy_decoder": True}),
+            ))
+        for label, alt in trials:
+            alt_needed = estimate(registry, alt, job_type).total_gb
+            if alt_needed <= available:
+                suggestions.append(f"{label} (estimated {alt_needed} GB)")
+        if not suggestions:
+            min_cfg = load.model_copy(update={"dtype": DType.float16, "lazy_encoder": True, "lazy_decoder": True})
+            floor = estimate(registry, min_cfg, job_type).total_gb
+            suggestions.append(
+                f"Use a worker with at least {round(floor / (1 - SAFETY_MARGIN), 1)} GB free GPU memory "
+                f"(e.g. a rented GPU)."
+            )
+
+    return FitCheckResponse(
+        fits=fits,
+        estimated_gb=needed,
+        available_gb=available,
+        headroom_gb=round(available - needed, 3),
+        breakdown=breakdown,
+        warnings=warnings,
+        suggestions=suggestions,
+    )

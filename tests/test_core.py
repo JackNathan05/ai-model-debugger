@@ -1,0 +1,120 @@
+import pytest
+from pydantic import TypeAdapter, ValidationError
+
+from aimd.contracts import (
+    AttributeParams,
+    InterveneParams,
+    JobParams,
+    JobType,
+    LoadConfig,
+    SoftwareVersions,
+    WorkerCapabilities,
+)
+from aimd.fitcheck import check, estimate
+from aimd.registry import DType, Registry, RegistryError, load_registry
+
+
+@pytest.fixture(scope="module")
+def registry() -> Registry:
+    return load_registry()
+
+
+@pytest.fixture
+def rtx2060() -> WorkerCapabilities:
+    """The dev PC as measured: 6 GB card with ~0.9 GB used by the display."""
+    return WorkerCapabilities(
+        worker_id="local-pc",
+        address="localhost:8001",
+        device_name="NVIDIA GeForce RTX 2060",
+        compute_capability=(7, 5),
+        total_memory_gb=6.0,
+        free_memory_gb=5.3,
+        host_ram_gb=16.0,
+        native_bf16=False,
+        software=SoftwareVersions(python="3.11", torch="2.14.1+cu126"),
+    )
+
+
+# --- registry -------------------------------------------------------------------------
+
+
+def test_registry_loads_all_three_models(registry):
+    assert {m.id for m in registry.models} == {"qwen3-0.6b", "llama-3.2-1b", "gemma-2-2b"}
+    assert registry.model("gemma-2-2b").role.value == "reference"
+
+
+def test_each_model_has_a_transcoder_set(registry):
+    for m in registry.models:
+        assert registry.transcoders_for(m.id), m.id
+
+
+def test_unknown_model_gives_readable_error(registry):
+    with pytest.raises(RegistryError, match="not supported.*Supported models"):
+        registry.model("gpt-5")
+
+
+def test_mismatched_transcoders_rejected(registry):
+    with pytest.raises(RegistryError, match="trained for 'gemma-2-2b'.*Compatible sets"):
+        registry.resolve("qwen3-0.6b", "gemma-scope-plt-16k")
+
+
+def test_registry_rejects_shape_mismatch(registry):
+    data = registry.model_dump(mode="json")
+    data["transcoder_sets"][0]["d_model"] = 999
+    with pytest.raises(ValidationError, match="does not match model"):
+        Registry.model_validate(data)
+
+
+# --- fit-check ------------------------------------------------------------------------
+
+
+def test_transcoder_size_matches_download(registry):
+    """Eager encoder+decoder in the stored dtype should be close to the published download size."""
+    for tc in registry.transcoder_sets:
+        load = LoadConfig(model_id=tc.model_id, transcoder_set_id=tc.id, dtype=tc.stored_dtype,
+                          lazy_encoder=False, lazy_decoder=False)
+        gb = estimate(registry, load, JobType.generate).transcoder_resident_gb * (1024**3) / 1e9
+        assert gb == pytest.approx(tc.download_gb, rel=0.05), tc.id
+
+
+def test_qwen_eager_fp32_does_not_fit_but_lazy_does(registry, rtx2060):
+    load = LoadConfig(model_id="qwen3-0.6b", transcoder_set_id="qwen3-0.6b-plt-lowl0", dtype=DType.float32)
+    r = check(registry, load, rtx2060)
+    assert not r.fits
+    assert r.breakdown.transcoder_resident_gb > 15  # 163,840-wide encoders x 28 layers
+    assert any("lazy_encoder" in s for s in r.suggestions)
+
+    lazy = load.model_copy(update={"dtype": DType.float16, "lazy_encoder": True})
+    assert check(registry, lazy, rtx2060).fits
+
+
+def test_gemma_reference_needs_a_bigger_worker(registry, rtx2060):
+    load = LoadConfig(model_id="gemma-2-2b", transcoder_set_id="gemma-scope-plt-16k",
+                      dtype=DType.float16, lazy_encoder=True, lazy_decoder=True)
+    r = check(registry, load, rtx2060)
+    assert not r.fits
+    assert any("worker with at least" in s for s in r.suggestions)
+    assert any("gated" in w for w in r.warnings)
+
+
+def test_bf16_on_turing_warns(registry, rtx2060):
+    load = LoadConfig(model_id="qwen3-0.6b", transcoder_set_id="qwen3-0.6b-plt-lowl0",
+                      dtype=DType.bfloat16, lazy_encoder=True)
+    assert any("no native bfloat16" in w for w in check(registry, load, rtx2060).warnings)
+
+
+# --- contracts ------------------------------------------------------------------------
+
+
+def test_job_params_discriminated_by_kind():
+    adapter = TypeAdapter(JobParams)
+    p = adapter.validate_python({"kind": "attribute", "prompt": "Fact: the capital of the state containing Dallas is"})
+    assert isinstance(p, AttributeParams)
+    p = adapter.validate_python({"kind": "intervene", "prompt": "x",
+                                 "interventions": [{"layer": 3, "position": 5, "feature": 42, "value": 0.0}]})
+    assert isinstance(p, InterveneParams)
+
+
+def test_intervention_requires_at_least_one_change():
+    with pytest.raises(ValidationError):
+        InterveneParams(prompt="x", interventions=[])
