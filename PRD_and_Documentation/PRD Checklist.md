@@ -1,0 +1,1366 @@
+# AI Model Debugger: PRD Checklist
+
+Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
+
+**How to use this file**
+- Mark an item done by changing `- [ ]` to `- [x]`.
+- For decision gates, fill in the **Decision** and **ADR** lines when the gate is closed. Then record the ADR in the [ADR Log](#adr-log).
+- Do not start a phase until the previous phase's decision gate is closed. The PRD requires this.
+- Update the [Progress Summary](#progress-summary) table when a phase changes status.
+
+**Status key:** ⬜ Not started · 🟨 In progress · ✅ Done · ⛔ Blocked
+
+---
+
+## Progress Summary
+
+| Milestone | Phase | Status | Gate closed | Notes |
+|---|---|---|---|---|
+| **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
+| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ⬜ | DG 1.1 research done, decision pending |
+| | 1.2 Feature extraction & explorer | ⬜ | ⬜ | |
+| | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
+| | 1.4 Intervention laboratory | ⬜ | ⬜ | |
+| | 1.5 Core application & UX | ⬜ | ⬜ | |
+| | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
+| **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
+| | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
+| | 2.3 Automated experiment generation | ⬜ | ⬜ | |
+| | 2.4 Automated causal validation | ⬜ | ⬜ | |
+| | 2.5 Automated research agent | ⬜ | ⬜ | |
+| | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
+| | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
+| **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
+| | 3.2 Automated feature discovery | ⬜ | ⬜ | |
+| | 3.3 Advanced circuit discovery | ⬜ | ⬜ | |
+| | 3.4 Cross-model comparison | ⬜ | ⬜ | |
+| | 3.5 Continuous monitoring | ⬜ | ⬜ | |
+| | 3.6 Advanced research agent | ⬜ | ⬜ | |
+| | 3.7 Level 3 validation & release | ⬜ | ⬜ | |
+| **Cross-cutting** | §8 Architecture · §9 Data structures · §10 NFRs · §11 Metrics · §12 Risks · §13 ADRs | ⬜ | n/a | |
+
+---
+
+## Table of Contents
+
+- [Proof of Concept (§15)](#proof-of-concept-15)
+- [Level 1: Visualization Platform](#level-1-visualization-platform)
+  - [Phase 1.1](#phase-11-model-integration-and-execution-infrastructure) · [1.2](#phase-12-feature-extraction-and-feature-explorer) · [1.3](#phase-13-attribution-engine-and-graph-generation) · [1.4](#phase-14-intervention-laboratory) · [1.5](#phase-15-core-application-and-user-experience) · [1.6](#phase-16-level-1-validation-and-release)
+- [Level 2: Automated Research Platform](#level-2-automated-research-platform)
+  - [Phase 2.1](#phase-21-automated-feature-interpretation) · [2.2](#phase-22-automated-circuit-discovery) · [2.3](#phase-23-automated-experiment-generation) · [2.4](#phase-24-automated-causal-validation) · [2.5](#phase-25-automated-research-agent) · [2.6](#phase-26-research-workspace-and-reporting) · [2.7](#phase-27-level-2-validation-and-release)
+- [Level 3: General-Purpose Interpretability Engine](#level-3-general-purpose-interpretability-engine)
+  - [Phase 3.1](#phase-31-multi-architecture-model-support) · [3.2](#phase-32-automated-feature-discovery) · [3.3](#phase-33-advanced-circuit-discovery) · [3.4](#phase-34-cross-model-mechanistic-comparison) · [3.5](#phase-35-continuous-model-monitoring-and-behavior-investigation) · [3.6](#phase-36-advanced-research-agent) · [3.7](#phase-37-level-3-validation-and-release)
+- [Cross-Cutting Requirements](#cross-cutting-requirements)
+  - [System Architecture (§8)](#system-architecture-8) · [Core Data Structures (§9)](#core-data-structures-9) · [Non-Functional Requirements (§10)](#non-functional-requirements-10) · [Success Metrics (§11)](#success-metrics-11) · [Risk Mitigations (§12)](#risk-mitigations-12) · [ADR Log](#adr-log)
+- [Out of Scope Reminders (§14)](#out-of-scope-reminders-14)
+
+---
+
+## Proof of Concept (§15)
+
+> Keep the first build narrow. It only needs to prove the complete workflow works end to end before the platform expands.
+
+### Reference Implementation Setup
+- [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
+- [ ] Confirm the hardware can run the reference model (Gemma 2 2B + transcoders ≈ 9 GB in fp16; the PC has 6 GB of GPU memory, so this needs offload or a cloud GPU)
+- [ ] If assets are unavailable, revisit model selection **before** building the rest of the prototype
+- [ ] Set up a local or dedicated GPU execution environment
+- [ ] Desktop-first web application shell
+
+### Processing Pipeline
+- [ ] 1. Execute the model on a user-submitted text prompt
+- [ ] 2. Capture internal activations
+- [ ] 3. Extract interpretable features
+- [ ] 4. Generate an attribution graph
+- [ ] 5. Display the graph
+- [ ] 6. Allow the user to select a feature
+- [ ] 7. Modify the selected feature's activation
+- [ ] 8. Re-execute the original model
+- [ ] 9. Compare the results
+
+### Demonstration Scenario: *"Fact: the capital of the state containing Dallas is..."*
+- [ ] Observe the original answer
+- [ ] Identify geographic and relationship-related features
+- [ ] Explore the relevant attribution graph
+- [ ] Investigate the Texas-related representation
+- [ ] Suppress or modify the relevant feature
+- [ ] Execute the intervention
+- [ ] Compare the original and modified outputs
+- [ ] Save the experiment
+- [ ] Establish the observed pathway experimentally; do not assume it from the published example
+
+### PoC Acceptance Criteria
+- [ ] The model executes locally or on the designated GPU worker
+- [ ] Internal activations are captured
+- [ ] Compatible pretrained features can be extracted
+- [ ] An attribution graph is generated
+- [ ] The graph is interactively explorable
+- [ ] A feature can be selected and investigated
+- [ ] A real intervention can be applied to the original model
+- [ ] The modified execution can be compared with the baseline
+- [ ] The complete experiment can be saved and reproduced
+
+---
+
+# Level 1: Visualization Platform
+
+**Objective:** A working AI model debugger for investigating individual prompts and exploring the internal computations behind model outputs, built on existing research and libraries.
+
+## Phase 1.1: Model Integration and Execution Infrastructure
+
+### Functional Requirements: Model Management
+- [ ] Support loading locally hosted open-weight models
+- [ ] Model selection interface
+- [ ] Display model name, architecture, parameter count and configuration
+- [ ] Display available interpretability assets for each model
+- [ ] Allow selecting an available feature dictionary or transcoder
+- [ ] Detect unsupported model architectures and incompatible interpretability assets
+- [ ] Maintain a registry of supported models
+
+### Functional Requirements: Model Execution
+- [ ] Allow users to submit text prompts
+- [ ] Generate model outputs
+- [ ] Capture token-level model activity
+- [ ] Support configurable generation parameters
+- [ ] Store prompt, output, model configuration and experiment metadata
+- [ ] Support deterministic execution where possible (fixed seeds, controlled sampling)
+
+### Functional Requirements: Activation Extraction
+- [ ] Capture activations from supported transformer components
+- [ ] Support extraction from multiple model layers
+- [ ] Capture the residual stream and relevant intermediate computations
+- [ ] Store activations in a format suitable for downstream interpretability operations
+- [ ] Support token-level activation inspection
+
+### Technical Requirements
+- [ ] Python
+- [ ] PyTorch
+- [ ] Hugging Face Transformers
+- [ ] GPU execution environment
+- [ ] FastAPI
+- [ ] Docker
+- [ ] Model execution separated from the frontend
+- [ ] GPU-intensive operations run in dedicated backend workers
+
+### Deliverables
+- [ ] Functional model loader
+- [ ] Model registry
+- [ ] Prompt execution interface
+- [ ] Activation extraction pipeline
+- [ ] Backend API
+- [ ] Basic experiment storage
+
+### Acceptance Criteria
+- [ ] A user can load a supported model
+- [ ] A user can submit a prompt and receive a model response
+- [ ] The system can capture internal activations
+- [ ] Activation data can be retrieved and inspected
+- [ ] Model and experiment metadata are saved
+- [ ] Unsupported configurations produce understandable errors
+
+### 🚦 Decision Gate 1.1: Model and Execution Architecture
+- [ ] 1. Which model architecture will serve as the initial reference implementation?
+- [ ] 2. Gemma 2 2B, or choose the model by availability and maturity of pretrained interpretability assets?
+- [ ] 3. Which transformer components must be captured in the first release?
+- [ ] 4. One GPU worker or a distributed execution environment?
+- [ ] 5. Bring-your-own local model, or predefined models only?
+- [ ] **Required outcome:** documented reference model, supported execution configuration and agreed activation extraction interface
+- [ ] Reference implementation is reliable before model support expands
+
+**Decision:** _Proposed: Gemma 2 2B as the reference model (run on demand); a small model under 2B as the local development model; a single worker at a configurable address; predefined models only. Pending the RTX 2060 memory test._
+**ADR:** [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)
+
+---
+
+## Phase 1.2: Feature Extraction and Feature Explorer
+
+### Functional Requirements: Feature Extraction
+- [ ] Integrate an existing SAE, transcoder or cross-layer transcoder implementation
+- [ ] Load compatible pretrained feature dictionaries
+- [ ] Convert captured model activations into feature activations
+- [ ] Identify active features at each relevant token position
+- [ ] Display activation strengths
+- [ ] Support feature extraction across multiple layers
+- [ ] Preserve the relationship between original activations and extracted features
+
+### Functional Requirements: Feature Explorer
+- [ ] View active features associated with a prompt
+- [ ] Search features by identifier or description
+- [ ] Sort features by activation strength
+- [ ] Filter by model layer
+- [ ] Inspect feature activation patterns across tokens
+- [ ] View example text that activates a feature
+- [ ] Inspect feature descriptions and metadata
+- [ ] Navigate from a feature to its related connections
+
+### Functional Requirements: Feature Details Panel
+- [ ] Feature identifier
+- [ ] Layer or computational location
+- [ ] Activation strength
+- [ ] Associated token positions
+- [ ] Feature description, when available
+- [ ] Example activating contexts
+- [ ] Relevant upstream and downstream features
+- [ ] Available intervention controls
+
+### Deliverables
+- [ ] Feature extraction integration
+- [ ] Feature dictionary management
+- [ ] Feature browser
+- [ ] Feature details panel
+- [ ] Token-level activation visualization
+
+### Acceptance Criteria
+- [ ] Features can be extracted from captured activations using a compatible pretrained dictionary
+- [ ] Active features are displayed with numerical activation values
+- [ ] Users can inspect individual features
+- [ ] Feature details stay in sync with the selected prompt and model
+- [ ] Feature metadata is traceable to its source
+
+### 🚦 Decision Gate 1.2: Feature Representation Strategy (major architectural decision)
+- [ ] 1. SAEs, transcoders, cross-layer transcoders, or several approaches?
+- [ ] 2. Abstract the extraction methods behind a common interface?
+- [ ] 3. How will feature identifiers and metadata be stored?
+- [ ] 4. How will overlapping, polysemantic or poorly understood features be handled?
+- [ ] 5. Import feature descriptions from existing research, or generate them in the app?
+- [ ] **Required outcome:** standardized feature representation schema that supports future extraction methods without a frontend redesign
+- [ ] The platform does not assume every feature maps to one clean, human-understandable concept
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 1.3: Attribution Engine and Graph Generation
+
+### Functional Requirements: Attribution Calculation
+- [ ] Integrate an existing attribution graph implementation
+- [ ] Calculate contributions between relevant features
+- [ ] Identify influential upstream and downstream features
+- [ ] Support attribution tracing from a selected output token
+- [ ] Rank connections by estimated contribution
+- [ ] Preserve attribution values and computational metadata
+
+### Functional Requirements: Graph Generation (auto-generated directed graph)
+- [ ] Feature nodes
+- [ ] Input and output token nodes where appropriate
+- [ ] Directed connections
+- [ ] Attribution values
+- [ ] Layer information
+- [ ] Computational relationships
+- [ ] Relevant model output information
+
+### Functional Requirements: Graph Interaction
+- [ ] Zoom and pan
+- [ ] Select individual nodes
+- [ ] Select individual connections
+- [ ] Expand upstream connections
+- [ ] Expand downstream connections
+- [ ] Hide irrelevant nodes
+- [ ] Filter by layer
+- [ ] Filter by attribution strength
+- [ ] Highlight paths between selected nodes
+- [ ] Isolate a feature and its surrounding circuit
+- [ ] Reorganize the graph
+- [ ] Reset the graph to its original state
+
+### Functional Requirements: Node Details
+- [ ] Selecting a node opens a details panel: feature info, activation strength, attribution relationships, available interventions
+
+### Functional Requirements: Graph Performance
+- [ ] Support graphs with large numbers of nodes and connections
+- [ ] Graph pruning and relevance filtering
+- [ ] Do not render every possible connection by default
+- [ ] Hidden connections remain reachable through expansion
+
+### Deliverables
+- [ ] Attribution calculation integration
+- [ ] Graph generation pipeline
+- [ ] Interactive graph interface
+- [ ] Node and connection inspection
+- [ ] Graph filtering and expansion
+
+### Acceptance Criteria
+- [ ] A user can generate an attribution graph for a supported prompt
+- [ ] Graph nodes correspond to actual extracted features or explicitly identified model components
+- [ ] Connections display their attribution values
+- [ ] Selecting a node displays relevant feature information
+- [ ] Users can explore upstream and downstream relationships
+- [ ] Graph data can be exported and saved
+
+### 🚦 Decision Gate 1.3: Attribution and Graph Semantics
+- [ ] 1. Which attribution algorithm is used initially?
+- [ ] 2. Which connections are represented as edges?
+- [ ] 3. How are attribution values normalized and displayed?
+- [ ] 4. How are positive and negative contributions represented?
+- [ ] 5. How does graph pruning work?
+- [ ] 6. How are direct contributions distinguished from reconstructed or estimated relationships?
+- [ ] 7. Graphs around the entire output, or per output token?
+- [ ] **Required outcome:** documented graph data schema, attribution methodology and visualization standard
+- [ ] The interface clearly distinguishes an attribution estimate from a validated causal relationship
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 1.4: Intervention Laboratory
+
+> The PRD calls this one of the most important components of the product.
+
+### Functional Requirements: Intervention Controls
+- [ ] Suppress a selected feature
+- [ ] Amplify a selected feature
+- [ ] Set a feature to a specified activation value
+- [ ] Replace or patch one feature activation with another
+- [ ] Intervene at selected token positions
+- [ ] Intervene at selected computational locations
+- [ ] Compare multiple interventions
+
+### Functional Requirements: Experiment Execution
+- [ ] Preserve the original model execution as a baseline
+- [ ] Apply the requested intervention to the original model
+- [ ] Execute the modified model
+- [ ] Capture the modified activations
+- [ ] Record the modified output
+- [ ] Calculate differences between baseline and intervention
+- [ ] Preserve all intervention parameters
+
+### Functional Requirements: Comparison Interface
+- [ ] Original model output
+- [ ] Modified model output
+- [ ] Token probability differences
+- [ ] Changes in relevant feature activations
+- [ ] Changes in attribution relationships, where available
+- [ ] Intervention parameters
+- [ ] Side-by-side original vs. modified view
+
+### Functional Requirements: Experiment Safety
+- [ ] Interventions run on isolated execution instances or controlled model state
+- [ ] Original model weights are never modified
+- [ ] Every intervention is reversible
+- [ ] Experiments preserve the original baseline
+- [ ] Failed interventions do not corrupt future experiments
+
+### Deliverables
+- [ ] Intervention execution engine
+- [ ] Feature manipulation controls
+- [ ] Original-vs-modified comparison interface
+- [ ] Intervention history
+- [ ] Experiment metadata storage
+
+### Acceptance Criteria
+- [ ] A user can select a feature and suppress or amplify it
+- [ ] The intervention is applied to the original model, not just to a visualization
+- [ ] The system produces a new model execution
+- [ ] The resulting output can be compared with the original
+- [ ] Intervention parameters and results are saved
+- [ ] The user can reproduce an experiment
+
+### 🚦 Decision Gate 1.4: Intervention Semantics and Scientific Validity
+- [ ] 1. How will feature activations be modified?
+- [ ] 2. Which intervention operations are supported?
+- [ ] 3. How do feature interventions map back into the original model's computational space?
+- [ ] 4. How are token positions and intervention locations selected?
+- [ ] 5. How are out-of-distribution activation values handled?
+- [ ] 6. How are intervention results distinguished from natural model behavior?
+- [ ] 7. What counts as sufficient evidence that an intervention had a causal effect?
+- [ ] **Required outcome:** validated intervention methodology and documented experiment execution contract
+- [ ] A change in output is never automatically presented as proof of a simple or exclusive causal role
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 1.5: Core Application and User Experience
+
+### Interface Area 1: Prompt and Output Panel
+- [ ] Model selection
+- [ ] Prompt editor
+- [ ] Generation controls
+- [ ] Original model response
+- [ ] Token-level inspection
+
+### Interface Area 2: Feature Explorer
+- [ ] Active features
+- [ ] Feature search
+- [ ] Layer filtering
+- [ ] Activation strengths
+- [ ] Feature metadata
+
+### Interface Area 3: Attribution Graph
+- [ ] Interactive directed graph
+- [ ] Feature nodes
+- [ ] Connection weights
+- [ ] Path exploration
+- [ ] Graph filtering
+
+### Interface Area 4: Intervention Laboratory
+- [ ] Feature modification controls
+- [ ] Intervention execution
+- [ ] Experiment comparison
+- [ ] Intervention history
+
+### Interface Area 5: Experiment Workspace
+- [ ] Saved experiments
+- [ ] Experiment metadata
+- [ ] Previous results
+- [ ] Graph snapshots
+- [ ] Reproducibility information
+
+### Additional Requirements
+- [ ] Responsive, desktop-first interface
+- [ ] Persistent experiment context
+- [ ] Clear loading and execution states
+- [ ] Useful error messages
+- [ ] Tooltips for technical terminology
+- [ ] Research Mode (detailed technical data: activations, layers, feature IDs, attribution values, intervention settings)
+- [ ] Exploration Mode (simplified descriptions, guided workflows)
+- [ ] Both modes run on the same underlying data and experiment infrastructure (§3.3)
+- [ ] Exportable graph data
+- [ ] Exportable experiment reports
+- [ ] Users can move between workflow steps without losing the original experiment's context (§4)
+
+### Technology Stack (proposed; confirm at decision gates)
+- [ ] Frontend: React + TypeScript + Cytoscape.js
+- [ ] Backend: Python + FastAPI + PyTorch
+- [ ] Interpretability: Circuit Tracer (where compatible), TransformerLens (where appropriate), Neuronpedia-compatible feature data
+- [ ] Storage: PostgreSQL + Parquet for large activation datasets
+- [ ] Infrastructure: Docker, separate GPU execution workers, Redis + Celery for background jobs
+
+### Deliverables
+- [ ] Complete application interface
+- [ ] Integrated backend services
+- [ ] Graph visualization environment
+- [ ] Experiment workspace
+- [ ] User documentation
+
+### Acceptance Criteria: full workflow without touching backend code
+- [ ] 1. Load a supported model
+- [ ] 2. Submit a prompt
+- [ ] 3. Inspect its internal features
+- [ ] 4. Generate an attribution graph
+- [ ] 5. Select and investigate a feature
+- [ ] 6. Perform an intervention
+- [ ] 7. Compare the results
+- [ ] 8. Save the experiment
+
+### 🚦 Decision Gate 1.5: Product Architecture and UX
+- [ ] 1. Standalone desktop app or browser-based app?
+- [ ] 2. Model execution local, remote, or both?
+- [ ] 3. How will model and experiment state persist?
+- [ ] 4. Do users need accounts and project workspaces?
+- [ ] 5. How do Research Mode and Exploration Mode differ?
+- [ ] 6. Which operations are synchronous and which are background jobs?
+- [ ] **Required outcome:** complete architecture and user experience specification
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 1.6: Level 1 Validation and Release
+
+### Functional Validation
+- [ ] Model loading
+- [ ] Activation extraction
+- [ ] Feature extraction
+- [ ] Attribution graph generation
+- [ ] Graph navigation
+- [ ] Intervention execution
+- [ ] Output comparison
+- [ ] Experiment persistence
+
+### Scientific Validation (using published interpretability examples)
+- [ ] Dallas → Texas → Austin reference experiment (if compatible assets are available)
+- [ ] Expected features activate
+- [ ] Relevant connections appear
+- [ ] Graph is consistent with the documented experiment
+- [ ] Interventions produce the expected changes
+- [ ] Limitations are clearly communicated
+
+### Deliverables
+- [ ] Stable Level 1 release
+- [ ] Reference experiments
+- [ ] Technical documentation
+- [ ] Known limitations document
+- [ ] Initial performance benchmarks
+
+### 🚦 Decision Gate 1.6: Level 1 Product Readiness
+- [ ] 1. Is the platform reliable enough for repeated experiments?
+- [ ] 2. Are graph outputs scientifically useful?
+- [ ] 3. Can users independently understand and operate the interface?
+- [ ] 4. Are interventions reproducible?
+- [ ] 5. Are the core interfaces stable enough for automation?
+- [ ] 6. Which limitations must be addressed before automated research is introduced?
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+### ✅ Level 1 Exit Criteria
+- [ ] The application reliably supports manual investigations of model internals using supported models and pretrained interpretability assets
+
+---
+
+# Level 2: Automated Research Platform
+
+**Objective:** An AI-assisted research environment that investigates model behavior automatically and produces evidence-backed reports.
+
+## Phase 2.1: Automated Feature Interpretation
+
+### Functional Requirements: Feature Context Collection (per feature)
+- [ ] Strongly activating examples
+- [ ] Weakly activating examples
+- [ ] Suppressing examples, where applicable
+- [ ] Associated tokens
+- [ ] Layer information
+- [ ] Activation distributions
+- [ ] Related features
+
+### Functional Requirements: Automated Description Generation (LLM)
+- [ ] Short feature label
+- [ ] Detailed feature description
+- [ ] Example contexts
+- [ ] Potential semantic interpretations
+- [ ] Confidence or uncertainty indicators
+
+### Functional Requirements: Feature Validation
+- [ ] Test generated descriptions against additional examples
+- [ ] Identify examples consistent with the description
+- [ ] Identify examples inconsistent with the description
+- [ ] Identify potentially polysemantic behavior
+- [ ] Identify features that cannot be reliably interpreted
+
+### Functional Requirements: Feature Search
+- [ ] Natural-language feature search (e.g. "Find features associated with geographic locations")
+- [ ] Return candidate features with supporting evidence
+
+### Deliverables
+- [ ] Automated feature labeling pipeline
+- [ ] Feature interpretation model integration
+- [ ] Feature description database
+- [ ] Semantic feature search
+- [ ] Description validation interface
+
+### Acceptance Criteria
+- [ ] Descriptions can be generated for previously unlabeled features
+- [ ] Descriptions include supporting examples
+- [ ] Users can inspect the evidence behind each description
+- [ ] Ambiguous or inconsistent features can be flagged
+- [ ] Generated labels are not automatically treated as ground truth
+
+### 🚦 Decision Gate 2.1: Feature Interpretation Strategy
+- [ ] 1. Which LLM generates feature descriptions?
+- [ ] 2. Descriptions from a single feature's examples, or from relationships with surrounding features?
+- [ ] 3. How is confidence calculated?
+- [ ] 4. How are feature descriptions versioned?
+- [ ] 5. Can users correct labels?
+- [ ] 6. How are contradictory interpretations handled?
+- [ ] **Required outcome:** standardized feature interpretation process with evidence tracking and human review
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.2: Automated Circuit Discovery
+
+### Functional Requirements
+- [ ] Identify high-attribution pathways
+- [ ] Detect clusters of related features
+- [ ] Identify features with unusually high influence
+- [ ] Find repeated computational patterns
+- [ ] Detect potential shortcuts and direct associations
+- [ ] Identify alternative pathways contributing to the same output
+- [ ] Highlight features with significant positive or negative contributions
+- [ ] Generate simplified circuit summaries
+
+### Functional Requirements: Circuit Exploration
+- [ ] Handle requests like "Find the most influential pathways contributing to this output"
+- [ ] Return candidate pathways
+- [ ] Return important features
+- [ ] Return attribution values
+- [ ] Return supporting graph evidence
+- [ ] Return alternative pathways
+- [ ] Return potential uncertainties
+
+### Functional Requirements: Circuit Comparison
+- [ ] Across different prompts
+- [ ] Across different output tokens
+- [ ] Across different model layers
+- [ ] Across different model versions
+- [ ] Across different feature extraction configurations
+
+### Deliverables
+- [ ] Automated graph analysis engine
+- [ ] Circuit discovery algorithms
+- [ ] Circuit clustering
+- [ ] Circuit ranking
+- [ ] Circuit comparison interface
+
+### Acceptance Criteria
+- [ ] Candidate pathways are identified without manual node selection
+- [ ] Candidate circuits can be ranked and filtered
+- [ ] Users can inspect the original graph behind every identified circuit
+- [ ] Alternative pathways are preserved, not hidden
+- [ ] Results are reproducible
+
+### 🚦 Decision Gate 2.2: Circuit Definition and Discovery
+- [ ] 1. What qualifies as a circuit?
+- [ ] 2. Define circuits by attribution thresholds, graph topology, functional behavior, or a combination?
+- [ ] 3. How are multiple pathways contributing to one output handled?
+- [ ] 4. How does graph simplification work?
+- [ ] 5. Which circuit discovery methods are computationally practical?
+- [ ] 6. How is circuit importance measured?
+- [ ] **Required outcome:** documented circuit definition and repeatable circuit discovery methodology
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.3: Automated Experiment Generation
+
+### Functional Requirements: Hypothesis Generation
+- [ ] "Feature A appears to contribute to Feature B"
+- [ ] "Feature B may be necessary for the model to produce Output C"
+- [ ] "Feature A may be a direct association rather than an intermediate computation"
+- [ ] "Two prompts may use different internal pathways to produce the same answer"
+- [ ] "A specific feature may contribute to an unexpected model behavior"
+
+### Functional Requirements: Experiment Planning (per hypothesis)
+- [ ] The hypothesis being tested
+- [ ] Relevant features
+- [ ] Intended intervention
+- [ ] Expected results
+- [ ] Alternative possible results
+- [ ] Reasoning behind the experiment
+
+### Functional Requirements: Experiment Types
+- [ ] Feature ablation
+- [ ] Feature amplification
+- [ ] Feature replacement
+- [ ] Activation patching
+- [ ] Prompt comparison
+- [ ] Token position comparison
+- [ ] Feature necessity testing
+- [ ] Feature sufficiency testing, where methodologically appropriate
+
+### Deliverables
+- [ ] Hypothesis generation engine
+- [ ] Experiment planning system
+- [ ] Experiment configuration interface
+- [ ] Experiment queue
+
+### Acceptance Criteria
+- [ ] Experiments can be proposed from an existing attribution graph
+- [ ] Every experiment has an explicit hypothesis
+- [ ] Expected outcomes are documented before execution
+- [ ] Users can review and approve experiments
+- [ ] Experiments can be executed individually
+
+### 🚦 Decision Gate 2.3: AI Research Assistant Autonomy
+- [ ] 1. Should the AI only recommend experiments, or also execute them automatically?
+- [ ] 2. Which experiments require explicit user approval?
+- [ ] 3. How is experiment complexity limited?
+- [ ] 4. How are invalid or redundant experiments prevented?
+- [ ] 5. Predefined templates or LLM-generated plans?
+- [ ] 6. How is an interesting hypothesis distinguished from a well-supported one?
+- [ ] **Required outcome:** defined autonomy model, approval process and experiment specification format
+- [ ] Initial implementation requires user approval before any experiment that modifies model activity
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.4: Automated Causal Validation
+
+### Functional Requirements
+- [ ] Automatically execute proposed interventions
+- [ ] Compare intervention results with baseline behavior
+- [ ] Measure changes in token probabilities
+- [ ] Measure changes in feature activations
+- [ ] Test whether proposed pathways are necessary for a behavior
+- [ ] Test whether selected features can reproduce aspects of a behavior
+- [ ] Identify interventions with unexpected results
+- [ ] Flag inconsistencies between attribution predictions and observed behavior
+
+### Functional Requirements: Validation Categories (based on documented criteria)
+- [ ] Supported by intervention
+- [ ] Partially supported
+- [ ] Not supported
+- [ ] Inconclusive
+- [ ] Invalid experiment
+- [ ] Classification criteria documented
+
+### Functional Requirements: Validation Report Contents
+- [ ] Original hypothesis
+- [ ] Original graph
+- [ ] Intervention details
+- [ ] Expected result
+- [ ] Observed result
+- [ ] Quantitative comparison
+- [ ] Limitations
+- [ ] Conclusion
+
+### Deliverables
+- [ ] Automated intervention execution
+- [ ] Validation scoring system
+- [ ] Experiment comparison engine
+- [ ] Causal validation reports
+
+### Acceptance Criteria
+- [ ] Experiments generated in Phase 2.3 can be executed
+- [ ] Observed outcomes are compared against predicted outcomes
+- [ ] Results are recorded against the original hypothesis
+- [ ] Unsupported hypotheses are explicitly identified
+- [ ] Users can inspect validation evidence
+
+### 🚦 Decision Gate 2.4: Causal Evidence Standards (critical scientific decision)
+- [ ] 1. What evidence is sufficient to classify a hypothesis as supported?
+- [ ] 2. Which metrics are used?
+- [ ] 3. How are interactions between features tested?
+- [ ] 4. How are confounding effects identified?
+- [ ] 5. How are intervention artifacts detected?
+- [ ] 6. When does the system report inconclusive results?
+- [ ] 7. Are multiple independent interventions required before assigning confidence?
+- [ ] **Required outcome:** documented causal validation framework
+- [ ] Automated confidence scores never imply stronger evidence than the experiments provide
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.5: Automated Research Agent
+
+### Functional Requirements: Agent Workflow (e.g. "Investigate why the model associates Dallas with Austin")
+- [ ] 1. Identify the relevant model and prompt
+- [ ] 2. Retrieve available interpretability assets
+- [ ] 3. Execute the prompt
+- [ ] 4. Inspect active features
+- [ ] 5. Generate an attribution graph
+- [ ] 6. Identify relevant pathways
+- [ ] 7. Form hypotheses
+- [ ] 8. Generate proposed experiments
+- [ ] 9. Execute approved experiments
+- [ ] 10. Evaluate the results
+- [ ] 11. Produce a final report
+
+### Functional Requirements: Agent Capabilities
+- [ ] Natural-language task interpretation
+- [ ] Tool selection
+- [ ] Experiment planning
+- [ ] Graph analysis
+- [ ] Feature interpretation
+- [ ] Controlled experiment execution
+- [ ] Result evaluation
+- [ ] Report generation
+
+### Functional Requirements: Agent Restrictions
+- [ ] Never fabricates features, activations or attribution values
+- [ ] Never reports an experiment as completed unless it was executed
+- [ ] Distinguishes generated interpretations from measured results
+- [ ] Preserves experiment provenance
+- [ ] Never silently modifies baseline configurations
+- [ ] Exposes uncertainty and incomplete investigations
+
+### Deliverables
+- [ ] Research agent
+- [ ] Tool orchestration layer
+- [ ] Agent execution history
+- [ ] Research task interface
+- [ ] Automated research reports
+
+### Acceptance Criteria
+- [ ] A user can start an investigation in natural language
+- [ ] The agent can complete the supported research workflow
+- [ ] Every reported result links to actual experiment data
+- [ ] The user can inspect each step
+- [ ] The agent can tell when it lacks sufficient information
+
+### 🚦 Decision Gate 2.5: Agent Architecture
+- [ ] 1. Single orchestrator or specialized agents?
+- [ ] 2. Which tools can the agent invoke?
+- [ ] 3. How is execution state maintained?
+- [ ] 4. How are failed experiments retried?
+- [ ] 5. Which operations require approval?
+- [ ] 6. How does the agent avoid circular or redundant investigations?
+- [ ] 7. Should the agent support parallel experiment execution?
+- [ ] **Required outcome:** defined agent architecture with explicit tool permissions, execution boundaries and reproducibility requirements
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.6: Research Workspace and Reporting
+
+### Functional Requirements
+- [ ] Save research projects
+- [ ] Organize experiments
+- [ ] Compare investigation results
+- [ ] Annotate features and circuits
+- [ ] Add notes to graphs
+- [ ] Share experiment configurations
+- [ ] Export reports
+- [ ] Reproduce previous experiments
+
+### Functional Requirements: Report Contents
+- [ ] Research question
+- [ ] Model and configuration
+- [ ] Prompt and output
+- [ ] Feature interpretations
+- [ ] Attribution graph
+- [ ] Identified pathways
+- [ ] Hypotheses
+- [ ] Interventions
+- [ ] Experimental results
+- [ ] Confidence and limitations
+- [ ] Final findings
+
+### Deliverables
+- [ ] Research project management
+- [ ] Experiment history
+- [ ] Report generation
+- [ ] Export functionality
+- [ ] Reproducibility tools
+
+### 🚦 Decision Gate 2.6: Research Data and Collaboration
+- [ ] 1. Are projects private or shareable?
+- [ ] 2. Is multi-user collaboration required?
+- [ ] 3. How is experiment data versioned?
+- [ ] 4. How long is activation data retained?
+- [ ] 5. How do reports reference the underlying data?
+- [ ] 6. Can experiments be exported and reproduced on another installation?
+- [ ] **Required outcome:** durable research data model and project management strategy
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 2.7: Level 2 Validation and Release
+
+### Validation Scenarios
+- [ ] Known interpretability examples
+- [ ] Simple factual associations
+- [ ] Multi-step factual relationships
+- [ ] Mathematical reasoning examples
+- [ ] Known refusal-related mechanisms
+- [ ] Unexpected or incorrect model behavior
+
+### Evaluation Criteria
+- [ ] Quality of generated feature descriptions
+- [ ] Relevance of discovered circuits
+- [ ] Accuracy of experiment predictions
+- [ ] Reproducibility of interventions
+- [ ] Quality of research reports
+- [ ] Reduction in manual investigation steps
+- [ ] Ability to identify inconclusive findings
+
+### 🚦 Decision Gate 2.7: Automation Readiness
+- [ ] 1. Are automated investigations producing useful results?
+- [ ] 2. Do generated hypotheses have sufficient supporting evidence?
+- [ ] 3. Are intervention experiments reproducible?
+- [ ] 4. Does the agent reliably distinguish evidence from speculation?
+- [ ] 5. Is automation meaningfully reducing research effort?
+- [ ] 6. Which processes remain too model-specific to generalize?
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+### ✅ Level 2 Exit Criteria
+- [ ] The platform autonomously assists with end-to-end investigations of supported model behavior, while keeping users informed and in control of consequential experimental decisions
+
+---
+
+# Level 3: General-Purpose Interpretability Engine
+
+**Objective:** A general-purpose environment for understanding the internal mechanisms of neural networks across architectures, sizes and computing environments.
+
+## Phase 3.1: Multi-Architecture Model Support
+
+### Functional Requirements
+- [ ] Standardized model adapter interface
+- [ ] Identify architecture-specific computational components
+- [ ] Architecture-specific activation extraction
+- [ ] Support different attention implementations
+- [ ] Support different model execution backends
+- [ ] Manage architecture-specific feature extraction assets
+- [ ] Detect unsupported components
+- [ ] Consistent frontend behavior across supported models
+
+### Target Model Families (added by feasibility and asset availability)
+- [ ] Gemma
+- [ ] Llama
+- [ ] Qwen
+- [ ] Other compatible open-weight transformer architectures
+
+### Deliverables
+- [ ] Model adapter framework
+- [ ] Architecture registry
+- [ ] Standardized activation interface
+- [ ] Expanded model support
+- [ ] Compatibility testing framework
+
+### 🚦 Decision Gate 3.1: Universal Model Interface
+- [ ] 1. Which internal components can be standardized?
+- [ ] 2. Which components need architecture-specific implementations?
+- [ ] 3. How are non-transformer architectures supported?
+- [ ] 4. Should multimodal models be supported?
+- [ ] 5. Which model execution backends are supported?
+- [ ] 6. How are architecture-specific interpretability methods integrated?
+- [ ] **Required outcome:** stable abstraction layer that handles architectural differences without forcing every model into an inaccurate common representation
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.2: Automated Feature Discovery
+
+### Functional Requirements
+- [ ] Training or fine-tuning sparse autoencoders
+- [ ] Training or integrating transcoders
+- [ ] Feature extraction across selected model layers
+- [ ] Feature dictionary evaluation
+- [ ] Dead feature detection
+- [ ] Feature splitting and merging analysis
+- [ ] Feature activation distribution analysis
+- [ ] Feature quality benchmarking
+
+### Functional Requirements: Feature Quality Assessment
+- [ ] Reconstruction quality
+- [ ] Sparsity
+- [ ] Feature activation frequency
+- [ ] Interpretability
+- [ ] Stability
+- [ ] Feature completeness
+- [ ] Polysemanticity
+- [ ] Consistency across contexts
+
+### Functional Requirements: Feature Dictionary Management
+- [ ] Store feature dictionaries
+- [ ] Track training configurations
+- [ ] Version dictionaries
+- [ ] Compare dictionary quality
+- [ ] Associate dictionaries with model versions
+- [ ] Maintain compatibility metadata
+
+### Deliverables
+- [ ] Feature training pipeline
+- [ ] Automated feature discovery tools
+- [ ] Feature dictionary evaluation framework
+- [ ] Feature registry
+- [ ] Dictionary version management
+
+### 🚦 Decision Gate 3.2: Feature Discovery Strategy
+- [ ] 1. Which feature extraction algorithms are developed internally?
+- [ ] 2. Which stay as external integrations?
+- [ ] 3. How is feature quality measured?
+- [ ] 4. What computational resources are required?
+- [ ] 5. Train dictionaries for entire models or selected layers?
+- [ ] 6. How are feature splitting and superposition handled?
+- [ ] 7. How is dictionary quality benchmarked across models?
+- [ ] **Required outcome:** validated feature discovery and quality assessment strategy
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.3: Advanced Circuit Discovery
+
+### Functional Requirements: Investigation Targets
+- [ ] Multi-layer circuits
+- [ ] Interacting features
+- [ ] Parallel computational pathways
+- [ ] Attention-mediated relationships
+- [ ] Residual stream contributions
+- [ ] Nonlinear interactions
+- [ ] Feature competition
+- [ ] Alternative computational routes
+- [ ] Circuits associated with specific behaviors
+
+### Functional Requirements: Advanced Graph Capabilities
+- [ ] Hierarchical graph representations
+- [ ] Circuit clustering
+- [ ] Cross-layer graph exploration
+- [ ] Circuit comparison across models
+- [ ] Circuit decomposition
+- [ ] Graph-level annotations
+- [ ] Automated circuit summaries
+
+### Functional Requirements: Functional Circuit Testing
+- [ ] Evaluate whether identified circuits are associated with specific model behaviors
+- [ ] Support controlled experiments involving multiple features and interactions
+
+### Deliverables
+- [ ] Advanced circuit discovery algorithms
+- [ ] Multi-layer graph support
+- [ ] Hierarchical visualization
+- [ ] Circuit comparison engine
+- [ ] Functional circuit evaluation
+
+### 🚦 Decision Gate 3.3: Circuit Completeness and Representation
+- [ ] 1. How does the platform define a complete circuit?
+- [ ] 2. How are nonlinear interactions represented?
+- [ ] 3. How are parallel pathways handled?
+- [ ] 4. Can multiple attribution methods be combined?
+- [ ] 5. How are circuits compared across different models?
+- [ ] 6. What counts as a sufficiently validated circuit?
+- [ ] **Required outcome:** consistent framework for representing and evaluating complex circuits
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.4: Cross-Model Mechanistic Comparison
+
+### Functional Requirements
+- [ ] Run the same prompt across multiple models
+- [ ] Compare model outputs
+- [ ] Compare feature activation patterns
+- [ ] Compare candidate circuits
+- [ ] Identify shared representations
+- [ ] Identify different computational pathways
+- [ ] Compare refusal mechanisms
+- [ ] Investigate differences in factual recall
+- [ ] Compare behavior across model versions
+
+### Reference Comparison Questions
+- [ ] Does Gemma use the same internal mechanism as Llama to answer a factual question?
+- [ ] Do two models use similar representations for geographic relationships?
+- [ ] Does a newer model use a different pathway to generate the same output?
+- [ ] Are refusal-related features structurally similar between models?
+
+### Deliverables
+- [ ] Multi-model experiment runner
+- [ ] Cross-model feature comparison
+- [ ] Circuit comparison interface
+- [ ] Comparative reports
+
+### 🚦 Decision Gate 3.4: Cross-Model Representation Alignment
+- [ ] 1. How are features from different models aligned?
+- [ ] 2. Can feature similarity be measured meaningfully?
+- [ ] 3. Base alignment on activation behavior, functional effects, or both?
+- [ ] 4. How are differences in architecture handled?
+- [ ] 5. How are incomparable features represented?
+- [ ] 6. What evidence is required before calling two features equivalent?
+- [ ] **Required outcome:** defensible cross-model comparison methodology
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.5: Continuous Model Monitoring and Behavior Investigation
+
+### Functional Requirements
+- [ ] Monitor selected model behaviors
+- [ ] Identify unusual activation patterns
+- [ ] Detect changes in feature distributions
+- [ ] Compare behavior between model versions
+- [ ] Flag unexpected internal activity
+- [ ] Associate internal changes with evaluation failures
+- [ ] Generate investigation tasks
+- [ ] Preserve monitoring history
+- [ ] Monitor only executions where the required internal access is available
+
+### Target Use Cases
+- [ ] Detecting unexpected changes after fine-tuning
+- [ ] Investigating regressions between model versions
+- [ ] Identifying changes in refusal-related mechanisms
+- [ ] Investigating new hallucination patterns
+- [ ] Monitoring selected internal features in controlled deployments
+
+### Deliverables
+- [ ] Monitoring pipeline
+- [ ] Feature activity baselines
+- [ ] Anomaly detection
+- [ ] Model version comparison
+- [ ] Automated investigation triggers
+
+### 🚦 Decision Gate 3.5: Monitoring Architecture
+- [ ] 1. Real-time monitoring or batch analysis?
+- [ ] 2. Which activations are captured continuously?
+- [ ] 3. How does monitoring affect inference performance?
+- [ ] 4. How are anomaly thresholds established?
+- [ ] 5. How are false positives handled?
+- [ ] 6. How is monitoring data stored and secured?
+- [ ] **Required outcome:** monitoring architecture balancing computational cost, scientific usefulness and performance
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.6: Advanced Research Agent
+
+### Functional Requirements
+- [ ] Identify an observed model behavior
+- [ ] Generate multiple competing hypotheses
+- [ ] Determine which evidence is missing
+- [ ] Design experiments that distinguish between hypotheses
+- [ ] Execute controlled experiments
+- [ ] Analyze conflicting results
+- [ ] Explore alternative computational pathways
+- [ ] Identify limitations in its own investigation
+- [ ] Recommend additional experiments
+- [ ] Produce comprehensive research reports
+
+### Functional Requirements: Advanced Capabilities
+- [ ] Multi-stage research planning
+- [ ] Parallel experiment execution
+- [ ] Cross-model investigations
+- [ ] Automated literature and experiment reference management
+- [ ] Adaptive experiment selection
+- [ ] Research memory
+- [ ] Experiment prioritization
+- [ ] Automated reproducibility checks
+
+### Deliverables
+- [ ] Advanced research agent
+- [ ] Multi-hypothesis investigation engine
+- [ ] Adaptive experiment planner
+- [ ] Cross-model research workflows
+- [ ] Research knowledge base
+
+### 🚦 Decision Gate 3.6: Autonomous Research Boundaries
+- [ ] 1. Which investigations can run without user approval?
+- [ ] 2. Which experiments require human review?
+- [ ] 3. How does the agent decide it has sufficient evidence?
+- [ ] 4. How does it avoid reinforcing its own incorrect hypotheses?
+- [ ] 5. How are conflicting experimental results resolved?
+- [ ] 6. How are research conclusions independently verified?
+- [ ] **Required outcome:** autonomy framework that allows complex investigations while preserving scientific reliability and user control
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+---
+
+## Phase 3.7: Level 3 Validation and Release
+
+### Validation Requirements: Test Across
+- [ ] Multiple model architectures
+- [ ] Multiple model sizes
+- [ ] Different feature extraction approaches
+- [ ] Different attribution methods
+- [ ] Different computational environments
+- [ ] Different types of model behavior
+
+### Validation Criteria
+- [ ] Model compatibility
+- [ ] Feature discovery quality
+- [ ] Circuit discovery quality
+- [ ] Intervention reproducibility
+- [ ] Cross-model comparison reliability
+- [ ] Automated investigation quality
+- [ ] Computational efficiency
+- [ ] Scientific transparency
+
+### 🚦 Decision Gate 3.7: General-Purpose Readiness
+- [ ] 1. Is the system genuinely architecture-independent where claimed?
+- [ ] 2. Can it discover features without relying entirely on external dictionaries?
+- [ ] 3. Are discovered circuits supported by causal experiments?
+- [ ] 4. Are cross-model comparisons scientifically defensible?
+- [ ] 5. Can automated research operate reliably at scale?
+- [ ] 6. Are the results useful to researchers outside the development team?
+
+**Decision:** _<fill in>_
+**ADR:** _<ADR-XXX>_
+
+### ✅ Level 3 Exit Criteria
+- [ ] The platform supports a broad range of models and interpretability approaches, with automated feature discovery, circuit investigation, causal testing and research workflows
+
+---
+
+# Cross-Cutting Requirements
+
+## System Architecture (§8)
+
+### Services
+- [ ] **Frontend** (React, TypeScript, Cytoscape.js): UI, prompt submission, feature exploration, graph visualization, intervention configuration, experiment comparison, research workspace
+- [ ] **API & Application Backend** (Python, FastAPI): user/project management, experiment orchestration, model selection, job management, data retrieval, authentication/authorization, frontend communication
+- [ ] **Model Execution Service** (PyTorch, HF Transformers, CUDA): load models, execute prompts, capture activations, modified forward passes, GPU resource management, model state isolation
+- [ ] **Interpretability Service** (Circuit Tracer, TransformerLens, SAE/transcoder implementations): feature extraction, dictionary management, attribution, circuit discovery, intervention mapping, causal validation
+- [ ] **Research Agent Service** (Level 2): hypothesis generation, experiment planning, tool orchestration, automated execution, result interpretation, report generation
+- [ ] **Data Layer** (PostgreSQL, Parquet, object storage): model metadata, feature dictionaries, experiment configs, activations, attribution graphs, intervention results, research reports
+- [ ] **Background Processing** (Redis + Celery, subject to performance validation): model loading, GPU execution, attribution generation, feature extraction, experiment execution, automated research tasks
+
+### Architectural Principles (§8.2)
+- [ ] Frontend is never tightly coupled to a specific model architecture or interpretability algorithm
+- [ ] All model execution and interpretability methods communicate through standardized backend interfaces
+- [ ] New models and research methods can be integrated without rebuilding the application
+
+---
+
+## Core Data Structures (§9)
+
+> Establish these schemas early. Every artifact must be traceable back to the exact experiment and model configuration that produced it.
+
+### 9.1 Model
+- [ ] Schema defined: Model ID, name, architecture, parameter count, version, weight source, execution configuration, supported operations, compatibility info
+
+### 9.2 Feature
+- [ ] Schema defined: Feature ID, Model ID, Feature dictionary ID, layer/computational location, activation info, description, description source, example contexts, interpretation confidence, metadata
+
+### 9.3 Attribution Graph
+- [ ] Schema defined: Graph ID, Experiment ID, Model ID, source token, target output token, nodes, edges, attribution values, generation method, pruning configuration, generation metadata
+
+### 9.4 Intervention
+- [ ] Schema defined: Intervention ID, target feature, original activation, modified activation, intervention type, token position, computational location, execution configuration, resulting output
+
+### 9.5 Experiment
+- [ ] Schema defined: Experiment ID, Research project ID, Model ID, prompt, original output, graph reference, intervention references, hypothesis, expected result, observed result, validation status, execution configuration, timestamp
+
+### 9.6 Research Report
+- [ ] Schema defined: Report ID, research question, model configuration, experiment references, graph references, hypotheses, findings, supporting evidence, limitations, conclusions
+
+### Relationships
+- [ ] All stored artifacts preserve their relationships (conclusion → experiment → model configuration)
+
+---
+
+## Non-Functional Requirements (§10)
+
+### 10.1 Performance
+- [ ] Frontend stays responsive during GPU-intensive operations
+- [ ] Long-running operations run asynchronously
+- [ ] Users receive execution status updates
+- [ ] Graph rendering handles large datasets through filtering and progressive expansion
+- [ ] Large activation datasets are never loaded entirely into browser memory
+- [ ] GPU resources are managed independently of frontend sessions
+
+### 10.2 Reliability
+- [ ] Failed experiments do not corrupt saved experiments
+- [ ] Model executions are isolated
+- [ ] Interventions never permanently modify baseline model weights
+- [ ] All experiments preserve execution metadata
+- [ ] Background jobs support failure handling and retry policies
+
+### 10.3 Reproducibility: every experiment preserves
+- [ ] Model weights or immutable model revision
+- [ ] Model configuration
+- [ ] Prompt
+- [ ] Tokenization details
+- [ ] Generation settings
+- [ ] Random seeds, where applicable
+- [ ] Feature dictionary version
+- [ ] Attribution method and parameters
+- [ ] Intervention configuration
+- [ ] Relevant software versions
+
+### 10.4 Security
+- [ ] Protect locally stored model files and research data
+- [ ] Access controls for shared projects
+- [ ] No prompts or model data sent to external services without user consent
+- [ ] External LLM services used for labeling or research are clearly identified
+- [ ] Model execution environments are isolated
+- [ ] Users control their stored experiment data
+
+### 10.5 Scientific Transparency: the UI and exported reports distinguish
+- [ ] 1. Directly measured model activations
+- [ ] 2. Features extracted with an interpretability model
+- [ ] 3. Estimated attribution values
+- [ ] 4. Automatically generated feature descriptions
+- [ ] 5. Hypotheses generated by the research agent
+- [ ] 6. Results observed through interventions
+- [ ] 7. Conclusions supported by repeated experiments
+- [ ] No visualization implies more certainty than the underlying research supports (§1.3)
+
+---
+
+## Success Metrics (§11)
+
+> Primary metric: the number of useful, reproducible, evidence-backed investigations the platform enables. Not the number of graphs or experiments.
+
+### Level 1 Metrics (tracking set up)
+- [ ] % of supported models that load successfully
+- [ ] Activation extraction success rate
+- [ ] Feature extraction success rate
+- [ ] Attribution graph generation success rate
+- [ ] Average graph generation time
+- [ ] Intervention execution success rate
+- [ ] Experiment reproducibility
+- [ ] User ability to complete the primary workflow
+
+### Level 2 Metrics (tracking set up)
+- [ ] Accuracy and consistency of generated feature descriptions
+- [ ] Relevance of discovered circuits
+- [ ] % of hypotheses receiving useful experimental results
+- [ ] Intervention prediction accuracy
+- [ ] % of investigations completed without manual backend intervention
+- [ ] Reduction in manual research steps
+- [ ] Quality of generated research reports
+
+### Level 3 Metrics (tracking set up)
+- [ ] Number of supported model architectures
+- [ ] Feature discovery quality
+- [ ] Cross-model comparison reliability
+- [ ] Circuit discovery quality
+- [ ] Research agent completion rate
+- [ ] Computational cost per investigation
+- [ ] Reproducibility across environments
+- [ ] Researcher adoption and usefulness
+
+---
+
+## Risk Mitigations (§12)
+
+- [ ] **R1 Scientific inaccuracy:** validate against the original model; preserve intervention evidence; display uncertainty; distinguish approximations from measurements; never present generated descriptions as fact
+- [ ] **R2 Model compatibility:** model adapters; standardized interfaces; compatibility registry; incremental expansion
+- [ ] **R3 Computational cost:** separate GPU workers; background execution; cache reusable artifacts; configurable graph complexity; prioritize local and smaller models
+- [ ] **R4 Feature quality:** preserve example contexts; support multiple extraction methods; track quality; flag ambiguous features; allow human corrections
+- [ ] **R5 Graph complexity:** progressive expansion; relevance ranking; clustering; hierarchical visualization; configurable pruning
+- [ ] **R6 Automation reinforcing incorrect hypotheses:** explicit hypotheses; competing explanations; expected results defined beforehand; preserve contradictory evidence; validate against the original model; human review
+- [ ] **R7 Dependence on external tools:** modular integrations; no hard dependencies in the data model; versioned dependencies; abstraction layers; build internal alternatives only when justified
+
+---
+
+## ADR Log
+
+> Every major decision gets an Architecture Decision Record (§13) containing: Decision ID, problem, context, options considered, pros/cons, chosen approach, reasoning, consequences, and conditions for revisiting. Each decision gate needs: a defined question, alternatives, supporting technical evidence, expected implementation impact, a documented decision, and an owner.
+
+- [x] ADR template created: [ADR-000 Template](ADRs/ADR-000%20Template.md)
+
+### Critical Decisions Requiring Explicit Approval
+
+| Done | Decision | Stage | ADR | Owner | Date |
+|---|---|---|---|---|---|
+| 🟨 | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Proposed) | Jack | 2026-12-14 |
+| ⬜ | Feature extraction method | 1.2 | | | |
+| ⬜ | Attribution methodology | 1.3 | | | |
+| ⬜ | Graph data schema | 1.3 | | | |
+| ⬜ | Intervention methodology | 1.4 | | | |
+| ⬜ | Application architecture | 1.5 | | | |
+| ⬜ | Feature interpretation approach | 2.1 | | | |
+| ⬜ | Circuit definition | 2.2 | | | |
+| ⬜ | Causal evidence standards | 2.4 | | | |
+| ⬜ | Agent autonomy | 2.5 | | | |
+| ⬜ | Model abstraction architecture | 3.1 | | | |
+| ⬜ | Feature discovery methodology | 3.2 | | | |
+| ⬜ | Cross-model alignment | 3.4 | | | |
+| ⬜ | Autonomous research boundaries | 3.6 | | | |
+
+---
+
+## Out of Scope Reminders (§14)
+
+These are **not** required for Level 1. Use this list to push back on scope creep:
+
+- Training foundation models from scratch
+- Supporting every neural network architecture
+- Directly inspecting proprietary models through inaccessible APIs
+- Automatically proving model reasoning
+- Fully autonomous research without human oversight
+- Building a general-purpose neural network training platform
+- Replacing existing model evaluation tools
+- Real-time interpretability for every production inference
+- Automatically identifying every internal feature
+- Guaranteeing that feature labels correspond to single human-understandable concepts

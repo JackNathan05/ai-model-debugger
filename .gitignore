@@ -1,0 +1,35 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.token
+
+# Large experiment artifacts (keep the small JSON results; they are evidence for ADRs)
+experiments/results/**/*.pt
+experiments/results/**/*.parquet
+experiments/results/**/*.safetensors
+experiments/results/**/*.npz
+offload/
+
+# Model and dataset caches, if pointed inside the repo
+.cache/
+hf_cache/
+models/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

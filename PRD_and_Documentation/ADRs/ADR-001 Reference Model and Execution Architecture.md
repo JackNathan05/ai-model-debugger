@@ -1,0 +1,103 @@
+# ADR-001: Reference Model and Execution Architecture
+
+**Status:** Proposed. Pending the RTX 2060 memory test (§ Pending Evidence).
+**Date:** 2026-12-14
+**Decision gate:** DG 1.1: Model and Execution Architecture
+**Owner:** Jack
+
+---
+
+## Problem
+
+Decision Gate 1.1 requires answers to:
+
+1. Which model architecture is the initial reference implementation?
+2. Gemma 2 2B, or choose the model by availability and maturity of pretrained interpretability assets?
+3. Which transformer components must be captured in the first release?
+4. One GPU worker or a distributed execution environment?
+5. Bring-your-own local model, or predefined models only?
+
+**Required outcome:** a documented reference model, a supported execution configuration and an agreed activation extraction interface.
+
+## Context
+
+Full evidence: [DG-1.1 Assets and Hardware Findings](../Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md).
+
+- **Assets:** Gemma 2 2B has the most mature open interpretability ecosystem: Gemma Scope per-layer transcoders, two cross-layer transcoder sets, Gemma Scope SAEs, Neuronpedia labels, and circuit-tracer support on its default TransformerLens backend. Llama 3.2 1B (PLT + CLT) and Qwen3 0.6B/1.7B (PLT) are also supported on the same backend.
+- **Hardware:** The dev PC has an RTX 2060 with 6 GB of GPU memory (about 5.3 GB free with the display running) and 16 GB of system RAM. It has no native bf16. Gemma 2 2B plus its transcoders is estimated at about 9 GB in fp16 before activations, so it does not fit in GPU memory.
+- **Jetson Orin Nano:** about the same usable memory as the 2060, with less compute. It is not useful for attribution workloads.
+- **Budget constraint (from the project owner):** rented cloud GPUs are acceptable but must be kept to a minimum.
+- **Access:** Llama 3.2 1B and Gemma 2 2B are gated on Hugging Face and require license acceptance and a token. Qwen3 is not gated.
+
+## Options Considered
+
+### Option A: Gemma 2 2B for everything
+- **Advantages:** One model. The best assets. Directly matches the published Dallas → Austin example.
+- **Disadvantages:** Doesn't fit the dev GPU. Every development iteration would need CPU offload (slow) or a rented GPU (cost on every run). This directly conflicts with the budget constraint.
+
+### Option B: A small model for everything, Gemma 2 2B never used
+- **Advantages:** Everything runs locally for free.
+- **Disadvantages:** Loses the best-documented reference for scientific validation (PRD Phase 1.6). The Dallas → Austin pathway is not established for smaller models.
+
+### Option C: A small development model locally, plus Gemma 2 2B as the reference model, run on demand ✅
+- **Advantages:** Day-to-day development is local and free. Scientific validation still uses the best-documented model. It enforces the PRD's architecture rule that the frontend must not couple to one model (§8.2), because two models are used from the start.
+- **Disadvantages:** Two models to keep working. Reference runs need offload (slow) or occasional cloud rental.
+
+### Worker topology: single local worker vs. distributed
+- A single worker process is enough for Level 1. Making its address configurable means a rented cloud GPU uses the same code path. Multi-worker scheduling is unnecessary now.
+
+## Decision
+
+1. **Reference model:** Gemma 2 2B with Gemma Scope per-layer transcoders (cross-layer transcoders are optional later), using circuit-tracer on the TransformerLens backend. It's used for scientific validation (PoC demo, Phase 1.6), not day-to-day development.
+2. **Development model:** a model under 2B parameters on the same TransformerLens backend that fits the RTX 2060. **Candidate:** Qwen3 0.6B (ungated, PLT). **Alternative:** Llama 3.2 1B (gated, PLT + CLT, which mirrors Gemma 2's transcoder options). _Final choice pending the memory test._
+3. **Execution topology:** **one GPU worker at a time**, reached by a configurable address. Supported worker locations:
+   - Local PC (default, all development)
+   - Rented cloud GPU, 16–24 GB (on demand, only for reference-model runs that can't run locally)
+   - Jetson Orin Nano: **not supported for now** (revisit conditions below)
+4. **Model sourcing:** **predefined models only** (a curated registry). Bring-your-own models are deferred until the model adapter work in Phase 3.1.
+5. **Components captured in the first release:**
+   - Residual stream at each layer (input to each block)
+   - MLP inputs and outputs at each layer (the read/write points the transcoders need)
+   - Attention block outputs at each layer
+   - Final logits and token probabilities
+   - Per-head attention patterns are **deferred** because of their memory cost
+
+## Worker Contract (initial)
+
+The backend talks to the worker only through this contract, so the worker's location doesn't matter to the rest of the system.
+
+- **Capabilities report** (on connect): device name, total and free GPU memory, supported dtypes, loaded model, available transcoder sets, software versions (torch, transformers, circuit-tracer)
+- **Fit check:** the backend asks the worker whether a model + transcoder set + dtype configuration fits before submitting a job. A configuration that doesn't fit gets an understandable error (PRD 1.1 acceptance criterion), not a crash
+- **Jobs:** `generate`, `capture_activations`, `extract_features`, `attribute`, `intervene`. Each is asynchronous, returns a job ID, and reports status
+- **Reproducibility metadata** returned with every result: model revision hash, transcoder revision, dtype, seed, generation settings, tokenization, software versions (PRD §10.3)
+- **Precision default on the RTX 2060:** fp16, or fp32 where fp16 proves numerically unstable (Turing has no native bf16)
+
+## Consequences
+
+- The frontend and the API must be model-agnostic from the first commit, because two models are in use. This is good: it's what PRD §8.2 asks for.
+- Need a cheap, repeatable path to spin up a rented GPU worker, such as a Docker image with the worker baked in. Rented sessions should be short and batched.
+- Reference runs (Dallas → Austin) should be batched into a few planned sessions, not run ad hoc.
+- A Hugging Face token with accepted licenses is needed before any work with Llama 3.2 1B or Gemma 2 2B.
+- The Dallas → Austin pathway must be established experimentally on Gemma 2 2B. Development-model results must not be presented as reproducing it (PRD §15).
+
+## Revisit If
+
+- The memory test shows the development model + transcoders doesn't fit or is impractically slow on the RTX 2060.
+- Gemma 2 2B with CPU offload turns out usable locally, which would remove the need for rented GPUs.
+- The GPU is upgraded (≥12 GB of memory would likely allow Gemma 2 2B locally).
+- Gemma 3 / Gemma Scope 2 support moves to circuit-tracer's stable backend. It would then be a strong candidate to replace Gemma 2 2B.
+- A need appears for an always-on, low-power worker for small models. In that case, reconsider the Jetson.
+
+## Pending Evidence
+
+| Test | Result |
+|---|---|
+| Qwen3 0.6B + PLTs: load, peak GPU memory, graph generation time on RTX 2060 | _pending_ |
+| Llama 3.2 1B + PLTs on RTX 2060 (needs HF token) | _pending_ |
+| Gemma 2 2B + Gemma Scope PLTs with CPU offload on RTX 2060 (needs HF token) | _pending_ |
+
+## References
+
+- PRD §5 Phase 1.1, Decision Gate 1.1; §8.2; §10.3; §15
+- [DG-1.1 Assets and Hardware Findings](../Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
+- circuit-tracer: https://github.com/safety-research/circuit-tracer
