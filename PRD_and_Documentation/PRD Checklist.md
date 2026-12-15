@@ -20,7 +20,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
 | | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
-| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature suppress / scale / set at chosen tokens, with baseline comparison, saved history (built for the PoC, 2026-12-15). Open: patching, multi-intervention comparison, changed activations and attribution, reproduce button, DG 1.4 |
+| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature suppress / scale / set at chosen tokens, with baseline comparison, saved history (built for the PoC, 2026-12-15). Open: patching, multi-intervention comparison, changed activations and attribution, reproduce button, DG 1.4 ([ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) proposed) |
 | | 1.5 Core application & UX | 🟨 | ⬜ | All five interface areas exist and the full 8-step workflow works in the UI (2026-12-15). Open: Research / Exploration modes, experiment reports, user docs, DG 1.5 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
@@ -378,8 +378,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
   - Early evidence: [DG-1.4 Early Intervention Evidence](Research/DG-1.4%20Early%20Intervention%20Evidence.md) (development model; frozen vs unfrozen attention differ a lot)
 - [ ] A change in output is never automatically presented as proof of a simple or exclusive causal role
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _Proposed 2026-12-15, awaiting acceptance: see ADR-004._
+**ADR:** [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (Proposed)
 
 ---
 
@@ -1348,7 +1348,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Feature extraction method | 1.2 | [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (Accepted) | Jack | 2026-12-15 |
 | ✅ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ✅ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
-| ⬜ | Intervention methodology | 1.4 | | | |
+| ⬜ | Intervention methodology | 1.4 | [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (Proposed) | Jack | |
 | ⬜ | Application architecture | 1.5 | | | |
 | ⬜ | Feature interpretation approach | 2.1 | | | |
 | ⬜ | Circuit definition | 2.2 | | | |
