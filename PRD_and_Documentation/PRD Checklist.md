@@ -17,11 +17,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
-| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed (ADR-001). Build work in progress |
+| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: activation inspection view, Docker GPU check, revision pinning |
 | | 1.2 Feature extraction & explorer | ⬜ | ⬜ | |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
-| | 1.5 Core application & UX | ⬜ | ⬜ | |
+| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel built early (Vite + React + TS) |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
@@ -112,21 +112,21 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 1.1: Model Integration and Execution Infrastructure
 
 ### Functional Requirements: Model Management
-- [ ] Support loading locally hosted open-weight models
-- [ ] Model selection interface
-- [ ] Display model name, architecture, parameter count and configuration
-- [ ] Display available interpretability assets for each model
-- [ ] Allow selecting an available feature dictionary or transcoder
+- [x] Support loading locally hosted open-weight models
+- [x] Model selection interface
+- [x] Display model name, architecture, parameter count and configuration
+- [x] Display available interpretability assets for each model
+- [x] Allow selecting an available feature dictionary or transcoder
 - [x] Detect unsupported model architectures and incompatible interpretability assets (registry-level: `aimd.registry.resolve`, `aimd.fitcheck`)
 - [x] Maintain a registry of supported models (`config/models.yaml`, `aimd.registry`)
 
 ### Functional Requirements: Model Execution
-- [ ] Allow users to submit text prompts
-- [ ] Generate model outputs
-- [ ] Capture token-level model activity
-- [ ] Support configurable generation parameters
-- [ ] Store prompt, output, model configuration and experiment metadata
-- [ ] Support deterministic execution where possible (fixed seeds, controlled sampling)
+- [x] Allow users to submit text prompts
+- [x] Generate model outputs
+- [x] Capture token-level model activity
+- [x] Support configurable generation parameters
+- [x] Store prompt, output, model configuration and experiment metadata
+- [x] Support deterministic execution where possible (fixed seeds, controlled sampling)
 
 ### Functional Requirements: Activation Extraction
 - [x] Capture activations from supported transformer components (`aimd.activations`: resid_pre, mlp_in, mlp_out, attn_out, logits)
@@ -140,26 +140,26 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] PyTorch
 - [x] Hugging Face Transformers
 - [x] GPU execution environment
-- [ ] FastAPI
-- [ ] Docker
-- [ ] Model execution separated from the frontend
-- [ ] GPU-intensive operations run in dedicated backend workers
+- [x] FastAPI
+- [ ] Docker. _Worker Dockerfile written; first image build in progress, GPU-in-container check pending_
+- [x] Model execution separated from the frontend
+- [x] GPU-intensive operations run in dedicated backend workers
 
 ### Deliverables
-- [ ] Functional model loader
+- [x] Functional model loader
 - [x] Model registry
-- [ ] Prompt execution interface
-- [ ] Activation extraction pipeline
-- [ ] Backend API
-- [ ] Basic experiment storage
+- [x] Prompt execution interface
+- [x] Activation extraction pipeline
+- [x] Backend API
+- [x] Basic experiment storage
 
 ### Acceptance Criteria
-- [ ] A user can load a supported model
-- [ ] A user can submit a prompt and receive a model response
-- [ ] The system can capture internal activations
-- [ ] Activation data can be retrieved and inspected
-- [ ] Model and experiment metadata are saved
-- [ ] Unsupported configurations produce understandable errors
+- [x] A user can load a supported model
+- [x] A user can submit a prompt and receive a model response
+- [x] The system can capture internal activations
+- [ ] Activation data can be retrieved and inspected. _Retrievable via `aimd.activations.read` and the capture job's index; no API endpoint or UI view for raw activation rows yet_
+- [x] Model and experiment metadata are saved
+- [x] Unsupported configurations produce understandable errors
 
 ### 🚦 Decision Gate 1.1: Model and Execution Architecture
 - [x] 1. Which model architecture will serve as the initial reference implementation?
@@ -380,11 +380,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 1.5: Core Application and User Experience
 
 ### Interface Area 1: Prompt and Output Panel
-- [ ] Model selection
-- [ ] Prompt editor
-- [ ] Generation controls
-- [ ] Original model response
-- [ ] Token-level inspection
+- [x] Model selection
+- [x] Prompt editor
+- [x] Generation controls
+- [x] Original model response
+- [x] Token-level inspection
 
 ### Interface Area 2: Feature Explorer
 - [ ] Active features
@@ -416,9 +416,9 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Additional Requirements
 - [ ] Responsive, desktop-first interface
 - [ ] Persistent experiment context
-- [ ] Clear loading and execution states
-- [ ] Useful error messages
-- [ ] Tooltips for technical terminology
+- [x] Clear loading and execution states
+- [x] Useful error messages
+- [x] Tooltips for technical terminology
 - [ ] Research Mode (detailed technical data: activations, layers, feature IDs, attribution values, intervention settings)
 - [ ] Exploration Mode (simplified descriptions, guided workflows)
 - [ ] Both modes run on the same underlying data and experiment infrastructure (§3.3)
@@ -1234,36 +1234,36 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Non-Functional Requirements (§10)
 
 ### 10.1 Performance
-- [ ] Frontend stays responsive during GPU-intensive operations
-- [ ] Long-running operations run asynchronously
-- [ ] Users receive execution status updates
+- [x] Frontend stays responsive during GPU-intensive operations
+- [x] Long-running operations run asynchronously
+- [x] Users receive execution status updates
 - [ ] Graph rendering handles large datasets through filtering and progressive expansion
 - [ ] Large activation datasets are never loaded entirely into browser memory
-- [ ] GPU resources are managed independently of frontend sessions
+- [x] GPU resources are managed independently of frontend sessions
 
 ### 10.2 Reliability
-- [ ] Failed experiments do not corrupt saved experiments
+- [x] Failed experiments do not corrupt saved experiments
 - [ ] Model executions are isolated
 - [ ] Interventions never permanently modify baseline model weights
-- [ ] All experiments preserve execution metadata
+- [x] All experiments preserve execution metadata
 - [ ] Background jobs support failure handling and retry policies
 
 ### 10.3 Reproducibility: every experiment preserves
-- [ ] Model weights or immutable model revision
-- [ ] Model configuration
-- [ ] Prompt
-- [ ] Tokenization details
-- [ ] Generation settings
-- [ ] Random seeds, where applicable
-- [ ] Feature dictionary version
+- [ ] Model weights or immutable model revision. _Revision is recorded, but TransformerLens/circuit-tracer load by repo name and don't pin it yet_
+- [x] Model configuration
+- [x] Prompt
+- [x] Tokenization details
+- [x] Generation settings
+- [x] Random seeds, where applicable
+- [ ] Feature dictionary version. _Recorded, not yet pinned on load (same limitation)_
 - [ ] Attribution method and parameters
-- [ ] Intervention configuration
-- [ ] Relevant software versions
+- [x] Intervention configuration
+- [x] Relevant software versions
 
 ### 10.4 Security
 - [ ] Protect locally stored model files and research data
 - [ ] Access controls for shared projects
-- [ ] No prompts or model data sent to external services without user consent
+- [x] No prompts or model data sent to external services without user consent
 - [ ] External LLM services used for labeling or research are clearly identified
 - [ ] Model execution environments are isolated
 - [ ] Users control their stored experiment data

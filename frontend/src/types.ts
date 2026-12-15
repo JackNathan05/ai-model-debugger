@@ -15,6 +15,8 @@ export type ErrorCode =
   | "out_of_memory"
   | "gated_model_no_access"
   | "invalid_request"
+  | "not_found"
+  | "worker_lost_job"
   | "worker_unavailable"
   | "internal";
 

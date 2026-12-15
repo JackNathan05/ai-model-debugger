@@ -60,7 +60,7 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
 
     @app.exception_handler(JobNotFound)
     async def _not_found(_: Request, exc: JobNotFound):
-        return _error(404, ErrorCode.invalid_request, f"Job {exc.args[0]!r} not found on this worker.",
+        return _error(404, ErrorCode.not_found, f"Job {exc.args[0]!r} not found on this worker.",
                       "Jobs live in worker memory and are lost when the worker restarts.")
 
     @app.exception_handler(JobStateError)

@@ -160,7 +160,7 @@ def create_app(
                 "finished_at": now,
                 "message": "The worker no longer has a record of this job.",
                 "error": JobError(
-                    code=ErrorCode.internal,
+                    code=ErrorCode.worker_lost_job,
                     message=(
                         "The worker no longer has a record of this job, most likely because it was "
                         "restarted while the job was queued or running. The job did not finish."
@@ -299,7 +299,7 @@ def create_app(
         except NotFoundError:
             raise ApiError(
                 404,
-                ErrorCode.internal,
+                ErrorCode.worker_lost_job,
                 "The job finished, but the worker no longer has its result (it may have restarted) "
                 "and no copy was saved.",
                 "Run the job again.",

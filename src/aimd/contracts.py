@@ -208,6 +208,8 @@ class ErrorCode(str, Enum):
     out_of_memory = "out_of_memory"
     gated_model_no_access = "gated_model_no_access"
     invalid_request = "invalid_request"
+    not_found = "not_found"
+    worker_lost_job = "worker_lost_job"
     worker_unavailable = "worker_unavailable"
     internal = "internal"
 

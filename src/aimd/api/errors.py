@@ -43,7 +43,7 @@ def error_response(status_code: int, error: JobError) -> JSONResponse:
 def not_found(what: str, ident: str) -> ApiError:
     return ApiError(
         404,
-        ErrorCode.invalid_request,
+        ErrorCode.not_found,
         f"No {what} with id {ident!r} exists.",
         f"Check the {what} id; it may have been typed incorrectly or belong to another database.",
     )
@@ -112,7 +112,7 @@ def install_error_handlers(app: FastAPI) -> None:
         detail = exc.args[0] if exc.args else "the requested item"
         return error_response(
             404,
-            JobError(code=ErrorCode.invalid_request, message=f"Not found: {detail}.", hint="Check the id."),
+            JobError(code=ErrorCode.not_found, message=f"Not found: {detail}.", hint="Check the id."),
         )
 
     @app.exception_handler(RegistryError)
@@ -123,7 +123,7 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         if exc.status_code == 404:
             error = JobError(
-                code=ErrorCode.invalid_request,
+                code=ErrorCode.not_found,
                 message="This API address does not exist.",
                 hint="Check the URL; all endpoints are under /api.",
             )

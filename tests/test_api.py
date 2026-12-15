@@ -330,7 +330,7 @@ def test_cors_allows_vite_dev_server(client):
 
 
 def test_unknown_route_uses_error_shape(client):
-    _assert_error(client.get("/api/nope"), 404, ErrorCode.invalid_request)
+    _assert_error(client.get("/api/nope"), 404, ErrorCode.not_found)
 
 
 # ---------------------------------------------------------------------------
@@ -434,7 +434,7 @@ def test_list_experiments_newest_first_with_paging(client):
 
 
 def test_get_missing_experiment(client):
-    err = _assert_error(client.get("/api/experiments/nope"), 404, ErrorCode.invalid_request)
+    err = _assert_error(client.get("/api/experiments/nope"), 404, ErrorCode.not_found)
     assert "nope" in err["message"]
 
 
@@ -445,7 +445,7 @@ def test_patch_notes(client):
     assert r.json()["notes"] == "looks like a France feature"
     r = client.patch(f"/api/experiments/{exp['id']}", json={"notes": None})
     assert r.json()["notes"] is None
-    _assert_error(client.patch("/api/experiments/nope", json={"notes": "x"}), 404, ErrorCode.invalid_request)
+    _assert_error(client.patch("/api/experiments/nope", json={"notes": "x"}), 404, ErrorCode.not_found)
     _assert_error(client.patch(f"/api/experiments/{exp['id']}", json={}), 422, ErrorCode.invalid_request)
 
 
@@ -472,7 +472,7 @@ def test_submit_job_errors(client, worker):
     _assert_error(
         client.post("/api/experiments/nope/jobs", json={"params": {"kind": "generate", "prompt": PROMPT}}),
         404,
-        ErrorCode.invalid_request,
+        ErrorCode.not_found,
     )
     exp = _create(client)
     _assert_error(
@@ -566,8 +566,8 @@ def test_worker_forgot_job_marks_failed(client, store, worker):
 
 
 def test_get_missing_job(client):
-    _assert_error(client.get("/api/jobs/nope"), 404, ErrorCode.invalid_request)
-    _assert_error(client.get("/api/jobs/nope/result"), 404, ErrorCode.invalid_request)
+    _assert_error(client.get("/api/jobs/nope"), 404, ErrorCode.not_found)
+    _assert_error(client.get("/api/jobs/nope/result"), 404, ErrorCode.not_found)
 
 
 # ---------------------------------------------------------------------------
@@ -648,7 +648,7 @@ def test_result_lost_by_worker(client, worker):
     worker.finish(job["job_id"])
     client.get(f"/api/jobs/{job['job_id']}")
     worker.forget_all()
-    err = _assert_error(client.get(f"/api/jobs/{job['job_id']}/result"), 404, ErrorCode.internal)
+    err = _assert_error(client.get(f"/api/jobs/{job['job_id']}/result"), 404, ErrorCode.worker_lost_job)
     assert err["hint"]
 
 
