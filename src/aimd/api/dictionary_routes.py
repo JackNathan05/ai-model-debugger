@@ -96,4 +96,4 @@ def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
             return label_fn(s, layer, feature)
         except LabelerUnavailable as exc:
             raise ApiError(503, ErrorCode.labeler_unavailable, str(exc),
-                           "Run `ant auth login` (or set ANTHROPIC_API_KEY) where the API runs, then restart it.") from None
+                           "Sign in to Claude Code (`claude`) on the machine that runs the API, or run `ant auth login` / set ANTHROPIC_API_KEY, then try again.") from None

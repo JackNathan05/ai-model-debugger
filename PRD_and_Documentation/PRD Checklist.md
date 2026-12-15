@@ -18,8 +18,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Full workflow and demo done on Qwen3 0.6B with the Tokyo → yen prompt (ADR-001 Amendment 1, 2026-12-15). Open: CI on GitHub |
 | **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
-| | 1.2 Feature extraction & explorer | 🟨 | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls. Open: first real descriptions (need Anthropic credentials) |
-| | 1.3 Attribution engine & graph | 🟨 | ⬜ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. Open: DG 1.3 ([ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) proposed, awaiting Jack's acceptance) |
+| | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
+| | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
 | | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature interventions with baseline comparison in the feature and graph details (built for the PoC, 2026-12-15) |
 | | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output, Feature Explorer and Attribution Graph areas done; workflow steps 1 to 5 work in the UI. Interventions and workspace wait on Phase 1.4 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
@@ -199,7 +199,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Filter by model layer
 - [x] Inspect feature activation patterns across tokens
 - [x] View example text that activates a feature. _Top 10 contexts per feature from 3,000 Pile-10k contexts, all 28 layers (data/dictionary, 187 MB, built locally in 55 min); verified on L24:16259 2026-12-15_
-- [ ] Inspect feature descriptions and metadata. _Metadata, corpus frequency and max activation shown; descriptions via "Describe with Claude" (built, error path verified). Open: first real labels need Anthropic credentials (`ant auth login`)_
+- [x] Inspect feature descriptions and metadata. _Metadata, corpus frequency and max activation shown; descriptions via "Describe with Claude", which uses the signed-in Claude Code CLI (or the Anthropic API). First real labels 2026-12-15, e.g. L17:109547 "Japanese name/word continuation subword tokens", L20:60979 "currency and monetary instrument terms"_
 - [x] Navigate from a feature to its related connections. _"Show in attribution graph" in the feature details; "Open in Feature explorer" goes back_
 
 ### Functional Requirements: Feature Details Panel
@@ -207,7 +207,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Layer or computational location
 - [x] Activation strength
 - [x] Associated token positions
-- [ ] Feature description, when available. _Shown in the details panel when one exists (Claude-written, marked as an LLM suggestion); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
+- [x] Feature description, when available. _Shown in the details panel and feature list when one exists (Claude-written, marked as an LLM suggestion with the model and date; checked in the app 2026-12-15); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
 - [x] Example activating contexts. _Top 10 corpus contexts in the details panel, firing token highlighted_
 - [x] Relevant upstream and downstream features. _In the attribution graph's details panel, reached from the feature details_
 - [x] Available intervention controls. _"Intervene" section: choose tokens, suppress / scale / set a value, keep attention fixed, optional generated text; results compared with the baseline and listed under the feature (checked on the GPU 2026-12-15)_
@@ -298,18 +298,18 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Graph data can be exported and saved. _Saved with the experiment (reopening shows it); "Export JSON" downloads it with model and transcoder revisions_
 
 ### 🚦 Decision Gate 1.3: Attribution and Graph Semantics
-- [ ] 1. Which attribution algorithm is used initially?
-- [ ] 2. Which connections are represented as edges?
-- [ ] 3. How are attribution values normalized and displayed?
-- [ ] 4. How are positive and negative contributions represented?
-- [ ] 5. How does graph pruning work?
-- [ ] 6. How are direct contributions distinguished from reconstructed or estimated relationships?
-- [ ] 7. Graphs around the entire output, or per output token?
-- [ ] **Required outcome:** documented graph data schema, attribution methodology and visualization standard
-- [ ] The interface clearly distinguishes an attribution estimate from a validated causal relationship
+- [x] 1. Which attribution algorithm is used initially?
+- [x] 2. Which connections are represented as edges?
+- [x] 3. How are attribution values normalized and displayed?
+- [x] 4. How are positive and negative contributions represented?
+- [x] 5. How does graph pruning work?
+- [x] 6. How are direct contributions distinguished from reconstructed or estimated relationships?
+- [x] 7. Graphs around the entire output, or per output token?
+- [x] **Required outcome:** documented graph data schema, attribution methodology and visualization standard
+- [x] The interface clearly distinguishes an attribution estimate from a validated causal relationship
 
-**Decision:** _Proposed 2026-12-15, awaiting acceptance: see ADR-003._
-**ADR:** [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed)
+**Decision:** _Accepted 2026-12-15 (Jack): circuit-tracer direct effects, signed raw weights scaled to the strongest edge, blue positive / red negative, node 0.8 / edge 0.98 pruning with a saved reserve, graphs per next-token target. See ADR-003._
+**ADR:** [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Accepted)
 
 ---
 
@@ -1346,8 +1346,8 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 |---|---|---|---|---|---|
 | ✅ | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Accepted) | Jack | 2026-12-14 |
 | ✅ | Feature extraction method | 1.2 | [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (Accepted) | Jack | 2026-12-15 |
-| ⬜ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed) | Jack | |
-| ⬜ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed) | Jack | |
+| ✅ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
+| ✅ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ⬜ | Intervention methodology | 1.4 | | | |
 | ⬜ | Application architecture | 1.5 | | | |
 | ⬜ | Feature interpretation approach | 2.1 | | | |

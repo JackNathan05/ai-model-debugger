@@ -1,6 +1,6 @@
 # ADR-003: Attribution and Graph Semantics
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (2026-12-15, Jack)
 **Date:** 2026-12-15
 **Decision gate:** DG 1.3: Attribution and Graph Semantics
 **Owner:** Jack

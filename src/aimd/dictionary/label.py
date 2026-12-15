@@ -4,8 +4,11 @@ PRD Phase 1.2 "Inspect feature descriptions" and 10.6 ("identify the external LL
 label records the model that actually wrote it, the prompt version, the date and exactly which
 examples were sent. Labels are suggestions to check against the examples, not ground truth.
 
-Credentials: the Anthropic SDK reads them from the environment (`ant auth login`, or
-ANTHROPIC_API_KEY). Nothing here stores or prints them.
+Two ways to reach Claude (AIMD_LABELER picks one; the default "auto" uses the first that exists):
+- "claude-code": the Claude Code CLI (`claude -p`), signed in with your Claude account. No API
+  key; it uses your Claude plan's usage. Runs with no tools, no MCP servers and no settings.
+- "api": the Anthropic SDK, with credentials from `ant auth login` or ANTHROPIC_API_KEY.
+Nothing here stores or prints credentials.
 
     python -m aimd.dictionary.label --features 24:16259,24:148858
     python -m aimd.dictionary.label --top-per-layer 5 --layers 20,24 --max-features 10
@@ -16,6 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import shutil
+import subprocess
+import tempfile
 from typing import Any
 
 from aimd.dictionary.store import DictionaryStore, top_features
@@ -50,7 +57,7 @@ SCHEMA = {
 
 
 class LabelerUnavailable(RuntimeError):
-    """No Anthropic SDK or no credentials."""
+    """No way to reach Claude: no CLI or SDK, or not signed in."""
 
 
 def render_example(ex: dict[str, Any]) -> str:
@@ -67,11 +74,77 @@ def build_prompt(layer: int, feature: int, examples: list[dict[str, Any]]) -> st
     return "\n".join(lines)
 
 
-NO_CREDENTIALS = ("No working Anthropic credentials. Run `ant auth login`, or set ANTHROPIC_API_KEY "
-                  "in the environment that starts the API, then try again.")
+NO_CREDENTIALS = ("No working Anthropic credentials. Sign in to Claude Code (`claude`), run "
+                  "`ant auth login`, or set ANTHROPIC_API_KEY where the API runs, then try again.")
 
 
-def make_client():
+NOT_SIGNED_IN = ("Claude Code is not signed in. Run `claude` in a terminal and sign in "
+                 "(or `claude auth login`), then try again.")
+CLI_TIMEOUT_S = 300
+
+
+class ClaudeCodeClient:
+    """Calls Claude through the Claude Code CLI in print mode, with structured output."""
+
+    def __init__(self, executable: str):
+        self.executable = executable
+
+    def complete(self, *, system: str, prompt: str, model: str, schema: dict) -> dict[str, Any]:
+        cmd = [self.executable, "-p", "--output-format", "json", "--model", model,
+               "--effort", "low", "--system-prompt", system,
+               "--json-schema", json.dumps(schema),
+               # Labelling needs no tools, MCP servers, project settings or saved sessions.
+               "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+               "--no-session-persistence"]
+        with tempfile.TemporaryDirectory(prefix="aimd-label-") as cwd:  # no project CLAUDE.md
+            try:
+                proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
+                                      encoding="utf-8", cwd=cwd, timeout=CLI_TIMEOUT_S)
+            except FileNotFoundError as e:
+                raise LabelerUnavailable(f"Claude Code CLI not found at {self.executable}") from e
+            except subprocess.TimeoutExpired as e:
+                raise RuntimeError(f"Claude Code did not answer within {CLI_TIMEOUT_S} s") from e
+        try:
+            out = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            detail = (proc.stderr or proc.stdout or "").strip()[:500]
+            if "login" in detail.lower() or "logged in" in detail.lower() or "auth" in detail.lower():
+                raise LabelerUnavailable(f"{NOT_SIGNED_IN} ({detail})") from None
+            raise RuntimeError(f"Claude Code failed (exit {proc.returncode}): {detail}") from None
+        if out.get("is_error") or out.get("subtype") != "success":
+            detail = str(out.get("result") or out.get("subtype") or "unknown error")[:500]
+            low = detail.lower()
+            if "login" in low or "logged in" in low or "authenticat" in low or out.get("api_error_status") == 401:
+                raise LabelerUnavailable(f"{NOT_SIGNED_IN} ({detail})")
+            raise RuntimeError(f"Claude Code failed: {detail}")
+        usage = out.get("usage") or {}
+        # Claude Code may also call a small model for side tasks, so report the requested model
+        # when it answered, otherwise the one that wrote the most output (e.g. after a fallback).
+        per_model = out.get("modelUsage") or {}
+        answered = model if model in per_model else max(
+            per_model, key=lambda m: per_model[m].get("outputTokens", 0), default=model)
+        return {
+            "stop_reason": out.get("stop_reason"),
+            "structured": out.get("structured_output"),
+            "model": answered,
+            "usage": {"input_tokens": int(usage.get("input_tokens", 0))
+                      + int(usage.get("cache_creation_input_tokens", 0))
+                      + int(usage.get("cache_read_input_tokens", 0)),
+                      "output_tokens": int(usage.get("output_tokens", 0))},
+        }
+
+
+def make_client(backend: str | None = None):
+    """Pick the Claude backend: AIMD_LABELER=auto (default), claude-code or api."""
+    backend = (backend or os.environ.get("AIMD_LABELER") or "auto").strip().lower()
+    if backend not in ("auto", "claude-code", "api"):
+        raise LabelerUnavailable(f"AIMD_LABELER must be auto, claude-code or api, not {backend!r}")
+    if backend in ("auto", "claude-code"):
+        exe = shutil.which("claude")
+        if exe:
+            return ClaudeCodeClient(exe)
+        if backend == "claude-code":
+            raise LabelerUnavailable("AIMD_LABELER=claude-code but the `claude` CLI is not on PATH")
     try:
         import anthropic
     except ImportError as e:  # pragma: no cover - dependency is in requirements
@@ -87,6 +160,14 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
         raise LookupError(f"L{layer}:{feature} has no examples in {store.dir}")
     client = client or make_client()
     prompt = build_prompt(layer, feature, examples)
+    if isinstance(client, ClaudeCodeClient):
+        res = client.complete(system=SYSTEM, prompt=prompt, model=model, schema=SCHEMA)
+        if res["stop_reason"] == "refusal":
+            raise RuntimeError(f"L{layer}:{feature}: the model declined to label this feature")
+        if not isinstance(res["structured"], dict):
+            raise RuntimeError(f"L{layer}:{feature}: Claude Code returned no structured output")
+        return _save(store, layer, feature, res["structured"], res["model"], res["usage"],
+                     examples, via="claude-code")
     import anthropic
 
     try:
@@ -110,7 +191,14 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
     if response.stop_reason == "max_tokens":
         raise RuntimeError(f"L{layer}:{feature}: response was cut off")
     text = next(b.text for b in response.content if b.type == "text")
-    out = json.loads(text)
+    # response.model is the model that answered, which a fallback can change.
+    return _save(store, layer, feature, json.loads(text), response.model,
+                 {"input_tokens": response.usage.input_tokens,
+                  "output_tokens": response.usage.output_tokens}, examples, via="api")
+
+
+def _save(store: DictionaryStore, layer: int, feature: int, out: dict[str, Any], model: str,
+          usage: dict[str, int], examples: list[dict[str, Any]], *, via: str) -> dict[str, Any]:
     return store.append_label({
         "layer": layer,
         "feature": feature,
@@ -118,12 +206,12 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
         "explanation": out["explanation"],
         "confidence": out["confidence"],
         "source": "llm",
-        "model": response.model,  # the model that answered, which a fallback can change
+        "model": model,
+        "via": via,
         "prompt_version": PROMPT_VERSION,
         "examples_used": [{"context": e["context"], "position": e["position"],
                            "activation": round(e["activation"], 3)} for e in examples],
-        "usage": {"input_tokens": response.usage.input_tokens,
-                  "output_tokens": response.usage.output_tokens},
+        "usage": usage,
     })
 
 
@@ -146,6 +234,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-features", type=int, default=50, help="safety cap on API calls")
     ap.add_argument("--relabel", action="store_true", help="label features that already have one")
     ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--backend", choices=["auto", "claude-code", "api"],
+                    help="how to reach Claude (default: AIMD_LABELER, else auto)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -166,7 +256,9 @@ def main(argv: list[str] | None = None) -> None:
                     len(targets), args.max_features)
         targets = targets[: args.max_features]
 
-    client = make_client()
+    client = make_client(args.backend)
+    log.info("labelling %d features via %s", len(targets),
+             "Claude Code" if isinstance(client, ClaudeCodeClient) else "the Anthropic API")
     totals = {"input_tokens": 0, "output_tokens": 0}
     for layer, feat in targets:
         try:

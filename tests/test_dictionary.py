@@ -127,6 +127,67 @@ def test_label_feature_refusal_and_missing_credentials(store):
     assert store.label(24, 7) is None
 
 
+def _cli_result(**over):
+    out = {"type": "result", "subtype": "success", "is_error": False, "stop_reason": "end_turn",
+           "structured_output": {"label": "city name", "explanation": "e", "confidence": "medium"},
+           "modelUsage": {"claude-haiku-5-5": {"outputTokens": 5}, "claude-opus-5-5": {"outputTokens": 40}},
+           "usage": {"input_tokens": 2, "cache_creation_input_tokens": 300,
+                     "cache_read_input_tokens": 0, "output_tokens": 40}}
+    out.update(over)
+    return json.dumps(out)
+
+
+def test_label_feature_via_claude_code(store, monkeypatch):
+    from aimd.dictionary import label as label_mod
+
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"], seen["kw"] = cmd, kw
+        return SimpleNamespace(stdout=_cli_result(), stderr="", returncode=0)
+
+    monkeypatch.setattr(label_mod.subprocess, "run", fake_run)
+    rec = label_feature(store, 24, 7, client=label_mod.ClaudeCodeClient("claude"))
+    assert rec["label"] == "city name" and rec["via"] == "claude-code"
+    assert rec["model"] == "claude-opus-5-5"
+    assert rec["usage"] == {"input_tokens": 302, "output_tokens": 40}
+    cmd = seen["cmd"]
+    assert cmd[:2] == ["claude", "-p"] and "--json-schema" in cmd
+    assert cmd[cmd.index("--tools") + 1] == ""  # no tools for the labeller
+    assert "L24:7" in seen["kw"]["input"]  # prompt goes on stdin
+    assert store.label(24, 7)["label"] == "city name"
+
+
+def test_claude_code_not_signed_in_and_errors(store, monkeypatch):
+    from aimd.dictionary import label as label_mod
+
+    client = label_mod.ClaudeCodeClient("claude")
+    monkeypatch.setattr(label_mod.subprocess, "run", lambda cmd, **kw: SimpleNamespace(
+        stdout=_cli_result(is_error=True, subtype="error", result="Not logged in · Please run /login"),
+        stderr="", returncode=1))
+    with pytest.raises(LabelerUnavailable, match="not signed in"):
+        label_feature(store, 24, 7, client=client)
+    monkeypatch.setattr(label_mod.subprocess, "run", lambda cmd, **kw: SimpleNamespace(
+        stdout=_cli_result(stop_reason="refusal", structured_output=None), stderr="", returncode=0))
+    with pytest.raises(RuntimeError, match="declined"):
+        label_feature(store, 24, 7, client=client)
+    assert store.label(24, 7) is None
+
+
+def test_make_client_backend_choice(monkeypatch):
+    from aimd.dictionary import label as label_mod
+
+    monkeypatch.setattr(label_mod.shutil, "which", lambda name: "C:/bin/claude.exe")
+    assert isinstance(label_mod.make_client("auto"), label_mod.ClaudeCodeClient)
+    assert not isinstance(label_mod.make_client("api"), label_mod.ClaudeCodeClient)
+    monkeypatch.setattr(label_mod.shutil, "which", lambda name: None)
+    with pytest.raises(LabelerUnavailable, match="not on PATH"):
+        label_mod.make_client("claude-code")
+    assert not isinstance(label_mod.make_client("auto"), label_mod.ClaudeCodeClient)
+    with pytest.raises(LabelerUnavailable):
+        label_mod.make_client("bogus")
+
+
 @pytest.fixture
 def api(tmp_path, registry):
     build_fake(tmp_path, registry.transcoder_set(SET_ID).revision)
