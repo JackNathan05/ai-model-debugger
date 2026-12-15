@@ -14,3 +14,8 @@ numpy==2.4.6
 pyarrow==26.0.1
 pydantic==2.14.4
 PyYAML==6.0.5
+# Worker HTTP service
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.57.0
+httpx==0.29.0

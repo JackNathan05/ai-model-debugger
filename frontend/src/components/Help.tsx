@@ -19,6 +19,8 @@ export const GLOSSARY = {
     "The model reads text as tokens: words or pieces of words. The number is each token's position, which later views (features, attribution) refer to. A middle dot marks a space.",
   topK:
     "The model's probability for each candidate next token right after your prompt (softmax of the final-position logits). These are measured outputs of the model, not estimates.",
+  activations:
+    "Activations are the numbers the model computes inside itself for each token, read directly from one forward pass (measured, not estimated). Residual stream: the running summary of each token that every layer reads from and adds to. MLP input/output: what each layer's feed-forward block reads and what it writes back. Attention output: what the attention block writes back after mixing in information from earlier tokens. The norm is the overall size of that vector; the top dimensions are its largest individual entries.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 

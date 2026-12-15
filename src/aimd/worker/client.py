@@ -13,16 +13,9 @@ from aimd.contracts import (
     JobRequest,
     WorkerCapabilities,
 )
-from aimd.ports import NotFoundError, WorkerUnavailableError
+from aimd.ports import NotFoundError, WorkerRequestError, WorkerUnavailableError
 
-
-class WorkerRequestError(RuntimeError):
-    """The worker answered with an error (4xx/5xx other than 404). `.error` is the JobError."""
-
-    def __init__(self, status_code: int, error: JobError):
-        super().__init__(f"{status_code} {error.code.value}: {error.message}")
-        self.status_code = status_code
-        self.error = error
+__all__ = ["HttpWorkerClient", "WorkerRequestError"]
 
 
 class HttpWorkerClient:
@@ -41,9 +34,10 @@ class HttpWorkerClient:
         self.close()
 
     # ------------------------------------------------------------------ transport
-    def _request(self, method: str, path: str, json: dict | None = None) -> httpx.Response:
+    def _request(self, method: str, path: str, json: dict | None = None,
+                 params: dict | None = None) -> httpx.Response:
         try:
-            resp = self._client.request(method, path, json=json)
+            resp = self._client.request(method, path, json=json, params=params)
         except (httpx.TransportError, httpx.TimeoutException) as e:
             raise WorkerUnavailableError(f"Worker at {self.base_url} is unreachable: {e}") from e
         if resp.status_code == 404:
@@ -83,3 +77,13 @@ class HttpWorkerClient:
 
     def cancel(self, job_id: str) -> JobInfo:
         return JobInfo.model_validate(self._request("POST", f"/jobs/{job_id}/cancel").json())
+
+    def activations(self, job_id: str, component: str, layer: int | None = None,
+                    positions: list[int] | None = None, summary: bool = True) -> dict:
+        params: dict = {"component": str(getattr(component, "value", component)),
+                        "summary": "true" if summary else "false"}
+        if layer is not None:
+            params["layer"] = str(layer)
+        if positions is not None:
+            params["positions"] = ",".join(str(p) for p in positions)
+        return self._request("GET", f"/jobs/{job_id}/activations", params=params).json()

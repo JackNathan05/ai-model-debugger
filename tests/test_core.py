@@ -118,3 +118,21 @@ def test_job_params_discriminated_by_kind():
 def test_intervention_requires_at_least_one_change():
     with pytest.raises(ValidationError):
         InterveneParams(prompt="x", interventions=[])
+
+
+def test_worker_pins_registry_revisions():
+    """The real runtime must load the exact registry commits, not `main` (PRD 10.4)."""
+    import pytest
+    pytest.importorskip("torch")
+    from aimd.worker.runtime import pinned_model_kwargs, pinned_transcoder_ref
+
+    reg = load_registry()
+    for tc in reg.transcoder_sets:
+        ref = pinned_transcoder_ref(tc)
+        assert ref == f"{tc.hf_repo}@{tc.revision}"
+        from circuit_tracer.utils.hf_utils import HfUri
+        uri = HfUri.from_str(ref)
+        assert (uri.repo_id, uri.revision) == (tc.hf_repo, tc.revision)
+    for m in reg.models:
+        assert pinned_model_kwargs(m) == {"revision": m.revision}
+        assert len(m.revision) == 40  # a full commit hash, never a branch name

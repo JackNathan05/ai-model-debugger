@@ -141,3 +141,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .topk-bar span { display: block; height: 100%; background: var(--accent); }
 .topk-prob { text-align: right; font-variant-numeric: tabular-nums; }
 .empty { text-align: center; padding: 24px; }
+
+/* ---- activation inspector ---- */
+.inspector { display: flex; flex-direction: column; gap: 12px; }
+.inspector .card-head { margin-bottom: 0; }
+.inspector h4 { margin: 0 0 6px; font-size: 13px; }
+.inspector-label { margin: 0 0 4px; }
+.token-btn { font: inherit; color: inherit; cursor: pointer; }
+.token-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+.layer-chart { width: 100%; max-width: 720px; height: auto; display: block; }
+.layer-bar { cursor: pointer; }
+.layer-bar rect { fill: var(--accent); opacity: 0.55; }
+.layer-bar rect.layer-hit { fill: transparent; opacity: 1; }
+.layer-bar:hover rect:not(.layer-hit) { opacity: 0.8; }
+.layer-bar.selected rect:not(.layer-hit) { opacity: 1; fill: var(--ok); }
+.layer-bar text { font-size: 10px; fill: var(--muted); }
+.layer-bar.selected text { fill: var(--text); font-weight: 600; }
+.inspector-detail { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 16px; }
+.topk.dims li { grid-template-columns: 80px 1fr 72px; }
+.topk-bar span.neg { background: var(--bad); }
+.field.narrow.inspector-component { flex: 0 1 280px; min-width: 240px; }

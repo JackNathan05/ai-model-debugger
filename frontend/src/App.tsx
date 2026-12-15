@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
+import { latestCaptureJob } from "./activations";
+import { ActivationInspector } from "./components/ActivationInspector";
 import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
 import { Help } from "./components/Help";
@@ -39,7 +41,10 @@ const FIT_DEBOUNCE_MS = 350;
 type Phase = "idle" | "submitting" | "polling" | "fetching";
 
 interface Output {
+  experimentId: string;
   prompt: string;
+  /** Newest succeeded capture_activations job of this experiment, if any. */
+  captureJob?: JobInfo | null;
   result: GenerateResult;
   repro: ReproMetadata | null | undefined;
 }
@@ -217,7 +222,7 @@ export default function App() {
           },
         },
       );
-      setOutput({ prompt: submittedPrompt, result: out.result, repro: out.job.repro });
+      setOutput({ experimentId: out.experiment.id, prompt: submittedPrompt, result: out.result, repro: out.job.repro });
     } catch (e) {
       if (!(e instanceof ApiError && e.code === "aborted")) setError(e);
     } finally {
@@ -246,7 +251,9 @@ export default function App() {
       if (done) {
         if (done.repro?.generation) setGen(done.repro.generation);
         const result = await api.getJobResult(done.job_id);
-        if (result.kind === "generate") setOutput({ prompt: experiment.prompt, result, repro: done.repro });
+        if (result.kind === "generate") {
+          setOutput({ experimentId: experiment.id, prompt: experiment.prompt, result, repro: done.repro, captureJob: latestCaptureJob(jobs) ?? null });
+        }
         setJob(done);
       } else {
         const last = sortNewestFirst(jobs)[0];
@@ -492,6 +499,14 @@ export default function App() {
           {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
 
           {output && <OutputView prompt={output.prompt} result={output.result} repro={output.repro} />}
+          {output && (
+            <ActivationInspector
+              key={output.experimentId}
+              experimentId={output.experimentId}
+              prompt={output.prompt}
+              initialJob={output.captureJob}
+            />
+          )}
           {!output && !running && !opening && error === null && (
             <p className="muted empty">Run a prompt to see the model's output, its tokens and its next-token probabilities.</p>
           )}

@@ -24,7 +24,13 @@ from aimd.contracts import (
     SoftwareVersions,
     WorkerCapabilities,
 )
-from aimd.ports import ExperimentStore, NotFoundError, WorkerClient, WorkerUnavailableError
+from aimd.ports import (
+    ExperimentStore,
+    NotFoundError,
+    WorkerClient,
+    WorkerRequestError,
+    WorkerUnavailableError,
+)
 from aimd.registry import Registry, load_registry
 
 PROMPT = "The capital of France is"
@@ -156,6 +162,7 @@ class FakeWorker:
         self.result_calls = 0
         self.status_calls = 0
         self.free_gb = 5.3
+        self.activation_calls: list[dict] = []
         self._ids = itertools.count(1)
 
     def _check(self) -> None:
@@ -200,6 +207,23 @@ class FakeWorker:
 
     def cancel(self, job_id: str) -> JobInfo:  # pragma: no cover - not exposed by the API
         raise NotImplementedError
+
+    def activations(self, job_id: str, component: str, layer: int | None = None,
+                    positions: list[int] | None = None, summary: bool = True) -> dict:
+        self._check()
+        self.activation_calls.append(
+            {"job_id": job_id, "component": component, "layer": layer, "positions": positions, "summary": summary})
+        if job_id not in self.results:
+            raise NotFoundError(job_id)
+        if layer is not None and layer > 1:
+            raise WorkerRequestError(400, JobError(code=ErrorCode.invalid_request,
+                                                   message=f"Layer {layer} was not captured.", hint="pick 0 or 1"))
+        rows = [{"layer": lyr, "position": 0, "token": "The", "norm": 1.0, "mean": 0.0, "std": 0.5,
+                 "top": [{"dim": 3, "value": -0.9}]} for lyr in ([layer] if layer is not None else [0, 1])]
+        if not summary:
+            for r in rows:
+                r["values"] = [0.1, -0.9]
+        return {"component": component, "layers": [0, 1], "tokens": ["The"], "rows": rows}
 
     # -- scripting ---------------------------------------------------------------------
 
@@ -687,3 +711,72 @@ def test_main_module_imports_without_storage_or_worker():
     assert callable(mod.main)
     assert mod.DEFAULT_DB_URL == "sqlite:///data/aimd.db"
     assert mod.DEFAULT_WORKER_URL == "http://localhost:8001"
+
+
+# ---------------------------------------------------------------------------
+# Activation inspector (proxied to the worker)
+# ---------------------------------------------------------------------------
+
+
+def _capture_result() -> dict:
+    return {"kind": "capture_activations", "storage_ref": "/worker/data/activations/x.parquet",
+            "index": {"n_rows": 2}}
+
+
+def _finished_capture(client, worker) -> str:
+    exp = _create(client)
+    job = _submit(client, exp["id"], kind="capture_activations")
+    worker.finish(job["job_id"], _capture_result())
+    return job["job_id"]
+
+
+def test_activations_proxied_with_defaults(client, worker):
+    job_id = _finished_capture(client, worker)
+    r = client.get(f"/api/jobs/{job_id}/activations", params={"component": "mlp_out"})
+    assert r.status_code == 200, r.text
+    assert r.json()["layers"] == [0, 1] and "values" not in r.json()["rows"][0]
+    assert worker.activation_calls[-1] == {"job_id": job_id, "component": "mlp_out", "layer": None,
+                                           "positions": None, "summary": True}
+    r = client.get(f"/api/jobs/{job_id}/activations", params={"component": "mlp_out", "layer": 1, "positions": "0,2"})
+    assert r.status_code == 200 and r.json()["rows"][0]["values"] == [0.1, -0.9]
+    assert worker.activation_calls[-1] == {"job_id": job_id, "component": "mlp_out", "layer": 1,
+                                           "positions": [0, 2], "summary": False}
+    client.get(f"/api/jobs/{job_id}/activations", params={"layer": 1, "summary": "true"})
+    assert worker.activation_calls[-1]["summary"] is True
+    assert worker.activation_calls[-1]["component"] == "resid_pre"
+
+
+def test_activations_bad_query_is_400(client, worker):
+    job_id = _finished_capture(client, worker)
+    for params in ({"component": "nope"}, {"layer": "x"}, {"positions": "a"}):
+        _assert_error(client.get(f"/api/jobs/{job_id}/activations", params=params), 400, ErrorCode.invalid_request)
+    assert worker.activation_calls == []
+    # the worker's own 400 (layer not captured) is relayed with its message and hint
+    err = _assert_error(client.get(f"/api/jobs/{job_id}/activations", params={"layer": 5}),
+                        400, ErrorCode.invalid_request)
+    assert "Layer 5" in err["message"] and err["hint"] == "pick 0 or 1"
+
+
+def test_activations_job_state_errors(client, worker):
+    _assert_error(client.get("/api/jobs/nope/activations"), 404, ErrorCode.not_found)
+    exp = _create(client)
+    gen = _submit(client, exp["id"])
+    worker.finish(gen["job_id"])
+    _assert_error(client.get(f"/api/jobs/{gen['job_id']}/activations"), 409, ErrorCode.invalid_request)
+    cap = _submit(client, exp["id"], kind="capture_activations")
+    err = _assert_error(client.get(f"/api/jobs/{cap['job_id']}/activations"), 409, ErrorCode.invalid_request)
+    assert "queued" in err["message"]
+    worker.fail(cap["job_id"])
+    err = _assert_error(client.get(f"/api/jobs/{cap['job_id']}/activations"), 409, ErrorCode.invalid_request)
+    assert "Too big" in err["message"]
+    assert worker.activation_calls == []
+
+
+def test_activations_worker_unavailable_and_lost(client, worker):
+    job_id = _finished_capture(client, worker)
+    client.get(f"/api/jobs/{job_id}")  # succeeded in storage
+    worker.available = False
+    _assert_error(client.get(f"/api/jobs/{job_id}/activations"), 503, ErrorCode.worker_unavailable)
+    worker.available = True
+    worker.forget_all()
+    _assert_error(client.get(f"/api/jobs/{job_id}/activations"), 404, ErrorCode.worker_lost_job)

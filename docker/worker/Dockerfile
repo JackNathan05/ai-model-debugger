@@ -34,13 +34,16 @@ COPY config ./config
 COPY experiments ./experiments
 RUN pip install --no-deps -e .
 
-# Unprivileged user; /cache and /app/experiments/results are expected to be mounted volumes.
+# Unprivileged user; /cache (HF downloads), /app/data (captures, graphs) and
+# /app/experiments/results are expected to be mounted volumes.
 RUN useradd --create-home --uid 1000 worker \
- && mkdir -p /cache /app/experiments/results \
+ && mkdir -p /cache /app/data /app/experiments/results \
  && chown -R worker:worker /cache /app
 USER worker
 
-VOLUME ["/cache", "/app/experiments/results"]
+VOLUME ["/cache", "/app/data", "/app/experiments/results"]
+EXPOSE 8001
 
-# Sanity check on start: prints GPU and versions. Override CMD to run an experiment.
-CMD ["python", "-c", "import torch, circuit_tracer; print('cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '-')"]
+# Runs the GPU worker service (docs/api-spec.md). Pass HF_TOKEN at run time for gated
+# models (never bake it into the image). Override CMD to run an experiment script.
+CMD ["python", "-m", "aimd.worker", "--host", "0.0.0.0", "--port", "8001"]

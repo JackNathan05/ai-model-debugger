@@ -171,3 +171,68 @@ def index(path: str | Path) -> dict:
         "components": [{"component": c, "layer": l} for c, l in pairs],
         "n_rows": pf.metadata.num_rows,
     }
+
+
+TOP_DIMS = 16
+
+
+class InspectError(ValueError):
+    """A request to inspect a capture names a component, layer or position it does not contain."""
+
+
+def inspect(
+    path: str | Path,
+    component: ActivationComponent,
+    layer: int | None = None,
+    positions: Sequence[int] | None = None,
+    summary: bool = True,
+    top_k: int = TOP_DIMS,
+) -> dict:
+    """Summarize stored activations for one component, for the activation inspector.
+
+    Returns ``{"component", "layers", "tokens", "rows"}``. Each row is one (layer, position) with
+    its L2 ``norm``, ``mean``, ``std`` and the ``top`` ``top_k`` dimensions by |value|. Raw
+    ``values`` are included only when ``summary`` is False. Only the matching rows are decoded.
+    Raises InspectError if the component, layer or a position is not in the capture.
+    """
+    idx = index(path)
+    tokens: list[str] = idx["tokens"]
+    layers = sorted({c["layer"] for c in idx["components"] if c["component"] == component.value})
+    if not layers:
+        present = sorted({c["component"] for c in idx["components"]})
+        raise InspectError(f"Component {component.value!r} was not captured. Captured: {', '.join(present) or 'none'}.")
+    if layer is not None and layer not in layers:
+        raise InspectError(f"Layer {layer} was not captured for {component.value!r}. "
+                           f"Captured layers: {', '.join(str(x) for x in layers)}.")
+    if positions is not None:
+        bad = [p for p in positions if not 0 <= p < len(tokens)]
+        if bad:
+            raise InspectError(f"Position(s) {bad[:5]} out of range 0..{len(tokens) - 1}.")
+
+    filters: list = [("component", "=", component.value)]
+    if layer is not None:
+        filters.append(("layer", "=", layer))
+    if positions is not None:
+        filters.append(("position", "in", sorted(set(positions))))
+    table = pq.read_table(path, columns=["layer", "position", "values"], filters=filters)
+    table = table.sort_by([("layer", "ascending"), ("position", "ascending")])
+
+    rows = []
+    for lyr, pos, vals in zip(table.column("layer").to_pylist(), table.column("position").to_pylist(),
+                              table.column("values").to_pylist()):
+        v = np.asarray(vals, dtype=np.float32)
+        k = min(top_k, v.size)
+        top_idx = np.argsort(-np.abs(v), kind="stable")[:k]
+        row = {
+            "layer": int(lyr),
+            "position": int(pos),
+            "token": tokens[pos] if 0 <= pos < len(tokens) else str(pos),
+            "norm": float(np.linalg.norm(v)),
+            "mean": float(v.mean()) if v.size else 0.0,
+            "std": float(v.std()) if v.size else 0.0,
+            "top": [{"dim": int(i), "value": float(v[i])} for i in top_idx],
+        }
+        if not summary:
+            row["values"] = [float(x) for x in v]
+        rows.append(row)
+    return {"component": component.value, "layers": layers, "tokens": tokens, "rows": rows}

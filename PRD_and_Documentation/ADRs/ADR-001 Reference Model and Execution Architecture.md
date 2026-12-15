@@ -70,6 +70,7 @@ The backend talks to the worker only through this contract, so the worker's loca
 - **Fit check:** the backend asks the worker whether a model + transcoder set + dtype configuration fits before submitting a job. A configuration that doesn't fit gets an understandable error (PRD 1.1 acceptance criterion), not a crash
 - **Jobs:** `generate`, `capture_activations`, `extract_features`, `attribute`, `intervene`. Each is asynchronous, returns a job ID, and reports status
 - **Reproducibility metadata** returned with every result: model revision hash, transcoder revision, dtype, seed, generation settings, tokenization, software versions (PRD §10.3)
+- **Revision pinning on load:** the worker loads exactly the registry commit, not `main`. The model config and weights get `revision=`, the tokenizer is loaded separately at the same revision (TransformerLens doesn't forward it), and transcoders use circuit-tracer's `repo@commit` syntax. Verified on GPU 2026-12-14: identical tokens and p(Paris) = 0.887.
 - **Precision default on the RTX 2060:** fp16, or fp32 where fp16 proves numerically unstable (Turing has no native bf16)
 
 ## Consequences

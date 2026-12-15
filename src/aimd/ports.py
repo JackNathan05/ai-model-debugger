@@ -17,6 +17,7 @@ from aimd.contracts import (
     ExperimentCreate,
     FitCheckRequest,
     FitCheckResponse,
+    JobError,
     JobInfo,
     JobRequest,
     WorkerCapabilities,
@@ -29,6 +30,18 @@ class NotFoundError(KeyError):
 
 class WorkerUnavailableError(RuntimeError):
     """Raised by WorkerClient when the worker cannot be reached."""
+
+
+class WorkerRequestError(RuntimeError):
+    """Raised by WorkerClient when the worker answers with an error (4xx/5xx other than 404).
+
+    `.status_code` is the worker's HTTP status and `.error` its JobError, so the API can relay it.
+    """
+
+    def __init__(self, status_code: int, error: JobError):
+        super().__init__(f"{status_code} {error.code.value}: {error.message}")
+        self.status_code = status_code
+        self.error = error
 
 
 @runtime_checkable
@@ -55,3 +68,11 @@ class WorkerClient(Protocol):
     def status(self, job_id: str) -> JobInfo: ...  # raises NotFoundError
     def result(self, job_id: str) -> dict: ...  # JSON of a contracts.JobResult; raises NotFoundError
     def cancel(self, job_id: str) -> JobInfo: ...
+    def activations(
+        self,
+        job_id: str,
+        component: str,
+        layer: int | None = None,
+        positions: list[int] | None = None,
+        summary: bool = True,
+    ) -> dict: ...  # GET /jobs/{id}/activations JSON; raises NotFoundError / WorkerRequestError

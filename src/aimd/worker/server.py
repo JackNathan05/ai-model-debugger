@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import os
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from aimd import fitcheck
 from aimd.contracts import (
+    ActivationComponent,
     ErrorCode,
     FitCheckRequest,
     FitCheckResponse,
@@ -17,6 +18,7 @@ from aimd.contracts import (
     JobInfo,
     JobRequest,
     JobStatus,
+    JobType,
     WorkerCapabilities,
 )
 from aimd.worker import JobFailure, Runtime, resolve_load
@@ -40,6 +42,36 @@ def default_runtime(dry_run: bool | None = None) -> Runtime:
 def _error(status: int, code: ErrorCode, message: str, hint: str | None = None) -> JSONResponse:
     return JSONResponse(status_code=status,
                         content={"error": JobError(code=code, message=message, hint=hint).model_dump(mode="json")})
+
+
+class BadQuery(ValueError):
+    """A query parameter could not be parsed; answered with 400 invalid_request."""
+
+
+def parse_component(value: str) -> ActivationComponent:
+    try:
+        return ActivationComponent(value)
+    except ValueError:
+        raise BadQuery(f"Unknown component {value!r}. Use one of: "
+                       f"{', '.join(c.value for c in ActivationComponent)}.") from None
+
+
+def parse_layer(value: str | None) -> int | None:
+    if value is None or value.strip() == "":
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        raise BadQuery(f"layer must be an integer, got {value!r}.") from None
+
+
+def parse_positions(value: str | None) -> list[int] | None:
+    if value is None or value.strip() == "":
+        return None
+    try:
+        return [int(p) for p in value.split(",") if p.strip() != ""]
+    except ValueError:
+        raise BadQuery(f"positions must be comma-separated integers, got {value!r}.") from None
 
 
 def create_app(runtime: Runtime | None = None, manager: JobManager | None = None) -> FastAPI:
@@ -68,6 +100,11 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
         if exc.info.status is JobStatus.failed and exc.info.error is not None:
             return JSONResponse(status_code=409, content={"error": exc.info.error.model_dump(mode="json")})
         return _error(409, ErrorCode.invalid_request, str(exc))
+
+    @app.exception_handler(BadQuery)
+    async def _bad_query(_: Request, exc: BadQuery):
+        return _error(400, ErrorCode.invalid_request, str(exc),
+                      "Check the component, layer and positions against the capture's index.")
 
     @app.get("/health")
     def health() -> dict:
@@ -98,5 +135,33 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
     @app.post("/jobs/{job_id}/cancel", response_model=JobInfo)
     def cancel(job_id: str) -> JobInfo:
         return manager.cancel(job_id)
+
+    @app.get("/jobs/{job_id}/activations")
+    def activations(
+        job_id: str,
+        component: str = Query("resid_pre"),
+        layer: str | None = Query(None),
+        positions: str | None = Query(None),
+        summary: bool | None = Query(None, description="Default: true when layer is omitted, else false"),
+    ) -> dict:
+        from aimd import activations as act  # pyarrow; imported lazily like the runtimes
+
+        info = manager.get(job_id)
+        if info.job_type is not JobType.capture_activations:
+            return _error(409, ErrorCode.invalid_request,
+                          f"Job {job_id!r} is a {info.job_type.value} job, not a capture_activations job.",
+                          "Run a capture_activations job first, then inspect its activations.")
+        result = manager.result(job_id)  # 409 if not succeeded
+        comp = parse_component(component)
+        lyr = parse_layer(layer)
+        pos = parse_positions(positions)
+        want_summary = summary if summary is not None else lyr is None
+        try:
+            return act.inspect(result["storage_ref"], comp, lyr, pos, summary=want_summary)
+        except act.InspectError as e:
+            raise BadQuery(str(e)) from None
+        except FileNotFoundError:
+            return _error(404, ErrorCode.not_found, "The activation file for this job is missing on the worker.",
+                          "It may have been deleted; run the capture again.")
 
     return app

@@ -125,9 +125,19 @@ export interface GenerateParams {
   generation: GenerationSettings;
 }
 
-// Other JobParams variants (capture_activations, extract_features, attribute, intervene)
+/** Components the worker captures (contracts.ActivationComponent). */
+export type ActivationComponent = "resid_pre" | "mlp_in" | "mlp_out" | "attn_out" | "logits";
+
+export interface CaptureActivationsParams {
+  kind: "capture_activations";
+  prompt: string;
+  components?: ActivationComponent[];
+  layers?: number[] | null;
+}
+
+// Other JobParams variants (extract_features, attribute, intervene)
 // are added when the UI grows panels for them.
-export type JobParams = GenerateParams;
+export type JobParams = GenerateParams | CaptureActivationsParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -182,13 +192,54 @@ export interface GenerateResult {
   next_token_top_k: TokenProb[];
 }
 
+export interface CaptureActivationsResult {
+  kind: "capture_activations";
+  storage_ref: string;
+  index: Record<string, unknown>;
+}
+
 /** Results of job kinds the UI does not render yet are kept opaque. */
 export interface OtherResult {
-  kind: Exclude<JobType, "generate">;
+  kind: Exclude<JobType, "generate" | "capture_activations">;
   [key: string]: unknown;
 }
 
-export type JobResult = GenerateResult | OtherResult;
+export type JobResult = GenerateResult | CaptureActivationsResult | OtherResult;
+
+// ---- Activation inspector (GET /api/jobs/{id}/activations) ---------------
+
+export interface ActivationQuery {
+  component: ActivationComponent;
+  layer?: number | null;
+  positions?: number[] | null;
+  /** Default on the server: true when layer is omitted, else false. */
+  summary?: boolean | null;
+}
+
+export interface ActivationDim {
+  dim: number;
+  value: number;
+}
+
+export interface ActivationRow {
+  layer: number;
+  position: number;
+  token: string;
+  norm: number;
+  mean: number;
+  std: number;
+  /** Top 16 dimensions by |value|. */
+  top: ActivationDim[];
+  /** Full vector; omitted when summary=true. */
+  values?: number[];
+}
+
+export interface ActivationView {
+  component: ActivationComponent;
+  layers: number[];
+  tokens: string[];
+  rows: ActivationRow[];
+}
 
 // ---- Experiments ---------------------------------------------------------
 

@@ -23,6 +23,7 @@ from aimd.api.errors import (
     worker_unavailable,
 )
 from aimd.contracts import (
+    ActivationComponent,
     ErrorCode,
     Experiment,
     ExperimentCreate,
@@ -34,10 +35,17 @@ from aimd.contracts import (
     JobRequest,
     JobResult,
     JobStatus,
+    JobType,
     WorkerCapabilities,
 )
 from aimd.fitcheck import check as fit_check
-from aimd.ports import ExperimentStore, NotFoundError, WorkerClient, WorkerUnavailableError
+from aimd.ports import (
+    ExperimentStore,
+    NotFoundError,
+    WorkerClient,
+    WorkerRequestError,
+    WorkerUnavailableError,
+)
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -72,6 +80,33 @@ class NotesUpdate(BaseModel):
 
 class JobSubmit(BaseModel):
     params: JobParams
+
+
+def _bad_query(message: str) -> ApiError:
+    return ApiError(400, ErrorCode.invalid_request, message,
+                    "Check the component, layer and positions against the capture's index.")
+
+
+def _parse_activation_query(component: str, layer: str | None, positions: str | None) -> tuple[
+        ActivationComponent, int | None, list[int] | None]:
+    try:
+        comp = ActivationComponent(component)
+    except ValueError:
+        raise _bad_query(f"Unknown component {component!r}. Use one of: "
+                         f"{', '.join(c.value for c in ActivationComponent)}.") from None
+    lyr: int | None = None
+    if layer is not None and layer.strip():
+        try:
+            lyr = int(layer)
+        except ValueError:
+            raise _bad_query(f"layer must be an integer, got {layer!r}.") from None
+    pos: list[int] | None = None
+    if positions is not None and positions.strip():
+        try:
+            pos = [int(p) for p in positions.split(",") if p.strip()]
+        except ValueError:
+            raise _bad_query(f"positions must be comma-separated integers, got {positions!r}.") from None
+    return comp, lyr, pos
 
 
 # ---------------------------------------------------------------------------
@@ -318,5 +353,47 @@ def create_app(
         result_ref = store.save_result(job_id, payload)
         store.save_job(job.model_copy(update={"result_ref": result_ref}))
         return payload
+
+    @app.get("/api/jobs/{job_id}/activations")
+    def get_activations(
+        job_id: str,
+        component: str = Query("resid_pre"),
+        layer: str | None = Query(None),
+        positions: str | None = Query(None),
+        summary: bool | None = Query(None, description="Default: true when layer is omitted, else false"),
+    ) -> dict:
+        """Proxy to the worker, which holds the Parquet capture (it may be on another machine)."""
+        job = _get_job(job_id)
+        if job.job_type is not JobType.capture_activations:
+            raise ApiError(
+                409,
+                ErrorCode.invalid_request,
+                f"This is a {job.job_type.value} job; only capture_activations jobs have activations to inspect.",
+                "Run a capture_activations job on this experiment, then inspect it.",
+            )
+        comp, lyr, pos = _parse_activation_query(component, layer, positions)
+        job = _refresh(job)
+        if job.status is not JobStatus.succeeded:
+            message = f"This capture job is {job.status.value}, so there are no activations to inspect yet."
+            if job.error is not None:
+                message = f"{message} {job.error.message}"
+            raise ApiError(409, ErrorCode.invalid_request, message,
+                           "Wait until the job's status is 'succeeded'." if job.status not in FINISHED
+                           else "Run the capture again.")
+        want_summary = summary if summary is not None else lyr is None
+        try:
+            return worker.activations(job_id, comp.value, layer=lyr, positions=pos, summary=want_summary)
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        except NotFoundError:
+            raise ApiError(
+                404,
+                ErrorCode.worker_lost_job,
+                "The worker no longer has this capture (it may have restarted or the file was deleted).",
+                "Run the capture again.",
+            ) from None
+        except WorkerRequestError as exc:
+            status = exc.status_code if 400 <= exc.status_code < 600 else 502
+            raise ApiError(status, exc.error.code, exc.error.message, exc.error.hint) from None
 
     return app

@@ -17,7 +17,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
-| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: activation inspection view, Docker GPU check, revision pinning |
+| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: Docker worker image verification |
 | | 1.2 Feature extraction & explorer | ⬜ | ⬜ | |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
@@ -157,7 +157,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] A user can load a supported model
 - [x] A user can submit a prompt and receive a model response
 - [x] The system can capture internal activations
-- [ ] Activation data can be retrieved and inspected. _Retrievable via `aimd.activations.read` and the capture job's index; no API endpoint or UI view for raw activation rows yet_
+- [x] Activation data can be retrieved and inspected. _Activation inspector in the UI via `/api/jobs/{id}/activations` (verified on GPU 2026-12-15)_
 - [x] Model and experiment metadata are saved
 - [x] Unsupported configurations produce understandable errors
 
@@ -1249,13 +1249,13 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Background jobs support failure handling and retry policies
 
 ### 10.3 Reproducibility: every experiment preserves
-- [ ] Model weights or immutable model revision. _Revision is recorded, but TransformerLens/circuit-tracer load by repo name and don't pin it yet_
+- [x] Model weights or immutable model revision. _Model config, weights and tokenizer load at the registry commit (verified on GPU 2026-12-14)_
 - [x] Model configuration
 - [x] Prompt
 - [x] Tokenization details
 - [x] Generation settings
 - [x] Random seeds, where applicable
-- [ ] Feature dictionary version. _Recorded, not yet pinned on load (same limitation)_
+- [x] Feature dictionary version. _Transcoders load via `repo@commit`_
 - [ ] Attribution method and parameters
 - [x] Intervention configuration
 - [x] Relevant software versions

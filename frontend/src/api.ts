@@ -2,6 +2,8 @@
 
 import {
   TERMINAL_STATUSES,
+  type ActivationQuery,
+  type ActivationView,
   type ErrorCode,
   type Experiment,
   type ExperimentCreate,
@@ -109,6 +111,16 @@ export interface RunGenerateOutcome {
   result: GenerateResult;
 }
 
+/** Query string for GET /jobs/{id}/activations (without the leading "?"). */
+export function activationQueryString(q: ActivationQuery): string {
+  const p = new URLSearchParams();
+  p.set("component", q.component);
+  if (q.layer !== undefined && q.layer !== null) p.set("layer", String(q.layer));
+  if (q.positions && q.positions.length > 0) p.set("positions", q.positions.join(","));
+  if (q.summary !== undefined && q.summary !== null) p.set("summary", q.summary ? "true" : "false");
+  return p.toString();
+}
+
 export function createApi(fetchImpl: FetchLike, base = "/api") {
   async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     let res: Response;
@@ -151,6 +163,22 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     getJob: (jobId: string, signal?: AbortSignal) => request<JobInfo>("GET", `/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
     getJobResult: (jobId: string, signal?: AbortSignal) =>
       request<JobResult>("GET", `/jobs/${encodeURIComponent(jobId)}/result`, undefined, signal),
+
+    getActivations: (jobId: string, q: ActivationQuery, signal?: AbortSignal) =>
+      request<ActivationView>("GET", `/jobs/${encodeURIComponent(jobId)}/activations?${activationQueryString(q)}`, undefined, signal),
+
+    /** Submit a capture_activations job with the experiment's prompt (unchanged) and poll it to the end. */
+    async runCapture(
+      experimentId: string,
+      prompt: string,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
+    ): Promise<JobInfo> {
+      const submitted = await api.submitJob(experimentId, { kind: "capture_activations", prompt }, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return job;
+    },
 
     /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */
     async pollJob(jobId: string, opts: PollOptions = {}): Promise<JobInfo> {

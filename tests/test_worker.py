@@ -383,3 +383,78 @@ def test_dry_run_env(monkeypatch, tmp_path):
 
     monkeypatch.setenv("WORKER_DRY_RUN", "1")
     assert isinstance(server.default_runtime(), FakeRuntime)
+
+
+# ---------------------------------------------------------------------------- activation inspector
+
+
+def _capture_job(http, **kw) -> str:
+    info, _ = run_job(http, CaptureActivationsParams(prompt=PROMPT, **kw))
+    return info["job_id"]
+
+
+def test_activations_all_layers_summary(http):
+    job_id = _capture_job(http)
+    r = http.get(f"/jobs/{job_id}/activations", params={"component": "resid_pre"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    n_layers = len(body["layers"])
+    assert body["component"] == "resid_pre" and n_layers > 1 and body["layers"] == sorted(body["layers"])
+    assert len(body["tokens"]) == 6 and body["tokens"][0] == "<|bos|>"
+    assert len(body["rows"]) == n_layers * 6
+    row = body["rows"][0]
+    assert set(row) == {"layer", "position", "token", "norm", "mean", "std", "top"}  # summary: no values
+    assert len(row["top"]) == 16
+    mags = [abs(t["value"]) for t in row["top"]]
+    assert mags == sorted(mags, reverse=True)
+
+
+def test_activations_single_layer_values_match_parquet(http):
+    job_id = _capture_job(http, layers=[0, 3])
+    r = http.get(f"/jobs/{job_id}/activations", params={"component": "mlp_out", "layer": 3, "positions": "1,4"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["layers"] == [0, 3]
+    assert [(x["layer"], x["position"]) for x in body["rows"]] == [(3, 1), (3, 4)]
+    assert body["rows"][0]["token"] == body["tokens"][1]
+    ref = http.get(f"/jobs/{job_id}/result").json()["storage_ref"]
+    import numpy as np
+    arr = act.read(ref, component=act.ActivationComponent.mlp_out, layer=3, positions=[1, 4])
+    vals = np.asarray(body["rows"][1]["values"], dtype=np.float32)  # layer given: values by default
+    assert np.allclose(vals, arr[1])
+    assert body["rows"][1]["norm"] == pytest.approx(float(np.linalg.norm(arr[1])), rel=1e-5)
+    assert body["rows"][1]["mean"] == pytest.approx(float(arr[1].mean()), abs=1e-6)
+    # summary=true drops the raw values
+    r = http.get(f"/jobs/{job_id}/activations", params={"component": "mlp_out", "layer": 3, "summary": "true"})
+    assert "values" not in r.json()["rows"][0] and len(r.json()["rows"]) == 6
+
+
+def test_activations_errors(http):
+    job_id = _capture_job(http, layers=[0, 1], components=["resid_pre"])
+    for params in ({"component": "nope"}, {"component": "attn_out"}, {"layer": 9}, {"layer": "x"},
+                   {"positions": "1,a"}, {"positions": "99"}):
+        r = http.get(f"/jobs/{job_id}/activations", params=params)
+        assert r.status_code == 400, (params, r.text)
+        assert r.json()["error"]["code"] == "invalid_request" and r.json()["error"]["message"]
+    r = http.get("/jobs/missing/activations")
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+    gen, _ = run_job(http, GenerateParams(prompt=PROMPT))
+    r = http.get(f"/jobs/{gen['job_id']}/activations")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "invalid_request"
+    r = http.post("/jobs", json=req(CaptureActivationsParams(prompt="x __oom__")))
+    failed = r.json()["job_id"]
+    wait(http, failed)
+    assert http.get(f"/jobs/{failed}/activations").status_code == 409
+
+
+def test_client_activations(client, http):
+    job_id = _capture_job(http, layers=[2])
+    body = client.activations(job_id, "attn_out")
+    assert body["layers"] == [2] and "values" not in body["rows"][0]
+    body = client.activations(job_id, "attn_out", layer=2, positions=[0], summary=False)
+    assert len(body["rows"]) == 1 and len(body["rows"][0]["values"]) == 16
+    with pytest.raises(NotFoundError):
+        client.activations("missing", "resid_pre")
+    with pytest.raises(WorkerRequestError) as ei:
+        client.activations(job_id, "resid_pre", layer=7)
+    assert ei.value.status_code == 400 and ei.value.error.code.value == "invalid_request"

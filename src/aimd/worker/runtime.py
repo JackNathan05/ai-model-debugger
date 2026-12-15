@@ -85,6 +85,38 @@ def _is_gated_error(exc: BaseException) -> bool:
     return False
 
 
+# Architectures TransformerLens loads without a BOS token (mirrors its own list).
+_NO_BOS_ARCHITECTURES = {"qwen3", "olmo", "olmoe", "olmo2", "phi"}
+
+
+def pinned_transcoder_ref(tc) -> str:
+    """circuit-tracer reference that pins the transcoder repo to the registry revision.
+
+    circuit-tracer parses `repo@revision` and passes the revision to hf_hub_download /
+    snapshot_download, so the exact registry commit is loaded, not whatever `main` is today.
+    """
+    return f"{tc.hf_repo}@{tc.revision}"
+
+
+def pinned_model_kwargs(model_spec) -> dict:
+    """Extra HookedTransformer.from_pretrained kwargs that pin the model to its registry revision.
+
+    `revision` flows into AutoConfig.from_pretrained and AutoModelForCausalLM.from_pretrained.
+    TransformerLens loads the tokenizer without forwarding it, so the caller loads the tokenizer
+    at the same revision and passes it in explicitly.
+    """
+    return {"revision": model_spec.revision}
+
+
+def load_pinned_tokenizer(model_spec):
+    from transformers import AutoTokenizer
+
+    kwargs = {}
+    if model_spec.architecture.lower() not in _NO_BOS_ARCHITECTURES:
+        kwargs["add_bos_token"] = True
+    return AutoTokenizer.from_pretrained(model_spec.hf_repo, revision=model_spec.revision, **kwargs)
+
+
 class TorchRuntime:
     def __init__(
         self,
@@ -200,10 +232,14 @@ class TorchRuntime:
 
         t0 = time.perf_counter()
         try:
+            # Pin every download to the registry's immutable commit (PRD 10.4): model config and
+            # weights via `revision`, tokenizer loaded at the same revision, transcoders via repo@rev.
             model = ReplacementModel.from_pretrained(
-                model_spec.hf_repo, tc.circuit_tracer_ref, backend="transformerlens",
+                model_spec.hf_repo, pinned_transcoder_ref(tc), backend="transformerlens",
                 device=self.device, dtype=TORCH_DTYPES[load.dtype],
                 lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+                tokenizer=load_pinned_tokenizer(model_spec),
+                **pinned_model_kwargs(model_spec),
             )
         except torch.cuda.OutOfMemoryError:
             raise

@@ -6,9 +6,15 @@
 // - Gated models (Llama, Gemma) fail with gated_model_no_access: the fake worker has no Hugging Face token.
 // - A prompt containing "#oom" fails with out_of_memory, "#fail" with an internal error.
 // - Jobs stay queued ~0.6 s, then run for ~2.5 s with rising progress.
+// - capture_activations jobs are supported; GET /api/jobs/{id}/activations returns deterministic fake
+//   activations (64 dims per vector) with the same statistics the worker computes.
 
+import { summarizeVector } from "./activations";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  ActivationComponent,
+  ActivationRow,
+  ActivationView,
   ErrorCode,
   Experiment,
   ExperimentCreate,
@@ -17,6 +23,8 @@ import type {
   GenerateParams,
   GenerateResult,
   JobInfo,
+  JobParams,
+  JobResult,
   LoadConfig,
   ModelSpec,
   ModelsResponse,
@@ -197,29 +205,89 @@ function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenId
   };
 }
 
+// ---- fake activations ----------------------------------------------------
+
+const MOCK_DIM = 64;
+const CAPTURE_COMPONENTS: ActivationComponent[] = ["resid_pre", "mlp_in", "mlp_out", "attn_out", "logits"];
+
+function hash(...parts: (string | number)[]): number {
+  return tokenId(parts.join("|")) + 1;
+}
+
+/** Small deterministic PRNG (mulberry32) returning standard-normal-ish samples. */
+function gaussian(seed: number): () => number {
+  let a = seed >>> 0;
+  const uniform = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return () => Math.sqrt(-2 * Math.log(uniform() + 1e-12)) * Math.cos(2 * Math.PI * uniform());
+}
+
+/** A plausible-looking activation vector: residual norm grows with depth, BOS is an outlier. */
+export function mockActivationVector(component: ActivationComponent, layer: number, position: number, token: string, nLayers: number): number[] {
+  const rnd = gaussian(hash(component, layer, position, token));
+  const depth = nLayers > 1 ? layer / (nLayers - 1) : 0;
+  const scale =
+    component === "resid_pre" ? 1 + 6 * depth
+    : component === "mlp_in" ? 1
+    : component === "mlp_out" ? 0.5 + 3 * depth * depth
+    : component === "attn_out" ? 0.8 + Math.sin(depth * Math.PI) * 1.5
+    : 4;
+  const v = Array.from({ length: MOCK_DIM }, () => rnd() * scale);
+  if (component === "resid_pre" && v.length > 7) {
+    v[7] = (v[7] ?? 0) + (position === 0 ? 60 : 8) * (0.3 + depth); // a "massive activation" dimension
+  }
+  return v.map((x) => Math.round(x * 1e4) / 1e4);
+}
+
+export function mockActivationView(
+  tokens: readonly string[],
+  nLayers: number,
+  q: { component: ActivationComponent; layer: number | null; positions: number[] | null; summary: boolean },
+): ActivationView {
+  const layers = q.component === "logits" ? [-1] : Array.from({ length: nLayers }, (_, i) => i);
+  const rows: ActivationRow[] = [];
+  for (const layer of q.layer !== null ? [q.layer] : layers) {
+    for (let position = 0; position < tokens.length; position++) {
+      if (q.positions && !q.positions.includes(position)) continue;
+      const token = tokens[position] ?? "";
+      const values = mockActivationVector(q.component, layer, position, token, nLayers);
+      const row: ActivationRow = { layer, position, token, ...summarizeVector(values) };
+      if (!q.summary) row.values = values;
+      rows.push(row);
+    }
+  }
+  return { component: q.component, layers, tokens: [...tokens], rows };
+}
+
 // ---- state ---------------------------------------------------------------
 
 interface MockJob {
   info: JobInfo;
   submittedAt: number;
-  params: GenerateParams;
+  params: JobParams;
   load: LoadConfig;
-  outcome: { result: GenerateResult; tokenIds: number[] } | { error: { code: ErrorCode; message: string; hint: string | null } };
+  outcome: { result: JobResult; tokenIds: number[] } | { error: { code: ErrorCode; message: string; hint: string | null } };
 }
 
 const experiments = new Map<string, Experiment>();
 const jobs = new Map<string, MockJob>();
 
-function repro(load: LoadConfig, model: ModelSpec, tc: TranscoderSetSpec, params: GenerateParams, ids: number[]): ReproMetadata {
+function repro(load: LoadConfig, model: ModelSpec, tc: TranscoderSetSpec, params: JobParams, ids: number[]): ReproMetadata {
+  const generation = params.kind === "generate" ? params.generation : null;
   return {
     model_id: model.id, model_revision: model.revision, transcoder_set_id: tc.id, transcoder_revision: tc.revision,
     dtype: load.dtype, lazy_encoder: load.lazy_encoder, lazy_decoder: load.lazy_decoder, offload: load.offload,
-    seed: params.generation.seed, generation: params.generation, input_token_ids: ids, tokenizer_repo: model.hf_repo,
+    seed: generation?.seed ?? null, generation, input_token_ids: ids, tokenizer_repo: model.hf_repo,
     software: WORKER.software, worker_id: WORKER.worker_id, device_name: WORKER.device_name,
   };
 }
 
-function submitJob(exp: Experiment, params: GenerateParams, now: number, finished = false): JobInfo {
+function submitJob(exp: Experiment, params: JobParams, now: number, finished = false): JobInfo {
   const r = resolve(exp.load) as { model: ModelSpec; tc: TranscoderSetSpec };
   let outcome: MockJob["outcome"];
   if (r.model.gated) {
@@ -240,13 +308,24 @@ function submitJob(exp: Experiment, params: GenerateParams, now: number, finishe
     };
   } else if (params.prompt.includes("#fail")) {
     outcome = { error: { code: "internal", message: "The worker hit an unexpected error (mock).", hint: null } };
-  } else {
+  } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
+  } else {
+    const input = mockTokenize(params.prompt);
+    const nRows = input.length * (r.model.n_layers * 4 + 1);
+    outcome = {
+      result: {
+        kind: "capture_activations",
+        storage_ref: `data/activations/mock-${exp.id}.parquet`,
+        index: { schema_version: "1", tokens: input, n_rows: nRows, components: CAPTURE_COMPONENTS },
+      },
+      tokenIds: exp.input_token_ids ?? input.map(tokenId),
+    };
   }
   const info: JobInfo = {
     job_id: uid("job"),
     experiment_id: exp.id,
-    job_type: "generate",
+    job_type: params.kind,
     status: "queued",
     progress: 0,
     message: null,
@@ -391,11 +470,48 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
   if (method === "POST" && (m = path.match(/^\/api\/experiments\/([^/]+)\/jobs$/))) {
     const exp = experiments.get(decodeURIComponent(m[1]!));
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
-    const body = await readBody<{ params: GenerateParams }>(init);
-    if (!body?.params || body.params.kind !== "generate") {
-      return apiError(400, "invalid_request", "The mock backend only implements generate jobs.");
+    const body = await readBody<{ params: JobParams }>(init);
+    if (!body?.params || (body.params.kind !== "generate" && body.params.kind !== "capture_activations")) {
+      return apiError(400, "invalid_request", "The mock backend only implements generate and capture_activations jobs.");
+    }
+    if (body.params.prompt !== exp.prompt) {
+      return apiError(
+        400,
+        "invalid_request",
+        "The job's prompt is different from the experiment's prompt.",
+        "Send the experiment's prompt unchanged, or create a new experiment for a new prompt.",
+      );
     }
     return json(202, submitJob(exp, body.params, now));
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)\/activations$/))) {
+    const job = jobs.get(decodeURIComponent(m[1]!));
+    if (!job) return apiError(404, "not_found", "Job not found.");
+    const info = refresh(job, now);
+    if (info.job_type !== "capture_activations") {
+      return apiError(409, "invalid_request", `This is a ${info.job_type} job; only capture_activations jobs have activations to inspect.`);
+    }
+    if (info.status !== "succeeded" || "error" in job.outcome || job.outcome.result.kind !== "capture_activations") {
+      return apiError(409, "invalid_request", `This capture job is ${info.status}, so there are no activations to inspect yet.`);
+    }
+    const component = (url.searchParams.get("component") ?? "resid_pre") as ActivationComponent;
+    if (!CAPTURE_COMPONENTS.includes(component)) return apiError(400, "invalid_request", `Unknown component '${component}'.`);
+    const nLayers = (resolve(job.load) as { model: ModelSpec }).model.n_layers;
+    const tokens = (job.outcome.result.index.tokens as string[] | undefined) ?? [];
+    const layerParam = url.searchParams.get("layer");
+    const layer = layerParam === null || layerParam === "" ? null : Number(layerParam);
+    const validLayers = component === "logits" ? [-1] : Array.from({ length: nLayers }, (_, i) => i);
+    if (layer !== null && !validLayers.includes(layer)) {
+      return apiError(400, "invalid_request", `Layer ${layerParam} was not captured for '${component}'.`);
+    }
+    const posParam = url.searchParams.get("positions");
+    const positions = posParam ? posParam.split(",").map(Number) : null;
+    if (positions?.some((p) => !Number.isInteger(p) || p < 0 || p >= tokens.length)) {
+      return apiError(400, "invalid_request", `Position(s) out of range 0..${tokens.length - 1}.`);
+    }
+    const summaryParam = url.searchParams.get("summary");
+    const summary = summaryParam === null ? layer === null : summaryParam === "true";
+    return json(200, mockActivationView(tokens, nLayers, { component, layer, positions, summary }));
   }
   if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)(\/result)?$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));
