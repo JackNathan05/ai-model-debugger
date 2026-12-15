@@ -77,11 +77,14 @@ jobs:
       - run: npm run build
 
   docker:
-    name: Build worker image
-    # The CUDA worker image is ~12 GB: build it only on pushes to main, not on PRs.
+    name: Build and publish worker image
+    # The CUDA worker image is large: build and publish it only on pushes to main, not on PRs.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Free disk space
         run: |
@@ -94,18 +97,30 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
-      # To publish to GHCR later:
-      #   1. add `packages: write` to this job's permissions,
-      #   2. add a docker/login-action@v3 step (registry: ghcr.io,
-      #      username: ${{ github.actor }}, password: ${{ secrets.GITHUB_TOKEN }}),
-      #   3. set `push: true` and tags: ghcr.io/<owner>/aimd-worker:<tag>.
-      # See docs/ci.md.
-      - name: Build (no push)
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # GHCR names must be lowercase; the owner name is not.
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aimd-worker" >> "$GITHUB_OUTPUT"
+
+      # Tagged with the commit so every result traces back to exact code (PRD 10.3).
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/worker/Dockerfile
-          push: false
-          tags: aimd-worker:ci
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=MIT
           cache-from: type=gha
           cache-to: type=gha,mode=max
