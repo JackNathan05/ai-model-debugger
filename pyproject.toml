@@ -3,6 +3,7 @@ name = "aimd"
 version = "0.0.1"
 description = "AI Model Debugger: core contracts, model registry and execution planning"
 requires-python = ">=3.10"
+license = "MIT"
 dependencies = [
     "pydantic>=2.6",
     "pyyaml>=6.0",
