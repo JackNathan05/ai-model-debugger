@@ -306,7 +306,7 @@ Shared across modes:
 8. Correct the [early evidence note](../Research/DG-1.4%20Early%20Intervention%20Evidence.md):
    "attention fixed" freezes attention patterns only, not LayerNorms or MLPs.
 
-## Amendment 1 (2026-12-15, made during the build; for Jack to confirm): controls may come from other tokens
+## Amendment 1 (2026-12-15, made during the build; confirmed by Jack 2026-12-15): controls may come from other tokens
 
 **What changed.** Matched controls are features at the same layer whose clean activation is
 within ±50% of the target's. Candidates at the same token are used first. When there are too
