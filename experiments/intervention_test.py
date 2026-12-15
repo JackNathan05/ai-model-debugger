@@ -58,14 +58,19 @@ def main() -> None:
     )
     load_s = round(time.perf_counter() - t0, 1)
 
+    # Tokenize ONCE and pass the same ids to every call. circuit-tracer's attribute() prepends a
+    # special token, but feature_intervention(str) and model(str) tokenize differently, which
+    # silently shifts graph positions by one relative to interventions.
+    tokens = model.ensure_tokenized(args.prompt)
     with torch.no_grad():
-        base_p = probs_last(model(args.prompt))
+        base_p = probs_last(model(tokens.unsqueeze(0)))
     target_id = int(base_p.argmax())
     target_tok = model.tokenizer.decode([target_id])
-    print(f"baseline top token {target_tok!r} p={float(base_p[target_id]):.4f}")
+    print(f"tokens {tokens.tolist()} -> baseline top token {target_tok!r} p={float(base_p[target_id]):.4f}")
 
-    graph = attribute(args.prompt, model, batch_size=64, max_feature_nodes=4096,
+    graph = attribute(tokens, model, batch_size=64, max_feature_nodes=4096,
                       attribution_targets=torch.tensor([target_id]))
+    assert graph.input_tokens.tolist() == tokens.tolist(), "graph tokens differ from intervention tokens"
     n_feat = int(graph.selected_features.shape[0])
     last_pos = int(graph.n_pos) - 1
     # Row for the single logit target is the last row; feature columns come first.
@@ -106,7 +111,7 @@ def main() -> None:
         for freeze in (True, False):
             t0 = time.perf_counter()
             with torch.no_grad():
-                new_logits, _ = model.feature_intervention(args.prompt, ivs, freeze_attention=freeze,
+                new_logits, _ = model.feature_intervention(tokens, ivs, freeze_attention=freeze,
                                                            return_activations=False)
             s = summarize(model, base_p, probs_last(new_logits), target_id)
             row = {"case": name, "freeze_attention": freeze, "features": fs,
@@ -122,6 +127,7 @@ def main() -> None:
         "test": "DG-1.4 intervention evidence",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "model": args.model, "transcoders": args.transcoders, "prompt": args.prompt,
+        "input_token_ids": tokens.tolist(),
         "target_token": target_tok, "load_seconds": load_s,
         "peak_gpu_gb": round(torch.cuda.max_memory_allocated() / GB, 3),
         "results": results,

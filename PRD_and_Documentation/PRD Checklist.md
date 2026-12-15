@@ -62,7 +62,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 ### Reference Implementation Setup
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
-- [ ] Confirm the hardware can run the reference model (Gemma 2 2B + transcoders ≈ 9 GB in fp16; the PC has 6 GB of GPU memory, so this needs offload or a cloud GPU)
+- [x] Confirm the hardware can run the reference model. **Result: it can't.** Gemma 2 2B crashes while loading on the RTX 2060 (tested 2026-12-14), so reference runs use a rented GPU (see `docs/cloud-worker.md`)
+- [ ] Build and test the cloud worker image before the first rental
 - [ ] If assets are unavailable, revisit model selection **before** building the rest of the prototype
 - [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
 - [ ] Desktop-first web application shell
@@ -368,6 +369,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] 6. How are intervention results distinguished from natural model behavior?
 - [ ] 7. What counts as sufficient evidence that an intervention had a causal effect?
 - [ ] **Required outcome:** validated intervention methodology and documented experiment execution contract
+  - Early evidence: [DG-1.4 Early Intervention Evidence](Research/DG-1.4%20Early%20Intervention%20Evidence.md) (development model; frozen vs unfrozen attention differ a lot)
 - [ ] A change in output is never automatically presented as proof of a simple or exclusive causal role
 
 **Decision:** _<fill in>_

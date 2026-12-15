@@ -1,0 +1,46 @@
+# Decision Gate 1.4: Early Intervention Evidence
+
+**Date:** 2026-12-14
+**Status:** Early evidence from the development model. Not a decision.
+**Feeds:** Decision Gate 1.4 (intervention semantics and scientific validity)
+**Raw data:** `experiments/results/intervention_Qwen_Qwen3-0.6B.json`
+**Script:** `experiments/intervention_test.py`
+
+> These results are from **Qwen3 0.6B**, the development model. They show that the intervention
+> machinery works and reveal design questions. They are not scientific findings about any mechanism.
+
+## Setup
+
+- Prompt: `The capital of France is`. Token ids `[151645, 785, 6722, 315, 9625, 374]`, where circuit-tracer prepends a PAD token.
+- Baseline: top token **" Paris", p = 0.887**
+- An attribution graph traced from the " Paris" logit. Features were ranked by their **direct attribution** to that logit.
+- Every intervention was run twice: `freeze_attention=True` (circuit-tracer's default) and `False`.
+- RTX 2060, fp32, lazy transcoders: peak GPU memory 3.9 GB, load 20 s (warm disk cache).
+
+## Results
+
+| Intervention | freeze_attention | p(" Paris") | KL from baseline | New top token |
+|---|---|---|---|---|
+| Zero top-1 supporting feature (L24) | True | 0.887 → **0.652** | 0.185 | Paris |
+| | False | 0.887 → **0.710** | 0.126 | Paris |
+| Zero top-5 supporting features (L21–24, last position) | True | 0.887 → **0.112** | 1.755 | **" the"** |
+| | False | 0.887 → **0.335** | 0.803 | Paris |
+| Amplify top-1 feature ×3 | True | 0.887 → 0.909 | 0.093 | Paris |
+| | False | 0.887 → 0.877 | 0.072 | Paris |
+
+All five top supporting features sat at the final position, so "top-5" and "top-5 at the last position" picked the same features.
+
+## What this shows
+
+1. **Interventions on the real model work and have large, directional effects.** Zeroing five features cut p(" Paris") from 0.89 to 0.11 and flipped the top token. This meets the core Phase 1.4 acceptance criterion: the intervention changes the model, not just a visualization.
+2. **`freeze_attention` changes the size of the effect a lot** (0.112 vs 0.335 for the same intervention). With attention frozen (circuit-tracer's default), attention patterns, LayerNorms and MLPs are held at baseline values, so the effect is close to the attribution graph's linear prediction. Unfrozen, the full model can compensate downstream, and the effect is smaller. **These are two different scientific questions.** The UI must always show which mode a result used, and comparing the two is itself informative: it shows how much the model compensates.
+3. **Amplifying isn't symmetric with suppressing.** ×3 barely moved the output, and unfrozen it moved slightly *down*. A single feature's effect is not linear in its activation. This bears on DG 1.4 Q5 (out-of-distribution activation values).
+4. **Tokenization changes the baseline.** The same prompt gives p(" Paris") = 0.887 with circuit-tracer's prepended PAD token but 0.657 without it. Every run in an experiment must use the same stored token ids (ADR-001, observation 6).
+5. **Mode cost differs by ~50×.** Frozen runs took ~24 s and unfrozen runs ~0.3–0.8 s with lazy transcoders. The frozen mode does an extra cached pass that reads all transcoder weights from disk. Batch frozen-mode interventions, or keep encoders resident when memory allows.
+
+## Questions for Decision Gate 1.4
+
+- Should the default mode be frozen (matches the attribution graph) or unfrozen (the true model's behavior)? Proposal: **run both by default** and show them side by side. Unfrozen is cheap.
+- What threshold (KL, probability change) counts as "an effect"? These numbers give a first sense of scale.
+- How should amplification be bounded, so values don't go far outside the feature's observed range?
+- Statistical validity needs repeats over many prompts, not one. Design a prompt-set harness before making any claims.

@@ -1,0 +1,412 @@
+{
+  "test": "DG-1.4 intervention evidence",
+  "timestamp": "2026-12-15T04:12:40.600831+00:00",
+  "model": "Qwen/Qwen3-0.6B",
+  "transcoders": "mwhanna/qwen3-0.6b-transcoders-lowl0",
+  "prompt": "The capital of France is",
+  "input_token_ids": [
+    151645,
+    785,
+    6722,
+    315,
+    9625,
+    374
+  ],
+  "target_token": " Paris",
+  "load_seconds": 20.4,
+  "peak_gpu_gb": 3.895,
+  "results": [
+    {
+      "case": "zero top-1 supporting feature",
+      "freeze_attention": true,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        }
+      ],
+      "seconds": 24.2,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.652,
+      "target_prob_change": -0.2354,
+      "kl_divergence": 0.18463,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.652
+        },
+        {
+          "token": " the",
+          "prob": 0.0369
+        },
+        {
+          "token": " France",
+          "prob": 0.0206
+        }
+      ]
+    },
+    {
+      "case": "zero top-1 supporting feature",
+      "freeze_attention": false,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        }
+      ],
+      "seconds": 0.3,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.7104,
+      "target_prob_change": -0.177,
+      "kl_divergence": 0.12593,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.7104
+        },
+        {
+          "token": " the",
+          "prob": 0.0275
+        },
+        {
+          "token": " France",
+          "prob": 0.0174
+        }
+      ]
+    },
+    {
+      "case": "zero top-5 supporting features",
+      "freeze_attention": true,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        },
+        {
+          "col": 2414,
+          "layer": 23,
+          "position": 5,
+          "feature": 123952,
+          "activation": 86.6208,
+          "direct_attribution": 2.74064
+        },
+        {
+          "col": 2337,
+          "layer": 21,
+          "position": 5,
+          "feature": 24464,
+          "activation": 41.1648,
+          "direct_attribution": 2.25998
+        },
+        {
+          "col": 2379,
+          "layer": 22,
+          "position": 5,
+          "feature": 76962,
+          "activation": 47.9871,
+          "direct_attribution": 1.88229
+        },
+        {
+          "col": 2377,
+          "layer": 22,
+          "position": 5,
+          "feature": 62435,
+          "activation": 49.1427,
+          "direct_attribution": 1.79165
+        }
+      ],
+      "seconds": 24.4,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.112,
+      "target_prob_change": -0.7755,
+      "kl_divergence": 1.75499,
+      "new_top3": [
+        {
+          "token": " the",
+          "prob": 0.1949
+        },
+        {
+          "token": " Paris",
+          "prob": 0.112
+        },
+        {
+          "token": " located",
+          "prob": 0.0712
+        }
+      ]
+    },
+    {
+      "case": "zero top-5 supporting features",
+      "freeze_attention": false,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        },
+        {
+          "col": 2414,
+          "layer": 23,
+          "position": 5,
+          "feature": 123952,
+          "activation": 86.6208,
+          "direct_attribution": 2.74064
+        },
+        {
+          "col": 2337,
+          "layer": 21,
+          "position": 5,
+          "feature": 24464,
+          "activation": 41.1648,
+          "direct_attribution": 2.25998
+        },
+        {
+          "col": 2379,
+          "layer": 22,
+          "position": 5,
+          "feature": 76962,
+          "activation": 47.9871,
+          "direct_attribution": 1.88229
+        },
+        {
+          "col": 2377,
+          "layer": 22,
+          "position": 5,
+          "feature": 62435,
+          "activation": 49.1427,
+          "direct_attribution": 1.79165
+        }
+      ],
+      "seconds": 0.8,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.3347,
+      "target_prob_change": -0.5527,
+      "kl_divergence": 0.80348,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.3347
+        },
+        {
+          "token": " France",
+          "prob": 0.1074
+        },
+        {
+          "token": " the",
+          "prob": 0.0974
+        }
+      ]
+    },
+    {
+      "case": "zero top-5 supporting features at last position",
+      "freeze_attention": true,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        },
+        {
+          "col": 2414,
+          "layer": 23,
+          "position": 5,
+          "feature": 123952,
+          "activation": 86.6208,
+          "direct_attribution": 2.74064
+        },
+        {
+          "col": 2337,
+          "layer": 21,
+          "position": 5,
+          "feature": 24464,
+          "activation": 41.1648,
+          "direct_attribution": 2.25998
+        },
+        {
+          "col": 2379,
+          "layer": 22,
+          "position": 5,
+          "feature": 76962,
+          "activation": 47.9871,
+          "direct_attribution": 1.88229
+        },
+        {
+          "col": 2377,
+          "layer": 22,
+          "position": 5,
+          "feature": 62435,
+          "activation": 49.1427,
+          "direct_attribution": 1.79165
+        }
+      ],
+      "seconds": 24.3,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.112,
+      "target_prob_change": -0.7755,
+      "kl_divergence": 1.75499,
+      "new_top3": [
+        {
+          "token": " the",
+          "prob": 0.1949
+        },
+        {
+          "token": " Paris",
+          "prob": 0.112
+        },
+        {
+          "token": " located",
+          "prob": 0.0712
+        }
+      ]
+    },
+    {
+      "case": "zero top-5 supporting features at last position",
+      "freeze_attention": false,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        },
+        {
+          "col": 2414,
+          "layer": 23,
+          "position": 5,
+          "feature": 123952,
+          "activation": 86.6208,
+          "direct_attribution": 2.74064
+        },
+        {
+          "col": 2337,
+          "layer": 21,
+          "position": 5,
+          "feature": 24464,
+          "activation": 41.1648,
+          "direct_attribution": 2.25998
+        },
+        {
+          "col": 2379,
+          "layer": 22,
+          "position": 5,
+          "feature": 76962,
+          "activation": 47.9871,
+          "direct_attribution": 1.88229
+        },
+        {
+          "col": 2377,
+          "layer": 22,
+          "position": 5,
+          "feature": 62435,
+          "activation": 49.1427,
+          "direct_attribution": 1.79165
+        }
+      ],
+      "seconds": 0.8,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.3347,
+      "target_prob_change": -0.5527,
+      "kl_divergence": 0.80348,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.3347
+        },
+        {
+          "token": " France",
+          "prob": 0.1074
+        },
+        {
+          "token": " the",
+          "prob": 0.0974
+        }
+      ]
+    },
+    {
+      "case": "amplify top-1 supporting feature x3",
+      "freeze_attention": true,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        }
+      ],
+      "seconds": 24.0,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.9093,
+      "target_prob_change": 0.0219,
+      "kl_divergence": 0.09338,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.9093
+        },
+        {
+          "token": " Lyon",
+          "prob": 0.0227
+        },
+        {
+          "token": " L",
+          "prob": 0.0103
+        }
+      ]
+    },
+    {
+      "case": "amplify top-1 supporting feature x3",
+      "freeze_attention": false,
+      "features": [
+        {
+          "col": 2443,
+          "layer": 24,
+          "position": 5,
+          "feature": 16259,
+          "activation": 87.0029,
+          "direct_attribution": 2.85132
+        }
+      ],
+      "seconds": 0.3,
+      "target_prob_before": 0.8874,
+      "target_prob_after": 0.877,
+      "target_prob_change": -0.0104,
+      "kl_divergence": 0.07238,
+      "new_top3": [
+        {
+          "token": " Paris",
+          "prob": 0.877
+        },
+        {
+          "token": " Lyon",
+          "prob": 0.0188
+        },
+        {
+          "token": " L",
+          "prob": 0.0124
+        }
+      ]
+    }
+  ]
+}

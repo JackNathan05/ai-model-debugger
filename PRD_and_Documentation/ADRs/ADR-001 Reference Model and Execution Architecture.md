@@ -83,7 +83,7 @@ The backend talks to the worker only through this contract, so the worker's loca
 ## Revisit If
 
 - The memory test shows the development model + transcoders doesn't fit or is impractically slow on the RTX 2060.
-- Gemma 2 2B with CPU offload turns out usable locally, which would remove the need for rented GPUs.
+- ~~Gemma 2 2B with CPU offload turns out usable locally.~~ Tested 2026-12-14: it isn't (it crashes on load).
 - The GPU is upgraded (≥12 GB of memory would likely allow Gemma 2 2B locally).
 - Gemma 3 / Gemma Scope 2 support moves to circuit-tracer's stable backend. It would then be a strong candidate to replace Gemma 2 2B.
 - A need appears for an always-on, low-power worker for small models. In that case, reconsider the Jetson.
@@ -96,8 +96,8 @@ Raw results are in `experiments/results/`. Fit-check estimates come from `aimd.f
 |---|---|
 | Qwen3 0.6B + PLTs, fp32, everything in memory | ❌ **Out of memory**, as predicted (fit-check: 22.2 GB). The transcoders are 163,840 wide × 28 layers = 18.8 GB. The Windows driver spilled to 12.2 GB (via system RAM) before failing. |
 | Qwen3 0.6B + PLTs, fp32, **lazy encoder + decoder** | ✅ **Full pipeline works on the RTX 2060.** Peak 4.12 GB (fit-check estimate 4.73 GB, so it's conservative). No spill to system RAM. Load 161 s (lazy loading reads from disk), attribution 33 s (11 tokens, 3,125 features, 10 logit targets), one intervention 60 s. |
-| Llama 3.2 1B + PLTs on RTX 2060 (needs HF token) | _pending_ |
-| Gemma 2 2B + Gemma Scope PLTs with CPU offload on RTX 2060 (needs HF token) | _pending_ |
+| Llama 3.2 1B + PLTs on RTX 2060 | _pending: Meta has not yet granted Hugging Face access_ |
+| Gemma 2 2B + Gemma Scope PLTs, fp16, lazy encoder, CPU offload, RTX 2060 | ❌ **Crashes while loading.** Native access violation in TransformerLens `fold_value_biases` (log: `experiments/results/gemma_run.log`), reproduced twice. The fp16 weights alone (~5.2 GB) exceed the 4.98 GB free. The fit-check predicted no fit (6.8 GB needed). Likely cause, unconfirmed: Windows sysmem fallback over-committing the GPU. **Conclusion: reference runs need a rented GPU.** |
 
 ### Observations from testing (2026-12-14)
 
@@ -105,7 +105,9 @@ Raw results are in `experiments/results/`. Fit-check estimates come from `aimd.f
 2. **Windows spills GPU memory into system RAM.** The NVIDIA driver's "sysmem fallback" let PyTorch allocate 12.2 GB on a 6 GB card before failing. A run can "succeed" while spilling and be very slow. The test script now records `spilled_to_system_ram`, and the worker must treat **dedicated** VRAM as the limit.
 3. **Qwen3 0.6B does not answer the Dallas prompt.** Its top next token is " the" (16%), not " Austin". The development model is for **engineering only** (pipeline, UI, contracts) and must not be used to reproduce the Dallas → Austin result (PRD §15).
 4. **The first intervention had no visible effect, and that's expected given how the test was designed.** The test zeroed the strongest feature, which sat at token position 3 with an unusually large activation (296). With `freeze_attention=True` (circuit-tracer's default), attention patterns are frozen, so a change at an earlier position barely reaches the last position. Later tests should intervene at the prediction position or set `freeze_attention=False`. Record this as an input to **Decision Gate 1.4** (intervention semantics).
-5. **Lazy loading is slow but workable.** The 60 s intervention and 161 s load are dominated by disk reads. Keep the model loaded between jobs (one resident model per worker), and consider an SSD-resident transcoder cache.
+   **Correction:** the first test also had a tokenization mismatch (see 6), so its intervention position was off by one. Treat that result as invalid.
+6. **circuit-tracer tokenizes the same prompt differently depending on the call.** `attribute()` prepends a special token (BOS, or PAD for Qwen); `feature_intervention(str)` and `model(str)` don't. Graph positions are therefore shifted by one relative to interventions unless the same token ids are passed everywhere. **Worker rule:** tokenize once per experiment with `ensure_tokenized`, store the ids in `ReproMetadata.input_token_ids`, and pass those ids, never the raw string, to every job on that experiment.
+7. **Lazy loading is slow but workable.** The 60 s intervention and 161 s load are dominated by disk reads. Keep the model loaded between jobs (one resident model per worker), and consider an SSD-resident transcoder cache.
 
 ## References
 
