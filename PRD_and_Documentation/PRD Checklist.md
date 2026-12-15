@@ -17,11 +17,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
-| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: Docker worker image verification |
-| | 1.2 Feature extraction & explorer | 🟨 | ⬜ | Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Examples for all 28 layers; LLM descriptions built (need credentials). Open: first real labels, feature→connections, DG 1.2 |
+| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Docker worker image verified on the GPU (2026-12-15) |
+| | 1.2 Feature extraction & explorer | 🟨 | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations; LLM descriptions built (need credentials). Open: first real labels, feature→connections (needs 1.3) |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
-| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel built early (Vite + React + TS) |
+| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel and Feature Explorer area done; workflow steps 1 to 3 work in the UI. Graph, interventions and workspace wait on Phases 1.3 and 1.4 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
@@ -63,14 +63,16 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Reference Implementation Setup
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
 - [x] Confirm the hardware can run the reference model. **Result: it can't.** Gemma 2 2B crashes while loading on the RTX 2060 (tested 2026-12-14), so reference runs use a rented GPU (see `docs/cloud-worker.md`)
-- [ ] Build and test the cloud worker image before the first rental
+- [ ] Build and test the cloud worker image before the first rental. _Image built and checked on the local GPU (2026-12-15); still to test on a rented GPU with Gemma_
 - [ ] CI on GitHub: Python tests (CPU), frontend tests and build, worker image build. _Workflow written (`.github/workflows/ci.yml`, docs/ci.md); runs once the GitHub repo exists_
-- [ ] If assets are unavailable, revisit model selection **before** building the rest of the prototype
+- [x] If assets are unavailable, revisit model selection **before** building the rest of the prototype. _Not needed: Gemma Scope assets exist (see DG-1.1 findings)_
 - [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
-- [ ] Desktop-first web application shell
+- [x] Desktop-first web application shell. _Vite + React + TypeScript app with prompt, activation and feature panels (`frontend/`)_
 
 ### Processing Pipeline
 > **Spike (2026-12-14):** steps 1, 3, 4, 7, 8 and 9 ran end-to-end via `experiments/memory_test.py` on the **development model** (Qwen3 0.6B) on the RTX 2060. They stay unchecked until they run on the reference model through the product, not a script. See ADR-001.
+>
+> **Update (2026-12-15):** steps 1 to 3 now run through the product (UI → API → worker) on the development model. Steps 4 to 9 need the attribution graph (Phase 1.3) and interventions (Phase 1.4).
 
 - [ ] 1. Execute the model on a user-submitted text prompt
 - [ ] 2. Capture internal activations
@@ -142,7 +144,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Hugging Face Transformers
 - [x] GPU execution environment
 - [x] FastAPI
-- [ ] Docker. _Worker Dockerfile written; first image build in progress, GPU-in-container check pending_
+- [x] Docker. _Worker image `aimd-worker:dev` (4.1 GB) built locally; verified 2026-12-15: torch 2.14.1+cu126 sees the RTX 2060 inside the container and `/capabilities` answers on the GPU. CI build still to set up_
 - [x] Model execution separated from the frontend
 - [x] GPU-intensive operations run in dedicated backend workers
 
@@ -185,7 +187,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Identify active features at each relevant token position
 - [x] Display activation strengths
 - [x] Support feature extraction across multiple layers
-- [ ] Preserve the relationship between original activations and extracted features. _Same experiment and token ids, but no direct link from a feature to its activation row yet_
+- [x] Preserve the relationship between original activations and extracted features. _A feature at layer L, position p links to the `mlp_in` vector at (L, p) it was computed from; the Feature explorer opens that row in the Activation inspector and checks that both jobs used the same tokens (`frontend/src/linking.ts`, 2026-12-15)_
 
 ### Functional Requirements: Feature Explorer
 - [x] View active features associated with a prompt
@@ -203,7 +205,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Activation strength
 - [x] Associated token positions
 - [ ] Feature description, when available. _Shown in the details panel when one exists (Claude-written, marked as an LLM suggestion); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
-- [ ] Example activating contexts
+- [x] Example activating contexts. _Top 10 corpus contexts in the details panel, firing token highlighted_
 - [ ] Relevant upstream and downstream features
 - [ ] Available intervention controls
 
@@ -222,16 +224,16 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Feature metadata is traceable to its source
 
 ### 🚦 Decision Gate 1.2: Feature Representation Strategy (major architectural decision)
-- [ ] 1. SAEs, transcoders, cross-layer transcoders, or several approaches?
-- [ ] 2. Abstract the extraction methods behind a common interface?
-- [ ] 3. How will feature identifiers and metadata be stored?
-- [ ] 4. How will overlapping, polysemantic or poorly understood features be handled?
+- [x] 1. SAEs, transcoders, cross-layer transcoders, or several approaches?
+- [x] 2. Abstract the extraction methods behind a common interface?
+- [x] 3. How will feature identifiers and metadata be stored?
+- [x] 4. How will overlapping, polysemantic or poorly understood features be handled?
 - [x] 5. Import feature descriptions from existing research, or generate them in the app? _Both: Neuronpedia links for Gemma Scope; generated in the app for the Qwen dev transcoders, which Neuronpedia does not cover (decided 2026-12-15, see docs/feature-dictionary.md)_
-- [ ] **Required outcome:** standardized feature representation schema that supports future extraction methods without a frontend redesign
-- [ ] The platform does not assume every feature maps to one clean, human-understandable concept
+- [x] **Required outcome:** standardized feature representation schema that supports future extraction methods without a frontend redesign
+- [x] The platform does not assume every feature maps to one clean, human-understandable concept
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _Accepted 2026-12-15: per-layer transcoders for Level 1 (cross-layer next, SAEs deferred); one method-neutral schema with a small adapter per method in the worker; features keyed by (set, revision, layer, index); descriptions are optional, versioned LLM suggestions shown with the evidence._
+**ADR:** [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md)
 
 ---
 
@@ -388,11 +390,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Token-level inspection
 
 ### Interface Area 2: Feature Explorer
-- [ ] Active features
-- [ ] Feature search
-- [ ] Layer filtering
-- [ ] Activation strengths
-- [ ] Feature metadata
+- [x] Active features
+- [x] Feature search
+- [x] Layer filtering
+- [x] Activation strengths
+- [x] Feature metadata. _Descriptions still need the first real labels (see Phase 1.2)_
 
 ### Interface Area 3: Attribution Graph
 - [ ] Interactive directed graph
@@ -428,11 +430,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Users can move between workflow steps without losing the original experiment's context (§4)
 
 ### Technology Stack (proposed; confirm at decision gates)
-- [ ] Frontend: React + TypeScript + Cytoscape.js
-- [ ] Backend: Python + FastAPI + PyTorch
-- [ ] Interpretability: Circuit Tracer (where compatible), TransformerLens (where appropriate), Neuronpedia-compatible feature data
-- [ ] Storage: PostgreSQL + Parquet for large activation datasets
-- [ ] Infrastructure: Docker, separate GPU execution workers, Redis + Celery for background jobs
+- [ ] Frontend: React + TypeScript + Cytoscape.js. _React 19 + TypeScript in use; graph library chosen in Phase 1.3_
+- [x] Backend: Python + FastAPI + PyTorch
+- [x] Interpretability: Circuit Tracer (where compatible), TransformerLens (where appropriate), Neuronpedia-compatible feature data. _circuit-tracer 0.5.5 on TransformerLens; Neuronpedia links for Gemma Scope_
+- [ ] Storage: PostgreSQL + Parquet for large activation datasets. _Parquet in use; SQLite instead of PostgreSQL for now (single user, local)_
+- [ ] Infrastructure: Docker, separate GPU execution workers, Redis + Celery for background jobs. _Docker worker image and a separate GPU worker done; background jobs run in the worker's own queue, no Redis/Celery yet_
 
 ### Deliverables
 - [ ] Complete application interface
@@ -442,9 +444,9 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] User documentation
 
 ### Acceptance Criteria: full workflow without touching backend code
-- [ ] 1. Load a supported model
-- [ ] 2. Submit a prompt
-- [ ] 3. Inspect its internal features
+- [x] 1. Load a supported model
+- [x] 2. Submit a prompt
+- [x] 3. Inspect its internal features
 - [ ] 4. Generate an attribution graph
 - [ ] 5. Select and investigate a feature
 - [ ] 6. Perform an intervention
@@ -1340,7 +1342,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | Done | Decision | Stage | ADR | Owner | Date |
 |---|---|---|---|---|---|
 | ✅ | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Accepted) | Jack | 2026-12-14 |
-| ⬜ | Feature extraction method | 1.2 | | | |
+| ✅ | Feature extraction method | 1.2 | [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (Accepted) | Jack | 2026-12-15 |
 | ⬜ | Attribution methodology | 1.3 | | | |
 | ⬜ | Graph data schema | 1.3 | | | |
 | ⬜ | Intervention methodology | 1.4 | | | |
