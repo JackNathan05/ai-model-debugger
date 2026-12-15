@@ -12,6 +12,9 @@
 import { summarizeVector } from "./activations";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  ExperimentUpdate,
+  ActiveFeature,
+  ExtractFeaturesResult,
   ActivationComponent,
   ActivationRow,
   ActivationView,
@@ -185,6 +188,25 @@ const CONTINUATIONS: [RegExp, string, string[]][] = [
   [/opposite of/i, " small. Words with opposite meanings are called antonyms.", [" small", " little", " tiny", " short", " the"]],
 ];
 
+/** Deterministic fake features: a few per token per layer, with one "Paris-like" feature late. */
+function fakeFeatures(prompt: string, nLayers: number, tokenIds: number[]): { result: ExtractFeaturesResult; tokenIds: number[] } {
+  const input = mockTokenize(prompt);
+  const features: ActiveFeature[] = [];
+  input.forEach((tok, position) => {
+    const seed = tokenId(tok);
+    for (let layer = 0; layer < nLayers; layer++) {
+      for (let k = 0; k < 4; k++) {
+        const feature = (seed * 31 + layer * 977 + k * 7919) % 163840;
+        const activation = Number((((seed + layer * 13 + k * 5) % 97) / 10 + 0.1 * (layer + 1)).toFixed(3));
+        features.push({ layer, position, feature, activation });
+      }
+      // One feature shared across tokens, strongest at the end, so token shading has something to show.
+      if (layer === nLayers - 4) features.push({ layer, position, feature: 16259, activation: Number((2 + position * 1.5).toFixed(3)) });
+    }
+  });
+  return { result: { kind: "extract_features", input_tokens: input, features }, tokenIds };
+}
+
 function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenIds: number[] } {
   const input = mockTokenize(params.prompt);
   const match = CONTINUATIONS.find(([re]) => re.test(params.prompt));
@@ -310,6 +332,8 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
     outcome = { error: { code: "internal", message: "The worker hit an unexpected error (mock).", hint: null } };
   } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
+  } else if (params.kind === "extract_features") {
+    outcome = fakeFeatures(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
   } else {
     const input = mockTokenize(params.prompt);
     const nRows = input.length * (r.model.n_layers * 4 + 1);
@@ -376,6 +400,10 @@ function createExperiment(body: ExperimentCreate, now: number): Experiment {
     input_token_ids: null,
     created_at: new Date(now).toISOString(),
     notes: null,
+    hypothesis: null,
+    expected_result: null,
+    observed_result: null,
+    validation_status: "untested",
   };
   experiments.set(exp.id, exp);
   return exp;
@@ -462,8 +490,9 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       return json(200, { experiment: exp, jobs: expJobs });
     }
     if (method === "PATCH") {
-      const body = await readBody<{ notes: string | null }>(init);
-      exp.notes = body?.notes ?? null;
+      const body = await readBody<ExperimentUpdate>(init);
+      if (!body || Object.keys(body).length === 0) return apiError(422, "invalid_request", "Send at least one field to update.");
+      Object.assign(exp, body);
       return json(200, exp);
     }
   }
@@ -471,8 +500,8 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     const exp = experiments.get(decodeURIComponent(m[1]!));
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
     const body = await readBody<{ params: JobParams }>(init);
-    if (!body?.params || (body.params.kind !== "generate" && body.params.kind !== "capture_activations")) {
-      return apiError(400, "invalid_request", "The mock backend only implements generate and capture_activations jobs.");
+    if (!body?.params || !["generate", "capture_activations", "extract_features"].includes(body.params.kind)) {
+      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations and extract_features jobs.");
     }
     if (body.params.prompt !== exp.prompt) {
       return apiError(

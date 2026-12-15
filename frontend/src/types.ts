@@ -135,9 +135,15 @@ export interface CaptureActivationsParams {
   layers?: number[] | null;
 }
 
-// Other JobParams variants (extract_features, attribute, intervene)
-// are added when the UI grows panels for them.
-export type JobParams = GenerateParams | CaptureActivationsParams;
+export interface ExtractFeaturesParams {
+  kind: "extract_features";
+  prompt: string;
+  layers?: number[] | null;
+  top_k_per_position?: number;
+}
+
+// Other JobParams variants (attribute, intervene) are added when the UI grows panels for them.
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -198,13 +204,27 @@ export interface CaptureActivationsResult {
   index: Record<string, unknown>;
 }
 
+/** One transcoder feature active at one token (contracts.ActiveFeature). */
+export interface ActiveFeature {
+  layer: number;
+  position: number;
+  feature: number;
+  activation: number;
+}
+
+export interface ExtractFeaturesResult {
+  kind: "extract_features";
+  input_tokens: string[];
+  features: ActiveFeature[];
+}
+
 /** Results of job kinds the UI does not render yet are kept opaque. */
 export interface OtherResult {
-  kind: Exclude<JobType, "generate" | "capture_activations">;
+  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features">;
   [key: string]: unknown;
 }
 
-export type JobResult = GenerateResult | CaptureActivationsResult | OtherResult;
+export type JobResult = GenerateResult | CaptureActivationsResult | ExtractFeaturesResult | OtherResult;
 
 // ---- Activation inspector (GET /api/jobs/{id}/activations) ---------------
 
@@ -257,6 +277,23 @@ export interface Experiment {
   input_token_ids?: number[] | null;
   created_at: string;
   notes?: string | null;
+  hypothesis?: string | null;
+  expected_result?: string | null;
+  observed_result?: string | null;
+  validation_status?: ValidationStatus;
+}
+
+/** PRD 9.5: has the experiment's hypothesis held up? */
+export type ValidationStatus = "untested" | "supported" | "refuted" | "inconclusive";
+
+/** PATCH /api/experiments/{id}: send only the fields that change; null clears a text field. */
+export interface ExperimentUpdate {
+  title?: string | null;
+  notes?: string | null;
+  hypothesis?: string | null;
+  expected_result?: string | null;
+  observed_result?: string | null;
+  validation_status?: ValidationStatus;
 }
 
 export interface ExperimentDetail {

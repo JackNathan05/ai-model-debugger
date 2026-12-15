@@ -27,6 +27,7 @@ from aimd.contracts import (
     ErrorCode,
     Experiment,
     ExperimentCreate,
+    ExperimentUpdate,
     FitCheckRequest,
     FitCheckResponse,
     JobError,
@@ -72,10 +73,6 @@ class ModelsResponse(BaseModel):
 class ExperimentDetail(BaseModel):
     experiment: Experiment
     jobs: list[JobInfo]
-
-
-class NotesUpdate(BaseModel):
-    notes: str | None
 
 
 class JobSubmit(BaseModel):
@@ -270,9 +267,12 @@ def create_app(
         return ExperimentDetail(experiment=experiment, jobs=store.list_jobs(experiment_id))
 
     @app.patch("/api/experiments/{experiment_id}", response_model=Experiment)
-    def update_experiment(experiment_id: str, body: NotesUpdate) -> Experiment:
+    def update_experiment(experiment_id: str, body: ExperimentUpdate) -> Experiment:
         _get_experiment(experiment_id)
-        return store.update_notes(experiment_id, body.notes)
+        try:
+            return store.update_experiment(experiment_id, body)
+        except NotFoundError:
+            raise not_found("experiment", experiment_id) from None
 
     @app.post("/api/experiments/{experiment_id}/jobs", response_model=JobInfo, status_code=202)
     def submit_job(experiment_id: str, body: JobSubmit) -> JobInfo:

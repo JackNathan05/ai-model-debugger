@@ -7,6 +7,7 @@ import pytest
 from aimd.contracts import (
     ErrorCode,
     ExperimentCreate,
+    ExperimentUpdate,
     GenerationSettings,
     JobError,
     JobInfo,
@@ -14,6 +15,7 @@ from aimd.contracts import (
     JobType,
     LoadConfig,
     OffloadMode,
+    ValidationStatus,
     ReproMetadata,
     SoftwareVersions,
 )
@@ -135,6 +137,104 @@ def test_update_notes(store):
     assert store.update_notes(exp.id, "looks like a capital-city feature").notes == "looks like a capital-city feature"
     assert store.get_experiment(exp.id).notes == "looks like a capital-city feature"
     assert store.update_notes(exp.id, None).notes is None
+
+
+def test_record_fields_default_and_create(store):
+    exp = _create(store)
+    assert (exp.hypothesis, exp.expected_result, exp.observed_result) == (None, None, None)
+    assert exp.validation_status is ValidationStatus.untested
+    exp2 = store.create_experiment(
+        ExperimentCreate(prompt="p", load=_load(), hypothesis="h", expected_result="e",
+                         observed_result="o", validation_status=ValidationStatus.inconclusive)
+    )
+    got = store.get_experiment(exp2.id)
+    assert got == exp2
+    assert (got.hypothesis, got.expected_result, got.observed_result) == ("h", "e", "o")
+    assert got.validation_status is ValidationStatus.inconclusive
+
+
+def test_update_experiment_partial(store):
+    exp = _create(store, title="t0")
+    store.update_notes(exp.id, "n")
+    got = store.update_experiment(exp.id, ExperimentUpdate(hypothesis="h", validation_status="supported"))
+    assert got.hypothesis == "h" and got.validation_status is ValidationStatus.supported
+    assert got.notes == "n" and got.title == "t0" and got.expected_result is None
+    got = store.update_experiment(exp.id, ExperimentUpdate(title=None, observed_result="o", hypothesis=None))
+    assert got.title is None and got.observed_result == "o" and got.hypothesis is None
+    assert got.notes == "n" and got.validation_status is ValidationStatus.supported
+    assert store.get_experiment(exp.id) == got
+    with pytest.raises(NotFoundError):
+        store.update_experiment("nope", ExperimentUpdate(notes="x"))
+
+
+def test_experiment_update_validation():
+    with pytest.raises(ValueError):
+        ExperimentUpdate()
+    with pytest.raises(ValueError):
+        ExperimentUpdate(validation_status=None)
+    with pytest.raises(ValueError):
+        ExperimentUpdate(validation_status="maybe")
+    assert ExperimentUpdate(notes=None).changes() == {"notes": None}
+
+
+_OLD_EXPERIMENTS_DDL = """
+CREATE TABLE experiments (
+    id VARCHAR(36) NOT NULL PRIMARY KEY,
+    title TEXT,
+    prompt TEXT NOT NULL,
+    load_config JSON NOT NULL,
+    input_token_ids JSON,
+    notes TEXT,
+    created_at DATETIME NOT NULL
+)
+"""
+
+
+def test_migration_from_old_schema(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "old.db"
+    conn = sqlite3.connect(db)
+    conn.execute(_OLD_EXPERIMENTS_DDL)
+    conn.execute("CREATE INDEX ix_experiments_created_at ON experiments (created_at)")
+    conn.execute(
+        "INSERT INTO experiments VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("old-1", "old title", "The capital of France is", _load().model_dump_json(), "[1, 2]",
+         "old notes", "2026-01-02 03:04:05.000000"),
+    )
+    conn.commit()
+    conn.close()
+
+    url = f"sqlite:///{db.as_posix()}"
+    s = SqlExperimentStore(db_url=url, results_dir=tmp_path / "results")
+    try:
+        old = s.get_experiment("old-1")
+        assert old.title == "old title" and old.notes == "old notes" and old.input_token_ids == [1, 2]
+        assert old.prompt == "The capital of France is" and old.load == _load()
+        assert old.hypothesis is None and old.validation_status is ValidationStatus.untested
+        updated = s.update_experiment("old-1", ExperimentUpdate(hypothesis="h", validation_status="refuted"))
+        assert updated.hypothesis == "h" and updated.notes == "old notes"
+        new = _create(s)
+        assert [e.id for e in s.list_experiments()] == [new.id, "old-1"]
+        # Idempotent: running it again adds nothing.
+        assert sql_store_module.migrate_schema(s._engine) == []
+    finally:
+        s.close()
+
+    s2 = SqlExperimentStore(db_url=url, results_dir=tmp_path / "results")  # reopen: no ALTER errors
+    try:
+        assert s2.get_experiment("old-1").validation_status is ValidationStatus.refuted
+    finally:
+        s2.close()
+
+    conn = sqlite3.connect(db)
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(experiments)")}
+    conn.close()
+    assert {"hypothesis", "expected_result", "observed_result", "validation_status"} <= cols
+
+
+def test_migrate_schema_on_fresh_db_is_noop(store):
+    assert sql_store_module.migrate_schema(store._engine) == []
 
 
 def test_not_found_paths(store):

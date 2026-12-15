@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
 import { latestCaptureJob } from "./activations";
 import { ActivationInspector } from "./components/ActivationInspector";
+import { FeatureExplorer } from "./components/FeatureExplorer";
+import { ResearchRecord } from "./components/ResearchRecord";
+import { latestFeaturesJob } from "./features";
 import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
 import { Help } from "./components/Help";
@@ -45,6 +48,8 @@ interface Output {
   prompt: string;
   /** Newest succeeded capture_activations job of this experiment, if any. */
   captureJob?: JobInfo | null;
+  /** Newest succeeded extract_features job of this experiment, if any. */
+  featuresJob?: JobInfo | null;
   result: GenerateResult;
   repro: ReproMetadata | null | undefined;
 }
@@ -252,7 +257,7 @@ export default function App() {
         if (done.repro?.generation) setGen(done.repro.generation);
         const result = await api.getJobResult(done.job_id);
         if (result.kind === "generate") {
-          setOutput({ experimentId: experiment.id, prompt: experiment.prompt, result, repro: done.repro, captureJob: latestCaptureJob(jobs) ?? null });
+          setOutput({ experimentId: experiment.id, prompt: experiment.prompt, result, repro: done.repro, captureJob: latestCaptureJob(jobs) ?? null, featuresJob: latestFeaturesJob(jobs) ?? null });
         }
         setJob(done);
       } else {
@@ -507,6 +512,16 @@ export default function App() {
               initialJob={output.captureJob}
             />
           )}
+          {output && (
+            <FeatureExplorer
+              key={`features-${output.experimentId}`}
+              experimentId={output.experimentId}
+              prompt={output.prompt}
+              initialJob={output.featuresJob}
+              transcoderSetId={output.repro?.transcoder_set_id ?? null}
+            />
+          )}
+          {output && <ResearchRecord key={`record-${output.experimentId}`} experimentId={output.experimentId} />}
           {!output && !running && !opening && error === null && (
             <p className="muted empty">Run a prompt to see the model's output, its tokens and its next-token probabilities.</p>
           )}

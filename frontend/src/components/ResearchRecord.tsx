@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import type { Experiment, ExperimentUpdate, ValidationStatus } from "../types";
+import { ErrorBox } from "./ErrorBox";
+import { Help } from "./Help";
+
+const STATUSES: { id: ValidationStatus; label: string }[] = [
+  { id: "untested", label: "Untested" },
+  { id: "supported", label: "Supported" },
+  { id: "refuted", label: "Refuted" },
+  { id: "inconclusive", label: "Inconclusive" },
+];
+
+type Fields = Required<Pick<ExperimentUpdate, "hypothesis" | "expected_result" | "observed_result" | "notes">> & {
+  validation_status: ValidationStatus;
+};
+
+function fromExperiment(e: Experiment): Fields {
+  return {
+    hypothesis: e.hypothesis ?? "",
+    expected_result: e.expected_result ?? "",
+    observed_result: e.observed_result ?? "",
+    notes: e.notes ?? "",
+    validation_status: e.validation_status ?? "untested",
+  };
+}
+
+/** Only the fields that changed; empty text is sent as null (clears it). */
+export function diffRecord(saved: Fields, edited: Fields): ExperimentUpdate {
+  const out: ExperimentUpdate = {};
+  for (const k of ["hypothesis", "expected_result", "observed_result", "notes"] as const) {
+    const a = (saved[k] ?? "").trim();
+    const b = (edited[k] ?? "").trim();
+    if (a !== b) out[k] = b === "" ? null : b;
+  }
+  if (saved.validation_status !== edited.validation_status) out.validation_status = edited.validation_status;
+  return out;
+}
+
+export function ResearchRecord({ experimentId }: { experimentId: string }) {
+  const [saved, setSaved] = useState<Fields | null>(null);
+  const [edited, setEdited] = useState<Fields | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const ctl = new AbortController();
+    api
+      .getExperiment(experimentId, ctl.signal)
+      .then(({ experiment }) => {
+        const f = fromExperiment(experiment);
+        setSaved(f);
+        setEdited(f);
+      })
+      .catch((e) => {
+        if (!ctl.signal.aborted) setError(e);
+      });
+    return () => ctl.abort();
+  }, [experimentId]);
+
+  if (!saved || !edited) {
+    return error !== null ? <ErrorBox error={error} onDismiss={() => setError(null)} /> : null;
+  }
+  const changes = diffRecord(saved, edited);
+  const dirty = Object.keys(changes).length > 0;
+
+  async function save() {
+    if (!dirty) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const exp = await api.updateExperiment(experimentId, changes);
+      const f = fromExperiment(exp);
+      setSaved(f);
+      setEdited(f);
+      setSavedAt(new Date());
+    } catch (e) {
+      setError(e);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const set = (patch: Partial<Fields>) => setEdited((f) => (f ? { ...f, ...patch } : f));
+  const area = (key: "hypothesis" | "expected_result" | "observed_result" | "notes", label: string, placeholder: string) => (
+    <label className="field">
+      <span>{label}</span>
+      <textarea rows={2} value={edited[key] ?? ""} placeholder={placeholder} onChange={(e) => set({ [key]: e.target.value })} />
+    </label>
+  );
+
+  return (
+    <div className="card record">
+      <div className="card-head">
+        <h3>
+          Research record <Help term="researchRecord" />
+        </h3>
+        <span className={`badge status-${edited.validation_status}`}>{edited.validation_status}</span>
+      </div>
+      {area("hypothesis", "Hypothesis", "e.g. Feature L24:16259 carries 'capital of France' and drives ' Paris'")}
+      {area("expected_result", "Expected result", "e.g. Zeroing it lowers p(Paris) substantially")}
+      {area("observed_result", "Observed result", "e.g. p(Paris) 0.887 -> 0.652")}
+      <div className="row">
+        <label className="field narrow">
+          <span>Validation status</span>
+          <select value={edited.validation_status} onChange={(e) => set({ validation_status: e.target.value as ValidationStatus })}>
+            {STATUSES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {area("notes", "Notes", "Anything else worth remembering")}
+      <div className="run-row">
+        <button type="button" className="btn btn-secondary" onClick={() => void save()} disabled={!dirty || saving}>
+          {saving ? "Saving..." : "Save record"}
+        </button>
+        {dirty && !saving && (
+          <button type="button" className="link-btn" onClick={() => setEdited(saved)}>
+            Discard changes
+          </button>
+        )}
+        {!dirty && savedAt && <span className="muted small">Saved {savedAt.toLocaleTimeString()}</span>}
+      </div>
+      {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
+    </div>
+  );
+}

@@ -1,7 +1,9 @@
 """SQLAlchemy ORM models for experiment storage.
 
 Tables are created with ``Base.metadata.create_all`` for now; Alembic migrations come later,
-so any change to these models must be additive until then.
+so any change to these models must be additive until then. A column added to an existing
+table must be nullable or have a ``server_default`` and be listed in
+``aimd.storage.sql_store._ADDED_COLUMNS`` so databases created before it are upgraded.
 
 All column types are portable (SQLite and PostgreSQL). Pydantic sub-models (LoadConfig,
 JobError, ReproMetadata) are stored as JSON produced by ``model_dump(mode="json")``.
@@ -61,6 +63,13 @@ class ExperimentRow(Base):
     input_token_ids: Mapped[list[int] | None] = mapped_column(NullableJSON, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+    # PRD §9.5 experiment record (added after the first release; see _ADDED_COLUMNS).
+    hypothesis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expected_result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    observed_result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    validation_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="untested", server_default="untested"
+    )
 
 
 class JobRow(Base):

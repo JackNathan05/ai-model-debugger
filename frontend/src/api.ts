@@ -8,6 +8,9 @@ import {
   type Experiment,
   type ExperimentCreate,
   type ExperimentDetail,
+  type ExperimentUpdate,
+  type ExtractFeaturesParams,
+  type ExtractFeaturesResult,
   type FitCheckRequest,
   type FitCheckResponse,
   type GenerateParams,
@@ -157,6 +160,8 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       request<ExperimentDetail>("GET", `/experiments/${encodeURIComponent(id)}`, undefined, signal),
     updateNotes: (id: string, notes: string | null, signal?: AbortSignal) =>
       request<Experiment>("PATCH", `/experiments/${encodeURIComponent(id)}`, { notes }, signal),
+    updateExperiment: (id: string, update: ExperimentUpdate, signal?: AbortSignal) =>
+      request<Experiment>("PATCH", `/experiments/${encodeURIComponent(id)}`, update, signal),
 
     submitJob: (experimentId: string, params: JobParams, signal?: AbortSignal) =>
       request<JobInfo>("POST", `/experiments/${encodeURIComponent(experimentId)}/jobs`, { params }, signal),
@@ -178,6 +183,32 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
       return job;
+    },
+
+    /**
+     * Submit an extract_features job (all layers) with the experiment's prompt, poll it, and fetch
+     * the result. Returns the finished job and its features.
+     */
+    async runExtractFeatures(
+      experimentId: string,
+      prompt: string,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void; topK?: number } = {},
+    ): Promise<{ job: JobInfo; result: ExtractFeaturesResult }> {
+      const params: ExtractFeaturesParams = { kind: "extract_features", prompt, top_k_per_position: cb.topK ?? 64 };
+      const submitted = await api.submitJob(experimentId, params, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return { job, result: await api.getFeatures(job.job_id, cb.signal) };
+    },
+
+    /** Fetch a finished extract_features job's result, checking its kind. */
+    async getFeatures(jobId: string, signal?: AbortSignal): Promise<ExtractFeaturesResult> {
+      const result = await api.getJobResult(jobId, signal);
+      if (result.kind !== "extract_features") {
+        throw new ApiError("internal", `Expected an extract_features result but got "${result.kind}".`);
+      }
+      return result;
     },
 
     /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */

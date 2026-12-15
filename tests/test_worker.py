@@ -458,3 +458,33 @@ def test_client_activations(client, http):
     with pytest.raises(WorkerRequestError) as ei:
         client.activations(job_id, "resid_pre", layer=7)
     assert ei.value.status_code == 400 and ei.value.error.code.value == "invalid_request"
+
+
+def test_activations_survive_worker_restart(tmp_path):
+    """A capture file on disk stays inspectable after the in-memory job record is gone."""
+    import time
+    from fastapi.testclient import TestClient
+    from aimd.worker.fake_runtime import FakeRuntime
+    from aimd.worker.server import create_app
+
+    rt = FakeRuntime(data_dir=tmp_path)
+    c1 = TestClient(create_app(runtime=rt))
+    body = {"experiment_id": "e1",
+            "load": {"model_id": "qwen3-0.6b", "transcoder_set_id": "qwen3-0.6b-plt-lowl0",
+                     "lazy_encoder": True, "lazy_decoder": True},
+            "params": {"kind": "capture_activations", "prompt": "The capital of France is"}}
+    job_id = c1.post("/jobs", json=body).json()["job_id"]
+    for _ in range(200):
+        if c1.get(f"/jobs/{job_id}").json()["status"] in ("succeeded", "failed"):
+            break
+        time.sleep(0.02)
+    before = c1.get(f"/jobs/{job_id}/activations").json()
+
+    c2 = TestClient(create_app(runtime=FakeRuntime(data_dir=tmp_path)))  # "restarted" worker
+    assert c2.get(f"/jobs/{job_id}").status_code == 404
+    after = c2.get(f"/jobs/{job_id}/activations")
+    assert after.status_code == 200, after.text
+    assert after.json() == before
+    # Unknown or unsafe ids are still 404, never a path lookup outside the data dir.
+    assert c2.get("/jobs/nope/activations").status_code == 404
+    assert c2.get("/jobs/..%2F..%2Fsecret/activations").status_code == 404

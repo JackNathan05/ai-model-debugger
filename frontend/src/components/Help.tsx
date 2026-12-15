@@ -21,6 +21,12 @@ export const GLOSSARY = {
     "The model's probability for each candidate next token right after your prompt (softmax of the final-position logits). These are measured outputs of the model, not estimates.",
   activations:
     "Activations are the numbers the model computes inside itself for each token, read directly from one forward pass (measured, not estimated). Residual stream: the running summary of each token that every layer reads from and adds to. MLP input/output: what each layer's feed-forward block reads and what it writes back. Attention output: what the attention block writes back after mixing in information from earlier tokens. The norm is the overall size of that vector; the top dimensions are its largest individual entries.",
+  features:
+    "A feature is one learned direction in the transcoder's dictionary: a pattern the model represents, such as 'a city name' or 'French'. The transcoder turns each layer's MLP input into a few active features; the number is how strongly each one fires on that token.",
+  featureDescription:
+    "Human-readable descriptions come from public feature dashboards (Neuronpedia). They exist for Gemma Scope, not yet for the Qwen development transcoders.",
+  researchRecord:
+    "Write down what you expect before you test it, then what actually happened. The status records whether the evidence supported the hypothesis. Saved with the experiment.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 

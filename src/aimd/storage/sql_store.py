@@ -1,7 +1,9 @@
 """SQL-backed ExperimentStore (SQLite by default, portable to PostgreSQL).
 
 Schema: see aimd.storage.models. Tables are created with ``create_all`` at start-up;
-Alembic migrations come later.
+Alembic migrations come later. Until then, columns added to existing tables are listed in
+``_ADDED_COLUMNS`` and added with ``ALTER TABLE ... ADD COLUMN`` when missing (idempotent),
+so a database created by an older version keeps its rows.
 
 Design notes
 - One short-lived Session per call (``sessionmaker``), so one store instance can be shared by
@@ -28,17 +30,43 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from aimd.contracts import Experiment, ExperimentCreate, JobInfo
+from aimd.contracts import Experiment, ExperimentCreate, ExperimentUpdate, JobInfo
 from aimd.ports import NotFoundError
 from aimd.storage.models import Base, ExperimentRow, JobRow
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
+
+# Columns added after a table was first released: (table, column, DDL type and constraints).
+# Each must be nullable or carry a default so existing rows stay valid.
+_ADDED_COLUMNS: list[tuple[str, str, str]] = [
+    ("experiments", "hypothesis", "TEXT"),
+    ("experiments", "expected_result", "TEXT"),
+    ("experiments", "observed_result", "TEXT"),
+    ("experiments", "validation_status", "VARCHAR(16) NOT NULL DEFAULT 'untested'"),
+]
+
+
+def migrate_schema(engine: Engine) -> list[str]:
+    """Add any missing columns from ``_ADDED_COLUMNS``. Idempotent; returns what was added."""
+    added: list[str] = []
+    with engine.begin() as conn:
+        insp = inspect(conn)
+        tables = set(insp.get_table_names())
+        for table, column, ddl in _ADDED_COLUMNS:
+            if table not in tables:
+                continue
+            existing = {c["name"] for c in insp.get_columns(table)}
+            if column in existing:
+                continue
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+            added.append(f"{table}.{column}")
+    return added
 
 
 def _utcnow() -> datetime:
@@ -68,6 +96,7 @@ class SqlExperimentStore:
             self._install_sqlite_hooks(self._engine)
 
         Base.metadata.create_all(self._engine)
+        migrate_schema(self._engine)
         self._sessions = sessionmaker(bind=self._engine, expire_on_commit=False)
 
         self._results_dir = Path(results_dir).expanduser().resolve()
@@ -132,6 +161,10 @@ class SqlExperimentStore:
                 "input_token_ids": row.input_token_ids,
                 "created_at": row.created_at,
                 "notes": row.notes,
+                "hypothesis": row.hypothesis,
+                "expected_result": row.expected_result,
+                "observed_result": row.observed_result,
+                "validation_status": row.validation_status or "untested",
             }
         )
 
@@ -189,6 +222,10 @@ class SqlExperimentStore:
             input_token_ids=None,
             notes=None,
             created_at=self._next_created_at(),
+            hypothesis=data.hypothesis,
+            expected_result=data.expected_result,
+            observed_result=data.observed_result,
+            validation_status=data.validation_status.value,
         )
         with self._tx() as session:
             session.add(row)
@@ -226,12 +263,16 @@ class SqlExperimentStore:
             session.flush()
             return self._to_experiment(row)
 
-    def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
+    def update_experiment(self, experiment_id: str, update: ExperimentUpdate) -> Experiment:
         with self._tx() as session:
             row = self._get_experiment_row(session, experiment_id)
-            row.notes = notes
+            for name, value in update.changes().items():
+                setattr(row, name, value.value if name == "validation_status" else value)
             session.flush()
             return self._to_experiment(row)
+
+    def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
+        return self.update_experiment(experiment_id, ExperimentUpdate(notes=notes))
 
     # ------------------------------------------------------------------ jobs
 

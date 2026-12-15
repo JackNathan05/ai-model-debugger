@@ -18,7 +18,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
 | **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: Docker worker image verification |
-| | 1.2 Feature extraction & explorer | ⬜ | ⬜ | |
+| | 1.2 Feature extraction & explorer | 🟨 | ⬜ | Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Open: descriptions/examples, feature→connections, DG 1.2 |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
 | | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel built early (Vite + React + TS) |
@@ -64,6 +64,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
 - [x] Confirm the hardware can run the reference model. **Result: it can't.** Gemma 2 2B crashes while loading on the RTX 2060 (tested 2026-12-14), so reference runs use a rented GPU (see `docs/cloud-worker.md`)
 - [ ] Build and test the cloud worker image before the first rental
+- [ ] CI on GitHub: Python tests (CPU), frontend tests and build, worker image build. _Workflow written (`.github/workflows/ci.yml`, docs/ci.md); runs once the GitHub repo exists_
 - [ ] If assets are unavailable, revisit model selection **before** building the rest of the prototype
 - [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
 - [ ] Desktop-first web application shell
@@ -178,47 +179,47 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 1.2: Feature Extraction and Feature Explorer
 
 ### Functional Requirements: Feature Extraction
-- [ ] Integrate an existing SAE, transcoder or cross-layer transcoder implementation
-- [ ] Load compatible pretrained feature dictionaries
-- [ ] Convert captured model activations into feature activations
-- [ ] Identify active features at each relevant token position
-- [ ] Display activation strengths
-- [ ] Support feature extraction across multiple layers
-- [ ] Preserve the relationship between original activations and extracted features
+- [x] Integrate an existing SAE, transcoder or cross-layer transcoder implementation
+- [x] Load compatible pretrained feature dictionaries
+- [x] Convert captured model activations into feature activations
+- [x] Identify active features at each relevant token position
+- [x] Display activation strengths
+- [x] Support feature extraction across multiple layers
+- [ ] Preserve the relationship between original activations and extracted features. _Same experiment and token ids, but no direct link from a feature to its activation row yet_
 
 ### Functional Requirements: Feature Explorer
-- [ ] View active features associated with a prompt
-- [ ] Search features by identifier or description
-- [ ] Sort features by activation strength
-- [ ] Filter by model layer
-- [ ] Inspect feature activation patterns across tokens
+- [x] View active features associated with a prompt
+- [ ] Search features by identifier or description. _By identifier works (16259, L24:16259, L24); by description waits on feature descriptions_
+- [x] Sort features by activation strength
+- [x] Filter by model layer
+- [x] Inspect feature activation patterns across tokens
 - [ ] View example text that activates a feature
-- [ ] Inspect feature descriptions and metadata
+- [ ] Inspect feature descriptions and metadata. _Metadata shown (index, layer, source set); descriptions: Neuronpedia link for Gemma Scope only, untested; none exist for the Qwen dev transcoders_
 - [ ] Navigate from a feature to its related connections
 
 ### Functional Requirements: Feature Details Panel
-- [ ] Feature identifier
-- [ ] Layer or computational location
-- [ ] Activation strength
-- [ ] Associated token positions
-- [ ] Feature description, when available
+- [x] Feature identifier
+- [x] Layer or computational location
+- [x] Activation strength
+- [x] Associated token positions
+- [ ] Feature description, when available. _Neuronpedia link for Gemma Scope (untested until we run Gemma)_
 - [ ] Example activating contexts
 - [ ] Relevant upstream and downstream features
 - [ ] Available intervention controls
 
 ### Deliverables
-- [ ] Feature extraction integration
-- [ ] Feature dictionary management
-- [ ] Feature browser
-- [ ] Feature details panel
-- [ ] Token-level activation visualization
+- [x] Feature extraction integration
+- [x] Feature dictionary management. _Transcoder sets in the model registry with pinned revisions and cache detection_
+- [x] Feature browser
+- [ ] Feature details panel. _Built; still missing example contexts, upstream/downstream features (needs Phase 1.3) and intervention controls_
+- [x] Token-level activation visualization
 
 ### Acceptance Criteria
-- [ ] Features can be extracted from captured activations using a compatible pretrained dictionary
-- [ ] Active features are displayed with numerical activation values
-- [ ] Users can inspect individual features
-- [ ] Feature details stay in sync with the selected prompt and model
-- [ ] Feature metadata is traceable to its source
+- [x] Features can be extracted from captured activations using a compatible pretrained dictionary
+- [x] Active features are displayed with numerical activation values
+- [x] Users can inspect individual features
+- [x] Feature details stay in sync with the selected prompt and model
+- [x] Feature metadata is traceable to its source
 
 ### 🚦 Decision Gate 1.2: Feature Representation Strategy (major architectural decision)
 - [ ] 1. SAEs, transcoders, cross-layer transcoders, or several approaches?
@@ -1221,7 +1222,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Schema defined: Intervention ID, target feature, original activation, modified activation, intervention type, token position, computational location, execution configuration, resulting output
 
 ### 9.5 Experiment
-- [ ] Schema defined: Experiment ID, Research project ID, Model ID, prompt, original output, graph reference, intervention references, hypothesis, expected result, observed result, validation status, execution configuration, timestamp
+- [ ] Schema defined: Experiment ID, Research project ID, Model ID, prompt, original output, graph reference, intervention references, hypothesis, expected result, observed result, validation status, execution configuration, timestamp. _Done: ID, model, prompt, output (via jobs), hypothesis, expected/observed result, validation status, execution config, timestamp, editable in the UI's Research record. Missing: research project ID, graph and intervention references_
 
 ### 9.6 Research Report
 - [ ] Schema defined: Report ID, research question, model configuration, experiment references, graph references, hypotheses, findings, supporting evidence, limitations, conclusions

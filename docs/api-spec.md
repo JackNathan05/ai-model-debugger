@@ -53,11 +53,38 @@ Behavior:
 | POST | `/api/experiments` | `ExperimentCreate` | `Experiment`, 201. Validates model/transcoder against the registry (400 `incompatible_assets` / `unsupported_model`) |
 | GET | `/api/experiments` | `?limit&offset` | `[Experiment]` newest first |
 | GET | `/api/experiments/{id}` | | `{"experiment": Experiment, "jobs": [JobInfo]}` |
-| PATCH | `/api/experiments/{id}` | `{"notes": str \| null}` | `Experiment` |
+| PATCH | `/api/experiments/{id}` | `ExperimentUpdate` (see below) | `Experiment` |
 | POST | `/api/experiments/{id}/jobs` | `{"params": JobParams}` | `JobInfo`, 202. The API builds the `JobRequest` (load from the experiment, token ids if known) |
 | GET | `/api/jobs/{job_id}` | | `JobInfo`. Refreshes from the worker while not finished, persists, and stores token ids on the experiment when first returned |
 | GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Cached in storage after the first fetch |
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
+
+### Experiment record (PRD §9.5)
+
+`Experiment` carries the research record alongside the prompt and configuration:
+
+```jsonc
+{
+  "id": "…", "title": "…", "prompt": "…", "load": {…}, "input_token_ids": [1, 2], "created_at": "…",
+  "notes": "free text",                  // or null
+  "hypothesis": "A France feature drives ' Paris'",   // or null
+  "expected_result": "Ablating it lowers p(' Paris')", // or null
+  "observed_result": "p dropped from 0.62 to 0.08",   // or null
+  "validation_status": "untested"       // "untested" | "supported" | "refuted" | "inconclusive"
+}
+```
+
+`POST /api/experiments` (`ExperimentCreate`) also accepts the optional `hypothesis`, `expected_result`, `observed_result` (default null) and `validation_status` (default `"untested"`).
+
+`PATCH /api/experiments/{id}` takes an `ExperimentUpdate`: any subset of `title`, `notes`, `hypothesis`, `expected_result`, `observed_result`, `validation_status`. Only the fields present in the body change; a text field sent as `null` is cleared. Returns the updated `Experiment`.
+
+```json
+{"hypothesis": "…", "validation_status": "supported"}
+```
+
+Errors: 422 `invalid_request` for an empty body `{}`, an unknown field (including `prompt` and `load`, which are immutable), `validation_status` that is `null` or not one of the four values; 404 `not_found` for an unknown experiment. `{"notes": …}` alone still works as before.
+
+Existing SQLite databases are upgraded on start-up: missing columns are added with `ALTER TABLE` (existing rows get null text fields and `"untested"`).
 
 ### Activation inspector (`/jobs/{job_id}/activations`, `/api/jobs/{job_id}/activations`)
 

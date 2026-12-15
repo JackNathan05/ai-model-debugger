@@ -161,3 +161,32 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .topk.dims li { grid-template-columns: 80px 1fr 72px; }
 .topk-bar span.neg { background: var(--bad); }
 .field.narrow.inspector-component { flex: 0 1 280px; min-width: 240px; }
+
+/* ---- Feature explorer ---- */
+.features { display: flex; flex-direction: column; gap: 12px; }
+.features .card-head { margin-bottom: 0; }
+.feature-controls { flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.feature-controls .field input { width: 120px; }
+.feature-controls .field input[type="search"] { width: 190px; }
+.feature-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .feature-layout { grid-template-columns: 1fr; } }
+.feature-table { width: 100%; border-collapse: collapse; }
+.feature-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.feature-table td { padding: 3px 8px; border-bottom: 1px solid var(--border); }
+.feature-table tbody tr { cursor: pointer; }
+.feature-table tbody tr:hover { background: var(--bg); }
+.feature-table tbody tr.selected { background: var(--accent-soft); }
+.feature-value { display: grid; grid-template-columns: 90px auto; gap: 8px; align-items: center; }
+.feature-details { position: sticky; top: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.feature-details h4 { margin: 0 0 8px; font-size: 14px; }
+.feature-details h5 { margin: 12px 0 6px; font-size: 12px; }
+.feature-details-empty { padding: 12px; }
+
+/* ---- Research record ---- */
+.record { display: flex; flex-direction: column; gap: 10px; }
+.record .card-head { margin-bottom: 0; }
+.record textarea { width: 100%; resize: vertical; }
+.badge.status-supported { background: #dcfce7; color: #166534; }
+.badge.status-refuted { background: #fee2e2; color: #991b1b; }
+.badge.status-inconclusive { background: #fef3c7; color: #92400e; }
+.badge.status-untested { background: var(--bg); color: var(--muted); }

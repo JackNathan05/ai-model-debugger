@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -72,6 +74,18 @@ def parse_positions(value: str | None) -> list[int] | None:
         return [int(p) for p in value.split(",") if p.strip() != ""]
     except ValueError:
         raise BadQuery(f"positions must be comma-separated integers, got {value!r}.") from None
+
+
+_SAFE_JOB_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _capture_file_on_disk(runtime: Runtime, job_id: str) -> Path | None:
+    """The capture Parquet for job_id in the runtime's data dir, if it exists (ids are validated)."""
+    data_dir = getattr(runtime, "data_dir", None)
+    if data_dir is None or not _SAFE_JOB_ID.match(job_id):
+        return None
+    path = Path(data_dir) / "activations" / f"{job_id}.parquet"
+    return path if path.is_file() else None
 
 
 def create_app(runtime: Runtime | None = None, manager: JobManager | None = None) -> FastAPI:
@@ -146,18 +160,27 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
     ) -> dict:
         from aimd import activations as act  # pyarrow; imported lazily like the runtimes
 
-        info = manager.get(job_id)
-        if info.job_type is not JobType.capture_activations:
-            return _error(409, ErrorCode.invalid_request,
-                          f"Job {job_id!r} is a {info.job_type.value} job, not a capture_activations job.",
-                          "Run a capture_activations job first, then inspect its activations.")
-        result = manager.result(job_id)  # 409 if not succeeded
+        try:
+            info = manager.get(job_id)
+        except JobNotFound:
+            # Jobs live in memory, but capture files are on disk named by job id. After a worker
+            # restart the job record is gone while the file is not: serve the file directly.
+            path = _capture_file_on_disk(runtime, job_id)
+            if path is None:
+                raise
+            storage_ref = path.as_posix()
+        else:
+            if info.job_type is not JobType.capture_activations:
+                return _error(409, ErrorCode.invalid_request,
+                              f"Job {job_id!r} is a {info.job_type.value} job, not a capture_activations job.",
+                              "Run a capture_activations job first, then inspect its activations.")
+            storage_ref = manager.result(job_id)["storage_ref"]  # 409 if not succeeded
         comp = parse_component(component)
         lyr = parse_layer(layer)
         pos = parse_positions(positions)
         want_summary = summary if summary is not None else lyr is None
         try:
-            return act.inspect(result["storage_ref"], comp, lyr, pos, summary=want_summary)
+            return act.inspect(storage_ref, comp, lyr, pos, summary=want_summary)
         except act.InspectError as e:
             raise BadQuery(str(e)) from None
         except FileNotFoundError:

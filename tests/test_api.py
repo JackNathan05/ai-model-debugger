@@ -13,6 +13,7 @@ from aimd.contracts import (
     ErrorCode,
     Experiment,
     ExperimentCreate,
+    ExperimentUpdate,
     FitCheckRequest,
     FitCheckResponse,
     JobError,
@@ -60,6 +61,10 @@ class MemoryStore:
             prompt=data.prompt,
             load=data.load,
             created_at=self._clock + timedelta(seconds=n),
+            hypothesis=data.hypothesis,
+            expected_result=data.expected_result,
+            observed_result=data.observed_result,
+            validation_status=data.validation_status,
         )
         self.experiments[exp.id] = exp
         return exp
@@ -79,10 +84,13 @@ class MemoryStore:
         self.experiments[experiment_id] = exp
         return exp
 
-    def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
-        exp = self.get_experiment(experiment_id).model_copy(update={"notes": notes})
+    def update_experiment(self, experiment_id: str, update: ExperimentUpdate) -> Experiment:
+        exp = self.get_experiment(experiment_id).model_copy(update=update.changes())
         self.experiments[experiment_id] = exp
         return exp
+
+    def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
+        return self.update_experiment(experiment_id, ExperimentUpdate(notes=notes))
 
     def save_job(self, job: JobInfo) -> JobInfo:
         self.jobs[job.job_id] = job
@@ -471,6 +479,58 @@ def test_patch_notes(client):
     assert r.json()["notes"] is None
     _assert_error(client.patch("/api/experiments/nope", json={"notes": "x"}), 404, ErrorCode.not_found)
     _assert_error(client.patch(f"/api/experiments/{exp['id']}", json={}), 422, ErrorCode.invalid_request)
+
+
+def test_experiment_record_fields_default_and_create(client):
+    exp = _create(client)
+    assert exp["hypothesis"] is None and exp["expected_result"] is None and exp["observed_result"] is None
+    assert exp["validation_status"] == "untested"
+    r = client.post(
+        "/api/experiments",
+        json={"prompt": PROMPT, "load": LOAD, "hypothesis": "a France feature drives ' Paris'",
+              "expected_result": "ablating it drops p(Paris)", "validation_status": "supported"},
+    )
+    assert r.status_code == 201
+    body = r.json()
+    assert body["hypothesis"] == "a France feature drives ' Paris'"
+    assert body["expected_result"] == "ablating it drops p(Paris)"
+    assert body["observed_result"] is None and body["validation_status"] == "supported"
+    _assert_error(
+        client.post("/api/experiments", json={"prompt": PROMPT, "load": LOAD, "validation_status": "maybe"}),
+        422, ErrorCode.invalid_request,
+    )
+
+
+def test_patch_record_fields_partial(client):
+    exp = _create(client, title="t0")
+    url = f"/api/experiments/{exp['id']}"
+    client.patch(url, json={"notes": "keep me"})
+    r = client.patch(url, json={"hypothesis": "h", "expected_result": "e"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["hypothesis"] == "h" and body["expected_result"] == "e"
+    assert body["notes"] == "keep me" and body["title"] == "t0" and body["validation_status"] == "untested"
+    r = client.patch(url, json={"observed_result": "o", "validation_status": "refuted", "title": "t1"})
+    body = r.json()
+    assert body["observed_result"] == "o" and body["validation_status"] == "refuted" and body["title"] == "t1"
+    assert body["hypothesis"] == "h" and body["notes"] == "keep me"
+    r = client.patch(url, json={"hypothesis": None})
+    assert r.json()["hypothesis"] is None and r.json()["expected_result"] == "e"
+    assert client.get(url).json()["experiment"] == r.json()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"validation_status": "maybe"},
+        {"validation_status": None},
+        {"unknown_field": 1},
+        {"prompt": "changed"},
+    ],
+)
+def test_patch_record_fields_invalid(client, body):
+    exp = _create(client)
+    _assert_error(client.patch(f"/api/experiments/{exp['id']}", json=body), 422, ErrorCode.invalid_request)
 
 
 # ---------------------------------------------------------------------------

@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from aimd.registry import DType
 
@@ -325,10 +325,23 @@ JobResult = Annotated[
 # ---------------------------------------------------------------------------
 
 
+class ValidationStatus(str, Enum):
+    """Outcome of testing an experiment's hypothesis (PRD §9.5)."""
+
+    untested = "untested"
+    supported = "supported"
+    refuted = "refuted"
+    inconclusive = "inconclusive"
+
+
 class ExperimentCreate(BaseModel):
     title: str | None = None
     prompt: str = Field(min_length=1)
     load: LoadConfig
+    hypothesis: str | None = None
+    expected_result: str | None = None
+    observed_result: str | None = None
+    validation_status: ValidationStatus = ValidationStatus.untested
 
 
 class Experiment(BaseModel):
@@ -339,6 +352,36 @@ class Experiment(BaseModel):
     input_token_ids: list[int] | None = None
     created_at: datetime
     notes: str | None = None
+    hypothesis: str | None = None
+    expected_result: str | None = None
+    observed_result: str | None = None
+    validation_status: ValidationStatus = ValidationStatus.untested
+
+
+class ExperimentUpdate(BaseModel):
+    """Partial update (PATCH). Only fields present in the body are changed; a field sent as
+    null is cleared. ``validation_status`` cannot be null, and the body must not be empty."""
+
+    model_config = {"extra": "forbid"}
+
+    title: str | None = None
+    notes: str | None = None
+    hypothesis: str | None = None
+    expected_result: str | None = None
+    observed_result: str | None = None
+    validation_status: ValidationStatus | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "ExperimentUpdate":
+        if not self.model_fields_set:
+            raise ValueError("the update is empty: send at least one field to change")
+        if "validation_status" in self.model_fields_set and self.validation_status is None:
+            raise ValueError("validation_status cannot be null")
+        return self
+
+    def changes(self) -> dict:
+        """The fields that were set, as ``{name: value}``."""
+        return {name: getattr(self, name) for name in self.model_fields_set}
 
 
 class JobInfo(BaseModel):
