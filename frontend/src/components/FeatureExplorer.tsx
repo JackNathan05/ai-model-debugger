@@ -482,6 +482,7 @@ function FeatureDetails({
         experimentId={experimentId}
         prompt={prompt}
         inputTokens={tokens}
+        transcoderSetId={transcoderSetId}
         target={{
           layer: feature.layer,
           feature: feature.feature,

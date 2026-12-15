@@ -23,6 +23,13 @@ import { summarizeVector } from "./activations";
 import { applyTargets, attachReserve, bigGraphFor, mockGraphSummary, mockNeighbours } from "./graphMock";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  ActivationChange,
+  AppliedIntervention,
+  AttentionMode,
+  ControlRun,
+  Evidence,
+  InterventionRun,
+  Reproduction,
   AttributeParams,
   AttributeResult,
   GraphEdge,
@@ -251,11 +258,61 @@ function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenId
 
 // ---- fake intervention -----------------------------------------------------
 
+/** A feature's fake activation at one token: the fake extraction's value, else a hash-based one (0 for some). */
+function mockFeatureActivation(features: readonly ActiveFeature[], layer: number, position: number, feature: number): number {
+  const hit = features.find((f) => f.layer === layer && f.position === position && f.feature === feature);
+  if (hit) return hit.activation;
+  const h = hash("act", layer, position, feature);
+  return h % 4 === 0 ? 0 : Number(((h % 60) / 10 + 0.5).toFixed(3));
+}
+
+/** +1 if raising this feature raises the top token in the mock, -1 if it lowers it. L*:16259 is the "Paris" feature. */
+function mockSupports(layer: number, feature: number): number {
+  if (feature === 16259) return 1;
+  return hash(layer, feature) % 2 === 0 ? 1 : -1;
+}
+
+function mockRun(
+  mode: AttentionMode,
+  baseline: TokenProb[],
+  shift: number,
+  targetId: number,
+  changed: ActivationChange[],
+  generated: string | null,
+): InterventionRun {
+  // Attention free lets the rest of the model make up for part of the change (ADR-004: 0.11 vs 0.34).
+  const s = mode === "frozen" ? shift : shift * 0.6;
+  const rest = 1 - baseline.reduce((a, t) => a + t.prob, 0);
+  const raw = baseline.map((t, i) => (i === 0 ? t.prob * Math.exp(s) : t.prob * Math.exp(-s / 4)));
+  const z = raw.reduce((a, b) => a + b, 0) + rest;
+  const modified: TokenProb[] = baseline
+    .map((t, i) => ({ ...t, prob: Number((raw[i]! / z).toFixed(4)) }))
+    .sort((a, b) => b.prob - a.prob);
+  const q = new Map(modified.map((t) => [t.token_id, t.prob]));
+  let kl = baseline.reduce((a, t) => a + t.prob * Math.log(t.prob / Math.max(q.get(t.token_id) ?? 1e-9, 1e-9)), 0);
+  kl += rest > 0 ? rest * Math.log(rest / (rest / z)) : 0;
+  const before = baseline.find((t) => t.token_id === targetId)?.prob ?? 0;
+  const after = q.get(targetId) ?? 0;
+  return {
+    mode,
+    baseline_top_k: baseline,
+    modified_top_k: modified,
+    kl_divergence: Number(Math.max(kl, 0).toFixed(6)),
+    target_prob_before: before,
+    target_prob_after: after,
+    delta_target_prob: Number((after - before).toFixed(6)),
+    generated_text: generated,
+    changed_features: changed.map((c) => ({ ...c, after: Number((c.before + (c.after - c.before) * (mode === "frozen" ? 1 : 0.7)).toFixed(3)) })),
+    seconds: mode === "frozen" ? 24.6 : 0.7,
+  };
+}
+
 /**
- * Deterministic fake intervention: the baseline is the generate job's next-token list; the modified run
- * multiplies the top token's probability by a factor that depends on the features and values changed.
+ * Deterministic fake intervention (ADR-004 shape): the baseline is the generate job's next-token list; each
+ * mode multiplies the top token's probability by a factor that depends on how far each feature was moved from
+ * its (fake) activation. Matched controls, evidence and out-of-range flags are filled in as the API would.
  */
-function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[]): MockJob["outcome"] {
+function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], expId: string): MockJob["outcome"] {
   const n = ids.length;
   for (const iv of params.interventions) {
     if (iv.layer >= nLayers || iv.position >= n || iv.position < 0) {
@@ -268,40 +325,187 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[]):
       };
     }
   }
+  const feats = fakeFeatures(params.prompt, nLayers, ids).result.features;
+  const applied: AppliedIntervention[] = [];
+  for (const iv of params.interventions) {
+    const orig = mockFeatureActivation(feats, iv.layer, iv.position, iv.feature);
+    let value = iv.value;
+    if (iv.op === "suppress") value = 0;
+    else if (iv.op === "scale" && iv.scale != null) value = Number((orig * iv.scale).toFixed(6));
+    else if (iv.op === "patch" && iv.source) {
+      const srcPrompt = iv.source.experiment_id ? (experiments.get(iv.source.experiment_id)?.prompt ?? params.prompt) : params.prompt;
+      const srcTokens = mockTokenize(srcPrompt);
+      if (iv.source.position >= srcTokens.length) {
+        return {
+          error: {
+            code: "invalid_request",
+            message: `The patch source has no token ${iv.source.position} (its prompt has ${srcTokens.length} tokens).`,
+            hint: "Pick a token position that exists in the source prompt.",
+          },
+        };
+      }
+      const srcFeats = srcPrompt === params.prompt ? feats : fakeFeatures(srcPrompt, nLayers, []).result.features;
+      value = mockFeatureActivation(srcFeats, iv.layer, iv.source.position, iv.feature);
+    }
+    const ref = mockDictionaryFeature(iv.layer, iv.feature)?.max_activation ?? null;
+    applied.push({
+      intervention: { ...iv, value },
+      original_activation: orig,
+      location: `MLP output, layer ${iv.layer}, token ${iv.position}`,
+      reference_max: ref,
+      out_of_range: value < 0 || (ref !== null && value > ref),
+    });
+  }
+
   const base = fakeGenerate({ kind: "generate", prompt: params.prompt, generation: params.generation ?? { max_new_tokens: 16, temperature: 0, top_p: 1, seed: 0 } });
   const baseline = base.result.next_token_top_k;
+  const targetId = params.target_token_id ?? baseline[0]!.token_id;
+  const targetTok = baseline.find((t) => t.token_id === targetId) ?? baseline[0]!;
   let shift = 0;
-  for (const iv of params.interventions) {
-    const supports = hash(iv.layer, iv.feature) % 2 === 0 ? 1 : -1;
-    shift += iv.value === 0 ? -0.9 * supports : 0.5 * supports * Math.log1p(Math.abs(iv.value));
+  for (const a of applied) {
+    const d = a.intervention.value - a.original_activation;
+    shift += 0.6 * mockSupports(a.intervention.layer, a.intervention.feature) * Math.sign(d) * Math.log1p(Math.abs(d));
   }
-  shift /= Math.max(1, Math.sqrt(params.interventions.length));
-  if (params.freeze_attention === false) shift *= 1.3;
-  const rest = 1 - baseline.reduce((a, t) => a + t.prob, 0);
-  const raw = baseline.map((t, i) => (i === 0 ? t.prob * Math.exp(shift) : t.prob * Math.exp(-shift / 4)));
-  const z = raw.reduce((a, b) => a + b, 0) + rest;
-  const modified: TokenProb[] = baseline
-    .map((t, i) => ({ ...t, prob: Number((raw[i]! / z).toFixed(4)) }))
-    .sort((a, b) => b.prob - a.prob);
-  const q = new Map(modified.map((t) => [t.token_id, t.prob]));
-  let kl = baseline.reduce((a, t) => a + t.prob * Math.log(t.prob / Math.max(q.get(t.token_id) ?? 1e-9, 1e-9)), 0);
-  kl += rest > 0 ? rest * Math.log(rest / (rest / z)) : 0;
-  let generated: string | null = null;
-  if (params.generation) {
-    const words = mockTokenize(modified[0]!.token === baseline[0]!.token ? base.result.output_text : `${modified[0]!.token} is what the modified model says instead.`);
-    generated = words.slice(0, params.generation.max_new_tokens).join("");
+  shift /= Math.max(1, Math.sqrt(applied.length));
+  // A measured token other than the top one moves the opposite way, more weakly.
+  const sign = targetTok.token_id === baseline[0]!.token_id ? 1 : -0.25;
+
+  // Downstream features that changed (later layers, mostly at the last token).
+  const minLayer = Math.min(...applied.map((a) => a.intervention.layer));
+  const changed: ActivationChange[] =
+    params.capture_changes === false || shift === 0
+      ? []
+      : feats
+          .filter((f) => f.layer > minLayer && !applied.some((a) => a.intervention.layer === f.layer && a.intervention.feature === f.feature))
+          .sort((a, b) => hash("chg", a.layer, a.position, a.feature) - hash("chg", b.layer, b.position, b.feature))
+          .slice(0, 20)
+          .map((f) => ({ ...f, before: f.activation, after: Number(Math.max(0, f.activation * (1 + shift * ((hash(f.feature) % 7) - 3) / 6)).toFixed(3)) }))
+          .map(({ activation: _a, ...c }) => c)
+          .sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before));
+
+  const legacy = !params.modes || params.modes.length === 0;
+  const modes: AttentionMode[] = legacy ? [params.freeze_attention === false ? "free" : "frozen"] : params.modes!;
+  const genModes = legacy ? modes : (params.generation_modes ?? ["free"]);
+  const runs = modes.map((mode) => {
+    let generated: string | null = null;
+    if (params.generation && genModes.includes(mode)) {
+      const s = mode === "frozen" ? shift : shift * 0.6;
+      const words = mockTokenize(s > -0.8 ? base.result.output_text : `${baseline[1]!.token} is what the modified model says instead.`);
+      generated = words.slice(0, params.generation.max_new_tokens).join("");
+    }
+    return mockRun(mode, baseline, shift * sign, targetTok.token_id, changed, generated);
+  });
+  const main = runs.find((r) => r.mode === "free") ?? runs[0]!;
+
+  // Matched controls: the same relative change on random features active at the same layer and tokens.
+  const nControls = params.controls ?? 0;
+  const controls: ControlRun[] = [];
+  let controlsNote: string | null = null;
+  if (nControls > 0) {
+    if (applied.every((a) => a.original_activation === 0)) {
+      controlsNote = "No controls ran: the feature is not active at the chosen tokens, so there is nothing to match.";
+    } else {
+      const strong = applied[0]!.intervention.feature !== 16259 && hash("ctl", minLayer, applied[0]!.intervention.feature) % 3 === 0;
+      for (let i = 0; i < nControls; i++) {
+        const h = hash("ctl", i, params.control_seed ?? 0, applied[0]!.intervention.feature);
+        const r = strong ? ((h % 140) / 100) : ((h % 90) / 100 - 0.3);
+        controls.push({
+          interventions: applied.map((a) => ({ ...a.intervention, feature: (a.intervention.feature * 7 + h) % 163840 })),
+          original_activations: applied.map((a) => Number((a.original_activation * (0.5 + (h % 100) / 100)).toFixed(3))),
+          delta_target_prob: Number((main.delta_target_prob * r).toFixed(6)),
+          kl_divergence: Number((main.kl_divergence * Math.abs(r)).toFixed(6)),
+        });
+      }
+    }
   }
+
+  // Evidence (ADR-004 decision 7), as the API computes it.
+  const outOfRange = applied.some((a) => a.out_of_range);
+  const tok = JSON.stringify(targetTok.token);
+  const pts = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}`;
+  const modeName = main.mode === "free" ? "attention free" : "attention fixed";
+  const effect = Math.abs(main.delta_target_prob) >= 0.05 || main.kl_divergence >= 0.01;
+  const reasons: string[] = [
+    effect
+      ? `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(3)} (thresholds: 5 points or KL 0.01).`
+      : `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(4)}: below both thresholds (5 points, KL 0.01).`,
+  ];
+  const beaten = controls.filter((c) => Math.abs(main.delta_target_prob) > Math.abs(c.delta_target_prob)).length;
+  if (controls.length > 0) {
+    reasons.push(
+      beaten === controls.length
+        ? `Larger than all ${controls.length} matched controls.`
+        : `Larger than only ${beaten} of ${controls.length} matched controls, so a similar edit to other features here can do as much.`,
+    );
+  } else {
+    reasons.push("No matched controls were run, so specificity was not checked.");
+  }
+  const hasGraph = [...jobs.values()].some((j) => j.info.experiment_id === expId && j.params.kind === "attribute" && !("error" in j.outcome));
+  const direction: Evidence["graph_direction"] = !hasGraph ? "no_graph" : hash("dir", minLayer) % 5 === 0 ? "not_in_graph" : "agrees";
+  reasons.push(
+    direction === "no_graph"
+      ? "This prompt has no attribution graph, so the direction was not checked against it."
+      : direction === "agrees"
+        ? "The change is in the direction the attribution graph predicts."
+        : "The feature is not in this prompt's attribution graph, so the direction could not be checked.",
+  );
+  let level = effect ? 1 : 0;
+  if (effect && controls.length >= 10 && beaten === controls.length) level = 2;
+  if (outOfRange && level > 1) {
+    level = 1;
+    reasons.push("A value is outside the feature's usual range, so the evidence counts as level 1 at most.");
+  }
+  const labels = ["No measurable effect on this prompt", "Changes the output on this prompt", "Specific effect on this prompt: larger than 10 matched controls"];
+  const evidence: Evidence = {
+    level,
+    label: labels[level]!,
+    reasons,
+    graph_direction: direction,
+    controls_beaten: controls.length ? beaten : null,
+    controls_run: controls.length,
+    thresholds: { delta_target_prob: 0.05, kl_divergence: 0.01 },
+  };
+
+  const reproduction: Reproduction | null = params.reproduces_job_id
+    ? params.prompt.includes("#nondeterministic")
+      ? { of_job_id: params.reproduces_job_id, max_abs_diff: 0.0031, matches: false, tolerance: 1e-4 }
+      : { of_job_id: params.reproduces_job_id, max_abs_diff: 0.00002, matches: true, tolerance: 1e-4 }
+    : null;
+
+  const first = runs[0]!;
   const result: InterveneResult = {
     kind: "intervene",
-    freeze_attention: params.freeze_attention ?? true,
-    baseline_top_k: baseline,
-    modified_top_k: modified,
-    kl_divergence: Number(Math.max(kl, 0).toFixed(6)),
-    generated_text: generated,
+    freeze_attention: first.mode === "frozen",
+    baseline_top_k: first.baseline_top_k,
+    modified_top_k: first.modified_top_k,
+    kl_divergence: first.kl_divergence,
+    generated_text: runs.find((r) => r.generated_text != null)?.generated_text ?? null,
     interventions: params.interventions,
     generation: params.generation ?? null,
+    target_token: targetTok,
+    runs,
+    applied,
+    controls: nControls > 0 ? controls : null,
+    controls_note: controlsNote,
+    out_of_range: outOfRange,
+    evidence,
+    reproduction,
   };
   return { result, tokenIds: ids };
+}
+
+/** An old-style saved result (before ADR-004): one run, no evidence. */
+function toLegacyResult(r: InterveneResult): InterveneResult {
+  return {
+    kind: "intervene",
+    freeze_attention: r.freeze_attention,
+    baseline_top_k: r.baseline_top_k,
+    modified_top_k: r.modified_top_k,
+    kl_divergence: r.kl_divergence,
+    generated_text: r.generated_text ?? null,
+    interventions: (r.interventions ?? []).map(({ layer, position, feature, value }) => ({ layer, position, feature, value })),
+    generation: r.generation ?? null,
+  };
 }
 
 // ---- fake attribution graph ------------------------------------------------
@@ -494,7 +698,7 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
   } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
   } else if (params.kind === "intervene") {
-    outcome = fakeIntervene(params, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
+    outcome = fakeIntervene(params, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId), exp.id);
   } else if (params.kind === "attribute") {
     outcome = mockAttributeExtras(fakeGraph(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId)), params);
   } else if (params.kind === "extract_features") {
@@ -596,12 +800,24 @@ export function resetMock(): void {
       refresh([...jobs.values()].at(-1)!, base); // records the experiment's input_token_ids
       submitJob(exp, { kind: "capture_activations", prompt }, base - ago + 1000, true);
       submitJob(exp, { kind: "extract_features", prompt, top_k_per_position: 64 }, base - ago + 2000, true);
+      // An intervention saved before ADR-004 (one mode, no evidence) and one with the full result.
+      const last = mockTokenize(prompt).length - 1;
+      const legacy = submitJob(exp, { kind: "intervene", prompt, interventions: [{ layer: 24, position: last, feature: 16259, value: 0 }], freeze_attention: true }, base - ago + 3000, true);
+      const lj = jobs.get(legacy.job_id)!;
+      if ("result" in lj.outcome && lj.outcome.result.kind === "intervene") lj.outcome = { ...lj.outcome, result: toLegacyResult(lj.outcome.result) };
+      submitJob(
+        exp,
+        {
+          kind: "intervene", prompt, modes: ["frozen", "free"], controls: 10, control_seed: 0, capture_changes: true,
+          interventions: [{ layer: 24, position: last, feature: 16259, value: 0, op: "suppress" }],
+        },
+        base - ago + 4000,
+        true,
+      );
     }
   }
   for (const j of jobs.values()) refresh(j, base);
 }
-
-resetMock();
 
 // ---- router --------------------------------------------------------------
 
@@ -692,6 +908,17 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     if (method === "PATCH") {
       const body = await readBody<ExperimentUpdate>(init);
       if (!body || Object.keys(body).length === 0) return apiError(422, "invalid_request", "Send at least one field to update.");
+      if (body.validation_status === "supported" && exp.validation_status !== "supported") {
+        const level2 = [...jobs.values()].some((j) => {
+          if (j.info.experiment_id !== exp.id || j.params.kind !== "intervene" || refresh(j, now).status !== "succeeded") return false;
+          return "result" in j.outcome && j.outcome.result.kind === "intervene" && (j.outcome.result.evidence?.level ?? 0) >= 2;
+        });
+        if (!level2) {
+          return apiError(409, "invalid_request",
+            "\"Supported\" needs at least one intervention in this experiment with a specific effect (evidence level 2). None has reached it yet.",
+            "Run an intervention with the matched controls, or record the status as Inconclusive.");
+        }
+      }
       Object.assign(exp, body);
       return json(200, exp);
     }
@@ -705,6 +932,18 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     }
     if (body.params.kind === "intervene" && !(body.params.interventions?.length > 0)) {
       return json(422, { detail: [{ loc: ["body", "params", "intervene", "interventions"], msg: "List should have at least 1 item" }] });
+    }
+    if (body.params.kind === "intervene") {
+      for (const iv of body.params.interventions) {
+        const srcId = iv.source?.experiment_id;
+        if (!srcId) continue;
+        const src = experiments.get(srcId);
+        if (!src) return apiError(404, "not_found", "The experiment to patch from no longer exists.");
+        if (src.load.model_id !== exp.load.model_id || src.load.transcoder_set_id !== exp.load.transcoder_set_id) {
+          return apiError(400, "invalid_request", "The experiment to patch from uses a different model or transcoder set, so its features are not the same.",
+            "Patch from an experiment with the same model and transcoder set.");
+        }
+      }
     }
     if (body.params.prompt !== exp.prompt) {
       return apiError(
@@ -795,6 +1034,17 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
     return json(200, list);
   }
+  if (method === "POST" && (m = path.match(/^\/api\/jobs\/([^/]+)\/reproduce$/))) {
+    const job = jobs.get(decodeURIComponent(m[1]!));
+    if (!job) return apiError(404, "not_found", "Job not found.");
+    const info = refresh(job, now);
+    if (job.params.kind !== "intervene" || info.status !== "succeeded") {
+      return apiError(409, "invalid_request", "Only finished interventions can be reproduced.");
+    }
+    const exp = experiments.get(info.experiment_id);
+    if (!exp) return apiError(404, "not_found", "Experiment not found.");
+    return json(202, submitJob(exp, { ...job.params, reproduces_job_id: info.job_id }, now));
+  }
   if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)(\/result)?$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));
     if (!job) return apiError(404, "invalid_request", "Job not found.");
@@ -807,3 +1057,6 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
   }
   return apiError(404, "invalid_request", `Mock backend has no route for ${method} ${path}.`);
 }
+
+// Seed the fake database (after every constant above is initialised).
+resetMock();

@@ -290,6 +290,22 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       return { job, result: await api.getIntervention(job.job_id, cb.signal) };
     },
 
+    /** Re-run a saved intervention with the same parameters (a new intervene job with reproduces_job_id). */
+    reproduceJob: (jobId: string, signal?: AbortSignal) =>
+      request<JobInfo>("POST", `/jobs/${encodeURIComponent(jobId)}/reproduce`, undefined, signal),
+
+    /** Reproduce a saved intervention, poll the new job, and fetch its result (with result.reproduction). */
+    async runReproduce(
+      jobId: string,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
+    ): Promise<{ job: JobInfo; result: InterveneResult }> {
+      const submitted = await api.reproduceJob(jobId, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return { job, result: await api.getIntervention(job.job_id, cb.signal) };
+    },
+
     /** Fetch a finished intervene job's result, checking its kind. */
     async getIntervention(jobId: string, signal?: AbortSignal): Promise<InterveneResult> {
       const result = await api.getJobResult(jobId, signal);

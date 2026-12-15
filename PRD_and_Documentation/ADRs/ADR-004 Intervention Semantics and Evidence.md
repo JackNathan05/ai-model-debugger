@@ -1,6 +1,6 @@
 # ADR-004: Intervention Semantics and Evidence
 
-**Status:** Proposed (2026-12-15)
+**Status:** Accepted (2026-12-15, Jack)
 **Date:** 2026-12-15
 **Decision gate:** DG 1.4
 **Owner:** Jack
@@ -210,7 +210,7 @@ Each result is classified at one of four levels. It is shown in words, never as 
 |---|---|---|
 | 0 No measurable effect | Target token's probability changes by less than 0.05 absolute **and** KL < 0.01 | "No measurable effect on this prompt" |
 | 1 Effect on this prompt | Above either threshold | "Changes the output on this prompt" |
-| 2 Specific effect | Level 1, **and** the change is in the direction the attribution graph predicts (when a graph exists), **and** it exceeds the same operation applied to each of 10 control features: features active at the same layer and positions, with activation within ±50% of the target's, picked at random with a recorded seed | "Specific effect on this prompt: larger than 10 matched controls" |
+| 2 Specific effect | Level 1, **and** the change is in the direction the attribution graph predicts (when a graph exists), **and** it exceeds the same operation applied to each of 10 control features: features at the same layer with activation within ±50% of the target's, same token first, then other prompt tokens (Amendment 1), picked at random with a recorded seed | "Specific effect on this prompt: larger than 10 matched controls" |
 | 3 Robust effect | Level 2 on most prompts of a prompt set that share the behavior | "Robust across N prompts". Level 2 (Phase 2.4) |
 
 Other rules:
@@ -305,6 +305,27 @@ Shared across modes:
 7. A Reproduce action, and a test that a failed intervention leaves the next run clean.
 8. Correct the [early evidence note](../Research/DG-1.4%20Early%20Intervention%20Evidence.md):
    "attention fixed" freezes attention patterns only, not LayerNorms or MLPs.
+
+## Amendment 1 (2026-12-15, made during the build; for Jack to confirm): controls may come from other tokens
+
+**What changed.** Matched controls are features at the same layer whose clean activation is
+within ±50% of the target's. Candidates at the same token are used first. When there are too
+few, candidates at the other prompt tokens (from token 1, since circuit-tracer zeroes token 0)
+are added, and each control is changed at its own token. The relative change, the seed and
+the count (10) are unchanged.
+
+**Why.** The first GPU run hit this ADR's "controls often unavailable" condition at once.
+These transcoders are sparse:
+
+- **Per token:** a median of 9 features are active per layer and token on the Tokyo prompt.
+  At layer 17, token 9 there are only 7, and just one is within ±50% of L17:109547. So 10
+  same-token controls is impossible by construction, and level 2 could never be reached.
+- **Across the prompt:** at the same layer over all prompt tokens there are 21–39 matches.
+
+**Cost.** A control at another token is a weaker match: it edits an equally strong feature
+at the same layer, but in a different place. The results show which token each control used.
+Revisit this if Gemma Scope, which has more active features per token, makes same-token
+controls routinely available.
 
 ## Revisit If
 

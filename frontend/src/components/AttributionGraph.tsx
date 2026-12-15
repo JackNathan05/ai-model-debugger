@@ -1065,6 +1065,7 @@ function NodeDetails(props: {
             experimentId={props.experimentId}
             prompt={props.prompt}
             inputTokens={tokens}
+            transcoderSetId={props.transcoderSetId}
             target={{ layer: node.layer!, feature: node.feature!, positions: node.position != null ? [node.position] : [], activation: node.activation ?? null }}
           />
         </>

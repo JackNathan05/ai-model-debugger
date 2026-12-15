@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { supportedProblem } from "../lab";
 import type { Experiment, ExperimentUpdate, ValidationStatus } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
+import { loadSavedInterventions } from "./InterventionControls";
+import { useLab } from "./labContext";
 
 const STATUSES: { id: ValidationStatus; label: string }[] = [
   { id: "untested", label: "Untested" },
@@ -43,6 +46,9 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // Why "Supported" is not allowed yet (ADR-004: it needs an intervention at evidence level 2); null = allowed.
+  const [supportedRule, setSupportedRule] = useState<string | null>(null);
+  const historyVersion = useLab()?.historyVersion ?? 0;
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -58,6 +64,21 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
       });
     return () => ctl.abort();
   }, [experimentId]);
+
+  // The evidence so far, refreshed when an intervention finishes. The API enforces the rule too.
+  useEffect(() => {
+    const ctl = new AbortController();
+    api
+      .getExperiment(experimentId, ctl.signal)
+      .then(({ jobs }) => loadSavedInterventions(jobs, ctl.signal, 200))
+      .then((saved) => {
+        if (!ctl.signal.aborted) setSupportedRule(supportedProblem(saved.map((s) => s.result)));
+      })
+      .catch(() => {
+        // Unknown evidence: say nothing here; the API still checks on save.
+      });
+    return () => ctl.abort();
+  }, [experimentId, historyVersion]);
 
   if (!saved || !edited) {
     return error !== null ? <ErrorBox error={error} onDismiss={() => setError(null)} /> : null;
@@ -113,6 +134,11 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
           </select>
         </label>
       </div>
+      {edited.validation_status === "supported" && supportedRule && (
+        <p className="small note">
+          {supportedRule} <Help term="evidence" />
+        </p>
+      )}
       {area("notes", "Notes", "Anything else worth remembering")}
       <div className="run-row">
         <button type="button" className="btn btn-secondary" onClick={() => void save()} disabled={!dirty || saving}>

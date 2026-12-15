@@ -44,3 +44,26 @@ All five top supporting features sat at the final position, so "top-5" and "top-
 - What threshold (KL, probability change) counts as "an effect"? These numbers give a first sense of scale.
 - How should amplification be bounded, so values don't go far outside the feature's observed range?
 - Statistical validity needs repeats over many prompts, not one. Design a prompt-set harness before making any claims.
+
+## Update 2026-12-15: ADR-004 checks on the GPU (Tokyo → yen)
+
+Prompt "Fact: the currency of the country containing Tokyo is the", measured token " yen"
+(baseline 51%). Each run used both attention modes and 10 matched controls (ADR-004
+Amendment 1). Evidence is measured with attention free.
+
+| Intervention | Attention fixed | Attention free | Controls beaten | Evidence |
+|---|---|---|---|---|
+| Suppress L17:109547 at "Tokyo" | 51% → 35% | 51% → 40% | 9 of 10 (one control moved " yen" by 0.17) | 1 |
+| Suppress L16:139039 at "Tokyo" | 51% → 48% | 51% → 49% | n/a | 0 |
+| Suppress 4 Japan features (L16–21) | 51% → 17% | 51% → 23% | 10 of 10 (largest control 0.14) | **2** |
+| Suppress 6 Japan features (incl. L7, L9) | 51% → 12% | 51% → 18% | 6 of 6 (only 6 matched at layer 7) | 1 |
+| Set currency feature L20:60979 to 500 (corpus max 39.6) | 51% → 15% | 51% → 3% | 10 of 10 | 1 (out of range; opposite to the graph) |
+| Scale L17:109547 ×3 (above its corpus max) | 51% → 65% | 51% → 54% | 7 of 10 | 0 |
+| Patch L17:109547 from an identical prompt | no change | no change (KL 0.000) | n/a | 0 |
+
+- **Reproduce:** re-running the L17:109547 suppression matched exactly (max difference 0.0).
+- **Timing:** a 1-feature job with both modes, changed features and 10 controls took 60–85 s
+  on the RTX 2060. The frozen pass takes about 27–34 s and the free pass 2–10 s; capturing
+  changed features costs more the earlier the intervened layer.
+- **Controls:** at the same layer and token they were almost never available (a median of 9
+  features are active per layer and token), which led to Amendment 1.

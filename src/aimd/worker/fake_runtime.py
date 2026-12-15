@@ -4,7 +4,8 @@ Used with WORKER_DRY_RUN=1 for API/UI development and by the tests. Results are
 well-formed contracts.*Result models derived from the prompt / token ids, so the same
 request always gives the same answer.
 
-Test hooks (prompt substrings): "__oom__" fails with out_of_memory, "__boom__" with internal.
+Test hooks (prompt substrings): "__oom__" fails with out_of_memory, "__boom__" with internal,
+"__fail_in_intervention__" fails an intervene job while its intervention is applied.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import platform
 import random
 import time
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,7 @@ from aimd.contracts import (
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
+    ControlRun,
     ErrorCode,
     ExtractFeaturesParams,
     ExtractFeaturesResult,
@@ -35,6 +38,7 @@ from aimd.contracts import (
     GraphNode,
     InterveneParams,
     InterveneResult,
+    InterventionRun,
     JobRequest,
     LoadConfig,
     ReproMetadata,
@@ -45,6 +49,7 @@ from aimd.contracts import (
 )
 from aimd.registry import Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
+from aimd.worker import interventions as ivx
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 BOS_ID = 0
@@ -88,6 +93,7 @@ class FakeRuntime:
         self.loaded: LoadConfig | None = None
         self.load_count = 0
         self.last_tokens: list[int] | None = None  # for tests: ids the last job actually ran on
+        self._hooks: list[float] = []  # logit shifts of interventions in progress (see _hooked)
 
     # ------------------------------------------------------------------ capabilities
     def _software(self) -> SoftwareVersions:
@@ -341,22 +347,126 @@ class FakeRuntime:
             storage_ref=None, reserve=reserve,
         )
 
+    # ------------------------------------------------------------------ interventions (ADR-004)
+    # A toy model with the real runtime's structure: every (layer, position) has N_ACTIVE active
+    # features with deterministic activations (position 0 is zeroed, as circuit-tracer does), each
+    # feature has a fixed weight on the top-1 token's logit (1 in 16 is "strong"), and the effect
+    # of an intervention is sum(weight x (target - original)), damped in the free mode.
+    N_ACTIVE = 64
+    FREE_DAMPING = 0.6
+
+    def _active(self, ids: list[int], layer: int, pos: int, width: int) -> dict[int, float]:
+        if pos == 0 or pos >= len(ids):
+            return {}
+        out: dict[int, float] = {}
+        for j in range(self.N_ACTIVE):
+            f = _h("af", layer, ids[pos], j) % width
+            out[f] = round(0.1 + (_h("av", layer, ids[pos], j) % 1200) / 100.0, 4)
+        return out
+
+    def _act(self, ids, layer, pos, f, width) -> float:
+        return self._active(ids, layer, pos, width).get(f, 0.0)
+
+    def _dist(self, ids: list[int], vocab: int, effect: float = 0.0) -> dict[int, float]:
+        """Full next-token distribution (VOCAB tokens; the remaining 0.1 is spread elsewhere)."""
+        logits = [5.0 - i * 0.7 + ((_h("l", *ids, i, 0) % 100) / 200.0) for i in range(len(VOCAB))]
+        top = max(range(len(VOCAB)), key=lambda i: logits[i])
+        effect += sum(self._hooks)  # every active "hook" shifts the logits, like a real forward hook
+        logits = [x + effect * (1.0 if i == top else -0.2) for i, x in enumerate(logits)]
+        return {_vocab_id(w, vocab): q * 0.9 for w, q in zip(VOCAB, _softmax(logits))}
+
+    def _effect(self, ids, ivs, width, freeze: bool) -> float:
+        e = sum(fake_weight(l, f) * (v - self._act(ids, l, pos, f, width)) for l, pos, f, v in ivs)
+        return e if freeze else e * self.FREE_DAMPING
+
+    @staticmethod
+    def _top(dist: dict[int, float], vocab: int, k: int = TOP_K) -> list[TokenProb]:
+        words = {_vocab_id(w, vocab): w for w in VOCAB}
+        best = sorted(dist.items(), key=lambda kv: -kv[1])[:k]
+        return [TokenProb(token=words[t], token_id=t, prob=round(q, 6)) for t, q in best]
+
+    @staticmethod
+    def _kl(p: dict[int, float], q: dict[int, float]) -> float:
+        return max(sum(a * math.log(a / max(q.get(t, 0.0), 1e-12)) for t, a in p.items() if a > 0), 0.0)
+
+    def _changes(self, ids, ivs, width, n_layers, effect) -> list:
+        min_l = min(l for l, _, _, _ in ivs)
+        min_p = min(pos for _, pos, _, _ in ivs)
+        hit = {(l, pos, f) for l, pos, f, _ in ivs}
+        entries = []
+        for layer in range(min_l, n_layers):
+            for pos in range(min_p, len(ids)):
+                for f, before in list(self._active(ids, layer, pos, width).items())[:8]:
+                    if (layer, pos, f) in hit:
+                        continue
+                    g = ((_h("chg", layer, pos, f) % 1000) / 1000.0 - 0.5)
+                    after = max(before * (1 + effect * g), 0.0)
+                    entries.append((abs(after - before), layer, pos, f, before, after))
+        return ivx.top_changes(entries)
+
+    @contextmanager
+    def _hooked(self, effect: float):
+        """Mimics the real runtime's context-managed hooks: gone when the block exits, error or not."""
+        self._hooks.append(effect)
+        try:
+            yield
+        finally:
+            self._hooks.pop()
+
     def _intervene(self, ids, p: InterveneParams, model, tc) -> InterveneResult:
-        for iv in p.interventions:
-            if iv.layer >= model.n_layers or iv.position >= len(ids) or iv.feature >= tc.width:
-                raise JobFailure(ErrorCode.invalid_request,
-                                 f"Intervention {iv.model_dump()} is out of range for {len(ids)} tokens, "
-                                 f"{model.n_layers} layers, {tc.width} features.")
-        vocab = model.vocab_size
-        base = self._next_token_dist(ids, vocab)
-        shift = _h("iv", *[(i.layer, i.position, i.feature, i.value) for i in p.interventions], p.freeze_attention)
-        mod = self._next_token_dist(ids, vocab, shift=shift)
-        bp = {t.token_id: t.prob for t in base}
-        kl = sum(q * math.log(q / max(next((t.prob for t in mod if t.token_id == tid), 1e-9), 1e-9))
-                 for tid, q in bp.items() if q > 0)
-        text = None
-        if p.generation is not None:
-            text = "".join(t.token for t in mod[: min(p.generation.max_new_tokens, 4)])
-        return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=base, modified_top_k=mod,
-                               kl_divergence=round(max(kl, 0.0), 6), generated_text=text,
-                               interventions=list(p.interventions), generation=p.generation)
+        vocab, width, n_layers = model.vocab_size, tc.width, model.n_layers
+        ivx.validate(p, len(ids), n_layers, width, vocab)
+        base = self._dist(ids, vocab)
+        applied = ivx.resolve(p, lambda l, pos, f: self._act(ids, l, pos, f, width),
+                              lambda src, l, pos, f: self._act(src, l, pos, f, width))
+        ivs = ivx.as_tuples(applied)
+        tid = p.target_token_id if p.target_token_id is not None else max(base, key=base.get)
+        words = {_vocab_id(w, vocab): w for w in VOCAB}
+        before = base.get(tid, 0.0)
+        target = TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=round(before, 6))
+
+        runs = []
+        for mr in ivx.modes_to_run(p):
+            t0 = time.perf_counter()
+            effect = self._effect(ids, ivs, width, mr.freeze_attention)
+            with self._hooked(effect):
+                if "__fail_in_intervention__" in p.prompt:
+                    raise RuntimeError("simulated failure while the intervention was applied")
+                mod = self._dist(ids, vocab)
+            text = None
+            if mr.generate and p.generation is not None:
+                text = "".join(t.token for t in self._top(mod, vocab)[: min(p.generation.max_new_tokens, 4)])
+            after = mod.get(tid, 0.0)
+            runs.append(InterventionRun(
+                mode=mr.mode, baseline_top_k=self._top(base, vocab), modified_top_k=self._top(mod, vocab),
+                kl_divergence=round(self._kl(base, mod), 6), target_prob_before=round(before, 6),
+                target_prob_after=round(after, 6), delta_target_prob=round(after - before, 6), generated_text=text,
+                changed_features=self._changes(ids, ivs, width, n_layers, effect) if p.capture_changes else [],
+                seconds=round(time.perf_counter() - t0, 4)))
+
+        controls, note = None, None
+        if p.controls > 0:
+            plans, note = ivx.pick_controls(applied, lambda l, pos: self._active(ids, l, pos, width),
+                                            p.controls, p.control_seed, positions=range(1, len(ids)))
+            controls = []
+            for plan in plans:
+                with self._hooked(self._effect(ids, plan.tuples(), width, False)):
+                    cd = self._dist(ids, vocab)
+                controls.append(ControlRun(interventions=plan.interventions,
+                                           original_activations=plan.original_activations,
+                                           delta_target_prob=round(cd.get(tid, 0.0) - before, 6),
+                                           kl_divergence=round(self._kl(base, cd), 6)))
+        first = runs[0]
+        return InterveneResult(
+            freeze_attention=first.mode == "frozen", baseline_top_k=first.baseline_top_k,
+            modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
+            generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
+            target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note)
+
+
+def fake_weight(layer: int, feature: int) -> float:
+    """The fake model's weight of a feature on the top-1 token's logit: 1 in 16 features is strong."""
+    h = _h("w", layer, feature)
+    if h % 16 == 0:
+        return 0.4 + (h >> 8) % 100 / 250.0
+    return ((h >> 8) % 200 - 100) / 5000.0

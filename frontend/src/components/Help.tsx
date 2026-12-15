@@ -32,9 +32,25 @@ export const GLOSSARY = {
   errorNodes:
     "Error nodes stand for what a layer's transcoder fails to reconstruct at that token: computation no feature explains. Large error contributions mean the features tell only part of the story.",
   intervention:
-    "An intervention changes one feature's activation (for example switches it off) and runs the model again on the same prompt. If the output changes, the feature really influences it: this is a causal test, unlike attribution, which only estimates influence. The feature is changed only at the tokens you choose.",
+    "An intervention changes one feature's activation (for example switches it off) and runs the model again on the same prompt. If the output changes, the feature contributes to it on this prompt: this is a causal test, unlike attribution, which only estimates influence. The feature is changed only at the tokens you choose.",
   freezeAttention:
-    "When on, attention patterns are kept exactly as in the original run, so the change can only travel forward through the MLPs and the residual stream. This isolates the feature's direct effects. When off, attention may also react to the change, which can amplify or dampen it.",
+    "Attention fixed holds every attention pattern at its value from the original run, so attention cannot react to the change. LayerNorms and MLPs still run as normal. This matches how the attribution graph treats attention.",
+  attentionModes:
+    "Attention fixed: every attention pattern is held at its value from the original run; LayerNorms and MLPs still run. This is how the attribution graph sees the model. Attention free: the model runs normally, so attention can react to the change, as in real use. Running both shows how much the rest of the model makes up for (or adds to) the change. Fixed takes about 25 s on the dev GPU, free about 1 s.",
+  evidence:
+    "How much a result shows, on this one prompt. 0: no measurable effect (the measured token moves less than 5 points and KL is below 0.01). 1: it changes the output. 2: a specific effect: it changes the output in the direction the attribution graph predicts, more than the same change applied to 10 matched control features. 3: the same across a set of prompts (Level 2 of the project). Values outside the feature's usual range count as level 1 at most.",
+  matchedControls:
+    "The same kind of change applied to 10 other features picked at random: active at the same layer and tokens, with activation within ±50% of this one's. If this feature moves the output more than all of them, the effect is specific to it, not something any large edit at that spot would do. Controls run with attention free and a recorded seed.",
+  targetToken:
+    "The next token whose probability change is measured and judged for evidence. By default the model's most likely next token.",
+  patch:
+    "Patching copies this feature's activation from another token (of this prompt, or of another experiment's prompt on the same model and transcoders) onto the chosen tokens. Only this feature changes; everything else stays as in this prompt.",
+  outOfRange:
+    "The usual range is from 0 to the largest activation this feature reaches on the reference text used for the feature dictionary. Values outside it are allowed, but the model never sees them normally, so the result counts as weaker evidence.",
+  reproduce:
+    "Runs the saved intervention again with exactly the same settings and token ids, and checks that the probabilities come out the same (within 0.0001).",
+  combined:
+    "Several changes applied together in one run, for example suppressing all the features that seem to carry one idea. Stage them with \"Add to group\" in a feature's Intervene section.",
   klDivergence:
     "KL divergence measures how different two probability distributions are; here, the model's next-token predictions before and after the intervention. 0 means identical; around 0.1 is a noticeable shift; above 1 the predictions are very different. It covers every possible next token, not only the ones listed.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",

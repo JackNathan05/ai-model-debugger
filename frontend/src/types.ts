@@ -156,24 +156,60 @@ export interface AttributeParams {
   max_feature_nodes?: number | null;
 }
 
+/** How an intervention chooses its target value (ADR-004 decision 2). */
+export type InterventionOp = "suppress" | "scale" | "set" | "patch";
+/** Attention mode of one run: "frozen" = attention patterns held at their original values; "free" = recomputed. */
+export type AttentionMode = "frozen" | "free";
+
+/**
+ * Where a patched value comes from (contracts.PatchSource): the same feature at another token of this prompt
+ * (experiment_id null) or at a token of another experiment's prompt.
+ */
+export interface PatchSource {
+  experiment_id?: string | null;
+  position: number;
+  /** API -> worker only: the source experiment's canonical token ids (the API fills it in). */
+  token_ids?: number[] | null;
+}
+
 /** Set one transcoder feature's activation at one token (contracts.FeatureIntervention). */
 export interface FeatureIntervention {
   layer: number;
   position: number;
   feature: number;
+  /** The absolute target actually applied (for "patch" the worker overwrites it with the source activation). */
   value: number;
+  /** Absent on results saved before 2026-12-15. */
+  op?: InterventionOp | null;
+  /** Multiplier, for op "scale". */
+  scale?: number | null;
+  /** For op "patch". */
+  source?: PatchSource | null;
 }
 
 export interface InterveneParams {
   kind: "intervene";
   prompt: string;
   interventions: FeatureIntervention[];
-  /** Keep attention patterns as in the unmodified run (default true on the server). */
+  /** Legacy single-mode flag; used only when modes is null. */
   freeze_attention?: boolean;
+  /** Attention modes to run (ADR-004 default: both). null = legacy: one run with freeze_attention. */
+  modes?: AttentionMode[] | null;
   /** Inclusive [start, end] layer range whose transcoder outputs are held fixed; null = none. */
   constrained_layers?: [number, number] | null;
   /** null = one forward pass (next-token probabilities only). */
   generation?: GenerationSettings | null;
+  /** Which modes also generate text (frozen generation is very slow). Server default ["free"]. */
+  generation_modes?: AttentionMode[];
+  /** Token whose probability change is measured; null = the baseline's most likely token. */
+  target_token_id?: number | null;
+  /** Matched random control runs (ADR-004 uses 10). */
+  controls?: number;
+  control_seed?: number;
+  /** Report the downstream features that changed most. */
+  capture_changes?: boolean;
+  /** Set by POST /api/jobs/{id}/reproduce. */
+  reproduces_job_id?: string | null;
 }
 
 export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams;
@@ -289,9 +325,73 @@ export interface OtherResult {
   [key: string]: unknown;
 }
 
+/** A feature whose activation changed because of the intervention (contracts.ActivationChange). */
+export interface ActivationChange {
+  layer: number;
+  position: number;
+  feature: number;
+  before: number;
+  after: number;
+}
+
+/** One intervention as it was applied, with what it changed (PRD 9.4). */
+export interface AppliedIntervention {
+  intervention: FeatureIntervention;
+  original_activation: number;
+  /** e.g. "MLP output, layer 17, token 9". */
+  location: string;
+  /** The feature's maximum activation on the dictionary corpus (filled by the API), when known. */
+  reference_max?: number | null;
+  /** Negative, or above reference_max. */
+  out_of_range?: boolean;
+}
+
+/** One run of the intervention in one attention mode (contracts.InterventionRun). */
+export interface InterventionRun {
+  mode: AttentionMode;
+  baseline_top_k: TokenProb[];
+  modified_top_k: TokenProb[];
+  kl_divergence: number;
+  target_prob_before: number;
+  target_prob_after: number;
+  delta_target_prob: number;
+  generated_text?: string | null;
+  /** Up to 20 non-intervened features whose activation changed most. */
+  changed_features?: ActivationChange[];
+  seconds?: number | null;
+}
+
+/** The same relative change applied to random features matched to the targets (attention free). */
+export interface ControlRun {
+  interventions: FeatureIntervention[];
+  original_activations: number[];
+  delta_target_prob: number;
+  kl_divergence: number;
+}
+
+/** ADR-004 decision 7: how strong the evidence from one result is. Filled in by the API. */
+export interface Evidence {
+  level: number;
+  label: string;
+  reasons: string[];
+  graph_direction?: "agrees" | "disagrees" | "not_in_graph" | "no_graph";
+  controls_beaten?: number | null;
+  controls_run?: number;
+  thresholds?: Record<string, number>;
+}
+
+/** Outcome of re-running a saved intervention (POST /api/jobs/{id}/reproduce). */
+export interface Reproduction {
+  of_job_id: string;
+  max_abs_diff: number;
+  matches: boolean;
+  tolerance?: number;
+}
+
 /** A real intervention on the model (a causal test), compared with the unmodified run. */
 export interface InterveneResult {
   kind: "intervene";
+  /** Legacy single-run fields: filled from the first run so old clients keep working. */
   freeze_attention: boolean;
   baseline_top_k: TokenProb[];
   modified_top_k: TokenProb[];
@@ -301,6 +401,17 @@ export interface InterveneResult {
   /** Echo of what was changed (absent in results saved before the echo was added). */
   interventions?: FeatureIntervention[];
   generation?: GenerationSettings | null;
+  // ADR-004 fields: absent on results saved before 2026-12-15.
+  /** The measured token, with its baseline probability. */
+  target_token?: TokenProb | null;
+  runs?: InterventionRun[] | null;
+  applied?: AppliedIntervention[] | null;
+  controls?: ControlRun[] | null;
+  /** Why fewer controls ran than asked, if so. */
+  controls_note?: string | null;
+  out_of_range?: boolean;
+  evidence?: Evidence | null;
+  reproduction?: Reproduction | null;
 }
 
 export type JobResult =

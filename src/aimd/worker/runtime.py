@@ -33,7 +33,6 @@ from aimd.contracts import (
     ExtractFeaturesResult,
     GenerateParams,
     GenerateResult,
-    GenerationSettings,
     GraphEdge,
     GraphNode,
     InterveneParams,
@@ -428,19 +427,6 @@ class TorchRuntime:
             logits = logits[0]
         return torch.softmax(logits[-1].float(), dim=-1)
 
-    @staticmethod
-    def _sample(probs: torch.Tensor, g: GenerationSettings, gen: torch.Generator) -> int:
-        if g.temperature <= 0:
-            return int(probs.argmax())
-        logits = probs.clamp_min(1e-20).log() / g.temperature
-        p = torch.softmax(logits, dim=-1)
-        if g.top_p < 1.0:
-            sp, si = p.sort(descending=True)
-            keep = sp.cumsum(-1) - sp < g.top_p
-            p = torch.zeros_like(p).scatter(0, si[keep], sp[keep])
-            p = p / p.sum()
-        return int(torch.multinomial(p.cpu(), 1, generator=gen))
-
     # ------------------------------------------------------------------ jobs
     @torch.no_grad()
     def _generate(self, model, tokens, strs, p: GenerateParams) -> GenerateResult:
@@ -630,47 +616,7 @@ class TorchRuntime:
             reserve=reserve,
         )
 
-    @torch.no_grad()
     def _intervene(self, model, tokens, p: InterveneParams, width: int) -> InterveneResult:
-        n_pos, n_layers = tokens.shape[0], model.cfg.n_layers
-        for iv in p.interventions:
-            if iv.layer >= n_layers or iv.position >= n_pos or iv.feature >= width:
-                raise JobFailure(ErrorCode.invalid_request,
-                                 f"Intervention {iv.model_dump()} is out of range for {n_pos} tokens, "
-                                 f"{n_layers} layers, {width} features.")
-        ivs = [(iv.layer, iv.position, iv.feature, iv.value) for iv in p.interventions]
-        constrained = None
-        if p.constrained_layers is not None:
-            a, b = p.constrained_layers
-            constrained = range(a, b + 1)  # inclusive (start, end)
+        from aimd.worker.torch_intervene import intervene
 
-        base_p = self._last_probs(model(tokens.unsqueeze(0)))
-        new_logits, _ = model.feature_intervention(tokens, ivs, constrained_layers=constrained,
-                                                   freeze_attention=p.freeze_attention, return_activations=False)
-        new_p = self._last_probs(new_logits)
-        kl = float((base_p * (base_p.clamp_min(1e-12).log() - new_p.clamp_min(1e-12).log())).sum())
-
-        text = None
-        if p.generation is not None:
-            # Greedy/sampled loop without KV cache: the intervention stays applied at its prompt
-            # positions on every step, and positions always match the canonical token ids.
-            g = p.generation
-            gen = torch.Generator().manual_seed(g.seed)
-            seq, out_ids, probs = tokens, [], new_p
-            eos = model.tokenizer.eos_token_id
-            for step in range(g.max_new_tokens):
-                if step > 0:
-                    logits, _ = model.feature_intervention(seq, ivs, constrained_layers=constrained,
-                                                           freeze_attention=p.freeze_attention,
-                                                           return_activations=False)
-                    probs = self._last_probs(logits)
-                nxt = self._sample(probs, g, gen)
-                out_ids.append(nxt)
-                if eos is not None and nxt == eos:
-                    break
-                seq = torch.cat([seq, torch.tensor([nxt], device=seq.device)])
-            text = model.tokenizer.decode(out_ids)
-
-        return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=self._top_k(model, base_p),
-                               modified_top_k=self._top_k(model, new_p), kl_divergence=max(kl, 0.0),
-                               generated_text=text, interventions=list(p.interventions), generation=p.generation)
+        return intervene(model, tokens, p, width)

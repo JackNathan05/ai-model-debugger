@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
 import { latestCaptureJob } from "./activations";
+import { InterventionLab } from "./components/InterventionLab";
+import { LabContext, type LabContextValue } from "./components/labContext";
 import { LinkedAnalysis } from "./components/LinkedAnalysis";
 import { ResearchRecord } from "./components/ResearchRecord";
 import { latestFeaturesJob } from "./features";
 import { latestAttributeJob } from "./graph";
+import type { StagedItem } from "./lab";
 import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
 import { Help } from "./components/Help";
@@ -87,6 +90,11 @@ export default function App() {
   const [output, setOutput] = useState<Output | null>(null);
   const [opening, setOpening] = useState(false);
   const runAbort = useRef<AbortController | null>(null);
+
+  // ---- intervention laboratory (per experiment) ----
+  const [staged, setStaged] = useState<{ experimentId: string | null; items: StagedItem[] }>({ experimentId: null, items: [] });
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [openFeatureReq, setOpenFeatureReq] = useState<{ layer: number; feature: number; nonce: number } | null>(null);
 
   // Health: poll so the status dot follows the worker.
   useEffect(() => {
@@ -174,6 +182,32 @@ export default function App() {
       ctl.abort();
     };
   }, [load, workerOk]);
+
+  // A different experiment starts with an empty group.
+  const openExpId = output?.experimentId ?? null;
+  useEffect(() => {
+    setStaged({ experimentId: openExpId, items: [] });
+    setOpenFeatureReq(null);
+  }, [openExpId]);
+
+  const labValue = useMemo<LabContextValue | null>(() => {
+    if (!output) return null;
+    const id = output.experimentId;
+    return {
+      experimentId: id,
+      experiments: experiments ?? [],
+      experiment: experiments?.find((e) => e.id === id) ?? null,
+      baselineTopK: output.result.next_token_top_k,
+      staged: staged.experimentId === id ? staged.items : [],
+      stage: (item) =>
+        setStaged((s) => ({ experimentId: id, items: [...(s.experimentId === id ? s.items : []), item] })),
+      unstage: (itemId) => setStaged((s) => ({ ...s, items: s.items.filter((x) => x.id !== itemId) })),
+      clearStaged: () => setStaged({ experimentId: id, items: [] }),
+      historyVersion,
+      notifyRun: () => setHistoryVersion((v) => v + 1),
+      openFeature: (layer, feature) => setOpenFeatureReq((r) => ({ layer, feature, nonce: (r?.nonce ?? 0) + 1 })),
+    };
+  }, [output, experiments, staged, historyVersion]);
 
   const models = registry?.models ?? [];
   const model = models.find((m) => m.id === load.model_id);
@@ -506,18 +540,22 @@ export default function App() {
           {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
 
           {output && <OutputView prompt={output.prompt} result={output.result} repro={output.repro} />}
-          {output && (
-            <LinkedAnalysis
-              key={output.experimentId}
-              experimentId={output.experimentId}
-              prompt={output.prompt}
-              captureJob={output.captureJob}
-              featuresJob={output.featuresJob}
-              attributeJob={output.attributeJob}
-              transcoderSetId={output.repro?.transcoder_set_id ?? null}
-            />
+          {output && labValue && (
+            <LabContext.Provider value={labValue}>
+              <LinkedAnalysis
+                key={output.experimentId}
+                experimentId={output.experimentId}
+                prompt={output.prompt}
+                captureJob={output.captureJob}
+                featuresJob={output.featuresJob}
+                attributeJob={output.attributeJob}
+                transcoderSetId={output.repro?.transcoder_set_id ?? null}
+                openFeature={openFeatureReq}
+              />
+              <InterventionLab key={`lab-${output.experimentId}`} experimentId={output.experimentId} prompt={output.prompt} />
+              <ResearchRecord key={`record-${output.experimentId}`} experimentId={output.experimentId} />
+            </LabContext.Provider>
           )}
-          {output && <ResearchRecord key={`record-${output.experimentId}`} experimentId={output.experimentId} />}
           {!output && !running && !opening && error === null && (
             <p className="muted empty">Run a prompt to see the model's output, its tokens and its next-token probabilities.</p>
           )}

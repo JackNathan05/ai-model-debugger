@@ -2,10 +2,13 @@
 // choices, comparing the unmodified and modified next-token probabilities, and plain-language summaries.
 
 import { sortNewestFirst } from "./logic";
-import type { FeatureIntervention, GenerationSettings, InterveneResult, JobInfo, TokenProb } from "./types";
+import type { FeatureIntervention, GenerationSettings, InterveneResult, InterventionOp, JobInfo, PatchSource, TokenProb } from "./types";
 
-/** Suppress = set to 0; scale = multiplier x the observed activation; set = an exact value. */
-export type InterventionMode = "suppress" | "scale" | "set";
+/**
+ * Suppress = set to 0; scale = multiplier x the observed activation; set = an exact value; patch = the same
+ * feature's activation at another token (of this prompt or another experiment's).
+ */
+export type InterventionMode = InterventionOp;
 
 /** The feature to intervene on, with where (and how strongly) it fired on this prompt. */
 export interface InterventionTarget {
@@ -22,8 +25,10 @@ export interface InterventionTarget {
 export interface InterventionChoice {
   positions: number[];
   mode: InterventionMode;
-  /** Multiplier for "scale", value for "set"; ignored for "suppress". */
+  /** Multiplier for "scale", value for "set"; ignored for "suppress" and "patch". */
   amount: number;
+  /** Where "patch" copies the value from. */
+  source?: PatchSource | null;
 }
 
 export const MAX_GENERATE_TOKENS = 64;
@@ -49,6 +54,16 @@ export function interventionProblem(target: InterventionTarget, choice: Interven
   if (choice.mode !== "suppress" && !Number.isFinite(choice.amount)) {
     return choice.mode === "scale" ? "Type a number for the multiplier." : "Type a number for the new value.";
   }
+  if (choice.mode === "patch") {
+    const src = choice.source;
+    if (!src || !Number.isInteger(src.position) || src.position < 0) return "Pick the token to copy the feature's value from.";
+    if (!src.experiment_id) {
+      if (src.position >= nTokens) return `Token position ${src.position} does not exist in this prompt (it has ${nTokens} tokens).`;
+      if (choice.positions.length === 1 && choice.positions[0] === src.position) {
+        return "Copying a token's value onto itself changes nothing. Pick a different source token or tokens to change.";
+      }
+    }
+  }
   if (choice.mode === "scale") {
     if (choice.amount < 0) return "Use a multiplier of 0 or more (0 is the same as suppressing).";
     if (!canScale(target, choice.positions)) {
@@ -62,10 +77,20 @@ export function interventionProblem(target: InterventionTarget, choice: Interven
 export function buildInterventions(target: InterventionTarget, choice: InterventionChoice): FeatureIntervention[] {
   const positions = [...new Set(choice.positions)].sort((a, b) => a - b);
   return positions.map((position) => {
-    let value = 0;
-    if (choice.mode === "set") value = choice.amount;
-    else if (choice.mode === "scale") value = (observedActivation(target, position) ?? 0) * choice.amount;
-    return { layer: target.layer, position, feature: target.feature, value: round(value) };
+    const base = { layer: target.layer, position, feature: target.feature };
+    switch (choice.mode) {
+      case "set":
+        return { ...base, value: round(choice.amount), op: "set" };
+      case "scale":
+        return { ...base, value: round((observedActivation(target, position) ?? 0) * choice.amount), op: "scale", scale: choice.amount };
+      case "patch": {
+        const src = choice.source!;
+        // The worker overwrites the 0 placeholder with the source activation.
+        return { ...base, value: 0, op: "patch", source: { experiment_id: src.experiment_id ?? null, position: src.position } };
+      }
+      default:
+        return { ...base, value: 0, op: "suppress" };
+    }
   });
 }
 
@@ -193,6 +218,13 @@ export function touchesFeature(result: Pick<InterveneResult, "interventions">, l
 
 /** Infer how the values were chosen, for a short description of a past intervention. */
 export function inferMode(ivs: readonly FeatureIntervention[], target?: InterventionTarget): { mode: InterventionMode; amount: number } {
+  // Results saved since ADR-004 say what was done.
+  const op = ivs[0]?.op;
+  if (op && ivs.every((iv) => iv.op === op)) {
+    if (op === "scale" && ivs.every((iv) => iv.scale === ivs[0]!.scale)) return { mode: "scale", amount: ivs[0]!.scale ?? 0 };
+    if (op === "suppress" || op === "patch") return { mode: op, amount: 0 };
+    if (op === "set") return { mode: "set", amount: ivs[0]!.value };
+  }
   if (ivs.length > 0 && ivs.every((iv) => iv.value === 0)) return { mode: "suppress", amount: 0 };
   if (target && ivs.length > 0) {
     const ratios = ivs.map((iv) => {
@@ -217,6 +249,11 @@ export function describeIntervention(ivs: readonly FeatureIntervention[], target
   const { mode, amount } = inferMode(ivs, target);
   if (mode === "suppress") return `Suppressed (set to 0) ${where}`;
   if (mode === "scale") return `Scaled ×${amount} ${where}`;
+  if (mode === "patch") {
+    const src = ivs[0]?.source;
+    const from = src ? `token ${src.position}${src.experiment_id ? " of another experiment" : ""}` : "another token";
+    return `Patched from ${from} ${where}`;
+  }
   const values = [...new Set(ivs.map((iv) => iv.value))];
   return values.length === 1 ? `Set to ${values[0]} ${where}` : `Set to ${values.join(" / ")} ${where}`;
 }

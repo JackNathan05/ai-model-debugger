@@ -269,3 +269,33 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .iv-history ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
 .iv-history .link-btn { text-align: left; }
 .iv-history .link-btn.current { font-weight: 600; }
+
+/* ---- Intervention laboratory (ADR-004) ---- */
+.badge-ev { white-space: nowrap; }
+.badge-ev-0 { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+.badge-ev-1 { background: var(--warn-soft); color: var(--warn); }
+.badge-ev-2, .badge-ev-3 { background: var(--ok-soft); color: var(--ok); }
+.badge-ood { background: var(--bad-soft); color: var(--bad); white-space: nowrap; }
+.badge-repro { background: var(--accent-soft); color: var(--accent); }
+.iv-evidence { border-left: 3px solid var(--border); padding: 2px 0 2px 8px; }
+.iv-evidence-1 { border-left-color: var(--warn); }
+.iv-evidence-2, .iv-evidence-3 { border-left-color: var(--ok); }
+.iv-evidence ul { margin: 4px 0 0; padding-left: 18px; }
+.iv-caveat { color: var(--muted); font-style: italic; }
+.iv-repro-ok { color: var(--ok); }
+.iv-modes-table td:first-child { white-space: nowrap; }
+.iv-mode .link-btn.current, .iv-lab-line .link-btn.current { font-weight: 600; }
+.iv-patch { display: flex; flex-direction: column; gap: 4px; padding-left: 20px; }
+.iv-patch-exp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 20px; }
+.iv-patch select, .iv-check select { max-width: 280px; }
+.iv-lab { display: flex; flex-direction: column; gap: 8px; }
+.iv-lab .card-head { margin-bottom: 0; }
+.iv-lab p { margin: 0; }
+.iv-lab-h { margin: 8px 0 0; font-size: 13px; }
+.iv-lab-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.iv-lab-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.iv-lab-line .link-btn { text-align: left; }
+.iv-compare { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
+.iv-compare-scroll { overflow-x: auto; }
+.iv-compare-table td { padding-right: 12px; }
+.iv-compare-table td:first-child { color: var(--text); white-space: normal; min-width: 200px; }

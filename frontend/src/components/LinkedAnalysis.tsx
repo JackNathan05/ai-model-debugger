@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { featureSource, type InspectorSelection } from "../linking";
 import type { ExtractFeaturesResult, JobInfo } from "../types";
 import { featureKey } from "../features";
@@ -18,6 +18,8 @@ interface Props {
   /** Newest succeeded attribute job of the experiment, if any. */
   attributeJob?: JobInfo | null;
   transcoderSetId?: string | null;
+  /** Select this feature in the Feature explorer (from the Intervention laboratory). The nonce re-triggers it. */
+  openFeature?: { layer: number; feature: number; nonce: number } | null;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * can point at the other: the capture job, the inspector's component/layer/position, the loaded extraction
  * and the selected feature. Mount with key={experimentId} so everything resets per experiment.
  */
-export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, attributeJob, transcoderSetId }: Props) {
+export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, attributeJob, transcoderSetId, openFeature }: Props) {
   const [captureJob, setCaptureJob] = useState<JobInfo | null>(initialCapture ?? null);
   const [captureRequest, setCaptureRequest] = useState(0);
   const [selection, setSelection] = useState<InspectorSelection>({ component: "resid_pre", layer: null, position: null });
@@ -37,6 +39,12 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
   const [graphFocus, setGraphFocus] = useState<{ layer: number; feature: number; nonce: number } | null>(null);
 
   const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  useEffect(() => {
+    if (!openFeature) return;
+    setSelectedFeature(featureKey(openFeature.layer, openFeature.feature));
+    scrollTo(featuresRef.current);
+  }, [openFeature]);
 
   const onResult = useCallback((job: JobInfo, result: ExtractFeaturesResult) => setExtraction({ job, result }), []);
 

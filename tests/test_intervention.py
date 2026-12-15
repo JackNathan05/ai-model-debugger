@@ -77,7 +77,7 @@ def test_intervene_through_api_is_saved_and_self_describing(api):
     assert out.freeze_attention is True
     assert out.baseline_top_k and out.modified_top_k and out.kl_divergence >= 0
     assert out.generated_text is None and out.generation is None
-    assert [iv.model_dump() for iv in out.interventions] == ivs
+    assert [iv.model_dump(exclude_none=True) for iv in out.interventions] == ivs
 
     # Re-opening the experiment lists the job, and its result is served from storage.
     detail = api.get(f"/api/experiments/{exp}").json()

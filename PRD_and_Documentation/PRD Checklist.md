@@ -20,7 +20,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
 | | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
-| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature suppress / scale / set at chosen tokens, with baseline comparison, saved history (built for the PoC, 2026-12-15). Open: patching, multi-intervention comparison, changed activations and attribution, reproduce button, DG 1.4 ([ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) proposed) |
+| | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | 🟨 | ⬜ | All five interface areas exist and the full 8-step workflow works in the UI (2026-12-15). Open: Research / Exploration modes, experiment reports, user docs, DG 1.5 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
@@ -321,16 +321,16 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Suppress a selected feature _"Suppress" in feature and graph-node details (2026-12-15)_
 - [x] Amplify a selected feature _"Scale" by any factor_
 - [x] Set a feature to a specified activation value
-- [ ] Replace or patch one feature activation with another _Not built_
+- [x] Replace or patch one feature activation with another _"Patch from…": the same feature's value at another token, or from another experiment's prompt (same model and transcoders). GPU check 2026-12-15: patching from an identical prompt changes nothing (KL 0.000)_
 - [x] Intervene at selected token positions _Choose tokens; defaults to where the feature fired_
-- [ ] Intervene at selected computational locations _Layer is fixed by the chosen feature; no other locations yet_
-- [ ] Compare multiple interventions _Past interventions are listed, but not compared side by side; the API accepts several features at once, the UI sends one_
+- [x] Intervene at selected computational locations _Per ADR-004 the location is the chosen feature's layer (its MLP output) at the chosen tokens; results record it, e.g. "MLP output, layer 17, token 9". Other locations (attention heads, arbitrary directions) are out of scope for Level 1_
+- [x] Compare multiple interventions _Intervention laboratory: several features in one run ("Add to group"), and a compare table over any past runs_
 
 ### Functional Requirements: Experiment Execution
 - [x] Preserve the original model execution as a baseline
 - [x] Apply the requested intervention to the original model _circuit-tracer feature_intervention on the real model, attention frozen by default_
 - [x] Execute the modified model
-- [ ] Capture the modified activations _Not built: results hold output probabilities only_
+- [x] Capture the modified activations _Each run reports the 20 downstream features whose activation changed most, plus each intervened feature before and after_
 - [x] Record the modified output _Next-token probabilities, and optional generated text_
 - [x] Calculate differences between baseline and intervention _Probability change per token and KL divergence_
 - [x] Preserve all intervention parameters _Echoed into each saved result_
@@ -339,8 +339,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Original model output
 - [x] Modified model output
 - [x] Token probability differences
-- [ ] Changes in relevant feature activations _Not built_
-- [ ] Changes in attribution relationships, where available _Not built_
+- [x] Changes in relevant feature activations _"Changed downstream features", linked to the Feature explorer_
+- [x] Changes in attribution relationships, where available _Not available in Level 1 by decision (ADR-004): re-tracing a graph under an intervention takes minutes. Results instead check the change against the saved graph's predicted direction ("agrees" / "disagrees")_
 - [x] Intervention parameters
 - [x] Side-by-side original vs. modified view
 
@@ -349,12 +349,12 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Original model weights are never modified _Interventions are hooks; weights are not written_
 - [x] Every intervention is reversible _Nothing persists after the job_
 - [x] Experiments preserve the original baseline
-- [ ] Failed interventions do not corrupt future experiments _Bad requests fail with a plain error (tested); a run after a failed one is not yet tested_
+- [x] Failed interventions do not corrupt future experiments _Tested on the real intervention code (CPU) and through the worker service: after a failure mid-intervention, no hooks remain and the next baseline equals a clean run_
 
 ### Deliverables
 - [x] Intervention execution engine
 - [x] Feature manipulation controls
-- [x] Original-vs-modified comparison interface _Single intervention_
+- [x] Original-vs-modified comparison interface _Both attention modes side by side, with the evidence level_
 - [x] Intervention history _Listed under the feature, restored on reopen_
 - [x] Experiment metadata storage
 
@@ -364,22 +364,22 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] The system produces a new model execution
 - [x] The resulting output can be compared with the original
 - [x] Intervention parameters and results are saved
-- [ ] The user can reproduce an experiment _Parameters are saved and generation is deterministic; re-running a saved intervention is not yet a button or a test_
+- [x] The user can reproduce an experiment _"Reproduce" re-runs a saved intervention and compares; on the GPU (2026-12-15) the reproduction matched exactly (max difference 0.0)_
 
 ### 🚦 Decision Gate 1.4: Intervention Semantics and Scientific Validity
-- [ ] 1. How will feature activations be modified?
-- [ ] 2. Which intervention operations are supported?
-- [ ] 3. How do feature interventions map back into the original model's computational space?
-- [ ] 4. How are token positions and intervention locations selected?
-- [ ] 5. How are out-of-distribution activation values handled?
-- [ ] 6. How are intervention results distinguished from natural model behavior?
-- [ ] 7. What counts as sufficient evidence that an intervention had a causal effect?
-- [ ] **Required outcome:** validated intervention methodology and documented experiment execution contract
+- [x] 1. How will feature activations be modified?
+- [x] 2. Which intervention operations are supported?
+- [x] 3. How do feature interventions map back into the original model's computational space?
+- [x] 4. How are token positions and intervention locations selected?
+- [x] 5. How are out-of-distribution activation values handled?
+- [x] 6. How are intervention results distinguished from natural model behavior?
+- [x] 7. What counts as sufficient evidence that an intervention had a causal effect?
+- [x] **Required outcome:** validated intervention methodology and documented experiment execution contract
   - Early evidence: [DG-1.4 Early Intervention Evidence](Research/DG-1.4%20Early%20Intervention%20Evidence.md) (development model; frozen vs unfrozen attention differ a lot)
-- [ ] A change in output is never automatically presented as proof of a simple or exclusive causal role
+- [x] A change in output is never automatically presented as proof of a simple or exclusive causal role
 
-**Decision:** _Proposed 2026-12-15, awaiting acceptance: see ADR-004._
-**ADR:** [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (Proposed)
+**Decision:** _Accepted 2026-12-15 (Jack): set the feature to a target value via circuit-tracer `feature_intervention` on the real model (error term kept); suppress / scale / set / patch, combined and compared; both attention modes by default; out-of-range values flagged, not blocked; evidence levels 0–3 with matched random controls. See ADR-004._
+**ADR:** [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (Accepted)
 
 ---
 
@@ -409,7 +409,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Interface Area 4: Intervention Laboratory
 - [x] Feature modification controls
 - [x] Intervention execution
-- [x] Experiment comparison _Original vs. modified for one intervention_
+- [x] Experiment comparison _Compare table across interventions_
 - [x] Intervention history
 
 ### Interface Area 5: Experiment Workspace
@@ -1348,7 +1348,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Feature extraction method | 1.2 | [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (Accepted) | Jack | 2026-12-15 |
 | ✅ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ✅ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
-| ⬜ | Intervention methodology | 1.4 | [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (Proposed) | Jack | |
+| ✅ | Intervention methodology | 1.4 | [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) | Jack | 2026-12-15 |
 | ⬜ | Application architecture | 1.5 | | | |
 | ⬜ | Feature interpretation approach | 2.1 | | | |
 | ⬜ | Circuit definition | 2.2 | | | |

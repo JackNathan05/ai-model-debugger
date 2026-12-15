@@ -56,7 +56,8 @@ Behavior:
 | PATCH | `/api/experiments/{id}` | `ExperimentUpdate` (see below) | `Experiment` |
 | POST | `/api/experiments/{id}/jobs` | `{"params": JobParams}` | `JobInfo`, 202. The API builds the `JobRequest` (load from the experiment, token ids if known) |
 | GET | `/api/jobs/{job_id}` | | `JobInfo`. Refreshes from the worker while not finished, persists, and stores token ids on the experiment when first returned |
-| GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Cached in storage after the first fetch |
+| GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Cached in storage after the first fetch. Intervene results are enriched once (evidence, out-of-range, reproduction; see Interventions) |
+| POST | `/api/jobs/{job_id}/reproduce` | | `JobInfo`, 202: re-runs an intervene job with the same params, experiment, load and token ids, with `reproduces_job_id` set. 400 for other job types, 404 for unknown jobs |
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
 | GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
 | GET | `/api/jobs/{job_id}/graph/neighbours` | `?node&direction=in\|out&limit=1..200 (25)&offset` | `{total, offset, limit, edges, nodes}`: connections of `node` that the displayed graph left out, strongest first, from the graph's saved reserve. 404 for graphs built before reserves were saved; 409 if the job's result hasn't been fetched yet |
@@ -83,6 +84,8 @@ Behavior:
 ```json
 {"hypothesis": "…", "validation_status": "supported"}
 ```
+
+**Record gating (ADR-004 decision 7).** Setting `validation_status` to `"supported"` returns 409 `invalid_request` ("Mark a hypothesis Supported only after an intervention reaches evidence level 2 …") unless one of the experiment's intervene jobs has `evidence.level >= 2` (results not yet fetched are fetched and enriched for the check). Other statuses are not gated, an experiment already stored as `"supported"` keeps it, and `POST /api/experiments` is not gated.
 
 Errors: 422 `invalid_request` for an empty body `{}`, an unknown field (including `prompt` and `load`, which are immutable), `validation_status` that is `null` or not one of the four values; 404 `not_found` for an unknown experiment. `{"notes": …}` alone still works as before.
 
@@ -127,4 +130,39 @@ The worker returns the displayed graph (at most 200 feature nodes and 3,000 edge
 
 ### Interventions
 
-`InterveneParams` `{prompt, interventions: [{layer, position, feature, value}], freeze_attention=true, constrained_layers?, generation?}` runs a real forward pass with the listed feature activations replaced (circuit-tracer `feature_intervention`). `InterveneResult` gives the baseline and modified top-k next tokens, their KL divergence, optional generated text, and echoes `interventions` and `generation` so saved runs can be matched to a feature. Generating text re-runs the full model per token (no KV cache): about 25 s per token on the RTX 2060 with lazy transcoders.
+Semantics: [ADR-004](../PRD_and_Documentation/ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md). An intervention sets one transcoder feature at one layer and prompt token to an absolute target value, by adding `(target − current) × decoder vector` to that layer's MLP output (circuit-tracer `feature_intervention`); the rest of the pass is the real model. Weights are never written; hooks are scoped to the job and a failed job leaves none behind.
+
+**Request** (`InterveneParams`):
+
+| Field | Default | Meaning |
+|---|---|---|
+| `interventions[]` | (1 to 64) | `{layer, position, feature, op?, value, scale?, source?}` |
+| `op` | `null` | `suppress` (target 0), `scale` (target = `scale` × the feature's clean activation at that token; 0 stays 0), `set` (target = `value`), `patch` (target = the same feature's clean activation at `source.position`, on this prompt or on `source.experiment_id`'s prompt). `null` = legacy: `value` is the target |
+| `source` | | `{experiment_id?, position}`. The API fills `token_ids` from the source experiment; it must exist, use the same model and transcoder set, and have been run at least once (else 400 `invalid_request`) |
+| `modes` | `null` | `["frozen", "free"]` = attention patterns fixed / free; each listed mode is one run. `null` = legacy: one run with `freeze_attention` |
+| `generation`, `generation_modes` | `null`, `["free"]` | Generated text (re-runs the full sequence per token, no KV cache), only for the listed modes |
+| `target_token_id` | baseline top-1 | Token whose probability change is measured (read from the full distribution) |
+| `controls`, `control_seed` | `0`, `0` | Matched random controls (attention free): each replicate swaps every intervened feature for a different feature active at the same layer and token with clean activation within ±50% of the target's, and applies the same relative change. If fewer can be matched, as many as possible run and `controls_note` says why |
+| `capture_changes` | `true` | Report the 20 non-intervened features whose activation changed most (later-or-equal layers, positions ≥ the earliest intervened one) |
+| `reproduces_job_id` | `null` | Set by `POST /api/jobs/{id}/reproduce` |
+
+Out-of-range layer/token/feature, a patch source token past the end of its prompt, or a target token outside the vocabulary fail with `invalid_request`.
+
+**Result** (`InterveneResult`): `target_token` (with its baseline probability); `runs[]`, one per mode: `{mode, baseline_top_k, modified_top_k, kl_divergence, target_prob_before, target_prob_after, delta_target_prob, generated_text?, changed_features[], seconds}`; `applied[]`: `{intervention (value = the target actually applied), original_activation, location ("MLP output, layer L, token t"), reference_max, out_of_range}`; `controls[]`: `{interventions, original_activations, delta_target_prob, kl_divergence}`; `controls_note`; `out_of_range`; `evidence`; `reproduction`. The legacy top-level fields (`freeze_attention`, `baseline_top_k`, `modified_top_k`, `kl_divergence`, `generated_text`) are copied from the first run, and `interventions`/`generation` echo the request. Results saved before ADR-004 have no `runs` and are served unchanged.
+
+**API enrichment** (on the first fetch, saved with the result):
+- `applied[i].reference_max` = the feature's corpus maximum from the feature dictionary (`null` without stats); `out_of_range` = target < 0 or target > `reference_max`; `result.out_of_range` = any.
+- `evidence.graph_direction`: the newest saved attribution graph of the experiment whose logit targets include the measured token. The edge from each intervened feature node to that token's logit node is looked up in the displayed edges, then in the saved reserve. Prediction = Σ edge_weight × (target − original) / original (edge weights are activation-scaled, so this is the graph's linear estimate of the logit change). `agrees` if its sign matches the measured `delta_target_prob`, else `disagrees`; `not_in_graph` if no such edge; `no_graph` if no graph explains the token.
+- `evidence` (measured on the free run, else the frozen one). Thresholds are provisional:
+
+| Level | Rule | `label` |
+|---|---|---|
+| 0 | \|Δp\| < 0.05 and KL < 0.01 | No measurable effect on this prompt |
+| 1 | otherwise | Changes the output on this prompt |
+| 2 | level 1, graph direction not `disagrees`, at least 10 controls ran, \|Δp\| larger than every control's, no target out of range | Specific effect on this prompt: larger than N matched controls |
+| 3 | not assigned (needs a prompt set, Phase 2.4) | |
+
+  `reasons` explains each check (and why a result is not level 2); also `controls_beaten`, `controls_run`, `thresholds` (`delta_target_prob` 0.05, `kl` 0.01, `controls_required` 10).
+- `reproduction` (when `reproduces_job_id` is set): `max_abs_diff` over every run matched by mode, of `target_prob_before/after` and the probabilities of tokens in both top-k lists; `matches` = `max_abs_diff` ≤ 1e-4.
+
+The params of each intervene job are stored as `<job_id>.intervene-params` next to its result, for Reproduce. Frozen runs cost about 25 s on the RTX 2060 with lazy transcoders (an extra clean pass); free runs and controls are fast, except that capturing changed features encodes every layer from the earliest intervened one.

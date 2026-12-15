@@ -1,0 +1,188 @@
+"""Real intervention code (aimd.worker.torch_intervene) on CPU, with a tiny random circuit-tracer
+ReplacementModel (3 layers, 64 features per layer), so no checkpoint or GPU is needed."""
+
+from __future__ import annotations
+
+import pytest
+
+torch = pytest.importorskip("torch")
+pytest.importorskip("circuit_tracer")
+
+from transformer_lens import HookedTransformerConfig  # noqa: E402
+from circuit_tracer.replacement_model.replacement_model_transformerlens import (  # noqa: E402
+    TransformerLensReplacementModel,
+)
+from circuit_tracer.transcoder.single_layer_transcoder import (  # noqa: E402
+    SingleLayerTranscoder,
+    TranscoderSet,
+)
+
+from aimd.contracts import ErrorCode, InterveneParams  # noqa: E402
+from aimd.worker import JobFailure  # noqa: E402
+from aimd.worker import torch_intervene as ti  # noqa: E402
+
+N_LAYERS, D_TC, VOCAB = 3, 64, 40
+TOKENS = [1, 5, 7, 9, 3, 11]
+
+
+class Tok:
+    eos_token_id = None
+    padding_side = "right"
+
+    def decode(self, ids):
+        return "".join(f"<{i}>" for i in ids)
+
+
+@pytest.fixture(scope="module")
+def model():
+    torch.manual_seed(0)
+    cfg = HookedTransformerConfig(n_layers=N_LAYERS, d_model=16, n_ctx=32, d_head=4, n_heads=4, d_mlp=32,
+                                  d_vocab=VOCAB, act_fn="relu", normalization_type="LN", device="cpu",
+                                  dtype=torch.float32)
+    tcs = {}
+    for layer in range(N_LAYERS):
+        t = SingleLayerTranscoder(16, D_TC, torch.nn.ReLU(), layer, device=torch.device("cpu"), dtype=torch.float32)
+        with torch.no_grad():
+            t.W_enc.normal_(0, 0.5)
+            t.W_dec.normal_(0, 0.3)
+            t.b_enc.fill_(0.1)
+        tcs[layer] = t
+    m = TransformerLensReplacementModel.from_config(
+        cfg, TranscoderSet(tcs, feature_input_hook="ln2.hook_normalized", feature_output_hook="hook_mlp_out"))
+    m.tokenizer = Tok()
+    return m
+
+
+@pytest.fixture
+def tokens():
+    return torch.tensor(TOKENS)
+
+
+def _n_temp_hooks(m) -> int:
+    return sum(1 for h in m.hook_dict.values() for handle in h.fwd_hooks if not handle.is_permanent)
+
+
+def _clean(model, tokens):
+    logits, acts = model.get_activations(tokens)
+    return ti.last_probs(logits), acts
+
+
+def _top_feature(model, tokens, layer, pos):
+    _, acts = _clean(model, tokens)
+    f = int(acts[layer, pos].argmax())
+    return f, float(acts[layer, pos, f])
+
+
+def _params(**kw) -> InterveneParams:
+    return InterveneParams(prompt="x", **kw)
+
+
+def test_targets_baseline_modes_and_reference_logits(model, tokens):
+    base_p, acts = _clean(model, tokens)
+    f, a = _top_feature(model, tokens, 1, 2)
+    other = torch.tensor([2, 4, 6, 8])
+    _, src_acts = model.get_activations(other)
+    sf = int(src_acts[1, 3].argmax())
+    p = _params(modes=["frozen", "free"], interventions=[
+        {"layer": 1, "position": 2, "feature": f, "op": "scale", "scale": 2.0},
+        {"layer": 1, "position": 3, "feature": f, "op": "patch", "source": {"position": 2}},
+        {"layer": 1, "position": 4, "feature": sf, "op": "patch",
+         "source": {"experiment_id": "x", "position": 3, "token_ids": other.tolist()}},
+    ])
+    r = ti.intervene(model, tokens, p, D_TC)
+    vals = [x.intervention.value for x in r.applied]
+    assert vals == pytest.approx([2 * a, a, float(src_acts[1, 3, sf])], rel=1e-5)
+    assert [x.original_activation for x in r.applied] == pytest.approx(
+        [a, float(acts[1, 3, f]), float(acts[1, 4, sf])], rel=1e-5)
+    assert r.applied[0].location == "MLP output, layer 1, token 2"
+
+    tid = int(base_p.argmax())
+    assert r.target_token.token_id == tid and r.target_token.prob == pytest.approx(float(base_p[tid]))
+    ivs = [(1, 2, f, vals[0]), (1, 3, f, vals[1]), (1, 4, sf, vals[2])]
+    for run, freeze in zip(r.runs, (True, False)):
+        ref_logits, _ = model.feature_intervention(tokens, ivs, freeze_attention=freeze, return_activations=False)
+        ref = ti.last_probs(ref_logits)
+        assert run.target_prob_after == pytest.approx(float(ref[tid]), abs=1e-6)
+        assert run.target_prob_before == pytest.approx(float(base_p[tid]), abs=1e-6)
+        assert run.kl_divergence == pytest.approx(ti.kl(base_p, ref), abs=1e-6)
+        assert [t.token_id for t in run.modified_top_k] == ref.topk(10).indices.tolist()
+    assert r.freeze_attention is True and r.modified_top_k == r.runs[0].modified_top_k
+    assert _n_temp_hooks(model) == 0
+
+
+def test_changed_features_match_a_dense_reference(model, tokens):
+    f, _ = _top_feature(model, tokens, 0, 2)
+    p = _params(modes=["free"], interventions=[{"layer": 0, "position": 2, "feature": f, "op": "suppress"}])
+    r = ti.intervene(model, tokens, p, D_TC)
+    _, clean = model.get_activations(tokens)
+    _, after = model.feature_intervention(tokens, [(0, 2, f, 0.0)], freeze_attention=False)
+    diff = (after - clean).abs()
+    diff[:, :2] = 0
+    diff[0, 2, f] = 0
+    vals, idx = diff.flatten().topk(20)
+    expected = [(i // (len(TOKENS) * D_TC), (i // D_TC) % len(TOKENS), i % D_TC) for i in idx.tolist()]
+    got = [(c.layer, c.position, c.feature) for c in r.runs[0].changed_features]
+    assert got == expected
+    c0 = r.runs[0].changed_features[0]
+    assert c0.before == pytest.approx(float(clean[c0.layer, c0.position, c0.feature]), abs=1e-5)
+    assert c0.after == pytest.approx(float(after[c0.layer, c0.position, c0.feature]), abs=1e-5)
+
+
+def test_controls_and_target_choice(model, tokens):
+    _, acts = _clean(model, tokens)
+    f, a = _top_feature(model, tokens, 2, 3)
+    p = _params(modes=["free"], controls=4, control_seed=1, target_token_id=7,
+                interventions=[{"layer": 2, "position": 3, "feature": f, "op": "scale", "scale": 0.5}])
+    r = ti.intervene(model, tokens, p, D_TC)
+    assert r.target_token.token_id == 7
+    window = [i for i in range(D_TC) if i != f and 0 < float(acts[2, 3, i]) and 0.5 * a <= float(acts[2, 3, i]) <= 1.5 * a]
+    assert len(r.controls) == min(4, len(window))
+    if len(window) < 4:
+        assert r.controls_note
+    for c in r.controls:
+        civ = c.interventions[0]
+        assert civ.feature in window and c.original_activations[0] == pytest.approx(float(acts[2, 3, civ.feature]))
+        assert civ.value == pytest.approx(0.5 * c.original_activations[0])
+        ref, _ = model.feature_intervention(tokens, [(2, 3, civ.feature, civ.value)], freeze_attention=False,
+                                            return_activations=False)
+        assert c.delta_target_prob == pytest.approx(float(ti.last_probs(ref)[7]) - r.target_token.prob, abs=1e-6)
+    with pytest.raises(JobFailure) as e:
+        ti.intervene(model, tokens, _params(target_token_id=VOCAB, interventions=[
+            {"layer": 0, "position": 1, "feature": 0, "op": "suppress"}]), D_TC)
+    assert e.value.error.code is ErrorCode.invalid_request
+
+
+def test_legacy_params_and_generation(model, tokens):
+    f, _ = _top_feature(model, tokens, 1, 2)
+    p = _params(freeze_attention=False, generation={"max_new_tokens": 2},
+                interventions=[{"layer": 1, "position": 2, "feature": f, "value": 0.0}])
+    r = ti.intervene(model, tokens, p, D_TC)
+    assert [run.mode for run in r.runs] == ["free"] and r.freeze_attention is False
+    assert r.generated_text and r.generated_text == r.runs[0].generated_text
+    assert r.applied[0].intervention.value == 0.0 and r.controls is None
+
+
+def test_failed_intervention_leaves_no_hooks_and_clean_baseline(model, tokens, monkeypatch):
+    base_p, _ = _clean(model, tokens)
+    before_hooks = _n_temp_hooks(model)
+    f, _ = _top_feature(model, tokens, 1, 2)
+    calls = {"n": 0}
+    real = model.transcoders._get_decoder_vectors
+
+    def boom(layer, feats):
+        calls["n"] += 1
+        raise RuntimeError("simulated failure inside the intervention hook")
+
+    monkeypatch.setattr(model.transcoders, "_get_decoder_vectors", boom)
+    with pytest.raises(RuntimeError):
+        ti.intervene(model, tokens, _params(modes=["free"], interventions=[
+            {"layer": 1, "position": 2, "feature": f, "op": "set", "value": 50.0}]), D_TC)
+    assert calls["n"] == 1
+    monkeypatch.setattr(model.transcoders, "_get_decoder_vectors", real)
+    assert _n_temp_hooks(model) == before_hooks == 0
+    # The next job's baseline equals a clean run.
+    r = ti.intervene(model, tokens, _params(modes=["free"], interventions=[
+        {"layer": 2, "position": 4, "feature": 0, "op": "suppress"}]), D_TC)
+    tid = int(base_p.argmax())
+    assert r.target_token.prob == pytest.approx(float(base_p[tid]), abs=1e-7)
+    assert [t.prob for t in r.baseline_top_k] == pytest.approx(base_p.topk(10).values.tolist(), abs=1e-7)

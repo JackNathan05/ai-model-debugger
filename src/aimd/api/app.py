@@ -38,6 +38,7 @@ from aimd.contracts import (
     JobResult,
     JobStatus,
     JobType,
+    InterveneParams,
     WorkerCapabilities,
 )
 from aimd.fitcheck import check as fit_check
@@ -50,6 +51,7 @@ from aimd.ports import (
 )
 from aimd.api.dictionary_routes import Labeler, install_dictionary_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
+from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -144,6 +146,7 @@ def create_app(
     app.state.registry = reg
     install_dictionary_routes(app, reg, dictionary_root, labeler)
     install_graph_routes(app, store)
+    interventions = InterventionSupport(store, reg, dictionary_root, lambda job_id: _load_result(job_id))
 
     # -- helpers -----------------------------------------------------------------------
 
@@ -275,7 +278,7 @@ def create_app(
 
     @app.patch("/api/experiments/{experiment_id}", response_model=Experiment)
     def update_experiment(experiment_id: str, body: ExperimentUpdate) -> Experiment:
-        _get_experiment(experiment_id)
+        interventions.check_record_update(_get_experiment(experiment_id), body)
         try:
             return store.update_experiment(experiment_id, body)
         except NotFoundError:
@@ -292,12 +295,17 @@ def create_app(
                 "experiment must use the same prompt so results can be compared token by token.",
                 "Send the experiment's prompt unchanged, or create a new experiment for a new prompt.",
             )
+        return _submit(experiment, body.params)
+
+    def _submit(experiment: Experiment, params) -> JobInfo:
         # Re-check in case the registry changed since the experiment was created.
         _resolve(experiment.load.model_id, experiment.load.transcoder_set_id)
+        if isinstance(params, InterveneParams):
+            params = interventions.prepare(experiment, params)
         request = JobRequest(
             experiment_id=experiment.id,
             load=experiment.load,
-            params=body.params,
+            params=params,
             input_token_ids=experiment.input_token_ids,
         )
         try:
@@ -307,8 +315,12 @@ def create_app(
         if info.experiment_id != experiment.id:
             info = info.model_copy(update={"experiment_id": experiment.id})
         store.save_job(info)
+        if isinstance(params, InterveneParams):
+            interventions.remember(info.job_id, params)
         _remember_token_ids(info)
         return info
+
+    install_intervention_routes(app, store, interventions, _submit)
 
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:
@@ -316,11 +328,21 @@ def create_app(
 
     @app.get("/api/jobs/{job_id}/result")
     def get_result(job_id: str) -> dict:
+        return _load_result(job_id)
+
+    def _load_result(job_id: str) -> dict:
+        """The saved result, else fetched from the worker and saved. Intervene results are
+        enriched once (aimd.api.intervention_routes) and saved with the enrichment."""
         job = _get_job(job_id)
         try:
-            return store.get_result(job_id)
+            payload = store.get_result(job_id)
         except NotFoundError:
             pass
+        else:
+            if interventions.needs_enrichment(payload):
+                payload = interventions.enrich(job, payload)
+                store.save_result(job_id, payload)
+            return payload
 
         job = _refresh(job)
         if job.status is not JobStatus.succeeded:
@@ -358,6 +380,7 @@ def create_app(
             ) from None
         payload = result.model_dump(mode="json")
         payload = split_graph_reserve(store, job_id, payload)  # attribute: hidden edges stored apart
+        payload = interventions.enrich(job, payload)  # intervene: evidence, out-of-range, reproduction
         result_ref = store.save_result(job_id, payload)
         store.save_job(job.model_copy(update={"result_ref": result_ref}))
         return payload

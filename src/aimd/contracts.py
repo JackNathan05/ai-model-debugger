@@ -175,20 +175,64 @@ class AttributeParams(BaseModel):
     max_feature_nodes: int | None = Field(default=4096, ge=1)
 
 
+InterventionOp = Literal["suppress", "scale", "set", "patch"]
+InterventionMode = Literal["frozen", "free"]
+
+
+class PatchSource(BaseModel):
+    """Where a patched value comes from (ADR-004): the same feature at another token of this
+    prompt (experiment_id None), or at a token of another experiment's prompt."""
+
+    experiment_id: str | None = None
+    position: int = Field(ge=0)
+    token_ids: list[int] | None = Field(
+        default=None, description="API -> worker only: the source experiment's canonical token ids")
+
+
 class FeatureIntervention(BaseModel):
+    """Set one transcoder feature at one layer and token to an absolute target value (ADR-004).
+
+    ``value`` is the target for op "set" and for legacy interventions (op None). For "suppress",
+    "scale" and "patch" the worker computes the target (0, scale x the clean activation, the
+    source's clean activation) and reports it in ``AppliedIntervention.intervention.value``; old
+    saved results have only layer/position/feature/value."""
+
     layer: int = Field(ge=0)
     position: int = Field(ge=0)
     feature: int = Field(ge=0)
-    value: float
+    value: float = 0.0
+    op: InterventionOp | None = None
+    scale: float | None = Field(default=None, ge=0.0)
+    source: PatchSource | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "FeatureIntervention":
+        if self.op == "patch" and self.source is None:
+            raise ValueError("a patch intervention needs a source")
+        if self.op == "scale" and self.scale is None:
+            raise ValueError("a scale intervention needs a scale factor")
+        return self
 
 
 class InterveneParams(BaseModel):
     kind: Literal["intervene"] = "intervene"
     prompt: str
-    interventions: list[FeatureIntervention] = Field(min_length=1)
-    freeze_attention: bool = True
+    interventions: list[FeatureIntervention] = Field(min_length=1, max_length=64)
+    freeze_attention: bool = Field(default=True, description="Legacy single-mode flag; used when modes is None")
+    modes: list[InterventionMode] | None = Field(
+        default=None, description="Attention modes to run (ADR-004 default: both). None = legacy: one run "
+                                  "with freeze_attention")
     constrained_layers: tuple[int, int] | None = None
     generation: GenerationSettings | None = Field(default=None, description="None = single forward pass")
+    generation_modes: list[InterventionMode] = Field(
+        default_factory=lambda: ["free"],
+        description="Which modes also generate text (frozen generation is ~25 s per token on the dev GPU)")
+    target_token_id: int | None = Field(
+        default=None, description="Token whose probability change is measured; None = baseline top-1")
+    controls: int = Field(default=0, ge=0, le=20, description="Matched random control runs (ADR-004 uses 10)")
+    control_seed: int = 0
+    capture_changes: bool = Field(default=True, description="Report the downstream features that changed most")
+    reproduces_job_id: str | None = Field(default=None, description="Set by POST /api/jobs/{id}/reproduce")
 
 
 JobParams = Annotated[
@@ -330,8 +374,69 @@ class AttributeResult(BaseModel):
     )
 
 
+class ActivationChange(BaseModel):
+    layer: int
+    position: int
+    feature: int
+    before: float
+    after: float
+
+
+class AppliedIntervention(BaseModel):
+    """One intervention as it was applied, with what it changed (PRD 9.4)."""
+
+    intervention: FeatureIntervention
+    original_activation: float
+    location: str = Field(description="e.g. 'MLP output, layer 17, token 9'")
+    reference_max: float | None = Field(default=None, description="API: the feature's corpus maximum")
+    out_of_range: bool = Field(default=False, description="API: negative, or above reference_max")
+
+
+class InterventionRun(BaseModel):
+    mode: InterventionMode
+    baseline_top_k: list[TokenProb]
+    modified_top_k: list[TokenProb]
+    kl_divergence: float
+    target_prob_before: float
+    target_prob_after: float
+    delta_target_prob: float
+    generated_text: str | None = None
+    changed_features: list[ActivationChange] = Field(
+        default_factory=list, description="Up to 20 non-intervened features whose activation changed most")
+    seconds: float | None = None
+
+
+class ControlRun(BaseModel):
+    """The same relative change applied to random features matched to the targets (free mode)."""
+
+    interventions: list[FeatureIntervention]
+    original_activations: list[float]
+    delta_target_prob: float
+    kl_divergence: float
+
+
+class Evidence(BaseModel):
+    """ADR-004 decision 7. Filled in by the API (it has the graphs and the dictionary)."""
+
+    level: int = Field(ge=0, le=3)
+    label: str
+    reasons: list[str] = Field(default_factory=list)
+    graph_direction: Literal["agrees", "disagrees", "not_in_graph", "no_graph"] = "no_graph"
+    controls_beaten: int | None = None
+    controls_run: int = 0
+    thresholds: dict[str, float] = Field(default_factory=dict)
+
+
+class Reproduction(BaseModel):
+    of_job_id: str
+    max_abs_diff: float
+    matches: bool
+    tolerance: float = 1e-4
+
+
 class InterveneResult(BaseModel):
     kind: Literal["intervene"] = "intervene"
+    # Legacy single-run fields: filled from the first run so old clients keep working.
     freeze_attention: bool
     baseline_top_k: list[TokenProb]
     modified_top_k: list[TokenProb]
@@ -340,6 +445,15 @@ class InterveneResult(BaseModel):
     # Echoed from the params so a saved result says what was changed (the UI lists past interventions).
     interventions: list[FeatureIntervention] = Field(default_factory=list)
     generation: GenerationSettings | None = None
+    # ADR-004 (absent on results saved before 2026-12-15).
+    target_token: TokenProb | None = Field(default=None, description="Measured token, with its baseline prob")
+    runs: list[InterventionRun] | None = None
+    applied: list[AppliedIntervention] | None = None
+    controls: list[ControlRun] | None = None
+    controls_note: str | None = Field(default=None, description="Why fewer controls ran than asked, if so")
+    out_of_range: bool = False
+    evidence: Evidence | None = None
+    reproduction: Reproduction | None = None
 
 
 JobResult = Annotated[
