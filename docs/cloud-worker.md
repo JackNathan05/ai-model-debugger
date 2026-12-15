@@ -16,8 +16,8 @@ See ADR-001.
      docker build -f docker/worker/Dockerfile -t ghcr.io/<you>/aimd-worker:<git-sha> .
      docker push ghcr.io/<you>/aimd-worker:<git-sha>
      ```
-   - Or, once the GitHub repo exists, have a GitHub Actions workflow build and push to GHCR
-     on each commit, so no local Docker is needed. (To do.)
+   - Or let CI do it: the `docker` job already builds the image on every push to `main`;
+     turning on publishing to GHCR is three small edits (see docs/ci.md). (To do.)
    Tag images with the git commit so every result traces back to exact code (PRD §10.3).
 2. **Check the fit locally first.** `aimd.fitcheck` says how much GPU memory a configuration
    needs. Rent the smallest GPU that fits with headroom. For Gemma 2 2B in fp16 with lazy

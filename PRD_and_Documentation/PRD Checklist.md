@@ -16,7 +16,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
-| **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Full workflow and demo done on Qwen3 0.6B with the Tokyo → yen prompt (ADR-001 Amendment 1, 2026-12-15). Open: CI on GitHub |
+| **Proof of Concept** | §15 Initial reference implementation | ✅ | n/a | Full workflow and demo done on Qwen3 0.6B with the Tokyo → yen prompt (ADR-001 Amendment 1, 2026-12-15). CI passing on GitHub (2026-12-15) |
 | **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
 | | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
@@ -64,7 +64,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
 - [x] Confirm the hardware can run the reference model. **Result: it can't.** Gemma 2 2B crashes while loading on the RTX 2060 (tested 2026-12-14), so reference runs use a rented GPU (see `docs/cloud-worker.md`)
 - [x] Build and test the cloud worker image before the first rental. _Image built and tested in Docker on the local GPU (2026-12-15): torch sees the RTX 2060 and `/capabilities` answers. No rental yet: the PoC runs locally (ADR-001 Amendment 1); first Gemma run on a rented GPU comes with Phase 1.6_
-- [ ] CI on GitHub: Python tests (CPU), frontend tests and build, worker image build. _Workflow written (`.github/workflows/ci.yml`, docs/ci.md); runs once the GitHub repo exists_
+- [x] CI on GitHub: Python tests (CPU), frontend tests and build, worker image build. _Public repo [JackNathan05/ai-model-debugger](https://github.com/JackNathan05/ai-model-debugger) (MIT); first run passed 2026-12-15: Python 1m23s, frontend 29s, worker image 13m15s. Image is built, not yet published (docs/ci.md)_
 - [x] If assets are unavailable, revisit model selection **before** building the rest of the prototype. _Not needed: Gemma Scope assets exist (see DG-1.1 findings)_
 - [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
 - [x] Desktop-first web application shell. _Vite + React + TypeScript app with prompt, activation and feature panels (`frontend/`)_
@@ -147,7 +147,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Hugging Face Transformers
 - [x] GPU execution environment
 - [x] FastAPI
-- [x] Docker. _Worker image `aimd-worker:dev` (4.1 GB) built locally; verified 2026-12-15: torch 2.14.1+cu126 sees the RTX 2060 inside the container and `/capabilities` answers on the GPU. CI build still to set up_
+- [x] Docker. _Worker image `aimd-worker:dev` (4.1 GB) built locally; verified 2026-12-15: torch 2.14.1+cu126 sees the RTX 2060 inside the container and `/capabilities` answers on the GPU. CI builds it on every push to main (passing 2026-12-15)_
 - [x] Model execution separated from the frontend
 - [x] GPU-intensive operations run in dedicated backend workers
 
