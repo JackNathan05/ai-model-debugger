@@ -42,6 +42,17 @@ class WorkerCapabilities(BaseModel):
     native_bf16: bool
     loaded_model_id: str | None = None
     loaded_transcoder_set_id: str | None = None
+    loaded_config: "LoadConfig | None" = Field(default=None, description="Exact configuration on the GPU, if any")
+    loaded_memory_gb: float = Field(
+        default=0.0, ge=0,
+        description="GPU memory held by the loaded model and transcoders (torch reserved). The worker frees it "
+                    "before loading a different configuration, so the fit-check counts it as available.",
+    )
+    reusable_memory_gb: float = Field(
+        default=0.0, ge=0,
+        description="Reserved but unused memory (torch reserved minus allocated): free for the next job's "
+                    "working memory when the same configuration is reused.",
+    )
     cached_assets: list[str] = Field(default_factory=list, description="Registry ids already downloaded")
     software: SoftwareVersions
 
@@ -87,6 +98,9 @@ class MemoryBreakdown(BaseModel):
         return round(
             self.cuda_context_gb + self.model_weights_gb + self.transcoder_resident_gb + self.workspace_gb, 3
         )
+
+
+WorkerCapabilities.model_rebuild()
 
 
 class FitCheckRequest(BaseModel):

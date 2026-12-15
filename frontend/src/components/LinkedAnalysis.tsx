@@ -1,8 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useRef, useState } from "react";
 import { featureSource, type InspectorSelection } from "../linking";
 import type { ExtractFeaturesResult, JobInfo } from "../types";
+import { featureKey } from "../features";
 import { ActivationInspector } from "./ActivationInspector";
 import { FeatureExplorer } from "./FeatureExplorer";
+
+// Cytoscape is large, so the graph view loads only when an experiment is open.
+const AttributionGraph = lazy(() => import("./AttributionGraph").then((m) => ({ default: m.AttributionGraph })));
 
 interface Props {
   experimentId: string;
@@ -11,6 +15,8 @@ interface Props {
   captureJob?: JobInfo | null;
   /** Newest succeeded extract_features job of the experiment, if any. */
   featuresJob?: JobInfo | null;
+  /** Newest succeeded attribute job of the experiment, if any. */
+  attributeJob?: JobInfo | null;
   transcoderSetId?: string | null;
 }
 
@@ -19,7 +25,7 @@ interface Props {
  * can point at the other: the capture job, the inspector's component/layer/position, the loaded extraction
  * and the selected feature. Mount with key={experimentId} so everything resets per experiment.
  */
-export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, transcoderSetId }: Props) {
+export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, attributeJob, transcoderSetId }: Props) {
   const [captureJob, setCaptureJob] = useState<JobInfo | null>(initialCapture ?? null);
   const [captureRequest, setCaptureRequest] = useState(0);
   const [selection, setSelection] = useState<InspectorSelection>({ component: "resid_pre", layer: null, position: null });
@@ -27,6 +33,8 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
   const [selectedFeature, setSelectedFeature] = useState<string | null>(null);
   const inspectorRef = useRef<HTMLDivElement>(null);
   const featuresRef = useRef<HTMLDivElement>(null);
+  const graphRef = useRef<HTMLDivElement>(null);
+  const [graphFocus, setGraphFocus] = useState<{ layer: number; feature: number; nonce: number } | null>(null);
 
   const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -68,7 +76,26 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
             setCaptureRequest((n) => n + 1);
             scrollTo(inspectorRef.current);
           }}
+          onShowInGraph={(layer, feature) => {
+            setGraphFocus((f) => ({ layer, feature, nonce: (f?.nonce ?? 0) + 1 }));
+            scrollTo(graphRef.current);
+          }}
         />
+      </div>
+      <div ref={graphRef}>
+        <Suspense fallback={<p className="muted small">Loading the graph view...</p>}>
+          <AttributionGraph
+            experimentId={experimentId}
+            prompt={prompt}
+            initialJob={attributeJob}
+            transcoderSetId={transcoderSetId ?? null}
+            focusFeature={graphFocus}
+            onOpenFeature={(layer, feature) => {
+              setSelectedFeature(featureKey(layer, feature));
+              scrollTo(featuresRef.current);
+            }}
+          />
+        </Suspense>
       </div>
     </>
   );

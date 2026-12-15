@@ -209,3 +209,29 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .dict-text { white-space: pre-wrap; }
 .dict-hit { font-weight: 600; padding: 0 1px; border-radius: 2px; }
 .feature-desc { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Attribution graph (Phase 1.3) */
+.graph-note { background: var(--estimate-soft); color: var(--text); border-radius: var(--radius); padding: 6px 10px; margin: 0 0 6px; }
+.graph-target { margin-right: 12px; white-space: nowrap; }
+.graph-controls { align-items: flex-end; margin: 6px 0; }
+.graph-controls input[type="range"] { width: 100%; }
+.graph-actions { align-items: center; gap: 8px; margin-bottom: 8px; }
+.graph-count { margin-left: auto; }
+.btn-small { padding: 3px 10px; font-size: 12px; }
+.graph-hint { color: var(--warn); margin: 0 0 6px; }
+.graph-canvas { height: 620px; border: 1px solid var(--border); border-radius: 8px; background: #fbfcfd; }
+.graph-hover { min-height: 18px; margin: 6px 0 4px; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.graph-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.graph-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.graph-legend .dot.square { border-radius: 2px; }
+.graph-legend .dot.diamond { border-radius: 0; transform: rotate(45deg) scale(0.8); }
+.graph-legend .line { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.graph-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 8px; }
+.graph-kv dt { color: var(--muted); }
+.graph-kv dd { margin: 0; }
+.graph-node-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.graph-edges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.graph-edges .link-btn { font-family: var(--mono); }
+.w-pos { color: #2563eb; font-family: var(--mono); }
+.w-neg { color: var(--bad); font-family: var(--mono); }

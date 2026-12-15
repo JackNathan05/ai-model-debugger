@@ -19,9 +19,9 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
 | **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Docker worker image verified on the GPU (2026-12-15) |
 | | 1.2 Feature extraction & explorer | 🟨 | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations; LLM descriptions built (need credentials). Open: first real labels, feature→connections (needs 1.3) |
-| | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
+| | 1.3 Attribution engine & graph | 🟨 | ⬜ | Graph built by the worker and explored in the UI (Cytoscape) on Qwen3 0.6B, verified on the GPU 2026-12-15. Open: output-token picker, expanding into pruned-away edges, DG 1.3 |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
-| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel and Feature Explorer area done; workflow steps 1 to 3 work in the UI. Graph, interventions and workspace wait on Phases 1.3 and 1.4 |
+| | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output, Feature Explorer and Attribution Graph areas done; workflow steps 1 to 5 work in the UI. Interventions and workspace wait on Phase 1.4 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
@@ -72,7 +72,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Processing Pipeline
 > **Spike (2026-12-14):** steps 1, 3, 4, 7, 8 and 9 ran end-to-end via `experiments/memory_test.py` on the **development model** (Qwen3 0.6B) on the RTX 2060. They stay unchecked until they run on the reference model through the product, not a script. See ADR-001.
 >
-> **Update (2026-12-15):** steps 1 to 3 now run through the product (UI → API → worker) on the development model. Steps 4 to 9 need the attribution graph (Phase 1.3) and interventions (Phase 1.4).
+> **Update (2026-12-15):** steps 1 to 6 now run through the product (UI → API → worker) on the development model. Steps 7 to 9 need interventions (Phase 1.4). On Qwen3 0.6B the Dallas prompt is not answered with "Austin" (top tokens: " the" 21%, " a" 15%), so the demonstration scenario needs the reference model.
 
 - [ ] 1. Execute the model on a user-submitted text prompt
 - [ ] 2. Capture internal activations
@@ -197,7 +197,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Inspect feature activation patterns across tokens
 - [x] View example text that activates a feature. _Top 10 contexts per feature from 3,000 Pile-10k contexts, all 28 layers (data/dictionary, 187 MB, built locally in 55 min); verified on L24:16259 2026-12-15_
 - [ ] Inspect feature descriptions and metadata. _Metadata, corpus frequency and max activation shown; descriptions via "Describe with Claude" (built, error path verified). Open: first real labels need Anthropic credentials (`ant auth login`)_
-- [ ] Navigate from a feature to its related connections
+- [x] Navigate from a feature to its related connections. _"Show in attribution graph" in the feature details; "Open in Feature explorer" goes back_
 
 ### Functional Requirements: Feature Details Panel
 - [x] Feature identifier
@@ -206,14 +206,14 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Associated token positions
 - [ ] Feature description, when available. _Shown in the details panel when one exists (Claude-written, marked as an LLM suggestion); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
 - [x] Example activating contexts. _Top 10 corpus contexts in the details panel, firing token highlighted_
-- [ ] Relevant upstream and downstream features
+- [x] Relevant upstream and downstream features. _In the attribution graph's details panel, reached from the feature details_
 - [ ] Available intervention controls
 
 ### Deliverables
 - [x] Feature extraction integration
 - [x] Feature dictionary management. _Transcoder sets in the model registry with pinned revisions and cache detection_
 - [x] Feature browser
-- [ ] Feature details panel. _Built, with example contexts and descriptions; still missing upstream/downstream features (needs Phase 1.3) and intervention controls_
+- [ ] Feature details panel. _Built, with example contexts, descriptions and links to the feature's connections in the graph; still missing intervention controls (Phase 1.4)_
 - [x] Token-level activation visualization
 
 ### Acceptance Criteria
@@ -240,59 +240,59 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 1.3: Attribution Engine and Graph Generation
 
 ### Functional Requirements: Attribution Calculation
-- [ ] Integrate an existing attribution graph implementation
-- [ ] Calculate contributions between relevant features
-- [ ] Identify influential upstream and downstream features
-- [ ] Support attribution tracing from a selected output token
-- [ ] Rank connections by estimated contribution
-- [ ] Preserve attribution values and computational metadata
+- [x] Integrate an existing attribution graph implementation. _circuit-tracer 0.5.5 `attribute()` in the worker; about 2 minutes per graph on the RTX 2060 including model load_
+- [x] Calculate contributions between relevant features
+- [x] Identify influential upstream and downstream features. _Strongest inputs and outputs listed for each node_
+- [ ] Support attribution tracing from a selected output token. _The API takes `target_tokens`; the UI explains the most likely next tokens and has no picker yet_
+- [x] Rank connections by estimated contribution
+- [x] Preserve attribution values and computational metadata. _Pruned graph and pruning settings saved as the job result, with the experiment's reproducibility record_
 
 ### Functional Requirements: Graph Generation (auto-generated directed graph)
-- [ ] Feature nodes
-- [ ] Input and output token nodes where appropriate
-- [ ] Directed connections
-- [ ] Attribution values
-- [ ] Layer information
-- [ ] Computational relationships
-- [ ] Relevant model output information
+- [x] Feature nodes
+- [x] Input and output token nodes where appropriate
+- [x] Directed connections
+- [x] Attribution values
+- [x] Layer information
+- [x] Computational relationships
+- [x] Relevant model output information
 
 ### Functional Requirements: Graph Interaction
-- [ ] Zoom and pan
-- [ ] Select individual nodes
-- [ ] Select individual connections
-- [ ] Expand upstream connections
-- [ ] Expand downstream connections
-- [ ] Hide irrelevant nodes
-- [ ] Filter by layer
-- [ ] Filter by attribution strength
-- [ ] Highlight paths between selected nodes
-- [ ] Isolate a feature and its surrounding circuit
-- [ ] Reorganize the graph
-- [ ] Reset the graph to its original state
+- [x] Zoom and pan
+- [x] Select individual nodes
+- [x] Select individual connections
+- [x] Expand upstream connections
+- [x] Expand downstream connections
+- [x] Hide irrelevant nodes
+- [x] Filter by layer
+- [x] Filter by attribution strength
+- [x] Highlight paths between selected nodes
+- [x] Isolate a feature and its surrounding circuit
+- [x] Reorganize the graph
+- [x] Reset the graph to its original state
 
 ### Functional Requirements: Node Details
-- [ ] Selecting a node opens a details panel: feature info, activation strength, attribution relationships, available interventions
+- [x] Selecting a node opens a details panel: feature info, activation strength, attribution relationships, available interventions. _Interventions come in Phase 1.4_
 
 ### Functional Requirements: Graph Performance
-- [ ] Support graphs with large numbers of nodes and connections
-- [ ] Graph pruning and relevance filtering
-- [ ] Do not render every possible connection by default
-- [ ] Hidden connections remain reachable through expansion
+- [ ] Support graphs with large numbers of nodes and connections. _3,000 edges and 379 nodes draw smoothly; larger graphs not tried_
+- [x] Graph pruning and relevance filtering. _Worker prunes with circuit-tracer (node 0.8, edge 0.98), keeps at most 200 features and 3,000 edges; the UI hides edges under 5% of the strongest by default_
+- [x] Do not render every possible connection by default
+- [ ] Hidden connections remain reachable through expansion. _Edges hidden by the UI's filters can be expanded; edges the worker pruned away (e.g. 3,000 kept of 22,517) are not reachable yet_
 
 ### Deliverables
-- [ ] Attribution calculation integration
-- [ ] Graph generation pipeline
-- [ ] Interactive graph interface
-- [ ] Node and connection inspection
-- [ ] Graph filtering and expansion
+- [x] Attribution calculation integration
+- [x] Graph generation pipeline
+- [x] Interactive graph interface
+- [x] Node and connection inspection
+- [x] Graph filtering and expansion
 
 ### Acceptance Criteria
-- [ ] A user can generate an attribution graph for a supported prompt
-- [ ] Graph nodes correspond to actual extracted features or explicitly identified model components
-- [ ] Connections display their attribution values
-- [ ] Selecting a node displays relevant feature information
-- [ ] Users can explore upstream and downstream relationships
-- [ ] Graph data can be exported and saved
+- [x] A user can generate an attribution graph for a supported prompt. _verified on the GPU in the UI 2026-12-15 (Dallas prompt, Qwen3 0.6B)_
+- [x] Graph nodes correspond to actual extracted features or explicitly identified model components
+- [x] Connections display their attribution values
+- [x] Selecting a node displays relevant feature information
+- [x] Users can explore upstream and downstream relationships
+- [x] Graph data can be exported and saved. _Saved with the experiment (reopening shows it); "Export JSON" downloads it with model and transcoder revisions_
 
 ### 🚦 Decision Gate 1.3: Attribution and Graph Semantics
 - [ ] 1. Which attribution algorithm is used initially?
@@ -397,11 +397,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Feature metadata. _Descriptions still need the first real labels (see Phase 1.2)_
 
 ### Interface Area 3: Attribution Graph
-- [ ] Interactive directed graph
-- [ ] Feature nodes
-- [ ] Connection weights
-- [ ] Path exploration
-- [ ] Graph filtering
+- [x] Interactive directed graph
+- [x] Feature nodes
+- [x] Connection weights
+- [x] Path exploration
+- [x] Graph filtering
 
 ### Interface Area 4: Intervention Laboratory
 - [ ] Feature modification controls
@@ -425,12 +425,12 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Research Mode (detailed technical data: activations, layers, feature IDs, attribution values, intervention settings)
 - [ ] Exploration Mode (simplified descriptions, guided workflows)
 - [ ] Both modes run on the same underlying data and experiment infrastructure (§3.3)
-- [ ] Exportable graph data
+- [x] Exportable graph data
 - [ ] Exportable experiment reports
 - [ ] Users can move between workflow steps without losing the original experiment's context (§4)
 
 ### Technology Stack (proposed; confirm at decision gates)
-- [ ] Frontend: React + TypeScript + Cytoscape.js. _React 19 + TypeScript in use; graph library chosen in Phase 1.3_
+- [x] Frontend: React + TypeScript + Cytoscape.js. _React 19, TypeScript, Cytoscape.js 3.35 (graph view loaded on demand)_
 - [x] Backend: Python + FastAPI + PyTorch
 - [x] Interpretability: Circuit Tracer (where compatible), TransformerLens (where appropriate), Neuronpedia-compatible feature data. _circuit-tracer 0.5.5 on TransformerLens; Neuronpedia links for Gemma Scope_
 - [ ] Storage: PostgreSQL + Parquet for large activation datasets. _Parquet in use; SQLite instead of PostgreSQL for now (single user, local)_
@@ -447,8 +447,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] 1. Load a supported model
 - [x] 2. Submit a prompt
 - [x] 3. Inspect its internal features
-- [ ] 4. Generate an attribution graph
-- [ ] 5. Select and investigate a feature
+- [x] 4. Generate an attribution graph
+- [x] 5. Select and investigate a feature
 - [ ] 6. Perform an intervention
 - [ ] 7. Compare the results
 - [ ] 8. Save the experiment

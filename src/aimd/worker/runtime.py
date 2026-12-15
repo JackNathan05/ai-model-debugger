@@ -188,8 +188,10 @@ class TorchRuntime:
         if self.device.type == "cuda":
             free, total = torch.cuda.mem_get_info()  # dedicated VRAM (ADR-001 obs. 2)
             cc = torch.cuda.get_device_capability(0)
+            held = torch.cuda.memory_reserved() if self._model is not None else 0
+            spare = held - torch.cuda.memory_allocated() if self._model is not None else 0
         else:
-            free = total = 0
+            free = total = held = spare = 0
             cc = None
         return WorkerCapabilities(
             worker_id=self.worker_id,
@@ -202,6 +204,9 @@ class TorchRuntime:
             native_bf16=bool(cc and cc >= (8, 0)),
             loaded_model_id=self._load.model_id if self._load else None,
             loaded_transcoder_set_id=self._load.transcoder_set_id if self._load else None,
+            loaded_config=self._load,
+            loaded_memory_gb=round(held / GB, 3),
+            reusable_memory_gb=round(max(spare, 0) / GB, 3),
             cached_assets=self._cached_assets(),
             software=self.software(),
         )

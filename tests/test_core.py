@@ -136,3 +136,22 @@ def test_worker_pins_registry_revisions():
     for m in reg.models:
         assert pinned_model_kwargs(m) == {"revision": m.revision}
         assert len(m.revision) == 40  # a full commit hash, never a branch name
+
+
+def test_memory_held_by_a_loaded_model_counts_as_available(registry, rtx2060):
+    """After a job the worker keeps the model on the GPU, so little memory looks free."""
+    fp32 = LoadConfig(model_id="qwen3-0.6b", transcoder_set_id="qwen3-0.6b-plt-lowl0", dtype=DType.float32,
+                      lazy_encoder=True, lazy_decoder=True)
+    fp16 = fp32.model_copy(update={"dtype": DType.float16})
+    busy = rtx2060.model_copy(update={"free_memory_gb": 1.36, "loaded_config": fp32, "loaded_memory_gb": 3.2,
+                                      "reusable_memory_gb": 0.4})
+    # Same setup: reused, only the attribution working memory is needed.
+    same = check(registry, fp32, busy)
+    assert same.fits
+    assert same.estimated_gb == estimate(registry, fp32, JobType.attribute).workspace_gb
+    assert same.available_gb == round((1.36 + 0.4) * 0.9, 3)
+    assert any("already loaded" in w for w in same.warnings)
+    # Different setup: the loaded one is freed first, so its memory counts as available.
+    other = check(registry, fp16, busy)
+    assert other.available_gb == round((1.36 + 3.2) * 0.9, 3)
+    assert other.fits

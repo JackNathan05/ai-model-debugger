@@ -29,7 +29,10 @@ WORKSPACE_GB = {
     JobType.generate: 0.25,
     JobType.capture_activations: 0.50,
     JobType.extract_features: 0.50,
-    JobType.attribute: 1.50,
+    # Measured: Qwen3 0.6B fp32, lazy encoder+decoder, batch 64, 11 tokens: torch reserved memory
+    # rose 1.24 GB from after-load to the attribution peak (experiments/results/
+    # Qwen_Qwen3-0.6B_float32_lazyenc_nooffload.json, 2026-12-15). Longer prompts need more.
+    JobType.attribute: 1.25,
     JobType.intervene: 0.50,
 }
 SAFETY_MARGIN = 0.10  # keep 10% of free memory in reserve
@@ -64,9 +67,16 @@ def check(
     job_type: JobType = JobType.attribute,
 ) -> FitCheckResponse:
     breakdown = estimate(registry, load, job_type)
-    available = round(worker.free_memory_gb * (1 - SAFETY_MARGIN), 3)
-    needed = breakdown.total_gb
     warnings: list[str] = []
+    if worker.loaded_config == load:
+        # Already on the GPU: the job reuses it and only needs working memory.
+        available = round((worker.free_memory_gb + worker.reusable_memory_gb) * (1 - SAFETY_MARGIN), 3)
+        needed = breakdown.workspace_gb
+        warnings.append("This setup is already loaded on the worker, so only working memory is needed.")
+    else:
+        # A different loaded setup is freed before this one loads, so the memory it holds is available.
+        available = round((worker.free_memory_gb + worker.loaded_memory_gb) * (1 - SAFETY_MARGIN), 3)
+        needed = breakdown.total_gb
     suggestions: list[str] = []
 
     model, tc = registry.resolve(load.model_id, load.transcoder_set_id)

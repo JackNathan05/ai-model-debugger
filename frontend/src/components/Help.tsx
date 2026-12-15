@@ -27,6 +27,10 @@ export const GLOSSARY = {
     "A plain-language guess at what a feature detects, written by an external LLM (Claude) from the feature's strongest example texts on a public corpus. It is a hypothesis: check it against the examples. Gemma Scope features also have public Neuronpedia dashboards.",
   researchRecord:
     "Write down what you expect before you test it, then what actually happened. The status records whether the evidence supported the hypothesis. Saved with the experiment.",
+  attribution:
+    "An attribution graph traces which features led to the model's next-token prediction. The transcoders stand in for the MLPs, so each feature's direct effect on later features and on the outputs can be computed. Edge weights are estimates from that replacement model: a strong edge suggests a causal link but does not prove one. Only the most influential nodes and edges are kept.",
+  errorNodes:
+    "Error nodes stand for what a layer's transcoder fails to reconstruct at that token: computation no feature explains. Large error contributions mean the features tell only part of the story.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 

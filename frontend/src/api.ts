@@ -1,6 +1,8 @@
 // Typed client for the backend API (docs/api-spec.md, "Backend API"). The UI talks only to /api/*.
 
 import {
+  type AttributeParams,
+  type AttributeResult,
   TERMINAL_STATUSES,
   type ActivationQuery,
   type ActivationView,
@@ -219,6 +221,32 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
         throw new ApiError("internal", `Expected an extract_features result but got "${result.kind}".`);
       }
       return result;
+    },
+
+    /**
+     * Submit an attribute job with the experiment's prompt, poll it, and fetch the pruned graph.
+     * The worker picks the output tokens to explain unless targetTokens is given.
+     */
+    async runAttribute(
+      experimentId: string,
+      prompt: string,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void; targetTokens?: string[] | null } = {},
+    ): Promise<{ job: JobInfo; result: AttributeResult }> {
+      const params: AttributeParams = { kind: "attribute", prompt, target_tokens: cb.targetTokens ?? null };
+      const submitted = await api.submitJob(experimentId, params, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return { job, result: await api.getAttribution(job.job_id, cb.signal) };
+    },
+
+    /** Fetch a finished attribute job's graph, checking its kind. */
+    async getAttribution(jobId: string, signal?: AbortSignal): Promise<AttributeResult> {
+      const result = await api.getJobResult(jobId, signal);
+      if (result.kind !== "attribute") {
+        throw new ApiError("internal", `Expected an attribute result but got "${result.kind}".`);
+      }
+      return result as AttributeResult;
     },
 
     /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */

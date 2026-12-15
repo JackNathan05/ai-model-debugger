@@ -42,6 +42,8 @@ interface Props {
   onShowSource?: (layer: number, position: number) => void;
   /** Start (or point to) an activation capture. */
   onRequestCapture?: () => void;
+  /** Show this feature in the attribution graph (its upstream and downstream connections). */
+  onShowInGraph?: (layer: number, feature: number) => void;
 }
 
 const PAGE = 50;
@@ -64,6 +66,7 @@ export function FeatureExplorer({
   captureJob,
   onShowSource,
   onRequestCapture,
+  onShowInGraph,
 }: Props) {
   const [job, setJob] = useState<JobInfo | null>(initialJob ?? null);
   const [result, setResult] = useState<ExtractFeaturesResult | null>(null);
@@ -359,6 +362,7 @@ export function FeatureExplorer({
                 captureJob={captureJob ?? null}
                 onShowSource={onShowSource}
                 onRequestCapture={onRequestCapture}
+                onShowInGraph={onShowInGraph}
                 onLabel={addLabel}
               />
             ) : (
@@ -390,6 +394,7 @@ function FeatureDetails({
   captureJob,
   onShowSource,
   onRequestCapture,
+  onShowInGraph,
   onLabel,
 }: {
   feature: FeatureSummary;
@@ -399,6 +404,7 @@ function FeatureDetails({
   captureJob: JobInfo | null;
   onShowSource?: (layer: number, position: number) => void;
   onRequestCapture?: () => void;
+  onShowInGraph?: (layer: number, feature: number) => void;
   onLabel?: (label: FeatureLabel) => void;
 }) {
   const pattern = tokenPattern(feature, tokens.length);
@@ -452,6 +458,16 @@ function FeatureDetails({
         ))}
       </ul>
       <p className="small muted">"-" means not among the 64 strongest features at that token.</p>
+
+      {onShowInGraph && (
+        <>
+          <h5>Connections</h5>
+          <p className="small muted">Which features and tokens feed this feature, and what it feeds, come from the attribution graph.</p>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => onShowInGraph(feature.layer, feature.feature)}>
+            Show in attribution graph
+          </button>
+        </>
+      )}
 
       <h5>Where it reads from</h5>
       <p className="small muted">

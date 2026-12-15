@@ -12,10 +12,14 @@
 //   feature <-> activation links (Feature explorer "Where it reads from", inspector feature list) work at once.
 // - A prompt containing "#retokenize" gives its extract_features job different input_token_ids than the
 //   experiment, to show the "positions do not line up" warning instead of links.
+// - attribute jobs return a small hand-made graph (tokens -> features -> outputs, some negative edges).
 
 import { summarizeVector } from "./activations";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  AttributeResult,
+  GraphEdge,
+  GraphNode,
   DictionaryFeature,
   FeatureLabel,
   ExperimentUpdate,
@@ -236,6 +240,80 @@ function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenId
   };
 }
 
+// ---- fake attribution graph ------------------------------------------------
+
+/**
+ * Deterministic fake attribution graph: tokens feed early features at their own position, features feed
+ * later ones (mostly toward the last position), late features feed the output tokens. A few edges are
+ * negative and a few error nodes take part, so every part of the graph view has something to show.
+ */
+function fakeGraph(prompt: string, nLayers: number, ids: number[]): { result: AttributeResult; tokenIds: number[] } {
+  const input = mockTokenize(prompt);
+  const last = input.length - 1;
+  let seed = tokenId(prompt) || 1;
+  const rand = () => {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    return (seed % 10000) / 10000;
+  };
+  const match = CONTINUATIONS.find(([re]) => re.test(prompt));
+  const candidates = (match?.[2] ?? [" the", " a", " and", ",", " of"]).slice(0, 4);
+  const probs = [0.62, 0.14, 0.07, 0.04];
+  const nodes: GraphNode[] = input.map((t, position) => ({ id: `t:P${position}`, kind: "token", position, label: t }));
+  const logits: GraphNode[] = candidates.map((t) => ({ id: `l:${tokenId(t)}`, kind: "logit", position: last, label: t }));
+  const edges: GraphEdge[] = [];
+  const layers = [1, 3, 6, 10, 14, 18, 22, nLayers - 4, nLayers - 2].filter((l) => l < nLayers);
+  const byLayer: GraphNode[][] = [];
+  layers.forEach((layer, li) => {
+    const row: GraphNode[] = [];
+    const count = li < 3 ? Math.min(input.length, 6) : 4;
+    for (let k = 0; k < count; k++) {
+      const position = li < 3 ? Math.max(0, last - k) : k === 0 ? last : Math.max(0, last - 1 - Math.floor(rand() * 3));
+      const feature = layer === nLayers - 4 && k === 0 ? 16259 : (tokenId(input[position]!) * 7 + layer * 977 + k * 131) % 163840;
+      const id = `f:L${layer}:P${position}:${feature}`;
+      if (row.some((n) => n.id === id)) continue;
+      row.push({ id, kind: "feature", layer, position, feature, activation: Number((1 + rand() * 9).toFixed(3)) });
+    }
+    if (li % 3 === 1) row.push({ id: `e:L${layer}:P${last}`, kind: "error", layer, position: last });
+    byLayer.push(row);
+    nodes.push(...row);
+  });
+  const w = (scale: number) => Number(((rand() * 0.8 + 0.2) * scale * (rand() < 0.15 ? -1 : 1)).toFixed(4));
+  for (const f of byLayer[0] ?? []) edges.push({ source: `t:P${f.position}`, target: f.id, weight: w(1) });
+  for (let li = 1; li < byLayer.length; li++) {
+    for (const f of byLayer[li]!) {
+      if (f.kind === "error") continue;
+      const prev = [...byLayer[li - 1]!, ...(byLayer[li - 2] ?? [])];
+      for (const src of prev) if (rand() < 0.45) edges.push({ source: src.id, target: f.id, weight: w(0.9 - li * 0.05) });
+      if (rand() < 0.3) edges.push({ source: `t:P${f.position}`, target: f.id, weight: w(0.3) });
+    }
+  }
+  const top = byLayer[byLayer.length - 1] ?? [];
+  const second = byLayer[byLayer.length - 2] ?? [];
+  logits.forEach((l, i) => {
+    for (const src of [...top, ...second]) if (i === 0 || rand() < 0.4) edges.push({ source: src.id, target: l.id, weight: w(i === 0 ? 1 : 0.4) });
+  });
+  nodes.push(...logits);
+  return {
+    result: {
+      kind: "attribute",
+      input_tokens: input,
+      logit_targets: candidates.map((t, i) => ({ token: t, token_id: tokenId(t), prob: probs[i] ?? 0.01 })),
+      nodes,
+      edges,
+      n_active_features: nodes.filter((n) => n.kind === "feature").length * 12,
+      pruning: {
+        method: "mock: hand-made graph",
+        node_threshold: 0.8,
+        edge_threshold: 0.98,
+        n_feature_nodes_kept: nodes.filter((n) => n.kind === "feature").length,
+        n_edges_kept: edges.length,
+        edge_weight: "estimated direct attribution (not a validated causal effect)",
+      },
+    },
+    tokenIds: ids,
+  };
+}
+
 // ---- fake activations ----------------------------------------------------
 
 const MOCK_DIM = 64;
@@ -341,6 +419,8 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
     outcome = { error: { code: "internal", message: "The worker hit an unexpected error (mock).", hint: null } };
   } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
+  } else if (params.kind === "attribute") {
+    outcome = fakeGraph(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
   } else if (params.kind === "extract_features") {
     const ids = exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId);
     outcome = fakeFeatures(params.prompt, r.model.n_layers, params.prompt.includes("#retokenize") ? [1, ...ids] : ids);
@@ -544,8 +624,8 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     const exp = experiments.get(decodeURIComponent(m[1]!));
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
     const body = await readBody<{ params: JobParams }>(init);
-    if (!body?.params || !["generate", "capture_activations", "extract_features"].includes(body.params.kind)) {
-      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations and extract_features jobs.");
+    if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute"].includes(body.params.kind)) {
+      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations, extract_features and attribute jobs.");
     }
     if (body.params.prompt !== exp.prompt) {
       return apiError(

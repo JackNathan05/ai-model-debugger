@@ -143,8 +143,19 @@ export interface ExtractFeaturesParams {
   top_k_per_position?: number;
 }
 
-// Other JobParams variants (attribute, intervene) are added when the UI grows panels for them.
-export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams;
+export interface AttributeParams {
+  kind: "attribute";
+  prompt: string;
+  /** null = the worker picks the most likely next tokens (up to max_n_logits, desired_logit_prob). */
+  target_tokens?: string[] | null;
+  max_n_logits?: number;
+  desired_logit_prob?: number;
+  batch_size?: number;
+  max_feature_nodes?: number | null;
+}
+
+// The intervene variant is added when the UI grows a panel for it (Phase 1.4).
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -219,13 +230,45 @@ export interface ExtractFeaturesResult {
   features: ActiveFeature[];
 }
 
+export type GraphNodeKind = "feature" | "error" | "token" | "logit";
+
+export interface GraphNode {
+  /** Stable id: 'f:L24:P5:87001' (feature), 'e:L3:P2' (error), 't:P0' (token), 'l:<vocab id>' (logit). */
+  id: string;
+  kind: GraphNodeKind;
+  layer?: number | null;
+  position?: number | null;
+  feature?: number | null;
+  label?: string | null;
+  activation?: number | null;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  /** Estimated direct attribution. NOT a validated causal effect. */
+  weight: number;
+}
+
+export interface AttributeResult {
+  kind: "attribute";
+  input_tokens: string[];
+  logit_targets: TokenProb[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  n_active_features: number;
+  /** How the full graph was reduced to these nodes and edges. */
+  pruning: Record<string, unknown>;
+  storage_ref?: string | null;
+}
+
 /** Results of job kinds the UI does not render yet are kept opaque. */
 export interface OtherResult {
-  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features">;
+  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features" | "attribute">;
   [key: string]: unknown;
 }
 
-export type JobResult = GenerateResult | CaptureActivationsResult | ExtractFeaturesResult | OtherResult;
+export type JobResult = GenerateResult | CaptureActivationsResult | ExtractFeaturesResult | AttributeResult | OtherResult;
 
 // ---- Activation inspector (GET /api/jobs/{id}/activations) ---------------
 

@@ -4,6 +4,7 @@ import { latestCaptureJob } from "./activations";
 import { LinkedAnalysis } from "./components/LinkedAnalysis";
 import { ResearchRecord } from "./components/ResearchRecord";
 import { latestFeaturesJob } from "./features";
+import { latestAttributeJob } from "./graph";
 import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
 import { Help } from "./components/Help";
@@ -49,6 +50,8 @@ interface Output {
   captureJob?: JobInfo | null;
   /** Newest succeeded extract_features job of this experiment, if any. */
   featuresJob?: JobInfo | null;
+  /** Newest succeeded attribute job of this experiment, if any. */
+  attributeJob?: JobInfo | null;
   result: GenerateResult;
   repro: ReproMetadata | null | undefined;
 }
@@ -256,7 +259,7 @@ export default function App() {
         if (done.repro?.generation) setGen(done.repro.generation);
         const result = await api.getJobResult(done.job_id);
         if (result.kind === "generate") {
-          setOutput({ experimentId: experiment.id, prompt: experiment.prompt, result, repro: done.repro, captureJob: latestCaptureJob(jobs) ?? null, featuresJob: latestFeaturesJob(jobs) ?? null });
+          setOutput({ experimentId: experiment.id, prompt: experiment.prompt, result, repro: done.repro, captureJob: latestCaptureJob(jobs) ?? null, featuresJob: latestFeaturesJob(jobs) ?? null, attributeJob: latestAttributeJob(jobs) ?? null });
         }
         setJob(done);
       } else {
@@ -510,6 +513,7 @@ export default function App() {
               prompt={output.prompt}
               captureJob={output.captureJob}
               featuresJob={output.featuresJob}
+              attributeJob={output.attributeJob}
               transcoderSetId={output.repro?.transcoder_set_id ?? null}
             />
           )}
