@@ -1,0 +1,148 @@
+{
+  "test": "DG-1.1 memory test",
+  "timestamp": "2026-12-15T03:34:04.728893+00:00",
+  "config": {
+    "model": "Qwen/Qwen3-0.6B",
+    "transcoders": "mwhanna/qwen3-0.6b-transcoders-lowl0",
+    "dtype": "float32",
+    "offload": null,
+    "lazy_encoder": true,
+    "eager_decoder": false,
+    "batch_size": 64,
+    "max_feature_nodes": 4096,
+    "prompt": "Fact: the capital of the state containing Dallas is",
+    "out_dir": "experiments/results"
+  },
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "torch": "2.14.1+cu126",
+    "cuda": "12.6",
+    "transformers": "5.27.1",
+    "transformer_lens": "unknown",
+    "circuit_tracer": "unknown",
+    "python": "3.11.9",
+    "os": "Windows-10-10.0.19045-SP0"
+  },
+  "memory": [
+    {
+      "stage": "start",
+      "allocated_gb": 0.0,
+      "peak_allocated_gb": 0.0,
+      "reserved_gb": 0.0,
+      "device_free_gb": 4.983,
+      "device_total_gb": 6.0
+    },
+    {
+      "stage": "after_load",
+      "allocated_gb": 2.822,
+      "peak_allocated_gb": 2.874,
+      "reserved_gb": 2.875,
+      "device_free_gb": 2.097,
+      "device_total_gb": 6.0
+    },
+    {
+      "stage": "after_forward",
+      "allocated_gb": 2.835,
+      "peak_allocated_gb": 3.415,
+      "reserved_gb": 3.486,
+      "device_free_gb": 1.476,
+      "device_total_gb": 6.0
+    },
+    {
+      "stage": "after_attribution",
+      "allocated_gb": 2.843,
+      "peak_allocated_gb": 3.808,
+      "reserved_gb": 4.111,
+      "device_free_gb": 0.644,
+      "device_total_gb": 6.0
+    },
+    {
+      "stage": "after_intervention",
+      "allocated_gb": 3.02,
+      "peak_allocated_gb": 4.118,
+      "reserved_gb": 4.736,
+      "device_free_gb": 0.019,
+      "device_total_gb": 6.0
+    }
+  ],
+  "status": "ok",
+  "load_seconds": 160.7,
+  "baseline_top_tokens": [
+    {
+      "token": " the",
+      "id": 279,
+      "prob": 0.1597
+    },
+    {
+      "token": " ",
+      "id": 220,
+      "prob": 0.1045
+    },
+    {
+      "token": " a",
+      "id": 264,
+      "prob": 0.0931
+    },
+    {
+      "token": " in",
+      "id": 304,
+      "prob": 0.077
+    },
+    {
+      "token": " not",
+      "id": 537,
+      "prob": 0.0376
+    }
+  ],
+  "attribution_seconds": 33.2,
+  "graph": {
+    "n_tokens": 11,
+    "n_active_features": 3125,
+    "n_selected_features": 3125,
+    "adjacency_shape": [
+      3454,
+      3454
+    ],
+    "n_logit_targets": 10
+  },
+  "intervention": {
+    "target": {
+      "layer": 27,
+      "position": 3,
+      "feature": 112881,
+      "original_activation": 295.9621,
+      "set_to": 0.0
+    },
+    "seconds": 60.0,
+    "modified_top_tokens": [
+      {
+        "token": " the",
+        "id": 279,
+        "prob": 0.1597
+      },
+      {
+        "token": " ",
+        "id": 220,
+        "prob": 0.1045
+      },
+      {
+        "token": " a",
+        "id": 264,
+        "prob": 0.0931
+      },
+      {
+        "token": " in",
+        "id": 304,
+        "prob": 0.077
+      },
+      {
+        "token": " not",
+        "id": 537,
+        "prob": 0.0376
+      }
+    ]
+  },
+  "peak_gpu_gb": 4.118,
+  "dedicated_vram_gb": 6.0,
+  "spilled_to_system_ram": false
+}

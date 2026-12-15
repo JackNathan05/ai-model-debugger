@@ -90,11 +90,22 @@ The backend talks to the worker only through this contract, so the worker's loca
 
 ## Pending Evidence
 
+Raw results are in `experiments/results/`. Fit-check estimates come from `aimd.fitcheck`.
+
 | Test | Result |
 |---|---|
-| Qwen3 0.6B + PLTs: load, peak GPU memory, graph generation time on RTX 2060 | _pending_ |
+| Qwen3 0.6B + PLTs, fp32, everything in memory | ❌ **Out of memory**, as predicted (fit-check: 22.2 GB). The transcoders are 163,840 wide × 28 layers = 18.8 GB. The Windows driver spilled to 12.2 GB (via system RAM) before failing. |
+| Qwen3 0.6B + PLTs, fp32, **lazy encoder + decoder** | ✅ **Full pipeline works on the RTX 2060.** Peak 4.12 GB (fit-check estimate 4.73 GB, so it's conservative). No spill to system RAM. Load 161 s (lazy loading reads from disk), attribution 33 s (11 tokens, 3,125 features, 10 logit targets), one intervention 60 s. |
 | Llama 3.2 1B + PLTs on RTX 2060 (needs HF token) | _pending_ |
 | Gemma 2 2B + Gemma Scope PLTs with CPU offload on RTX 2060 (needs HF token) | _pending_ |
+
+### Observations from testing (2026-12-14)
+
+1. **Small models have much larger transcoders.** The circuit-tracer transcoder sets for Qwen3 0.6B (18.8 GB) and Llama 3.2 1B (17.3 GB) are 8–10× wider than Gemma Scope's 16k set (7.9 GB). On a 6 GB card, lazy transcoder loading is **required**, not optional.
+2. **Windows spills GPU memory into system RAM.** The NVIDIA driver's "sysmem fallback" let PyTorch allocate 12.2 GB on a 6 GB card before failing. A run can "succeed" while spilling and be very slow. The test script now records `spilled_to_system_ram`, and the worker must treat **dedicated** VRAM as the limit.
+3. **Qwen3 0.6B does not answer the Dallas prompt.** Its top next token is " the" (16%), not " Austin". The development model is for **engineering only** (pipeline, UI, contracts) and must not be used to reproduce the Dallas → Austin result (PRD §15).
+4. **The first intervention had no visible effect, and that's expected given how the test was designed.** The test zeroed the strongest feature, which sat at token position 3 with an unusually large activation (296). With `freeze_attention=True` (circuit-tracer's default), attention patterns are frozen, so a change at an earlier position barely reaches the last position. Later tests should intervene at the prediction position or set `freeze_attention=False`. Record this as an input to **Decision Gate 1.4** (intervention semantics).
+5. **Lazy loading is slow but workable.** The 60 s intervention and 161 s load are dominated by disk reads. Keep the model loaded between jobs (one resident model per worker), and consider an SSD-resident transcoder cache.
 
 ## References
 

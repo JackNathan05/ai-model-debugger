@@ -64,10 +64,12 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
 - [ ] Confirm the hardware can run the reference model (Gemma 2 2B + transcoders ≈ 9 GB in fp16; the PC has 6 GB of GPU memory, so this needs offload or a cloud GPU)
 - [ ] If assets are unavailable, revisit model selection **before** building the rest of the prototype
-- [ ] Set up a local or dedicated GPU execution environment
+- [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
 - [ ] Desktop-first web application shell
 
 ### Processing Pipeline
+> **Spike (2026-12-14):** steps 1, 3, 4, 7, 8 and 9 ran end-to-end via `experiments/memory_test.py` on the **development model** (Qwen3 0.6B) on the RTX 2060. They stay unchecked until they run on the reference model through the product, not a script. See ADR-001.
+
 - [ ] 1. Execute the model on a user-submitted text prompt
 - [ ] 2. Capture internal activations
 - [ ] 3. Extract interpretable features
@@ -114,8 +116,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Display model name, architecture, parameter count and configuration
 - [ ] Display available interpretability assets for each model
 - [ ] Allow selecting an available feature dictionary or transcoder
-- [ ] Detect unsupported model architectures and incompatible interpretability assets
-- [ ] Maintain a registry of supported models
+- [x] Detect unsupported model architectures and incompatible interpretability assets (registry-level: `aimd.registry.resolve`, `aimd.fitcheck`)
+- [x] Maintain a registry of supported models (`config/models.yaml`, `aimd.registry`)
 
 ### Functional Requirements: Model Execution
 - [ ] Allow users to submit text prompts
@@ -133,10 +135,10 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Support token-level activation inspection
 
 ### Technical Requirements
-- [ ] Python
-- [ ] PyTorch
-- [ ] Hugging Face Transformers
-- [ ] GPU execution environment
+- [x] Python
+- [x] PyTorch
+- [x] Hugging Face Transformers
+- [x] GPU execution environment
 - [ ] FastAPI
 - [ ] Docker
 - [ ] Model execution separated from the frontend
@@ -144,7 +146,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 ### Deliverables
 - [ ] Functional model loader
-- [ ] Model registry
+- [x] Model registry
 - [ ] Prompt execution interface
 - [ ] Activation extraction pipeline
 - [ ] Backend API

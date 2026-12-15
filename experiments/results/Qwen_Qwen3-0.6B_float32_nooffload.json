@@ -1,0 +1,45 @@
+{
+  "test": "DG-1.1 memory test",
+  "timestamp": "2026-12-15T03:09:29.608345+00:00",
+  "config": {
+    "model": "Qwen/Qwen3-0.6B",
+    "transcoders": "mwhanna/qwen3-0.6b-transcoders-lowl0",
+    "dtype": "float32",
+    "offload": null,
+    "batch_size": 64,
+    "max_feature_nodes": 4096,
+    "prompt": "Fact: the capital of the state containing Dallas is",
+    "out_dir": "experiments/results"
+  },
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 2060",
+    "torch": "2.14.1+cu126",
+    "cuda": "12.6",
+    "transformers": "5.27.1",
+    "transformer_lens": "unknown",
+    "circuit_tracer": "unknown",
+    "python": "3.11.9",
+    "os": "Windows-10-10.0.19045-SP0"
+  },
+  "memory": [
+    {
+      "stage": "start",
+      "allocated_gb": 0.0,
+      "peak_allocated_gb": 0.0,
+      "reserved_gb": 0.0,
+      "device_free_gb": 4.983,
+      "device_total_gb": 6.0
+    },
+    {
+      "stage": "at_oom",
+      "allocated_gb": 12.199,
+      "peak_allocated_gb": 12.199,
+      "reserved_gb": 12.201,
+      "device_free_gb": 0.0,
+      "device_total_gb": 6.0
+    }
+  ],
+  "status": "out_of_memory",
+  "error": "CUDA out of memory. Tried to allocate 320.00 MiB. GPU 0 has a total capacity of 6.00 GiB of which 0 bytes is free. Process 1992 has 17179869184.00 GiB memory in use. Process 2368 has 17179869184.00 GiB memory in use. Process 12192 has 17179869184.00 GiB memory in use. Process 13092 has 17179869184.00 GiB memory in use. Process 14596 has 17179869184.00 GiB memory in use. Process 4864 has 17179869184.00 GiB memory in use. Process 15912 has 17179869184.00 GiB memory in use. Process 3500 has 17179869184.00 GiB memory in use. Process 19084 has 17179869184.00 GiB memory in use. Process 21220 has 17179869184.00 GiB memory in use. Process 26012 has 17179869184.00 GiB memory in use. Process 10252 has 17179869184.00 GiB memory in use. Process 23660 has 17179869184.00 GiB memory in use. Process 28440 has 17179869184.00 GiB memory in use. Process 14248 has 17179869184.00 GiB memory in use. Process 4 has 17179869184.00 GiB memory in use. Process 35040 has 17179869184.00 GiB memory in use. Process 14064 has 17179869184.00 GiB memory in use. Process 27720 has 17179869184.00 GiB memory in use. Process 5900 has 17179869184.00 GiB memory in use. Process 37000 has 17179869184.00 GiB memory in use. Process 5848 has 17179869184.00 GiB memory in use. Process 7924 has 17179869184.00 GiB memory in use. Process 40420 has 17179869184.00 GiB memory in use. Including non-PyTorch memory, this process has 17179869184.00 GiB memory in use. Process 7660 has 17179869184.00 GiB memory in use. Of the allocated memory 12.20 GiB is allocated by PyTorch, and 1.74 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)",
+  "peak_gpu_gb": 12.199
+}

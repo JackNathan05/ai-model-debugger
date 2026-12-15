@@ -149,6 +149,11 @@ def main() -> None:
         print(result["traceback"])
 
     result["peak_gpu_gb"] = round(torch.cuda.max_memory_allocated() / GB, 3)
+    # On Windows the NVIDIA driver can silently spill GPU allocations into system RAM
+    # ("sysmem fallback"). A peak above dedicated VRAM means the run was not truly on-GPU.
+    dedicated_gb = torch.cuda.get_device_properties(0).total_memory / GB
+    result["dedicated_vram_gb"] = round(dedicated_gb, 3)
+    result["spilled_to_system_ram"] = result["peak_gpu_gb"] > dedicated_gb
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     lazy = "lazyenc" if args.lazy_encoder else "eagerenc"
