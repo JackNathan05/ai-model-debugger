@@ -169,7 +169,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .feature-controls .field input { width: 120px; }
 .feature-controls .field input[type="search"] { width: 190px; }
 .feature-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 16px; align-items: start; }
-@media (max-width: 1000px) { .feature-layout { grid-template-columns: 1fr; } }
+@media (max-width: 1280px) { .feature-layout { grid-template-columns: 1fr; } }
 .feature-table { width: 100%; border-collapse: collapse; }
 .feature-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 8px; border-bottom: 1px solid var(--border); }
 .feature-table td { padding: 3px 8px; border-bottom: 1px solid var(--border); }
@@ -190,3 +190,22 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .badge.status-refuted { background: #fee2e2; color: #991b1b; }
 .badge.status-inconclusive { background: #fef3c7; color: #92400e; }
 .badge.status-untested { background: var(--bg); color: var(--muted); }
+
+/* ---- Feature <-> activation links ---- */
+.source-table { width: 100%; border-collapse: collapse; }
+.source-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 2px 8px 2px 0; }
+.source-table td:first-child { color: var(--text); }
+.source-table .link-btn { font-size: 11px; text-align: left; }
+.inspector-features { margin-top: 12px; }
+.inspector-features h4 { margin: 0 0 6px; font-size: 13px; }
+.linked-features { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.linked-features li { display: flex; gap: 6px; align-items: baseline; }
+
+/* Feature dictionary: descriptions and example texts */
+.dict-label { border-left: 3px solid var(--border); padding: 2px 0 2px 8px; }
+.dict-label p { margin: 2px 0; }
+.dict-examples { margin: 0; padding-left: 20px; }
+.dict-examples li { margin: 4px 0; overflow-wrap: anywhere; }
+.dict-text { white-space: pre-wrap; }
+.dict-hit { font-weight: 600; padding: 0 1px; border-radius: 2px; }
+.feature-desc { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

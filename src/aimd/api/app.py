@@ -10,6 +10,7 @@ It depends only on the Protocols in aimd.ports, never on aimd.storage or aimd.wo
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -47,6 +48,7 @@ from aimd.ports import (
     WorkerRequestError,
     WorkerUnavailableError,
 )
+from aimd.api.dictionary_routes import Labeler, install_dictionary_routes
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -115,6 +117,8 @@ def create_app(
     store: ExperimentStore,
     worker: WorkerClient,
     registry: Registry | None = None,
+    dictionary_root: Path | None = None,
+    labeler: Labeler | None = None,
 ) -> FastAPI:
     reg = registry if registry is not None else load_registry()
 
@@ -137,6 +141,7 @@ def create_app(
     app.state.store = store
     app.state.worker = worker
     app.state.registry = reg
+    install_dictionary_routes(app, reg, dictionary_root, labeler)
 
     # -- helpers -----------------------------------------------------------------------
 

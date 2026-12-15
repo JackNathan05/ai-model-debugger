@@ -18,7 +18,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 |---|---|---|---|---|
 | **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
 | **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Open: Docker worker image verification |
-| | 1.2 Feature extraction & explorer | 🟨 | ⬜ | Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Open: descriptions/examples, feature→connections, DG 1.2 |
+| | 1.2 Feature extraction & explorer | 🟨 | ⬜ | Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Examples for all 28 layers; LLM descriptions built (need credentials). Open: first real labels, feature→connections, DG 1.2 |
 | | 1.3 Attribution engine & graph | ⬜ | ⬜ | |
 | | 1.4 Intervention laboratory | ⬜ | ⬜ | |
 | | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output panel built early (Vite + React + TS) |
@@ -189,12 +189,12 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 ### Functional Requirements: Feature Explorer
 - [x] View active features associated with a prompt
-- [ ] Search features by identifier or description. _By identifier works (16259, L24:16259, L24); by description waits on feature descriptions_
+- [x] Search features by identifier or description. _Identifier (16259, L24:16259, L24) or any words, matched against descriptions; checked in the UI 2026-12-15 (mock descriptions; no real ones yet)_
 - [x] Sort features by activation strength
 - [x] Filter by model layer
 - [x] Inspect feature activation patterns across tokens
-- [ ] View example text that activates a feature
-- [ ] Inspect feature descriptions and metadata. _Metadata shown (index, layer, source set); descriptions: Neuronpedia link for Gemma Scope only, untested; none exist for the Qwen dev transcoders_
+- [x] View example text that activates a feature. _Top 10 contexts per feature from 3,000 Pile-10k contexts, all 28 layers (data/dictionary, 187 MB, built locally in 55 min); verified on L24:16259 2026-12-15_
+- [ ] Inspect feature descriptions and metadata. _Metadata, corpus frequency and max activation shown; descriptions via "Describe with Claude" (built, error path verified). Open: first real labels need Anthropic credentials (`ant auth login`)_
 - [ ] Navigate from a feature to its related connections
 
 ### Functional Requirements: Feature Details Panel
@@ -202,7 +202,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Layer or computational location
 - [x] Activation strength
 - [x] Associated token positions
-- [ ] Feature description, when available. _Neuronpedia link for Gemma Scope (untested until we run Gemma)_
+- [ ] Feature description, when available. _Shown in the details panel when one exists (Claude-written, marked as an LLM suggestion); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
 - [ ] Example activating contexts
 - [ ] Relevant upstream and downstream features
 - [ ] Available intervention controls
@@ -211,7 +211,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Feature extraction integration
 - [x] Feature dictionary management. _Transcoder sets in the model registry with pinned revisions and cache detection_
 - [x] Feature browser
-- [ ] Feature details panel. _Built; still missing example contexts, upstream/downstream features (needs Phase 1.3) and intervention controls_
+- [ ] Feature details panel. _Built, with example contexts and descriptions; still missing upstream/downstream features (needs Phase 1.3) and intervention controls_
 - [x] Token-level activation visualization
 
 ### Acceptance Criteria
@@ -226,7 +226,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] 2. Abstract the extraction methods behind a common interface?
 - [ ] 3. How will feature identifiers and metadata be stored?
 - [ ] 4. How will overlapping, polysemantic or poorly understood features be handled?
-- [ ] 5. Import feature descriptions from existing research, or generate them in the app?
+- [x] 5. Import feature descriptions from existing research, or generate them in the app? _Both: Neuronpedia links for Gemma Scope; generated in the app for the Qwen dev transcoders, which Neuronpedia does not cover (decided 2026-12-15, see docs/feature-dictionary.md)_
 - [ ] **Required outcome:** standardized feature representation schema that supports future extraction methods without a frontend redesign
 - [ ] The platform does not assume every feature maps to one clean, human-understandable concept
 
@@ -524,6 +524,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Related features
 
 ### Functional Requirements: Automated Description Generation (LLM)
+_Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example contexts, self-reported confidence). Not yet run against Claude: needs Anthropic credentials on this machine._
 - [ ] Short feature label
 - [ ] Detailed feature description
 - [ ] Example contexts
@@ -556,10 +557,10 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Generated labels are not automatically treated as ground truth
 
 ### 🚦 Decision Gate 2.1: Feature Interpretation Strategy
-- [ ] 1. Which LLM generates feature descriptions?
-- [ ] 2. Descriptions from a single feature's examples, or from relationships with surrounding features?
-- [ ] 3. How is confidence calculated?
-- [ ] 4. How are feature descriptions versioned?
+- [x] 1. Which LLM generates feature descriptions? _Claude Opus 5.5 (`claude-opus-5-5`), low effort, with server-side refusal fallback; the model that actually answered is stored with each label_
+- [ ] 2. Descriptions from a single feature's examples, or from relationships with surrounding features? _For now a single feature's top 10 corpus examples; revisit once attribution graphs (1.3) exist_
+- [ ] 3. How is confidence calculated? _Currently the LLM's own low/medium/high, not calibrated; needs a held-out-examples check_
+- [x] 4. How are feature descriptions versioned? _Append-only labels.jsonl per dictionary (transcoder set + revision); each line has model, prompt_version, date and examples used; the latest line wins_
 - [ ] 5. Can users correct labels?
 - [ ] 6. How are contradictory interpretations handled?
 - [ ] **Required outcome:** standardized feature interpretation process with evidence tracking and human review

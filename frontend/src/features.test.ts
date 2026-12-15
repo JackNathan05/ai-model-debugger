@@ -51,6 +51,13 @@ describe("parseQuery", () => {
     const s = summarize(rows);
     expect(filterFeatures(s, { ...EMPTY_FILTER, query: "paris" })).toEqual([]);
   });
+  it("matches text against feature descriptions, case-insensitively", () => {
+    const s = summarize(rows);
+    const d = new Map([["L24:16259", "Preposition after a place name"]]);
+    expect(filterFeatures(s, { ...EMPTY_FILTER, query: "PLACE" }, d).map((x) => x.key)).toEqual(["L24:16259"]);
+    expect(filterFeatures(s, { ...EMPTY_FILTER, query: "place", minLayer: 25 }, d)).toEqual([]);
+    expect(filterFeatures(s, { ...EMPTY_FILTER, query: "paris" }, d)).toEqual([]);
+  });
 });
 
 describe("filterFeatures", () => {

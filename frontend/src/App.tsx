@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
 import { latestCaptureJob } from "./activations";
-import { ActivationInspector } from "./components/ActivationInspector";
-import { FeatureExplorer } from "./components/FeatureExplorer";
+import { LinkedAnalysis } from "./components/LinkedAnalysis";
 import { ResearchRecord } from "./components/ResearchRecord";
 import { latestFeaturesJob } from "./features";
 import { ErrorBox } from "./components/ErrorBox";
@@ -505,19 +504,12 @@ export default function App() {
 
           {output && <OutputView prompt={output.prompt} result={output.result} repro={output.repro} />}
           {output && (
-            <ActivationInspector
+            <LinkedAnalysis
               key={output.experimentId}
               experimentId={output.experimentId}
               prompt={output.prompt}
-              initialJob={output.captureJob}
-            />
-          )}
-          {output && (
-            <FeatureExplorer
-              key={`features-${output.experimentId}`}
-              experimentId={output.experimentId}
-              prompt={output.prompt}
-              initialJob={output.featuresJob}
+              captureJob={output.captureJob}
+              featuresJob={output.featuresJob}
               transcoderSetId={output.repro?.transcoder_set_id ?? null}
             />
           )}

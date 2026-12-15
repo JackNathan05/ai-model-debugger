@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError, api } from "../api";
 import {
   INSPECTOR_COMPONENTS,
@@ -8,8 +8,10 @@ import {
   layoutBars,
   rowsForPosition,
 } from "../activations";
+import { featureKey } from "../features";
+import { FEATURE_INPUT_COMPONENT, FEATURE_OUTPUT_COMPONENT, checkAlignment, featuresAt, jobSide, type InspectorSelection } from "../linking";
 import { displayToken, statusLabel } from "../logic";
-import type { ActivationComponent, ActivationView, JobInfo } from "../types";
+import type { ActivationComponent, ActivationView, ExtractFeaturesResult, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
 
@@ -17,28 +19,59 @@ interface Props {
   experimentId: string;
   /** The experiment's prompt, sent unchanged (the API rejects a different prompt). */
   prompt: string;
-  /** A capture job that already succeeded for this experiment, if any. */
-  initialJob?: JobInfo | null;
+  /** The succeeded capture job for this experiment, if any (owned by the parent so the Feature explorer can see it). */
+  captureJob: JobInfo | null;
+  onCaptured: (job: JobInfo) => void;
+  /** Incremented by the Feature explorer's "Capture activations first" button; starts a capture. */
+  captureRequest?: number;
+  /** Component / layer / position, owned by the parent so the Feature explorer can point the inspector somewhere. */
+  selection: InspectorSelection;
+  onSelectionChange: Dispatch<SetStateAction<InspectorSelection>>;
+  /** The loaded feature extraction for the same experiment, if any. */
+  extraction?: { job: JobInfo; result: ExtractFeaturesResult } | null;
+  /** Select a feature (key "L24:16259") in the Feature explorer. */
+  onSelectFeature?: (key: string) => void;
 }
+
+const FEATURES_SHOWN = 10;
 
 const CHART_W = 640;
 const CHART_H = 140;
 const AXIS_H = 16;
 
-export function ActivationInspector({ experimentId, prompt, initialJob }: Props) {
-  const [captureJob, setCaptureJob] = useState<JobInfo | null>(initialJob ?? null);
+export function ActivationInspector({
+  experimentId,
+  prompt,
+  captureJob,
+  onCaptured,
+  captureRequest = 0,
+  selection,
+  onSelectionChange,
+  extraction,
+  onSelectFeature,
+}: Props) {
   const [pendingJob, setPendingJob] = useState<JobInfo | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  const [component, setComponent] = useState<ActivationComponent>("resid_pre");
+  const { component, layer, position } = selection;
+  const setComponent = (c: ActivationComponent) => onSelectionChange((s) => ({ ...s, component: c }));
+  const setPosition = (p: number) => onSelectionChange((s) => ({ ...s, position: p }));
+  const setLayer = (l: number) => onSelectionChange((s) => ({ ...s, layer: l }));
   const [view, setView] = useState<ActivationView | null>(null);
   const [viewLoading, setViewLoading] = useState(false);
-  const [position, setPosition] = useState<number | null>(null);
-  const [layer, setLayer] = useState<number | null>(null);
+  const [showAllFeatures, setShowAllFeatures] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  // The Feature explorer asked for a capture ("Capture activations first").
+  const handledRequest = useRef(captureRequest);
+  useEffect(() => {
+    if (captureRequest === handledRequest.current) return;
+    handledRequest.current = captureRequest;
+    if (!captureJob && !abort.current) void capture();
+  }, [captureRequest]);
 
   // Load the per-layer summary (all layers, all positions, no raw vectors) for the chosen component.
   useEffect(() => {
@@ -50,8 +83,11 @@ export function ActivationInspector({ experimentId, prompt, initialJob }: Props)
       .getActivations(captureJob.job_id, { component, summary: true }, ctl.signal)
       .then((v) => {
         setView(v);
-        setPosition((p) => (p !== null && p < v.tokens.length ? p : v.tokens.length - 1));
-        setLayer((l) => (l !== null && v.layers.includes(l) ? l : (v.layers[v.layers.length - 1] ?? null)));
+        onSelectionChange((s) => ({
+          ...s,
+          position: s.position !== null && s.position < v.tokens.length ? s.position : v.tokens.length - 1,
+          layer: s.layer !== null && v.layers.includes(s.layer) ? s.layer : (v.layers[v.layers.length - 1] ?? null),
+        }));
       })
       .catch((e) => {
         if (!ctl.signal.aborted) {
@@ -73,7 +109,7 @@ export function ActivationInspector({ experimentId, prompt, initialJob }: Props)
     setPendingJob(null);
     try {
       const job = await api.runCapture(experimentId, prompt, { signal: ctl.signal, onJob: setPendingJob });
-      setCaptureJob(job);
+      onCaptured(job);
     } catch (e) {
       if (!(e instanceof ApiError && e.code === "aborted")) setError(e);
     } finally {
@@ -88,6 +124,16 @@ export function ActivationInspector({ experimentId, prompt, initialJob }: Props)
   const selected = view && layer !== null && position !== null ? findRow(view, layer, position) : undefined;
   const dimPercents = selected ? dimBarPercents(selected.top) : [];
   const labelEvery = Math.max(1, Math.ceil(bars.length / 14));
+
+  // Reverse link: features extracted at the selected layer/position (same forward pass, same token positions).
+  const alignment = useMemo(
+    () => (extraction && view ? checkAlignment(jobSide(captureJob, view.tokens), jobSide(extraction.job, extraction.result.input_tokens)) : null),
+    [extraction, view, captureJob],
+  );
+  const activeHere = useMemo(
+    () => (extraction && layer !== null && position !== null && layer >= 0 ? featuresAt(extraction.result.features, layer, position) : []),
+    [extraction, layer, position],
+  );
 
   return (
     <div className="card inspector">
@@ -226,6 +272,55 @@ export function ActivationInspector({ experimentId, prompt, initialJob }: Props)
                       ))}
                     </ul>
                   </div>
+                </div>
+              )}
+
+              {selected && extraction && selected.layer >= 0 && (
+                <div className="inspector-features">
+                  <h4>
+                    Transcoder features at layer {selected.layer}, position {selected.position}
+                  </h4>
+                  {alignment && !alignment.ok ? (
+                    <p className="note small">{alignment.reason} Features are not linked to these activations.</p>
+                  ) : (
+                    <>
+                      <p className="small muted">
+                        {component === FEATURE_INPUT_COMPONENT
+                          ? "These features were computed from this vector: feature activation = the layer's transcoder encoder applied to this MLP input."
+                          : component === FEATURE_OUTPUT_COMPONENT
+                            ? "These features were computed from this layer's MLP input at this token; the transcoder's decoder writes them toward this MLP output."
+                            : "These features read this layer's MLP input at this token (switch the component to \"MLP input\" to see that vector)."}{" "}
+                        Click one to open it in the Feature explorer.
+                      </p>
+                      {activeHere.length === 0 ? (
+                        <p className="small muted">No extracted feature is active here (only the strongest 64 per token per layer are kept).</p>
+                      ) : (
+                        <ul className="linked-features small">
+                          {(showAllFeatures ? activeHere : activeHere.slice(0, FEATURES_SHOWN)).map((f) => {
+                            const key = featureKey(f.layer, f.feature);
+                            return (
+                              <li key={key}>
+                                <button
+                                  type="button"
+                                  className="link-btn mono"
+                                  onClick={() => onSelectFeature?.(key)}
+                                  title={`Select ${key} in the Feature explorer`}
+                                >
+                                  {key}
+                                </button>
+                                <span className="mono">{formatActivation(f.activation)}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {activeHere.length > FEATURES_SHOWN && (
+                        <button type="button" className="link-btn" onClick={() => setShowAllFeatures((v) => !v)}>
+                          {showAllFeatures ? "Show fewer" : `Show all ${activeHere.length}`}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
             </>

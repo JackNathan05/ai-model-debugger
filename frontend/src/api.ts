@@ -4,6 +4,7 @@ import {
   TERMINAL_STATUSES,
   type ActivationQuery,
   type ActivationView,
+  type DictionaryFeature,
   type ErrorCode,
   type Experiment,
   type ExperimentCreate,
@@ -11,6 +12,7 @@ import {
   type ExperimentUpdate,
   type ExtractFeaturesParams,
   type ExtractFeaturesResult,
+  type FeatureLabel,
   type FitCheckRequest,
   type FitCheckResponse,
   type GenerateParams,
@@ -168,6 +170,14 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     getJob: (jobId: string, signal?: AbortSignal) => request<JobInfo>("GET", `/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
     getJobResult: (jobId: string, signal?: AbortSignal) =>
       request<JobResult>("GET", `/jobs/${encodeURIComponent(jobId)}/result`, undefined, signal),
+
+    getDictionaryFeature: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
+      request<DictionaryFeature>("GET", `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}`, undefined, signal),
+    getFeatureLabels: (setId: string, signal?: AbortSignal) =>
+      request<FeatureLabel[]>("GET", `/dictionary/${encodeURIComponent(setId)}/labels?limit=5000`, undefined, signal),
+    /** Ask the backend to describe a feature with Claude. Sends its example texts to Anthropic. */
+    labelFeature: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
+      request<FeatureLabel>("POST", `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}/label`, undefined, signal),
 
     getActivations: (jobId: string, q: ActivationQuery, signal?: AbortSignal) =>
       request<ActivationView>("GET", `/jobs/${encodeURIComponent(jobId)}/activations?${activationQueryString(q)}`, undefined, signal),

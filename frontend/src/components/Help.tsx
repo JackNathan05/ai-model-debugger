@@ -24,7 +24,7 @@ export const GLOSSARY = {
   features:
     "A feature is one learned direction in the transcoder's dictionary: a pattern the model represents, such as 'a city name' or 'French'. The transcoder turns each layer's MLP input into a few active features; the number is how strongly each one fires on that token.",
   featureDescription:
-    "Human-readable descriptions come from public feature dashboards (Neuronpedia). They exist for Gemma Scope, not yet for the Qwen development transcoders.",
+    "A plain-language guess at what a feature detects, written by an external LLM (Claude) from the feature's strongest example texts on a public corpus. It is a hypothesis: check it against the examples. Gemma Scope features also have public Neuronpedia dashboards.",
   researchRecord:
     "Write down what you expect before you test it, then what actually happened. The status records whether the evidence supported the hypothesis. Saved with the experiment.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",

@@ -211,6 +211,7 @@ class ErrorCode(str, Enum):
     not_found = "not_found"
     worker_lost_job = "worker_lost_job"
     worker_unavailable = "worker_unavailable"
+    labeler_unavailable = "labeler_unavailable"
     internal = "internal"
 
 

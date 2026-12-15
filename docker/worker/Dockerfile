@@ -24,7 +24,13 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Dependencies first so code changes don't invalidate the (large) torch layer.
+# Layering keeps rebuilds cheap: torch (~10 GB with CUDA) is its own layer, keyed only on
+# its version, so editing requirements.txt or the code never reinstalls it. Building this
+# locally twice used ~40 GB of Docker disk (2026-12-15); prefer building it in CI.
+ARG TORCH_VERSION=2.14.1+cu126
+RUN pip install "torch==${TORCH_VERSION}" --index-url https://download.pytorch.org/whl/cu126
+
+# Everything else (requirements.txt also pins torch; pip sees it is already satisfied).
 COPY docker/worker/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt
 

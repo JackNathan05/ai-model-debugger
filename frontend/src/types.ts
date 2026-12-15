@@ -18,6 +18,7 @@ export type ErrorCode =
   | "not_found"
   | "worker_lost_job"
   | "worker_unavailable"
+  | "labeler_unavailable"
   | "internal";
 
 // ---- Registry ------------------------------------------------------------
@@ -302,3 +303,36 @@ export interface ExperimentDetail {
 }
 
 export const TERMINAL_STATUSES: readonly JobStatus[] = ["succeeded", "failed", "cancelled"];
+
+// ---- Feature dictionary (example texts and descriptions) -----------------
+
+/** One corpus context where a feature fired strongly. tokens[position] is the token it fired on. */
+export interface DictionaryExample {
+  context: number;
+  position: number;
+  activation: number;
+  tokens: string[];
+}
+
+/** A plain-language description of a feature. source "llm" means written by an external LLM (PRD 10.6). */
+export interface FeatureLabel {
+  layer: number;
+  feature: number;
+  label: string;
+  explanation: string;
+  confidence?: "low" | "medium" | "high";
+  source?: string;
+  model?: string;
+  prompt_version?: string;
+  created_at?: string;
+}
+
+export interface DictionaryFeature {
+  layer: number;
+  feature: number;
+  max_activation: number;
+  /** Fraction of corpus tokens it fires on. */
+  frequency: number;
+  examples: DictionaryExample[];
+  label: FeatureLabel | null;
+}

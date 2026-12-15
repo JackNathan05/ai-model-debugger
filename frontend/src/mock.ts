@@ -8,10 +8,16 @@
 // - Jobs stay queued ~0.6 s, then run for ~2.5 s with rising progress.
 // - capture_activations jobs are supported; GET /api/jobs/{id}/activations returns deterministic fake
 //   activations (64 dims per vector) with the same statistics the worker computes.
+// - The seeded "Capital of France" experiment already has a capture and a feature extraction, so the
+//   feature <-> activation links (Feature explorer "Where it reads from", inspector feature list) work at once.
+// - A prompt containing "#retokenize" gives its extract_features job different input_token_ids than the
+//   experiment, to show the "positions do not line up" warning instead of links.
 
 import { summarizeVector } from "./activations";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  DictionaryFeature,
+  FeatureLabel,
   ExperimentUpdate,
   ActiveFeature,
   ExtractFeaturesResult,
@@ -92,6 +98,9 @@ const QUEUED_MS = 600;
 const RUN_MS = 2500;
 
 // ---- helpers -------------------------------------------------------------
+
+/** Feature descriptions written through the mock "Describe" endpoint. */
+const mockLabels = new Map<string, FeatureLabel>();
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -333,7 +342,8 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
   } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
   } else if (params.kind === "extract_features") {
-    outcome = fakeFeatures(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
+    const ids = exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId);
+    outcome = fakeFeatures(params.prompt, r.model.n_layers, params.prompt.includes("#retokenize") ? [1, ...ids] : ids);
   } else {
     const input = mockTokenize(params.prompt);
     const nRows = input.length * (r.model.n_layers * 4 + 1);
@@ -410,6 +420,7 @@ function createExperiment(body: ExperimentCreate, now: number): Experiment {
 }
 
 export function resetMock(): void {
+  mockLabels.clear();
   experiments.clear();
   jobs.clear();
   const base = Date.now();
@@ -425,6 +436,11 @@ export function resetMock(): void {
   for (const [prompt, title, ago] of seeds) {
     const exp = createExperiment({ prompt, title, load }, base - ago);
     submitJob(exp, { kind: "generate", prompt, generation: { max_new_tokens: 16, temperature: 0, top_p: 1, seed: 0 } }, base - ago, true);
+    if (title === "Capital of France") {
+      refresh([...jobs.values()].at(-1)!, base); // records the experiment's input_token_ids
+      submitJob(exp, { kind: "capture_activations", prompt }, base - ago + 1000, true);
+      submitJob(exp, { kind: "extract_features", prompt, top_k_per_position: 64 }, base - ago + 2000, true);
+    }
   }
   for (const j of jobs.values()) refresh(j, base);
 }
@@ -440,6 +456,34 @@ async function readBody<T>(init?: RequestInit): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+// ---- fake feature dictionary ---------------------------------------------
+// Deterministic examples for every feature; labels are written only by POST .../label
+// (the real backend calls Claude), so the "Describe" flow can be exercised offline.
+
+const MOCK_SENTENCES = [
+  "The city of Patras is the third largest in Greece.",
+  "In the 1990s the company moved its offices to Berlin.",
+  "See https://example.org/docs for the full list of options.",
+  "The University of Toronto announced the results on Monday.",
+];
+
+export function mockDictionaryFeature(layer: number, feature: number): DictionaryFeature | null {
+  if (feature % 7 === 3) return null; // some features never fire on the corpus
+  const examples = MOCK_SENTENCES.map((text, i) => {
+    const tokens = mockTokenize(text);
+    const position = (feature + i * 3) % tokens.length;
+    return { context: (feature * 31 + i) % 4000, position, activation: Math.round((12 - i * 2.5) * 10) / 10, tokens };
+  });
+  return {
+    layer,
+    feature,
+    max_activation: examples[0]!.activation,
+    frequency: ((feature % 50) + 1) / 100000,
+    examples,
+    label: mockLabels.get(`L${layer}:${feature}`) ?? null,
+  };
 }
 
 export async function mockFetch(input: string, init?: RequestInit, opts: { latencyMs?: number } = {}): Promise<Response> {
@@ -512,6 +556,30 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       );
     }
     return json(202, submitJob(exp, body.params, now));
+  }
+  if ((m = path.match(/^\/api\/dictionary\/([^/]+)\/features\/(\d+)\/(\d+)(\/label)?$/))) {
+    const layer = Number(m[2]);
+    const feature = Number(m[3]);
+    const d = mockDictionaryFeature(layer, feature);
+    if (!d) return apiError(404, "not_found", `L${layer}:${feature} never fired on the dictionary corpus, so there are no examples.`);
+    if (method === "POST" && m[4]) {
+      const label: FeatureLabel = {
+        layer,
+        feature,
+        label: `mock description of L${layer}:${feature}`,
+        explanation: "Written by the mock backend; the real one asks Claude.",
+        confidence: "low",
+        source: "llm",
+        model: "mock",
+        created_at: new Date(now).toISOString(),
+      };
+      mockLabels.set(`L${layer}:${feature}`, label);
+      return json(200, label);
+    }
+    if (method === "GET" && !m[4]) return json(200, d);
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/dictionary\/([^/]+)\/labels$/))) {
+    return json(200, [...mockLabels.values()]);
   }
   if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)\/activations$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));

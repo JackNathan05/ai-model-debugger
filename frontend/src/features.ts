@@ -19,7 +19,7 @@ export interface FeatureSummary {
 export type FeatureSort = "max" | "total" | "layer" | "positions";
 
 export interface FeatureFilter {
-  /** Free text: a feature index ("16259"), a key ("L24:16259" / "24:16259") or a layer ("L24"). */
+  /** A feature index ("16259"), a key ("L24:16259" / "24:16259"), a layer ("L24") or description text. */
   query: string;
   minLayer: number | null;
   maxLayer: number | null;
@@ -63,12 +63,23 @@ export function parseQuery(q: string): { layer?: number; feature?: number } | nu
   return { feature: NaN }; // unparseable: matches nothing
 }
 
-export function filterFeatures(items: readonly FeatureSummary[], f: FeatureFilter): FeatureSummary[] {
+/**
+ * Filter features. A query that is not a feature index, key or layer is matched (case-insensitively)
+ * against `descriptions` (feature key -> description text), so "year" finds a feature labelled
+ * "decade digit in years". Features without a description never match a text query.
+ */
+export function filterFeatures(
+  items: readonly FeatureSummary[],
+  f: FeatureFilter,
+  descriptions?: ReadonlyMap<string, string>,
+): FeatureSummary[] {
   const q = parseQuery(f.query);
+  const text = q && Number.isNaN(q.feature) ? f.query.trim().toLowerCase() : null;
   return items.filter((s) => {
     if (f.minLayer !== null && s.layer < f.minLayer) return false;
     if (f.maxLayer !== null && s.layer > f.maxLayer) return false;
     if (f.position !== null && !s.byPosition.has(f.position)) return false;
+    if (text !== null) return descriptions?.get(s.key)?.toLowerCase().includes(text) ?? false;
     if (q) {
       if (q.layer !== undefined && s.layer !== q.layer) return false;
       if (q.feature !== undefined && s.feature !== q.feature) return false;
