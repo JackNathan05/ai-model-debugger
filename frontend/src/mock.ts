@@ -13,10 +13,17 @@
 // - A prompt containing "#retokenize" gives its extract_features job different input_token_ids than the
 //   experiment, to show the "positions do not line up" warning instead of links.
 // - attribute jobs return a small hand-made graph (tokens -> features -> outputs, some negative edges).
+//   A prompt containing "#big" gives a synthetic 1,500-node / 25,000-edge graph ("#big=5000" for 5,000 nodes)
+//   to check large graphs in the browser; "#noreserve" gives a graph without hidden connections (like old
+//   graphs). Chosen output tokens (target_token_ids / target_tokens) replace the explained ones.
+// - intervene jobs shift the next-token probabilities deterministically: setting a feature to 0 moves the
+//   top token one way, scaling it up moves it the other (which way depends on the feature number).
 
 import { summarizeVector } from "./activations";
+import { applyTargets, attachReserve, bigGraphFor, mockGraphSummary, mockNeighbours } from "./graphMock";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
+  AttributeParams,
   AttributeResult,
   GraphEdge,
   GraphNode,
@@ -35,6 +42,8 @@ import type {
   FitCheckResponse,
   GenerateParams,
   GenerateResult,
+  InterveneParams,
+  InterveneResult,
   JobInfo,
   JobParams,
   JobResult,
@@ -240,6 +249,61 @@ function fakeGenerate(params: GenerateParams): { result: GenerateResult; tokenId
   };
 }
 
+// ---- fake intervention -----------------------------------------------------
+
+/**
+ * Deterministic fake intervention: the baseline is the generate job's next-token list; the modified run
+ * multiplies the top token's probability by a factor that depends on the features and values changed.
+ */
+function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[]): MockJob["outcome"] {
+  const n = ids.length;
+  for (const iv of params.interventions) {
+    if (iv.layer >= nLayers || iv.position >= n || iv.position < 0) {
+      return {
+        error: {
+          code: "invalid_request",
+          message: `Intervention at layer ${iv.layer}, position ${iv.position} is out of range for ${n} tokens and ${nLayers} layers.`,
+          hint: "Pick token positions and a layer that exist in this prompt and model.",
+        },
+      };
+    }
+  }
+  const base = fakeGenerate({ kind: "generate", prompt: params.prompt, generation: params.generation ?? { max_new_tokens: 16, temperature: 0, top_p: 1, seed: 0 } });
+  const baseline = base.result.next_token_top_k;
+  let shift = 0;
+  for (const iv of params.interventions) {
+    const supports = hash(iv.layer, iv.feature) % 2 === 0 ? 1 : -1;
+    shift += iv.value === 0 ? -0.9 * supports : 0.5 * supports * Math.log1p(Math.abs(iv.value));
+  }
+  shift /= Math.max(1, Math.sqrt(params.interventions.length));
+  if (params.freeze_attention === false) shift *= 1.3;
+  const rest = 1 - baseline.reduce((a, t) => a + t.prob, 0);
+  const raw = baseline.map((t, i) => (i === 0 ? t.prob * Math.exp(shift) : t.prob * Math.exp(-shift / 4)));
+  const z = raw.reduce((a, b) => a + b, 0) + rest;
+  const modified: TokenProb[] = baseline
+    .map((t, i) => ({ ...t, prob: Number((raw[i]! / z).toFixed(4)) }))
+    .sort((a, b) => b.prob - a.prob);
+  const q = new Map(modified.map((t) => [t.token_id, t.prob]));
+  let kl = baseline.reduce((a, t) => a + t.prob * Math.log(t.prob / Math.max(q.get(t.token_id) ?? 1e-9, 1e-9)), 0);
+  kl += rest > 0 ? rest * Math.log(rest / (rest / z)) : 0;
+  let generated: string | null = null;
+  if (params.generation) {
+    const words = mockTokenize(modified[0]!.token === baseline[0]!.token ? base.result.output_text : `${modified[0]!.token} is what the modified model says instead.`);
+    generated = words.slice(0, params.generation.max_new_tokens).join("");
+  }
+  const result: InterveneResult = {
+    kind: "intervene",
+    freeze_attention: params.freeze_attention ?? true,
+    baseline_top_k: baseline,
+    modified_top_k: modified,
+    kl_divergence: Number(Math.max(kl, 0).toFixed(6)),
+    generated_text: generated,
+    interventions: params.interventions,
+    generation: params.generation ?? null,
+  };
+  return { result, tokenIds: ids };
+}
+
 // ---- fake attribution graph ------------------------------------------------
 
 /**
@@ -373,6 +437,16 @@ export function mockActivationView(
   return { component: q.component, layers, tokens: [...tokens], rows };
 }
 
+// Graph extras (graphMock.ts): "#big" prompts give a large synthetic graph, chosen output tokens replace
+// the explained ones, and every graph but one from a "#noreserve" prompt gets hidden connections.
+function mockAttributeExtras(outcome: { result: AttributeResult; tokenIds: number[] }, params: AttributeParams): MockJob["outcome"] {
+  const big = bigGraphFor(params.prompt, outcome.result.input_tokens);
+  const base = big ?? outcome.result;
+  const r = applyTargets(base, params, tokenId);
+  if ("error" in r) return { error: r.error };
+  return { result: params.prompt.includes("#noreserve") ? r.result : attachReserve(r.result), tokenIds: outcome.tokenIds };
+}
+
 // ---- state ---------------------------------------------------------------
 
 interface MockJob {
@@ -387,7 +461,7 @@ const experiments = new Map<string, Experiment>();
 const jobs = new Map<string, MockJob>();
 
 function repro(load: LoadConfig, model: ModelSpec, tc: TranscoderSetSpec, params: JobParams, ids: number[]): ReproMetadata {
-  const generation = params.kind === "generate" ? params.generation : null;
+  const generation = params.kind === "generate" ? params.generation : params.kind === "intervene" ? (params.generation ?? null) : null;
   return {
     model_id: model.id, model_revision: model.revision, transcoder_set_id: tc.id, transcoder_revision: tc.revision,
     dtype: load.dtype, lazy_encoder: load.lazy_encoder, lazy_decoder: load.lazy_decoder, offload: load.offload,
@@ -419,8 +493,10 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
     outcome = { error: { code: "internal", message: "The worker hit an unexpected error (mock).", hint: null } };
   } else if (params.kind === "generate") {
     outcome = fakeGenerate(params);
+  } else if (params.kind === "intervene") {
+    outcome = fakeIntervene(params, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
   } else if (params.kind === "attribute") {
-    outcome = fakeGraph(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId));
+    outcome = mockAttributeExtras(fakeGraph(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId)), params);
   } else if (params.kind === "extract_features") {
     const ids = exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId);
     outcome = fakeFeatures(params.prompt, r.model.n_layers, params.prompt.includes("#retokenize") ? [1, ...ids] : ids);
@@ -624,8 +700,11 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     const exp = experiments.get(decodeURIComponent(m[1]!));
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
     const body = await readBody<{ params: JobParams }>(init);
-    if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute"].includes(body.params.kind)) {
-      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations, extract_features and attribute jobs.");
+    if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute", "intervene"].includes(body.params.kind)) {
+      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations, extract_features, attribute and intervene jobs.");
+    }
+    if (body.params.kind === "intervene" && !(body.params.interventions?.length > 0)) {
+      return json(422, { detail: [{ loc: ["body", "params", "intervene", "interventions"], msg: "List should have at least 1 item" }] });
     }
     if (body.params.prompt !== exp.prompt) {
       return apiError(
@@ -689,6 +768,32 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     const summaryParam = url.searchParams.get("summary");
     const summary = summaryParam === null ? layer === null : summaryParam === "true";
     return json(200, mockActivationView(tokens, nLayers, { component, layer, positions, summary }));
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)\/graph\/neighbours$/))) {
+    const job = jobs.get(decodeURIComponent(m[1]!));
+    if (!job) return apiError(404, "not_found", "Job not found.");
+    if (job.params.kind !== "attribute" || "error" in job.outcome || job.outcome.result.kind !== "attribute") {
+      return apiError(409, "invalid_request", "Only finished attribute jobs have a graph.");
+    }
+    const dir = url.searchParams.get("direction") === "out" ? "out" : "in";
+    const page = mockNeighbours(job.info.job_id, job.outcome.result, url.searchParams.get("node") ?? "", dir,
+      Number(url.searchParams.get("limit") ?? 25), Number(url.searchParams.get("offset") ?? 0));
+    if (!page) {
+      return apiError(404, "not_found", "This graph was built before hidden connections were saved with it, so only the connections on screen can be shown.",
+        "Rebuild the graph to be able to load more connections from the full graph.");
+    }
+    return json(200, page);
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/experiments\/([^/]+)\/graphs$/))) {
+    const exp = experiments.get(decodeURIComponent(m[1]!));
+    if (!exp) return apiError(404, "not_found", "Experiment not found.");
+    const list = [...jobs.values()]
+      .filter((j) => j.info.experiment_id === exp.id && j.params.kind === "attribute")
+      .map((j) => ({ j, info: refresh(j, now) }))
+      .filter(({ info }) => info.status === "succeeded")
+      .sort((a, b) => Date.parse(b.info.created_at) - Date.parse(a.info.created_at))
+      .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
+    return json(200, list);
   }
   if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)(\/result)?$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));

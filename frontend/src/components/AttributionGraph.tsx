@@ -1,29 +1,41 @@
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { formatActivation } from "../activations";
 import { featureKey, neuronpediaUrl } from "../features";
 import {
   DEFAULT_VIEW,
+  NO_EXTRA,
+  addNeighbours,
+  describeTargets,
   edgeKey,
   expandEdges,
   exportGraph,
+  formatProb,
   graphLayers,
   layoutGraph,
   maxAbsWeight,
+  mergeGraph,
   neighbourhood,
   nodeEdges,
   nodeName,
   pathBetween,
+  placeNewNodes,
+  targetParams,
+  typedTargetProblem,
   visibleGraph,
+  type GraphExtra,
+  type GraphSummary,
   type GraphView,
+  type TargetChoice,
   type Visible,
 } from "../graph";
-import { displayToken, statusLabel } from "../logic";
-import type { AttributeResult, FeatureLabel, GraphEdge, GraphNode, JobInfo } from "../types";
+import { displayToken, latestGenerateJob, statusLabel } from "../logic";
+import type { AttributeResult, FeatureLabel, GraphEdge, GraphNode, JobInfo, TokenProb } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary } from "./FeatureDictionary";
 import { Help } from "./Help";
+import { InterventionControls } from "./InterventionControls";
 
 interface Props {
   experimentId: string;
@@ -42,8 +54,9 @@ type Selection = { type: "node"; id: string } | { type: "edge"; id: string } | n
 
 const COLORS = { feature: "#ea580c", error: "#9aa3b2", token: "#1d2330", logit: "#1f8a4c", positive: "#2563eb", negative: "#c23a3a" };
 
-const STYLE: cytoscape.StylesheetJson = [
-  { selector: "node", style: { width: 11, height: 11, "background-color": COLORS.feature, label: "", "font-size": 10 } },
+export const GRAPH_STYLE: cytoscape.StylesheetJson = [
+  // min-zoomed-font-size: Cytoscape skips labels smaller than this many screen pixels (unreadable, and slow to draw).
+  { selector: "node", style: { width: 11, height: 11, "background-color": COLORS.feature, label: "", "font-size": 10, "min-zoomed-font-size": 6 } },
   { selector: 'node[kind = "error"]', style: { shape: "diamond", "background-color": COLORS.error, width: 10, height: 10 } },
   {
     selector: 'node[kind = "token"], node[kind = "logit"]',
@@ -93,6 +106,48 @@ const STYLE: cytoscape.StylesheetJson = [
   { selector: 'node.lit[kind = "token"], node.lit[kind = "logit"]', style: { label: "data(text)", color: "#fff", "text-valign": "center", "text-margin-y": 0, "text-background-opacity": 0 } },
   { selector: "node.chosen", style: { "border-width": 3, "border-color": "#111827", "z-index": 20 } },
   { selector: "node.pathend", style: { "border-width": 3, "border-color": "#9a6a00" } },
+  // Loaded later from the full graph (hidden by pruning or the display caps).
+  { selector: "node.extra", style: { "border-width": 1.5, "border-style": "dashed", "border-color": "#1d2330" } },
+  { selector: "edge.extra", style: { "line-style": "dashed" } },
+];
+
+/** Above this many elements, drawing switches to settings for large graphs (see cyOptions). */
+export const LARGE_GRAPH_ELEMENTS = 4000;
+/** Hidden connections loaded per click of "Load more". */
+const MORE_PAGE = 25;
+
+function webglAvailable(): boolean {
+  try {
+    return !!document.createElement("canvas").getContext("webgl2");
+  } catch {
+    return false;
+  }
+}
+
+/** Cytoscape options. Large graphs skip edges and use a cached texture while panning or zooming. */
+export function cyOptions(nElements: number, webgl: boolean): Partial<cytoscape.CytoscapeOptions> {
+  const large = nElements > LARGE_GRAPH_ELEMENTS;
+  return {
+    hideEdgesOnViewport: large,
+    textureOnViewport: large && !webgl,
+    pixelRatio: large ? 1 : "auto",
+    motionBlur: false,
+    ...(webgl ? { webgl: true } : {}),
+  } as Partial<cytoscape.CytoscapeOptions>;
+}
+
+// Class flags kept per element, so only elements whose state changes are touched (cheap on big graphs).
+const F_HIDDEN = 1;
+const F_DIM = 2;
+const F_LIT = 4;
+const F_CHOSEN = 8;
+const F_PATHEND = 16;
+const FLAG_CLASSES: [number, string][] = [
+  [F_HIDDEN, "hidden"],
+  [F_DIM, "dim"],
+  [F_LIT, "lit"],
+  [F_CHOSEN, "chosen"],
+  [F_PATHEND, "pathend"],
 ];
 
 function formatWeight(w: number): string {
@@ -103,9 +158,31 @@ function percent(x: number): string {
   return `${Math.round(x * 100)}%`;
 }
 
+function shortTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+interface MoreState {
+  loaded: number;
+  total: number | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export function AttributionGraph({ experimentId, prompt, initialJob, transcoderSetId, focusFeature, onOpenFeature }: Props) {
   const [job, setJob] = useState<JobInfo | null>(initialJob ?? null);
+  /** The graph as built by the worker. */
   const [result, setResult] = useState<AttributeResult | null>(null);
+  /** Hidden nodes and edges loaded since from the full graph ("Load more"). */
+  const [extra, setExtra] = useState<GraphExtra>(NO_EXTRA);
+  const [more, setMore] = useState<Map<string, MoreState>>(new Map());
+  const [graphs, setGraphs] = useState<GraphSummary[]>([]);
+  const [topK, setTopK] = useState<TokenProb[] | null>(null);
+  const [targetMode, setTargetMode] = useState<"auto" | "chosen">("auto");
+  const [chosen, setChosen] = useState<TargetChoice[]>([]);
+  /** WebGL drawing: null = automatic (on for large graphs when the browser supports it). */
+  const [webglChoice, setWebgl] = useState<boolean | null>(null);
   const [pendingJob, setPendingJob] = useState<JobInfo | null>(null);
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -118,26 +195,80 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const [labels, setLabels] = useState<Map<string, FeatureLabel>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
+  const flagsRef = useRef<Map<string, number>>(new Map());
   const abort = useRef<AbortController | null>(null);
+  const loadCtl = useRef<AbortController | null>(null);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(
+    () => () => {
+      abort.current?.abort();
+      loadCtl.current?.abort();
+    },
+    [],
+  );
 
-  // Re-open the experiment's last graph.
-  useEffect(() => {
-    if (!initialJob) return;
+  function showGraph(j: JobInfo, r: AttributeResult) {
+    setJob(j);
+    setResult(r);
+    setExtra(NO_EXTRA);
+    setMore(new Map());
+    setView(DEFAULT_VIEW);
+    setSelection(null);
+    setPath(null);
+    setPathStart(null);
+  }
+
+  /** Load a saved graph of this experiment. */
+  function openGraph(jobId: string, known?: JobInfo) {
+    loadCtl.current?.abort();
     const ctl = new AbortController();
+    loadCtl.current = ctl;
     setLoading(true);
-    api
-      .getAttribution(initialJob.job_id, ctl.signal)
-      .then((r) => setResult(r))
+    setError(null);
+    Promise.all([known ? Promise.resolve(known) : api.getJob(jobId, ctl.signal), api.getAttribution(jobId, ctl.signal)])
+      .then(([j, r]) => {
+        showGraph(j, r);
+        // Its result is stored now, so the list can say what it explains.
+        setGraphs((gs) =>
+          gs.map((g) =>
+            g.job_id === j.job_id && g.targets === null
+              ? { ...g, targets: r.logit_targets, target_mode: r.pruning.target_mode === "chosen" ? "chosen" : "auto" }
+              : g,
+          ),
+        );
+      })
       .catch((e) => {
         if (!ctl.signal.aborted) setError(e);
       })
       .finally(() => {
         if (!ctl.signal.aborted) setLoading(false);
       });
-    return () => ctl.abort();
+  }
+
+  // Re-open the experiment's last graph.
+  useEffect(() => {
+    if (initialJob) openGraph(initialJob.job_id, initialJob);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialJob]);
+
+  // The experiment's saved graphs, and the model's top next-token predictions to pick targets from.
+  useEffect(() => {
+    const ctl = new AbortController();
+    api
+      .listGraphs(experimentId, ctl.signal)
+      .then(setGraphs)
+      .catch(() => undefined); // an older API without the list: only the latest graph is offered
+    api
+      .getExperiment(experimentId, ctl.signal)
+      .then(async (d) => {
+        const gen = latestGenerateJob(d.jobs);
+        if (!gen) return;
+        const r = await api.getJobResult(gen.job_id, ctl.signal);
+        if (r.kind === "generate") setTopK(r.next_token_top_k);
+      })
+      .catch(() => undefined); // without predictions the user can still type a token
+    return () => ctl.abort();
+  }, [experimentId]);
 
   // Descriptions written so far, to name features in the graph. A missing dictionary is not an error here.
   useEffect(() => {
@@ -150,11 +281,20 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     return () => ctl.abort();
   }, [transcoderSetId]);
 
-  const nodesById = useMemo(() => new Map((result?.nodes ?? []).map((n) => [n.id, n])), [result]);
-  const edgesById = useMemo(() => new Map((result?.edges ?? []).map((e) => [edgeKey(e), e])), [result]);
+  /** The graph on screen: as built, plus what was loaded from the full graph. */
+  const graph = useMemo(() => (result ? mergeGraph(result, extra) : null), [result, extra]);
+  const extraIds = useMemo(() => new Set([...extra.nodes.map((n) => n.id), ...extra.edges.map(edgeKey)]), [extra]);
+  const nodesById = useMemo(() => new Map((graph?.nodes ?? []).map((n) => [n.id, n])), [graph]);
+  const edgesById = useMemo(() => new Map((graph?.edges ?? []).map((e) => [edgeKey(e), e])), [graph]);
+  // Weights are scaled to the strongest edge of the graph as built, so loading more keeps the scale.
   const maxW = useMemo(() => maxAbsWeight(result?.edges ?? []), [result]);
   const layers = useMemo(() => graphLayers(result?.nodes ?? []), [result]);
-  const visible = useMemo(() => (result ? visibleGraph(result, view) : null), [result, view]);
+  const visible = useMemo(() => (graph ? visibleGraph(graph, view, maxW) : null), [graph, view, maxW]);
+  const large = (result?.nodes.length ?? 0) + (result?.edges.length ?? 0) > LARGE_GRAPH_ELEMENTS;
+  const canWebgl = useMemo(() => webglAvailable(), []);
+  const webgl = canWebgl && (webglChoice ?? large);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
 
   const describe = (n: GraphNode): string | null => {
     if (n.kind !== "feature" || n.layer == null || n.feature == null) return null;
@@ -163,42 +303,61 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const describeRef = useRef(describe);
   describeRef.current = describe;
 
-  // Build the Cytoscape graph whenever a new result arrives.
+  /** Cytoscape elements; those not visible start hidden, so a big graph is not styled twice on load. */
+  function elementsFor(r: AttributeResult, nodes: readonly GraphNode[], edges: readonly GraphEdge[], pos: Map<string, { x: number; y: number }>, max: number, cls = ""): ElementDefinition[] {
+    const vis = visibleRef.current;
+    const flags = flagsRef.current;
+    const classes = (id: string, shown: boolean) => {
+      if (!vis || shown) return cls;
+      flags.set(id, F_HIDDEN);
+      return cls ? `${cls} hidden` : "hidden";
+    };
+    const prob = new Map(r.logit_targets.map((t) => [t.token, t.prob]));
+    const out: ElementDefinition[] = [];
+    for (const n of nodes) {
+      const text =
+        n.kind === "token"
+          ? displayToken(n.label ?? r.input_tokens[n.position ?? 0] ?? "")
+          : n.kind === "logit"
+            ? `${displayToken(n.label ?? "")} ${formatProb(prob.get(n.label ?? "") ?? 0)}`
+            : "";
+      const desc = describeRef.current(n);
+      const name = desc ? `${nodeName(n, r.input_tokens)} · ${desc}` : nodeName(n, r.input_tokens);
+      out.push({ group: "nodes", data: { id: n.id, kind: n.kind, text, name }, position: { ...(pos.get(n.id) ?? { x: 0, y: 0 }) }, classes: classes(n.id, !!vis?.nodes.has(n.id)) });
+    }
+    for (const e of edges) {
+      out.push({
+        group: "edges",
+        data: { id: edgeKey(e), source: e.source, target: e.target, mag: Math.min(1, Math.abs(e.weight) / max), sign: Math.sign(e.weight) },
+        classes: classes(edgeKey(e), !!vis?.edges.has(edgeKey(e))),
+      });
+    }
+    return out;
+  }
+
+  // Build the Cytoscape graph whenever a new result arrives (or the drawing mode changes).
   useEffect(() => {
     if (!result || !containerRef.current) return;
+    const t0 = performance.now();
     const pos = layoutGraph(result);
     const max = maxAbsWeight(result.edges) || 1;
-    const lastProb = new Map(result.logit_targets.map((t) => [t.token, t.prob]));
-    const elements: ElementDefinition[] = [
-      ...result.nodes.map((n) => {
-        const text =
-          n.kind === "token"
-            ? displayToken(n.label ?? result.input_tokens[n.position ?? 0] ?? "")
-            : n.kind === "logit"
-              ? `${displayToken(n.label ?? "")} ${percent(lastProb.get(n.label ?? "") ?? 0)}`
-              : "";
-        const desc = describeRef.current(n);
-        return {
-          group: "nodes" as const,
-          data: { id: n.id, kind: n.kind, text, name: desc ? `${nodeName(n, result.input_tokens)} · ${desc}` : nodeName(n, result.input_tokens) },
-          position: { ...pos.get(n.id)! },
-        };
-      }),
-      ...result.edges.map((e) => ({
-        group: "edges" as const,
-        data: { id: edgeKey(e), source: e.source, target: e.target, mag: Math.abs(e.weight) / max, sign: Math.sign(e.weight) },
-      })),
-    ];
+    flagsRef.current = new Map();
+    const elements = elementsFor(result, result.nodes, result.edges, pos, max);
+    // Redrawn (e.g. WebGL switched): keep what was loaded from the full graph.
+    if (extra.edges.length || extra.nodes.length) {
+      elements.push(...elementsFor(result, extra.nodes, extra.edges, placeNewNodes(result, result.nodes, extra.nodes), max, "extra"));
+    }
     const cy = cytoscape({
       container: containerRef.current,
       elements,
-      style: STYLE,
+      style: GRAPH_STYLE,
       layout: { name: "preset" },
       boxSelectionEnabled: false,
       selectionType: "single",
       wheelSensitivity: 0.3,
       minZoom: 0.05,
       maxZoom: 4,
+      ...cyOptions(elements.length, webgl),
     });
     cy.on("tap", "node", (ev) => setSelection({ type: "node", id: ev.target.id() }));
     cy.on("tap", "edge", (ev) => setSelection({ type: "edge", id: ev.target.id() }));
@@ -209,27 +368,46 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     cy.on("mouseout", "node", () => setHover(null));
     cyRef.current = cy;
     cy.fit(undefined, 20);
+    if (import.meta.env.DEV) console.debug(`[graph] built ${elements.length} elements in ${(performance.now() - t0).toFixed(0)} ms (webgl ${webgl})`);
     return () => {
       cy.destroy();
       cyRef.current = null;
     };
-  }, [result]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, webgl]);
+
+  // Add what "Load more" fetched, next to the nodes already drawn, without moving anything.
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy || !result || !graph) return;
+    const newNodes = extra.nodes.filter((n) => cy.getElementById(n.id).empty());
+    const newEdges = extra.edges.filter((e) => cy.getElementById(edgeKey(e)).empty());
+    if (newNodes.length === 0 && newEdges.length === 0) return;
+    const drawn = graph.nodes.filter((n) => !newNodes.includes(n));
+    const pos = placeNewNodes(result, drawn, newNodes);
+    cy.batch(() => {
+      cy.add(elementsFor(result, newNodes, newEdges, pos, maxAbsWeight(result.edges) || 1, "extra"));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extra]);
 
   // Keep descriptions in node names current as labels arrive.
   useEffect(() => {
     const cy = cyRef.current;
-    if (!cy || !result) return;
+    if (!cy || !graph) return;
     cy.batch(() => {
-      for (const n of result.nodes) {
+      for (const n of graph.nodes) {
         if (n.kind !== "feature") continue;
         const desc = describe(n);
-        cy.getElementById(n.id).data("name", desc ? `${nodeName(n, result.input_tokens)} · ${desc}` : nodeName(n, result.input_tokens));
+        const name = desc ? `${nodeName(n, graph.input_tokens)} · ${desc}` : nodeName(n, graph.input_tokens);
+        const el = cy.getElementById(n.id);
+        if (el.nonempty() && el.data("name") !== name) el.data("name", name);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labels, result]);
+  }, [labels, graph]);
 
-  // Visibility, selection and path highlighting.
+  // Visibility, selection and path highlighting. Only elements whose classes change are touched.
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy || !visible) return;
@@ -247,19 +425,26 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
       const e = edgesById.get(selection.id);
       if (e) [selection.id, e.source, e.target].forEach((x) => lit.add(x));
     }
+    const flags = flagsRef.current;
     cy.batch(() => {
       cy.elements().forEach((el) => {
         const id = el.id();
-        const shown = el.isNode() ? visible.nodes.has(id) : visible.edges.has(id);
-        el.toggleClass("hidden", !shown);
+        const isNode = el.isNode();
+        const shown = isNode ? visible.nodes.has(id) : visible.edges.has(id);
         const onPath = path ? path.nodes.has(id) || path.edges.has(id) : true;
-        el.toggleClass("dim", !onPath || (lit.size > 0 && !lit.has(id) && !path));
-        el.toggleClass("lit", lit.has(id) || (path !== null && onPath && el.isNode()));
-        el.toggleClass("chosen", selection?.type === "node" && selection.id === id);
-        el.toggleClass("pathend", pathStart === id);
+        let f = 0;
+        if (!shown) f |= F_HIDDEN;
+        if (!onPath || (lit.size > 0 && !lit.has(id) && !path)) f |= F_DIM;
+        if (lit.has(id) || (path !== null && onPath && isNode)) f |= F_LIT;
+        if (selection?.type === "node" && selection.id === id) f |= F_CHOSEN;
+        if (pathStart === id) f |= F_PATHEND;
+        const before = flags.get(id) ?? 0;
+        if (f === before) return;
+        flags.set(id, f);
+        for (const [bit, cls] of FLAG_CLASSES) if ((f & bit) !== (before & bit)) el.toggleClass(cls, (f & bit) !== 0);
       });
     });
-  }, [visible, selection, path, pathStart, edgesById]);
+  }, [visible, selection, path, pathStart, edgesById, extra]);
 
   // Select a feature asked for by the Feature explorer.
   useEffect(() => {
@@ -282,18 +467,43 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     setRunning(true);
     setError(null);
     setPendingJob(null);
+    const t = targetMode === "chosen" ? targetParams(chosen) : { ids: [], tokens: [] };
     try {
-      const out = await api.runAttribute(experimentId, prompt, { signal: ctl.signal, onJob: setPendingJob, intervalMs: 1500 });
-      setJob(out.job);
-      setView(DEFAULT_VIEW);
-      setSelection(null);
-      setPath(null);
-      setPathStart(null);
-      setResult(out.result);
+      const out = await api.runAttribute(experimentId, prompt, {
+        signal: ctl.signal,
+        onJob: setPendingJob,
+        intervalMs: 1500,
+        targetTokenIds: t.ids,
+        targetTokens: t.tokens,
+      });
+      showGraph(out.job, out.result);
+      api
+        .listGraphs(experimentId, ctl.signal)
+        .then(setGraphs)
+        .catch(() => undefined);
     } catch (e) {
       if (!ctl.signal.aborted) setError(e);
     } finally {
       if (abort.current === ctl) setRunning(false);
+    }
+  }
+
+  /** Fetch the next page of a node's hidden connections and draw them. */
+  async function loadMore(id: string, direction: "in" | "out") {
+    if (!job || !graph) return;
+    const key = `${direction}:${id}`;
+    const cur = more.get(key) ?? { loaded: 0, total: null, loading: false, error: null };
+    if (cur.loading) return;
+    const set = (s: MoreState) => setMore((m) => new Map(m).set(key, s));
+    set({ ...cur, loading: true, error: null });
+    try {
+      const page = await api.getGraphNeighbours(job.job_id, { node: id, direction, limit: MORE_PAGE, offset: cur.loaded });
+      setExtra((x) => addNeighbours(mergeGraph(result!, x), x, page));
+      setView((v) => ({ ...v, revealed: new Set([...v.revealed, ...page.edges.map(edgeKey)]) }));
+      set({ loaded: cur.loaded + page.edges.length, total: page.total, loading: false, error: null });
+    } catch (e) {
+      const msg = e instanceof ApiError ? `${e.message}${e.hint ? ` ${e.hint}` : ""}` : String(e);
+      set({ ...cur, loading: false, error: msg });
     }
   }
 
@@ -303,11 +513,13 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     setPath(null);
     setPathStart(null);
     const cy = cyRef.current;
-    if (cy && result) {
+    if (cy && result && graph) {
       const pos = layoutGraph(result);
+      const extraPos = placeNewNodes(result, result.nodes, extra.nodes);
       cy.batch(() => {
         cy.nodes().forEach((n) => {
-          n.position({ ...pos.get(n.id())! });
+          const p = pos.get(n.id()) ?? extraPos.get(n.id());
+          if (p) n.position({ ...p });
         });
       });
       cy.fit(undefined, 20);
@@ -315,8 +527,8 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   }
 
   function exportJson() {
-    if (!result || !job) return;
-    const blob = new Blob([JSON.stringify(exportGraph(result, job, prompt), null, 2)], { type: "application/json" });
+    if (!graph || !job) return;
+    const blob = new Blob([JSON.stringify(exportGraph(graph, job, prompt), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -326,14 +538,14 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   }
 
   function choosePathEnd(id: string) {
-    if (!result) return;
+    if (!graph) return;
     if (!pathStart || pathStart === id) {
       setPathStart(id);
       setPath(null);
       return;
     }
     // Paths through what is on screen, so the highlight matches the drawing.
-    const shownEdges = result.edges.filter((e) => visible?.edges.has(edgeKey(e)));
+    const shownEdges = graph.edges.filter((e) => visible?.edges.has(edgeKey(e)));
     setPath(pathBetween(shownEdges, pathStart, id));
     setPathStart(null);
   }
@@ -344,6 +556,41 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const hovered = hover ? nodesById.get(hover) : null;
   const pruning = result?.pruning ?? {};
   const num = (k: string) => (typeof pruning[k] === "number" ? (pruning[k] as number).toLocaleString() : "?");
+  const hasReserve = typeof pruning.n_reserve_edges === "number";
+  const chosenMissing = targetMode === "chosen" && chosen.length === 0;
+  const savedJobs = graphs.length > 0 ? graphs : job ? [{ job_id: job.job_id, created_at: job.created_at } as GraphSummary] : [];
+
+  const picker = (
+    <TargetPicker
+      mode={targetMode}
+      onMode={setTargetMode}
+      topK={topK}
+      chosen={chosen}
+      onChosen={setChosen}
+      disabled={running}
+    />
+  );
+  const buildButtons = (label: string) => (
+    <div className="run-row">
+      <button type="button" className="btn btn-secondary" onClick={() => void build()} disabled={running || chosenMissing}>
+        {running ? "Building..." : label}
+      </button>
+      {running && (
+        <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
+          Stop waiting
+        </button>
+      )}
+      {!running && chosenMissing && <span className="muted small">Pick or type at least one output token.</span>}
+      {!running && !chosenMissing && <span className="muted small">About 1 to 2 minutes on the RTX 2060.</span>}
+      {running && (
+        <span className="progress small" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          {pendingJob ? `${statusLabel(pendingJob)}${pendingJob.message ? ` - ${pendingJob.message}` : ""}` : "Submitting..."}
+          {pendingJob?.status === "running" && <progress max={1} value={pendingJob.progress} aria-label="Graph progress" />}
+        </span>
+      )}
+    </div>
+  );
 
   return (
     <div className="card graph-card">
@@ -357,28 +604,11 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
       </div>
 
       {!result && !loading && (
-        <div className="run-row">
-          <button type="button" className="btn btn-secondary" onClick={() => void build()} disabled={running}>
-            {running ? "Building..." : "Build attribution graph"}
-          </button>
-          {running && (
-            <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
-              Stop waiting
-            </button>
-          )}
-          {!running && (
-            <span className="muted small">
-              Traces which features led to the model's most likely next tokens. About 1 to 2 minutes on the RTX 2060.
-            </span>
-          )}
-          {running && (
-            <span className="progress small" aria-live="polite">
-              <span className="spinner" aria-hidden="true" />
-              {pendingJob ? `${statusLabel(pendingJob)}${pendingJob.message ? ` - ${pendingJob.message}` : ""}` : "Submitting..."}
-              {pendingJob?.status === "running" && <progress max={1} value={pendingJob.progress} aria-label="Graph progress" />}
-            </span>
-          )}
-        </div>
+        <>
+          <p className="small muted">Traces which features led the model to an output token. Choose what to explain, then build the graph.</p>
+          {picker}
+          {buildButtons("Build attribution graph")}
+        </>
       )}
       {loading && (
         <span className="progress small">
@@ -387,20 +617,45 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
       )}
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
 
-      {result && visible && (
+      {result && graph && visible && (
         <>
           <p className="small graph-note">
             Arrows point from cause to effect: tokens at the bottom, outputs at the top, layers in between.
             Edge weights are <strong>estimated</strong> attributions, not tested causal effects; test them with an intervention.
           </p>
-          <p className="small muted">
-            Explaining:{" "}
-            {result.logit_targets.map((t, i) => (
-              <span key={i} className="graph-target">
-                <code>{displayToken(t.token)}</code> {percent(t.prob)}
-              </span>
-            ))}
-          </p>
+          <div className="row graph-saved">
+            {savedJobs.length > 1 && (
+              <label className="field">
+                <span>Saved graphs for this prompt ({savedJobs.length})</span>
+                <select
+                  value={job?.job_id ?? ""}
+                  onChange={(e) => {
+                    if (e.target.value) openGraph(e.target.value);
+                  }}
+                  disabled={loading || running}
+                >
+                  {savedJobs.map((g) => (
+                    <option key={g.job_id} value={g.job_id}>
+                      {shortTime(g.created_at)} · {describeTargets(g.targets ?? null, g.target_mode ?? null)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <p className="small muted graph-explaining">
+              {pruning.target_mode === "chosen" ? "Explaining the chosen output tokens: " : "Explaining the most likely next tokens: "}
+              {result.logit_targets.map((t, i) => (
+                <span key={i} className="graph-target">
+                  <code>{displayToken(t.token)}</code> {formatProb(t.prob)}
+                </span>
+              ))}
+            </p>
+          </div>
+          <details className="graph-build">
+            <summary className="small">Build another graph for other output tokens</summary>
+            {picker}
+            {buildButtons("Build graph")}
+          </details>
 
           <div className="row graph-controls">
             <label className="field narrow" title="Hide edges weaker than this share of the strongest edge">
@@ -434,6 +689,11 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
             <label className="check">
               <input type="checkbox" checked={view.hideIsolated} onChange={(e) => patch({ hideIsolated: e.target.checked })} /> Hide unconnected
             </label>
+            {(large || webgl) && canWebgl && (
+              <label className="check" title="Draw with the graphics card. Faster for big graphs; experimental in Cytoscape.">
+                <input type="checkbox" checked={webgl} onChange={(e) => setWebgl(e.target.checked)} /> Fast drawing (WebGL){large && webglChoice === null ? " (on for big graphs)" : ""}
+              </label>
+            )}
           </div>
           <div className="row graph-actions">
             <button type="button" className="btn btn-small" onClick={() => cyRef.current?.fit(cyRef.current.elements(":visible"), 20)}>
@@ -467,11 +727,10 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
             <button type="button" className="btn btn-small" onClick={exportJson}>
               Export JSON
             </button>
-            <button type="button" className="btn btn-small" onClick={() => void build()} disabled={running}>
-              {running ? "Building..." : "Rebuild"}
-            </button>
             <span className="muted small graph-count">
-              Showing {visible.nodes.size} of {result.nodes.length} nodes, {visible.edges.size} of {result.edges.length} edges
+              Showing {visible.nodes.size.toLocaleString()} of {graph.nodes.length.toLocaleString()} nodes, {visible.edges.size.toLocaleString()} of{" "}
+              {graph.edges.length.toLocaleString()} edges
+              {extra.edges.length > 0 && ` (${extra.edges.length.toLocaleString()} loaded from the full graph)`}
             </span>
           </div>
           {pathStart && <p className="small graph-hint">Path: now pick the other end (select a node, then "Path to here").</p>}
@@ -483,10 +742,11 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
               <p className="small muted graph-hover">
                 {hovered ? (
                   <>
-                    <strong>{nodeName(hovered, result.input_tokens)}</strong>
+                    <strong>{nodeName(hovered, graph.input_tokens)}</strong>
                     {describe(hovered) ? ` · ${describe(hovered)}` : ""}
-                    {hovered.position != null && ` · token ${hovered.position} ${JSON.stringify(result.input_tokens[hovered.position] ?? "")}`}
+                    {hovered.position != null && ` · token ${hovered.position} ${JSON.stringify(graph.input_tokens[hovered.position] ?? "")}`}
                     {hovered.activation != null && ` · activation ${formatActivation(hovered.activation)}`}
+                    {extraIds.has(hovered.id) && " · loaded from the full graph"}
                   </>
                 ) : (
                   "Scroll to zoom, drag the background to pan, drag a node to move it, click a node or edge for details."
@@ -499,10 +759,15 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                 <span><i className="dot square" style={{ background: COLORS.logit }} /> output token</span>
                 <span><i className="line" style={{ background: COLORS.positive }} /> pushes up</span>
                 <span><i className="line" style={{ background: COLORS.negative }} /> pushes down</span>
+                {extra.edges.length > 0 && <span>dashed: loaded from the full graph</span>}
               </div>
               <p className="small muted">
-                The worker kept {num("n_feature_nodes_kept")} of {num("n_feature_nodes_after_prune")} influential features (from{" "}
-                {result.n_active_features.toLocaleString()} active) and {num("n_edges_kept")} of {num("n_edges_after_prune")} edges after pruning.
+                The worker kept {num("n_feature_nodes_kept")} of {num("n_feature_nodes_after_prune")} features left after pruning (from{" "}
+                {result.n_active_features.toLocaleString()} active), and the {num("n_edges_kept")} strongest of {num("n_edges_after_prune")} edges
+                between them.{" "}
+                {hasReserve
+                  ? `${num("n_reserve_edges")} more connections were saved; expand a node to load them.`
+                  : "This graph was built before hidden connections were saved; rebuild it to load connections beyond these."}
               </p>
             </div>
 
@@ -514,17 +779,24 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
               )}
               {selectedNode && (
                 <NodeDetails
+                  experimentId={experimentId}
+                  prompt={prompt}
                   node={selectedNode}
-                  result={result}
+                  result={graph}
                   visible={visible}
                   maxW={maxW}
                   description={describe(selectedNode)}
                   transcoderSetId={transcoderSetId}
                   nodesById={nodesById}
                   pathStart={pathStart}
+                  hasReserve={hasReserve}
+                  moreIn={more.get(`in:${selectedNode.id}`) ?? null}
+                  moreOut={more.get(`out:${selectedNode.id}`) ?? null}
+                  extraIds={extraIds}
                   onSelect={(id) => setSelection({ type: "node", id })}
-                  onExpand={(dir) => patch({ revealed: new Set([...view.revealed, ...expandEdges(result.edges, selectedNode.id, dir)]) })}
-                  onIsolate={() => patch({ focus: neighbourhood(result.edges, selectedNode.id), hidden: new Set() })}
+                  onExpand={(dir) => patch({ revealed: new Set([...view.revealed, ...expandEdges(graph.edges, selectedNode.id, dir)]) })}
+                  onLoadMore={(dir) => void loadMore(selectedNode.id, dir)}
+                  onIsolate={() => patch({ focus: neighbourhood(graph.edges, selectedNode.id), hidden: new Set() })}
                   onHide={() => {
                     patch({ hidden: new Set([...view.hidden, selectedNode.id]) });
                     setSelection(null);
@@ -539,17 +811,18 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   <h4>Connection</h4>
                   <p className="small">
                     <button type="button" className="link-btn" onClick={() => setSelection({ type: "node", id: selectedEdge.source })}>
-                      {nodeName(nodesById.get(selectedEdge.source)!, result.input_tokens)}
+                      {nodeName(nodesById.get(selectedEdge.source)!, graph.input_tokens)}
                     </button>{" "}
                     →{" "}
                     <button type="button" className="link-btn" onClick={() => setSelection({ type: "node", id: selectedEdge.target })}>
-                      {nodeName(nodesById.get(selectedEdge.target)!, result.input_tokens)}
+                      {nodeName(nodesById.get(selectedEdge.target)!, graph.input_tokens)}
                     </button>
                   </p>
                   <p className="small">
                     Weight <strong>{formatWeight(selectedEdge.weight)}</strong> ({percent(Math.abs(selectedEdge.weight) / (maxW || 1))} of the strongest
                     edge). {selectedEdge.weight >= 0 ? "Pushes the target up." : "Pushes the target down."}
                   </p>
+                  {extraIds.has(edgeKey(selectedEdge)) && <p className="small muted">Loaded from the full graph: pruning or the display limit had left it out.</p>}
                   <p className="small muted">
                     Estimated direct attribution from the transcoder replacement model, not a tested causal effect.
                   </p>
@@ -560,6 +833,105 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
         </>
       )}
     </div>
+  );
+}
+
+/** Choose what the graph explains: the most likely next tokens, or specific output tokens. */
+function TargetPicker(props: {
+  mode: "auto" | "chosen";
+  onMode: (m: "auto" | "chosen") => void;
+  topK: TokenProb[] | null;
+  chosen: TargetChoice[];
+  onChosen: (c: TargetChoice[]) => void;
+  disabled: boolean;
+}) {
+  const { mode, topK, chosen, onChosen, disabled } = props;
+  const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const isPicked = (t: TokenProb) => chosen.some((c) => c.token_id === t.token_id);
+  const toggle = (t: TokenProb) =>
+    onChosen(isPicked(t) ? chosen.filter((c) => c.token_id !== t.token_id) : [...chosen, { token: t.token, token_id: t.token_id }]);
+  const addTyped = () => {
+    const p = typedTargetProblem(typed);
+    setProblem(p);
+    if (p) return;
+    const known = topK?.find((t) => t.token === typed);
+    if (known) {
+      if (!isPicked(known)) onChosen([...chosen, { token: known.token, token_id: known.token_id }]);
+    } else if (!chosen.some((c) => c.token_id == null && c.token === typed)) {
+      onChosen([...chosen, { token: typed, token_id: null }]);
+    }
+    setTyped("");
+  };
+  const typedChoices = chosen.filter((c) => c.token_id == null || !topK?.some((t) => t.token_id === c.token_id));
+  return (
+    <fieldset className="graph-picker" disabled={disabled}>
+      <legend className="small">What should the graph explain?</legend>
+      <label className="check">
+        <input type="radio" name="graph-target-mode" checked={mode === "auto"} onChange={() => props.onMode("auto")} /> The most likely next tokens
+        (automatic)
+      </label>
+      <label className="check">
+        <input type="radio" name="graph-target-mode" checked={mode === "chosen"} onChange={() => props.onMode("chosen")} /> Specific output tokens
+      </label>
+      {mode === "chosen" && (
+        <div className="graph-picker-body">
+          {topK && topK.length > 0 ? (
+            <div className="graph-picker-options small">
+              <span className="muted">The model's top predictions:</span>
+              {topK.map((t) => (
+                <label key={t.token_id} className="check graph-chip">
+                  <input type="checkbox" checked={isPicked(t)} onChange={() => toggle(t)} />
+                  <code>{displayToken(t.token)}</code> <span className="muted">{formatProb(t.prob)}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="small muted">The model's top predictions are not available for this experiment; type a token instead.</p>
+          )}
+          <div className="row graph-picker-typed">
+            <label className="field narrow">
+              <span>Or type an output token</span>
+              <input
+                type="text"
+                value={typed}
+                placeholder="e.g. ␣Austin"
+                onChange={(e) => {
+                  setTyped(e.target.value);
+                  setProblem(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTyped();
+                  }
+                }}
+              />
+            </label>
+            <button type="button" className="btn btn-small" onClick={addTyped}>
+              Add
+            </button>
+          </div>
+          <p className="small muted">
+            Type exactly one token, usually with its leading space (" Austin", not "Austin"). The worker checks it against the model's tokenizer.
+          </p>
+          {problem && <p className="small graph-hint">{problem}</p>}
+          {typedChoices.length > 0 && (
+            <div className="graph-picker-options small">
+              <span className="muted">Typed:</span>
+              {typedChoices.map((c) => (
+                <span key={`${c.token_id}:${c.token}`} className="graph-chip">
+                  <code>{displayToken(c.token)}</code>{" "}
+                  <button type="button" className="link-btn" aria-label={`Remove ${c.token}`} onClick={() => onChosen(chosen.filter((x) => x !== c))}>
+                    remove
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -579,13 +951,20 @@ function NodeDetails(props: {
   transcoderSetId: string | null;
   nodesById: Map<string, GraphNode>;
   pathStart: string | null;
+  hasReserve: boolean;
+  moreIn: MoreState | null;
+  moreOut: MoreState | null;
+  extraIds: ReadonlySet<string>;
   onSelect: (id: string) => void;
   onExpand: (direction: "up" | "down") => void;
+  onLoadMore: (direction: "in" | "out") => void;
   onIsolate: () => void;
   onHide: () => void;
   onPath: () => void;
   onOpenFeature?: (layer: number, feature: number) => void;
   onLabel: (label: FeatureLabel) => void;
+  experimentId: string;
+  prompt: string;
 }) {
   const { node, result, visible, maxW, nodesById } = props;
   const { incoming, outgoing } = nodeEdges(result.edges, node.id);
@@ -671,10 +1050,25 @@ function NodeDetails(props: {
           </button>
         )}
       </div>
+      <MoreButtons node={node} hasReserve={props.hasReserve} moreIn={props.moreIn} moreOut={props.moreOut} onLoadMore={props.onLoadMore} />
+      {props.extraIds.has(node.id) && <p className="small muted">Loaded from the full graph: pruning or the display limit had left it out.</p>}
       <h5>Strongest inputs</h5>
       {list(incoming, (e) => e.source)}
       <h5>Strongest outputs</h5>
       {list(outgoing, (e) => e.target)}
+      {isFeature && (
+        <>
+          <h5>Intervene</h5>
+          <p className="small muted">Test this connection for real: change the feature at its token and re-run the model.</p>
+          <InterventionControls
+            key={node.id}
+            experimentId={props.experimentId}
+            prompt={props.prompt}
+            inputTokens={tokens}
+            target={{ layer: node.layer!, feature: node.feature!, positions: node.position != null ? [node.position] : [], activation: node.activation ?? null }}
+          />
+        </>
+      )}
       {isFeature && (
         <FeatureDictionary
           key={node.id}
@@ -684,6 +1078,62 @@ function NodeDetails(props: {
           neuronpediaLink={props.transcoderSetId ? neuronpediaUrl(props.transcoderSetId, node.layer!, node.feature!) : null}
           onLabel={props.onLabel}
         />
+      )}
+    </div>
+  );
+}
+
+/** "Load more" from the full graph: connections pruning or the display limits left out. */
+function MoreButtons(props: {
+  node: GraphNode;
+  hasReserve: boolean;
+  moreIn: MoreState | null;
+  moreOut: MoreState | null;
+  onLoadMore: (direction: "in" | "out") => void;
+}) {
+  const { node, hasReserve } = props;
+  // Tokens and error nodes have no inputs in an attribution graph; outputs have no outgoing edges.
+  const dirs: ("in" | "out")[] = node.kind === "token" || node.kind === "error" ? ["out"] : node.kind === "logit" ? ["in"] : ["in", "out"];
+  return (
+    <div className="graph-more">
+      <div className="graph-node-actions">
+        {dirs.map((dir) => {
+          const st = dir === "in" ? props.moreIn : props.moreOut;
+          const what = dir === "in" ? "inputs" : "outputs";
+          const left = st?.total != null ? st.total - st.loaded : null;
+          const text = st?.loading
+            ? "Loading..."
+            : left === 0
+              ? st?.loaded
+                ? `All ${st.loaded} hidden ${what} loaded`
+                : `No hidden ${what}`
+              : left != null
+                ? `Load ${Math.min(MORE_PAGE, left)} more ${what} (${left} left)`
+                : `Load hidden ${what} from the full graph`;
+          return (
+            <button
+              key={dir}
+              type="button"
+              className="btn btn-small"
+              disabled={!hasReserve || !!st?.loading || left === 0}
+              onClick={() => props.onLoadMore(dir)}
+              title={`Fetch this node's strongest ${what} that pruning or the display limit left out`}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+      {dirs.map((dir) => {
+        const st = dir === "in" ? props.moreIn : props.moreOut;
+        return st?.error ? (
+          <p key={dir} className="small graph-hint">
+            {st.error}
+          </p>
+        ) : null;
+      })}
+      {!hasReserve && (
+        <p className="small muted">This graph was built before hidden connections were saved with it. Rebuild the graph to load more connections.</p>
       )}
     </div>
   );

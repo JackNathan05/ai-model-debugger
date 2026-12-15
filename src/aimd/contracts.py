@@ -164,6 +164,11 @@ class AttributeParams(BaseModel):
     kind: Literal["attribute"] = "attribute"
     prompt: str
     target_tokens: list[str] | None = Field(default=None, description="None = auto-select salient logits")
+    target_token_ids: list[int] | None = Field(
+        default=None,
+        description="Output token ids to explain (e.g. picked from the top next-token predictions). "
+                    "Combined with target_tokens; both None = auto-select salient logits",
+    )
     max_n_logits: int = Field(default=10, ge=1)
     desired_logit_prob: float = Field(default=0.95, gt=0.0, le=1.0)
     batch_size: int = Field(default=64, ge=1)
@@ -294,7 +299,7 @@ class ExtractFeaturesResult(BaseModel):
 
 
 class GraphNode(BaseModel):
-    id: str = Field(description="Stable id, e.g. 'f:L24:P5:87001', 'e:L3:P2', 't:P0', 'l:Paris'")
+    id: str = Field(description="Stable id, e.g. 'f:L24:P5:87001', 'e:L3:P2', 't:P0', 'l:3681' (logit: vocab id)")
     kind: Literal["feature", "error", "token", "logit"]
     layer: int | None = None
     position: int | None = None
@@ -318,6 +323,11 @@ class AttributeResult(BaseModel):
     n_active_features: int
     pruning: dict = Field(description="How the full graph was reduced to these nodes/edges")
     storage_ref: str | None = Field(default=None, description="Full unpruned graph file, if saved")
+    reserve: dict | None = Field(
+        default=None,
+        description="Worker -> API only: bounded 'reserve' of edges hidden from the displayed graph "
+                    "(see aimd.api.graph_routes). The API stores it separately and drops it from the result",
+    )
 
 
 class InterveneResult(BaseModel):
@@ -327,6 +337,9 @@ class InterveneResult(BaseModel):
     modified_top_k: list[TokenProb]
     kl_divergence: float
     generated_text: str | None = None
+    # Echoed from the params so a saved result says what was changed (the UI lists past interventions).
+    interventions: list[FeatureIntervention] = Field(default_factory=list)
+    generation: GenerationSettings | None = None
 
 
 JobResult = Annotated[

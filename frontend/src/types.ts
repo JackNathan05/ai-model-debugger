@@ -148,14 +148,35 @@ export interface AttributeParams {
   prompt: string;
   /** null = the worker picks the most likely next tokens (up to max_n_logits, desired_logit_prob). */
   target_tokens?: string[] | null;
+  /** Output token ids to explain (picked from the top predictions); combined with target_tokens. */
+  target_token_ids?: number[] | null;
   max_n_logits?: number;
   desired_logit_prob?: number;
   batch_size?: number;
   max_feature_nodes?: number | null;
 }
 
-// The intervene variant is added when the UI grows a panel for it (Phase 1.4).
-export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams;
+/** Set one transcoder feature's activation at one token (contracts.FeatureIntervention). */
+export interface FeatureIntervention {
+  layer: number;
+  position: number;
+  feature: number;
+  value: number;
+}
+
+export interface InterveneParams {
+  kind: "intervene";
+  prompt: string;
+  interventions: FeatureIntervention[];
+  /** Keep attention patterns as in the unmodified run (default true on the server). */
+  freeze_attention?: boolean;
+  /** Inclusive [start, end] layer range whose transcoder outputs are held fixed; null = none. */
+  constrained_layers?: [number, number] | null;
+  /** null = one forward pass (next-token probabilities only). */
+  generation?: GenerationSettings | null;
+}
+
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -264,11 +285,31 @@ export interface AttributeResult {
 
 /** Results of job kinds the UI does not render yet are kept opaque. */
 export interface OtherResult {
-  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features" | "attribute">;
+  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene">;
   [key: string]: unknown;
 }
 
-export type JobResult = GenerateResult | CaptureActivationsResult | ExtractFeaturesResult | AttributeResult | OtherResult;
+/** A real intervention on the model (a causal test), compared with the unmodified run. */
+export interface InterveneResult {
+  kind: "intervene";
+  freeze_attention: boolean;
+  baseline_top_k: TokenProb[];
+  modified_top_k: TokenProb[];
+  /** KL(baseline || modified) over the full next-token distribution, in nats. */
+  kl_divergence: number;
+  generated_text?: string | null;
+  /** Echo of what was changed (absent in results saved before the echo was added). */
+  interventions?: FeatureIntervention[];
+  generation?: GenerationSettings | null;
+}
+
+export type JobResult =
+  | GenerateResult
+  | CaptureActivationsResult
+  | ExtractFeaturesResult
+  | AttributeResult
+  | InterveneResult
+  | OtherResult;
 
 // ---- Activation inspector (GET /api/jobs/{id}/activations) ---------------
 

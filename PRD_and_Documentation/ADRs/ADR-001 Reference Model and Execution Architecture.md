@@ -110,6 +110,18 @@ Raw results are in `experiments/results/`. Fit-check estimates come from `aimd.f
 6. **circuit-tracer tokenizes the same prompt differently depending on the call.** `attribute()` prepends a special token (BOS, or PAD for Qwen); `feature_intervention(str)` and `model(str)` don't. Graph positions are therefore shifted by one relative to interventions unless the same token ids are passed everywhere. **Worker rule:** tokenize once per experiment with `ensure_tokenized`, store the ids in `ReproMetadata.input_token_ids`, and pass those ids, never the raw string, to every job on that experiment.
 7. **Lazy loading is slow but workable.** The 60 s intervention and 161 s load are dominated by disk reads. Keep the model loaded between jobs (one resident model per worker), and consider an SSD-resident transcoder cache.
 
+## Amendment 1 (2026-12-15, Jack): Proof-of-concept model and demo prompt
+
+**Change:** the proof of concept runs on the development model, **Qwen3 0.6B with its per-layer transcoders, on the local RTX 2060**. The Dallas → Austin prompt is replaced by a two-hop prompt this model answers correctly:
+
+> *"Fact: the currency of the country containing Tokyo is the"* → **" yen"** (51%)
+
+**Why:** Qwen3 0.6B doesn't answer the Dallas prompt (observation 3 above). Running Gemma 2 2B needs a rented GPU. Jack decided the proof of concept should not wait for that, and that a two-hop prompt with the same structure proves the workflow just as well: city → country (hidden step) → answer.
+
+**What stays the same:** Gemma 2 2B stays the reference model for reproducing published results (Phase 1.6 scientific validation) and runs on a rented GPU when that work starts. Observation 3 still holds: don't claim the Dallas → Austin result on Qwen.
+
+**Evidence:** [PoC Demo: Tokyo → yen](../Research/PoC%20Demo%20Tokyo%20to%20Yen.md).
+
 ## References
 
 - PRD §5 Phase 1.1, Decision Gate 1.1; §8.2; §10.3; §15

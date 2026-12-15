@@ -49,6 +49,7 @@ from aimd.ports import (
     WorkerUnavailableError,
 )
 from aimd.api.dictionary_routes import Labeler, install_dictionary_routes
+from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -142,6 +143,7 @@ def create_app(
     app.state.worker = worker
     app.state.registry = reg
     install_dictionary_routes(app, reg, dictionary_root, labeler)
+    install_graph_routes(app, store)
 
     # -- helpers -----------------------------------------------------------------------
 
@@ -355,6 +357,7 @@ def create_app(
                 "Check that the worker and API are the same version, then run the job again.",
             ) from None
         payload = result.model_dump(mode="json")
+        payload = split_graph_reserve(store, job_id, payload)  # attribute: hidden edges stored apart
         result_ref = store.save_result(job_id, payload)
         store.save_job(job.model_copy(update={"result_ref": result_ref}))
         return payload

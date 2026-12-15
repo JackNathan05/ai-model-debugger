@@ -20,11 +20,14 @@ import {
   type GenerateParams,
   type GenerateResult,
   type HealthResponse,
+  type InterveneParams,
+  type InterveneResult,
   type JobInfo,
   type JobParams,
   type JobResult,
   type ModelsResponse,
 } from "./types";
+import type { GraphNeighbours, GraphSummary } from "./graph";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -230,14 +233,36 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     async runAttribute(
       experimentId: string,
       prompt: string,
-      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void; targetTokens?: string[] | null } = {},
+      cb: {
+        signal?: AbortSignal;
+        intervalMs?: number;
+        onJob?: (job: JobInfo) => void;
+        targetTokens?: string[] | null;
+        /** Output token ids to explain (e.g. picked from the top next-token predictions). */
+        targetTokenIds?: number[] | null;
+      } = {},
     ): Promise<{ job: JobInfo; result: AttributeResult }> {
-      const params: AttributeParams = { kind: "attribute", prompt, target_tokens: cb.targetTokens ?? null };
+      const params: AttributeParams = { kind: "attribute", prompt, target_tokens: cb.targetTokens?.length ? cb.targetTokens : null };
+      if (cb.targetTokenIds?.length) params.target_token_ids = cb.targetTokenIds;
       const submitted = await api.submitJob(experimentId, params, cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
       return { job, result: await api.getAttribution(job.job_id, cb.signal) };
+    },
+
+    /** An experiment's saved attribution graphs, newest first, with the output tokens each explains. */
+    listGraphs: (experimentId: string, signal?: AbortSignal) =>
+      request<GraphSummary[]>("GET", `/experiments/${encodeURIComponent(experimentId)}/graphs`, undefined, signal),
+
+    /** A page of a graph node's connections that are not in the shown graph (pruned or capped away). */
+    getGraphNeighbours: (
+      jobId: string,
+      q: { node: string; direction: "in" | "out"; limit?: number; offset?: number },
+      signal?: AbortSignal,
+    ) => {
+      const p = new URLSearchParams({ node: q.node, direction: q.direction, limit: String(q.limit ?? 25), offset: String(q.offset ?? 0) });
+      return request<GraphNeighbours>("GET", `/jobs/${encodeURIComponent(jobId)}/graph/neighbours?${p.toString()}`, undefined, signal);
     },
 
     /** Fetch a finished attribute job's graph, checking its kind. */
@@ -247,6 +272,31 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
         throw new ApiError("internal", `Expected an attribute result but got "${result.kind}".`);
       }
       return result as AttributeResult;
+    },
+
+    /**
+     * Submit an intervene job (the experiment's prompt, unchanged), poll it, and fetch the comparison of
+     * the unmodified and the modified run.
+     */
+    async runIntervene(
+      experimentId: string,
+      params: Omit<InterveneParams, "kind">,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
+    ): Promise<{ job: JobInfo; result: InterveneResult }> {
+      const submitted = await api.submitJob(experimentId, { ...params, kind: "intervene" }, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return { job, result: await api.getIntervention(job.job_id, cb.signal) };
+    },
+
+    /** Fetch a finished intervene job's result, checking its kind. */
+    async getIntervention(jobId: string, signal?: AbortSignal): Promise<InterveneResult> {
+      const result = await api.getJobResult(jobId, signal);
+      if (result.kind !== "intervene") {
+        throw new ApiError("internal", `Expected an intervene result but got "${result.kind}".`);
+      }
+      return result as InterveneResult;
     },
 
     /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */

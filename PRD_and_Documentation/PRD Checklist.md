@@ -16,11 +16,11 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 
 | Milestone | Phase | Status | Gate closed | Notes |
 |---|---|---|---|---|
-| **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Assets verified |
-| **Level 1: Visualization** | 1.1 Model integration & execution | 🟨 | ✅ | DG 1.1 closed. Worker, API, storage and UI working end to end on Qwen3 0.6B (2026-12-14). Docker worker image verified on the GPU (2026-12-15) |
-| | 1.2 Feature extraction & explorer | 🟨 | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations; LLM descriptions built (need credentials). Open: first real labels, feature→connections (needs 1.3) |
-| | 1.3 Attribution engine & graph | 🟨 | ⬜ | Graph built by the worker and explored in the UI (Cytoscape) on Qwen3 0.6B, verified on the GPU 2026-12-15. Open: output-token picker, expanding into pruned-away edges, DG 1.3 |
-| | 1.4 Intervention laboratory | ⬜ | ⬜ | |
+| **Proof of Concept** | §15 Initial reference implementation | 🟨 | n/a | Full workflow and demo done on Qwen3 0.6B with the Tokyo → yen prompt (ADR-001 Amendment 1, 2026-12-15). Open: CI on GitHub |
+| **Level 1: Visualization** | 1.1 Model integration & execution | ✅ | ✅ | All items done (2026-12-15). Worker, API, storage and UI working end to end on Qwen3 0.6B; Docker worker image verified on the GPU; repeat runs identical |
+| | 1.2 Feature extraction & explorer | 🟨 | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls. Open: first real descriptions (need Anthropic credentials) |
+| | 1.3 Attribution engine & graph | 🟨 | ⬜ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. Open: DG 1.3 ([ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) proposed, awaiting Jack's acceptance) |
+| | 1.4 Intervention laboratory | 🟨 | ⬜ | Single-feature interventions with baseline comparison in the feature and graph details (built for the PoC, 2026-12-15) |
 | | 1.5 Core application & UX | 🟨 | ⬜ | Prompt & Output, Feature Explorer and Attribution Graph areas done; workflow steps 1 to 5 work in the UI. Interventions and workspace wait on Phase 1.4 |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
@@ -63,7 +63,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ### Reference Implementation Setup
 - [x] Verify that compatible pretrained interpretability assets exist for **Gemma 2 2B** (SAEs, transcoders, Neuronpedia data). See [DG-1.1 findings](Research/DG-1.1%20Assets%20and%20Hardware%20Findings.md)
 - [x] Confirm the hardware can run the reference model. **Result: it can't.** Gemma 2 2B crashes while loading on the RTX 2060 (tested 2026-12-14), so reference runs use a rented GPU (see `docs/cloud-worker.md`)
-- [ ] Build and test the cloud worker image before the first rental. _Image built and checked on the local GPU (2026-12-15); still to test on a rented GPU with Gemma_
+- [x] Build and test the cloud worker image before the first rental. _Image built and tested in Docker on the local GPU (2026-12-15): torch sees the RTX 2060 and `/capabilities` answers. No rental yet: the PoC runs locally (ADR-001 Amendment 1); first Gemma run on a rented GPU comes with Phase 1.6_
 - [ ] CI on GitHub: Python tests (CPU), frontend tests and build, worker image build. _Workflow written (`.github/workflows/ci.yml`, docs/ci.md); runs once the GitHub repo exists_
 - [x] If assets are unavailable, revisit model selection **before** building the rest of the prototype. _Not needed: Gemma Scope assets exist (see DG-1.1 findings)_
 - [x] Set up a local or dedicated GPU execution environment (RTX 2060 + CUDA PyTorch + circuit-tracer in `.venv`)
@@ -73,38 +73,41 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 > **Spike (2026-12-14):** steps 1, 3, 4, 7, 8 and 9 ran end-to-end via `experiments/memory_test.py` on the **development model** (Qwen3 0.6B) on the RTX 2060. They stay unchecked until they run on the reference model through the product, not a script. See ADR-001.
 >
 > **Update (2026-12-15):** steps 1 to 6 now run through the product (UI → API → worker) on the development model. Steps 7 to 9 need interventions (Phase 1.4). On Qwen3 0.6B the Dallas prompt is not answered with "Austin" (top tokens: " the" 21%, " a" 15%), so the demonstration scenario needs the reference model.
+>
+> **Done (2026-12-15):** all 9 steps run through the product on Qwen3 0.6B in the experiment "PoC demo: Tokyo to yen" (checked in the browser on the GPU). Jack decided the proof of concept runs on the development model with a prompt it answers correctly ([ADR-001 Amendment 1](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)). Write-up: [PoC Demo: Tokyo → yen](Research/PoC%20Demo%20Tokyo%20to%20Yen.md)
 
-- [ ] 1. Execute the model on a user-submitted text prompt
-- [ ] 2. Capture internal activations
-- [ ] 3. Extract interpretable features
-- [ ] 4. Generate an attribution graph
-- [ ] 5. Display the graph
-- [ ] 6. Allow the user to select a feature
-- [ ] 7. Modify the selected feature's activation
-- [ ] 8. Re-execute the original model
-- [ ] 9. Compare the results
+- [x] 1. Execute the model on a user-submitted text prompt
+- [x] 2. Capture internal activations
+- [x] 3. Extract interpretable features
+- [x] 4. Generate an attribution graph
+- [x] 5. Display the graph
+- [x] 6. Allow the user to select a feature
+- [x] 7. Modify the selected feature's activation
+- [x] 8. Re-execute the original model
+- [x] 9. Compare the results
 
 ### Demonstration Scenario: *"Fact: the capital of the state containing Dallas is..."*
-- [ ] Observe the original answer
-- [ ] Identify geographic and relationship-related features
-- [ ] Explore the relevant attribution graph
-- [ ] Investigate the Texas-related representation
-- [ ] Suppress or modify the relevant feature
-- [ ] Execute the intervention
-- [ ] Compare the original and modified outputs
-- [ ] Save the experiment
-- [ ] Establish the observed pathway experimentally; do not assume it from the published example
+> **Replaced (2026-12-15, ADR-001 Amendment 1):** run as *"Fact: the currency of the country containing Tokyo is the"* → " yen" on Qwen3 0.6B, the same two-hop shape (city → hidden country → answer). Details: [PoC Demo: Tokyo → yen](Research/PoC%20Demo%20Tokyo%20to%20Yen.md)
+- [x] Observe the original answer _" yen" 51%_
+- [x] Identify geographic and relationship-related features _Japan features at " Tokyo" (L16:139039, L17:109547, …), "Japanese" and currency features at the last token_
+- [x] Explore the relevant attribution graph _graph built for " yen" in the app_
+- [x] Investigate the Texas-related representation _here the Japan representation: corpus examples and token activations in the feature details_
+- [x] Suppress or modify the relevant feature
+- [x] Execute the intervention
+- [x] Compare the original and modified outputs _L17:109547 alone: " yen" 51% → 35%; six Japan features: 51% → 11%, with " US"/" dollar" rising_
+- [x] Save the experiment _saved with research record (Supported); reopening restores output, graphs, interventions and record_
+- [x] Establish the observed pathway experimentally; do not assume it from the published example
 
 ### PoC Acceptance Criteria
-- [ ] The model executes locally or on the designated GPU worker
-- [ ] Internal activations are captured
-- [ ] Compatible pretrained features can be extracted
-- [ ] An attribution graph is generated
-- [ ] The graph is interactively explorable
-- [ ] A feature can be selected and investigated
-- [ ] A real intervention can be applied to the original model
-- [ ] The modified execution can be compared with the baseline
-- [ ] The complete experiment can be saved and reproduced
+- [x] The model executes locally or on the designated GPU worker
+- [x] Internal activations are captured
+- [x] Compatible pretrained features can be extracted
+- [x] An attribution graph is generated
+- [x] The graph is interactively explorable
+- [x] A feature can be selected and investigated
+- [x] A real intervention can be applied to the original model
+- [x] The modified execution can be compared with the baseline
+- [x] The complete experiment can be saved and reproduced. _Repeat runs give identical results (sampled generation with a fixed seed, feature extraction), 2026-12-15_
 
 ---
 
@@ -171,7 +174,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] 4. One GPU worker or a distributed execution environment?
 - [x] 5. Bring-your-own local model, or predefined models only?
 - [x] **Required outcome:** documented reference model, supported execution configuration and agreed activation extraction interface
-- [ ] Reference implementation is reliable before model support expands
+- [x] Reference implementation is reliable before model support expands. _The PoC implementation (Qwen3 0.6B, ADR-001 Amendment 1): full workflow verified on the GPU, repeat runs identical, 148 Python + 99 frontend tests. Gemma 2 2B still to run on a rented GPU before Phase 1.6 scientific validation_
 
 **Decision:** _Accepted: Gemma 2 2B as the reference model (on a rented GPU, on demand); Qwen3 0.6B with lazy transcoders as the local development model; a single worker at a configurable address; predefined models only._
 **ADR:** [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)
@@ -207,13 +210,13 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Feature description, when available. _Shown in the details panel when one exists (Claude-written, marked as an LLM suggestion); Neuronpedia link for Gemma Scope (untested until we run Gemma)_
 - [x] Example activating contexts. _Top 10 corpus contexts in the details panel, firing token highlighted_
 - [x] Relevant upstream and downstream features. _In the attribution graph's details panel, reached from the feature details_
-- [ ] Available intervention controls
+- [x] Available intervention controls. _"Intervene" section: choose tokens, suppress / scale / set a value, keep attention fixed, optional generated text; results compared with the baseline and listed under the feature (checked on the GPU 2026-12-15)_
 
 ### Deliverables
 - [x] Feature extraction integration
 - [x] Feature dictionary management. _Transcoder sets in the model registry with pinned revisions and cache detection_
 - [x] Feature browser
-- [ ] Feature details panel. _Built, with example contexts, descriptions and links to the feature's connections in the graph; still missing intervention controls (Phase 1.4)_
+- [x] Feature details panel. _Example contexts, descriptions, links to the feature's connections in the graph, and intervention controls_
 - [x] Token-level activation visualization
 
 ### Acceptance Criteria
@@ -243,7 +246,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Integrate an existing attribution graph implementation. _circuit-tracer 0.5.5 `attribute()` in the worker; about 2 minutes per graph on the RTX 2060 including model load_
 - [x] Calculate contributions between relevant features
 - [x] Identify influential upstream and downstream features. _Strongest inputs and outputs listed for each node_
-- [ ] Support attribution tracing from a selected output token. _The API takes `target_tokens`; the UI explains the most likely next tokens and has no picker yet_
+- [x] Support attribution tracing from a selected output token. _Picker: the most likely tokens (automatic), or any of the top-10 predictions or a typed single token; several saved graphs per prompt with a switcher (checked on the GPU: " yen" graph, multi-token " New York" rejected with a clear message)_
 - [x] Rank connections by estimated contribution
 - [x] Preserve attribution values and computational metadata. _Pruned graph and pruning settings saved as the job result, with the experiment's reproducibility record_
 
@@ -271,13 +274,13 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Reset the graph to its original state
 
 ### Functional Requirements: Node Details
-- [x] Selecting a node opens a details panel: feature info, activation strength, attribution relationships, available interventions. _Interventions come in Phase 1.4_
+- [x] Selecting a node opens a details panel: feature info, activation strength, attribution relationships, available interventions. _Intervene section in the node details (same controls as the feature details)_
 
 ### Functional Requirements: Graph Performance
-- [ ] Support graphs with large numbers of nodes and connections. _3,000 edges and 379 nodes draw smoothly; larger graphs not tried_
+- [x] Support graphs with large numbers of nodes and connections. _Benchmarked on synthetic graphs: 1,500 nodes / 25,000 edges filters in 11 ms; WebGL drawing for large graphs (zoom frames 66–71 ms vs 240–310 ms); real 3,000-edge graphs draw at ~33 ms per frame_
 - [x] Graph pruning and relevance filtering. _Worker prunes with circuit-tracer (node 0.8, edge 0.98), keeps at most 200 features and 3,000 edges; the UI hides edges under 5% of the strongest by default_
 - [x] Do not render every possible connection by default
-- [ ] Hidden connections remain reachable through expansion. _Edges hidden by the UI's filters can be expanded; edges the worker pruned away (e.g. 3,000 kept of 22,517) are not reachable yet_
+- [x] Hidden connections remain reachable through expansion. _Filtered edges expand in place; edges cut by pruning or the display caps load from a saved reserve (up to 50,000 edges per graph) via "Load hidden inputs/outputs" (API checked on the GPU 2026-12-15)_
 
 ### Deliverables
 - [x] Attribution calculation integration
@@ -305,8 +308,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] **Required outcome:** documented graph data schema, attribution methodology and visualization standard
 - [ ] The interface clearly distinguishes an attribution estimate from a validated causal relationship
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _Proposed 2026-12-15, awaiting acceptance: see ADR-003._
+**ADR:** [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed)
 
 ---
 
@@ -1343,8 +1346,8 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 |---|---|---|---|---|---|
 | ✅ | Initial model architecture | 1.1 | [ADR-001](ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (Accepted) | Jack | 2026-12-14 |
 | ✅ | Feature extraction method | 1.2 | [ADR-002](ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (Accepted) | Jack | 2026-12-15 |
-| ⬜ | Attribution methodology | 1.3 | | | |
-| ⬜ | Graph data schema | 1.3 | | | |
+| ⬜ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed) | Jack | |
+| ⬜ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (Proposed) | Jack | |
 | ⬜ | Intervention methodology | 1.4 | | | |
 | ⬜ | Application architecture | 1.5 | | | |
 | ⬜ | Feature interpretation approach | 2.1 | | | |

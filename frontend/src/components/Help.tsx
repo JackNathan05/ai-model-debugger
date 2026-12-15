@@ -28,9 +28,15 @@ export const GLOSSARY = {
   researchRecord:
     "Write down what you expect before you test it, then what actually happened. The status records whether the evidence supported the hypothesis. Saved with the experiment.",
   attribution:
-    "An attribution graph traces which features led to the model's next-token prediction. The transcoders stand in for the MLPs, so each feature's direct effect on later features and on the outputs can be computed. Edge weights are estimates from that replacement model: a strong edge suggests a causal link but does not prove one. Only the most influential nodes and edges are kept.",
+    "An attribution graph traces which features led to the model's next-token prediction. The transcoders stand in for the MLPs, so each feature's direct effect on later features and on the outputs can be computed. Edge weights are estimates from that replacement model: a strong edge suggests a causal link but does not prove one. The graph is pruned to the nodes and edges with the most influence on the outputs; on screen it then shows at most 200 features, ranked by influence, and the 3,000 edges with the largest weights. Expanding a node can load connections that were left out.",
   errorNodes:
     "Error nodes stand for what a layer's transcoder fails to reconstruct at that token: computation no feature explains. Large error contributions mean the features tell only part of the story.",
+  intervention:
+    "An intervention changes one feature's activation (for example switches it off) and runs the model again on the same prompt. If the output changes, the feature really influences it: this is a causal test, unlike attribution, which only estimates influence. The feature is changed only at the tokens you choose.",
+  freezeAttention:
+    "When on, attention patterns are kept exactly as in the original run, so the change can only travel forward through the MLPs and the residual stream. This isolates the feature's direct effects. When off, attention may also react to the change, which can amplify or dampen it.",
+  klDivergence:
+    "KL divergence measures how different two probability distributions are; here, the model's next-token predictions before and after the intervention. 0 means identical; around 0.1 is a noticeable shift; above 1 the predictions are very different. It covers every possible next token, not only the ones listed.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 

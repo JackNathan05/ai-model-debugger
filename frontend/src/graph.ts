@@ -3,10 +3,86 @@
 // weight is circuit-tracer's estimated direct attribution, not a validated causal effect.
 
 import { sortNewestFirst } from "./logic";
-import type { AttributeResult, GraphEdge, GraphNode, JobInfo } from "./types";
+import type { AttributeResult, GraphEdge, GraphNode, JobInfo, TokenProb } from "./types";
 
 export function latestAttributeJob(jobs: readonly JobInfo[]): JobInfo | undefined {
-  return sortNewestFirst(jobs.filter((j) => j.job_type === "attribute" && j.status === "succeeded"))[0];
+  return attributeJobs(jobs)[0];
+}
+
+/** An experiment's succeeded attribute jobs (its saved graphs), newest first. */
+export function attributeJobs(jobs: readonly JobInfo[]): JobInfo[] {
+  return sortNewestFirst(jobs.filter((j) => j.job_type === "attribute" && j.status === "succeeded"));
+}
+
+// ---- Saved graphs and output-token targets (GET /api/experiments/{id}/graphs) --------------------
+
+/** One saved graph of an experiment, as listed by the API. Fields are null until its result is loaded. */
+export interface GraphSummary {
+  job_id: string;
+  created_at: string;
+  finished_at: string | null;
+  targets: TokenProb[] | null;
+  /** "auto" = the model's most likely next tokens; "chosen" = output tokens the user picked. */
+  target_mode: "auto" | "chosen" | null;
+  n_nodes: number | null;
+  n_edges: number | null;
+  /** Whether hidden connections were saved with the graph (graphs built before this have none). */
+  has_reserve: boolean | null;
+}
+
+/** GET /api/jobs/{id}/graph/neighbours: a page of a node's connections that are not in the shown graph. */
+export interface GraphNeighbours {
+  job_id: string;
+  node: string;
+  direction: "in" | "out";
+  total: number;
+  offset: number;
+  limit: number;
+  edges: GraphEdge[];
+  nodes: GraphNode[];
+}
+
+/** A probability as a short percentage; tiny ones (chosen targets can be unlikely) stay visible. */
+export function formatProb(p: number): string {
+  if (p > 0 && p < 0.001) return "<0.1%";
+  if (p < 0.01) return `${(p * 100).toFixed(1)}%`;
+  return `${Math.round(p * 100)}%`;
+}
+
+/** Plain text for what a graph explains, e.g. 'chosen: " Austin"'. */
+export function describeTargets(targets: readonly TokenProb[] | null, mode: GraphSummary["target_mode"]): string {
+  if (!targets) return mode === "chosen" ? "chosen tokens" : "not loaded yet";
+  const list = targets.map((t) => JSON.stringify(t.token)).join(", ");
+  return mode === "chosen" ? `chosen: ${list}` : `most likely: ${list}`;
+}
+
+/** A target the user picked: from the top predictions (with its id) or typed (string only). */
+export interface TargetChoice {
+  token: string;
+  token_id: number | null;
+}
+
+/** Split chosen targets into the API's target_token_ids (picked) and target_tokens (typed). */
+export function targetParams(choices: readonly TargetChoice[]): { ids: number[]; tokens: string[] } {
+  const ids: number[] = [];
+  const tokens: string[] = [];
+  for (const c of choices) {
+    if (c.token_id != null) {
+      if (!ids.includes(c.token_id)) ids.push(c.token_id);
+    } else if (!tokens.includes(c.token)) tokens.push(c.token);
+  }
+  return { ids, tokens };
+}
+
+/**
+ * Check a typed output token before sending it. The worker makes the final check against the model's
+ * tokenizer (a word must be exactly one token); this catches the obvious mistakes early.
+ */
+export function typedTargetProblem(raw: string): string | null {
+  if (raw.length === 0) return "Type a token first.";
+  if (raw.trim().length === 0) return "A token made only of spaces is unlikely to be what you mean.";
+  if (/\S\s+\S/.test(raw)) return "That looks like more than one word. A graph explains one next token; type its first token.";
+  return null;
 }
 
 export function edgeKey(e: Pick<GraphEdge, "source" | "target">): string {
@@ -57,24 +133,37 @@ export const LAYOUT = { rowHeight: 44, minColumnWidth: 130, nodeSpacing: 16, log
  * Fixed layout: x follows the token position, y the layer (tokens at the bottom, outputs at the top).
  * Nodes sharing a layer and position are spread side by side within their column.
  */
-export function layoutGraph(result: AttributeResult): Map<string, Point> {
-  const { max } = graphLayers(result.nodes);
-  const row = (n: GraphNode): number => {
+function layoutRow(max: number) {
+  return (n: GraphNode): number => {
     if (n.kind === "token") return -1;
     if (n.kind === "logit") return max + 1;
     return n.layer ?? 0;
   };
+}
+
+function layoutCells(nodes: readonly GraphNode[], row: (n: GraphNode) => number): Map<string, GraphNode[]> {
   const cells = new Map<string, GraphNode[]>();
-  for (const n of result.nodes) {
+  for (const n of nodes) {
     if (n.kind === "logit") continue;
     const k = `${row(n)}:${n.position ?? 0}`;
     const list = cells.get(k);
     if (list) list.push(n);
     else cells.set(k, [n]);
   }
+  return cells;
+}
+
+function columnWidth(cells: Map<string, GraphNode[]>): number {
   let widest = 1;
   for (const list of cells.values()) widest = Math.max(widest, list.length);
-  const col = Math.max(LAYOUT.minColumnWidth, widest * LAYOUT.nodeSpacing + 24);
+  return Math.max(LAYOUT.minColumnWidth, widest * LAYOUT.nodeSpacing + 24);
+}
+
+export function layoutGraph(result: AttributeResult): Map<string, Point> {
+  const { max } = graphLayers(result.nodes);
+  const row = layoutRow(max);
+  const cells = layoutCells(result.nodes, row);
+  const col = columnWidth(cells);
 
   const pos = new Map<string, Point>();
   for (const list of cells.values()) {
@@ -129,8 +218,9 @@ export interface Visible {
 }
 
 /** Which nodes and edges to draw for a view. Token and output nodes always stay (unless isolated away). */
-export function visibleGraph(result: AttributeResult, view: GraphView): Visible {
-  const maxW = maxAbsWeight(result.edges);
+export function visibleGraph(result: AttributeResult, view: GraphView, maxWeight?: number): Visible {
+  // maxWeight: the strongest edge of the graph as built, so loading weaker hidden edges keeps the scale.
+  const maxW = maxWeight ?? maxAbsWeight(result.edges);
   const threshold = view.minWeight * maxW;
   const candidate = new Set<string>();
   for (const n of result.nodes) {
@@ -160,6 +250,58 @@ export function visibleGraph(result: AttributeResult, view: GraphView): Visible 
     if (always || !view.hideIsolated || touched.has(id)) nodes.add(id);
   }
   return { nodes, edges };
+}
+
+/**
+ * Positions for nodes loaded later from the full graph, without moving anything already drawn: each
+ * goes in its layer and token cell of the original layout, beside the nodes already there (alternately
+ * right and left).
+ */
+export function placeNewNodes(base: AttributeResult, existing: readonly GraphNode[], added: readonly GraphNode[]): Map<string, Point> {
+  const { max } = graphLayers(base.nodes);
+  const row = layoutRow(max);
+  const col = columnWidth(layoutCells(base.nodes, row));
+  const counts = new Map<string, number>();
+  for (const n of existing) {
+    const k = `${row(n)}:${n.position ?? 0}`;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const placed = new Map<string, number>();
+  const pos = new Map<string, Point>();
+  for (const n of added) {
+    const r = row(n);
+    const k = `${r}:${n.position ?? 0}`;
+    const c = counts.get(k) ?? 0;
+    const j = placed.get(k) ?? 0;
+    placed.set(k, j + 1);
+    const side = j % 2 === 0 ? 1 : -1;
+    const offset = c === 0 && j === 0 ? 0 : ((c - 1) / 2 + 1 + Math.floor(j / 2)) * LAYOUT.nodeSpacing * side;
+    pos.set(n.id, { x: (n.position ?? 0) * col + offset, y: -(r + 1) * LAYOUT.rowHeight });
+  }
+  return pos;
+}
+
+/** Hidden nodes and edges loaded from the full graph, merged into the graph as built (no repeats). */
+export interface GraphExtra {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export const NO_EXTRA: GraphExtra = { nodes: [], edges: [] };
+
+export function mergeGraph(base: AttributeResult, extra: GraphExtra): AttributeResult {
+  if (extra.nodes.length === 0 && extra.edges.length === 0) return base;
+  return { ...base, nodes: [...base.nodes, ...extra.nodes], edges: [...base.edges, ...extra.edges] };
+}
+
+/** Add a page of neighbours to the extra set, skipping nodes and edges already present. */
+export function addNeighbours(graph: AttributeResult, extra: GraphExtra, page: Pick<GraphNeighbours, "nodes" | "edges">): GraphExtra {
+  const haveNodes = new Set(graph.nodes.map((n) => n.id));
+  const haveEdges = new Set(graph.edges.map(edgeKey));
+  const nodes = page.nodes.filter((n) => !haveNodes.has(n.id) && haveNodes.add(n.id));
+  const edges = page.edges.filter((e) => haveNodes.has(e.source) && haveNodes.has(e.target) && !haveEdges.has(edgeKey(e)) && haveEdges.add(edgeKey(e)));
+  if (nodes.length === 0 && edges.length === 0) return extra;
+  return { nodes: [...extra.nodes, ...nodes], edges: [...extra.edges, ...edges] };
 }
 
 /** A node's incoming (upstream) and outgoing (downstream) edges, strongest first. */

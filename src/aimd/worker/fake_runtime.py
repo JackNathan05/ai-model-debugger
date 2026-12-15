@@ -244,14 +244,41 @@ class FakeRuntime:
                                                activation=round(10.0 / (j + 1) + (_h("a", layer, t) % 100) / 100, 4)))
         return ExtractFeaturesResult(input_tokens=strs, features=feats)
 
+    def _targets(self, p: AttributeParams, vocab: int) -> list[TokenProb] | None:
+        """Same rules as the real runtime (resolve_targets): ids in range, typed tokens one word each."""
+        if not p.target_tokens and not p.target_token_ids:
+            return None
+        words = {_vocab_id(w, vocab): w for w in VOCAB}
+        chosen: list[tuple[int, str]] = []
+        for t in p.target_token_ids or []:
+            if not 0 <= t < vocab:
+                raise JobFailure(ErrorCode.invalid_request,
+                                 f"Output token id {t} is outside this model's vocabulary (0 to {vocab - 1}).")
+            chosen.append((t, words.get(t, self._tok_str(t))))
+        for s in p.target_tokens or []:
+            if not s:
+                raise JobFailure(ErrorCode.invalid_request, "An output token to explain is empty.")
+            parts = s.split()
+            if len(parts) != 1:
+                raise JobFailure(
+                    ErrorCode.invalid_request,
+                    f"{s!r} is not a single token for this model: it splits into {len(parts)} tokens. "
+                    "A graph explains one next token at a time.",
+                    "Pick one of the model's top predictions, or type a single token. Most words need a "
+                    "leading space, for example ' Austin' rather than 'Austin'.",
+                )
+            chosen.append((_vocab_id(s, vocab), s))
+        uniq = list(dict.fromkeys(chosen))
+        if len(uniq) > 10:
+            raise JobFailure(ErrorCode.invalid_request,
+                             f"{len(uniq)} output tokens were chosen; at most 10 can be explained in one graph.")
+        probs = _softmax([-i for i in range(len(uniq))])
+        return [TokenProb(token=w, token_id=t, prob=round(q * 0.2, 6)) for (t, w), q in zip(uniq, probs)]
+
     def _attribute(self, ids, strs, p: AttributeParams, model, tc) -> AttributeResult:
         vocab = model.vocab_size
-        if p.target_tokens:
-            probs = _softmax([-i for i in range(len(p.target_tokens))])
-            targets = [TokenProb(token=t, token_id=_vocab_id(t, vocab), prob=round(q, 6))
-                       for t, q in zip(p.target_tokens, probs)]
-        else:
-            targets = self._next_token_dist(ids, vocab, k=min(p.max_n_logits, 3))
+        chosen = self._targets(p, vocab)
+        targets = chosen if chosen is not None else self._next_token_dist(ids, vocab, k=min(p.max_n_logits, 3))
         n_pos = len(ids)
         rnd = random.Random(_h("attr", *ids))
         nodes: list[GraphNode] = [GraphNode(id=f"t:P{i}", kind="token", position=i, label=s)
@@ -277,12 +304,41 @@ class FakeRuntime:
         for ln in logit_nodes:
             for src in feat_nodes[-3:] + [err]:
                 edges.append(GraphEdge(source=src.id, target=ln.id, weight=round(rnd.uniform(-0.5, 3), 4)))
+
+        # Reserve: hidden features and weak edges, as the real runtime keeps for "Expand".
+        shown_pairs = {(e.source, e.target) for e in edges}
+        hidden_feats = []
+        for j in range(12):
+            layer, pos = rnd.choice(layers), rnd.randrange(n_pos)
+            f = rnd.randrange(tc.width)
+            nid = f"f:L{layer}:P{pos}:{f}"
+            if all(n.id != nid for n in nodes) and all(n.id != nid for n in hidden_feats):
+                hidden_feats.append(GraphNode(id=nid, kind="feature", layer=layer, position=pos, feature=f,
+                                              activation=round(rnd.uniform(0.1, 3.0), 4)))
+        r_nodes = nodes + hidden_feats
+        pos_of = {n.id: i for i, n in enumerate(r_nodes)}
+        r_edges: list[list] = []
+        for hf in hidden_feats:
+            for tgt in rnd.sample(feat_nodes + logit_nodes, k=min(3, len(feat_nodes + logit_nodes))):
+                if (hf.id, tgt.id) not in shown_pairs:
+                    r_edges.append([pos_of[hf.id], pos_of[tgt.id], round(rnd.uniform(-0.3, 0.3), 4)])
+            r_edges.append([pos_of[f"t:P{hf.position}"], pos_of[hf.id], round(rnd.uniform(0.05, 0.4), 4)])
+        used = sorted({i for e in r_edges for i in e[:2]})
+        remap = {i: j for j, i in enumerate(used)}
+        reserve = {
+            "format": "aimd.graph_reserve", "version": 1,
+            "nodes": [r_nodes[i].model_dump(mode="json", exclude_none=True) for i in used],
+            "edges": [[remap[s], remap[t], w] for s, t, w in r_edges],
+        }
         return AttributeResult(
             input_tokens=strs, logit_targets=targets, nodes=nodes, edges=edges,
             n_active_features=1000 + len(ids) * 37,
             pruning={"method": "fake (dry run)", "max_feature_nodes": p.max_feature_nodes,
-                     "n_feature_nodes_kept": len(feat_nodes), "n_edges_kept": len(edges)},
-            storage_ref=None,
+                     "n_feature_nodes_kept": len(feat_nodes), "n_edges_kept": len(edges),
+                     "target_mode": "chosen" if chosen is not None else "auto",
+                     "reserve_rule": "fake: a few hidden features with weak edges",
+                     "n_reserve_edges": len(reserve["edges"]), "n_reserve_nodes": len(reserve["nodes"])},
+            storage_ref=None, reserve=reserve,
         )
 
     def _intervene(self, ids, p: InterveneParams, model, tc) -> InterveneResult:
@@ -302,4 +358,5 @@ class FakeRuntime:
         if p.generation is not None:
             text = "".join(t.token for t in mod[: min(p.generation.max_new_tokens, 4)])
         return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=base, modified_top_k=mod,
-                               kl_divergence=round(max(kl, 0.0), 6), generated_text=text)
+                               kl_divergence=round(max(kl, 0.0), 6), generated_text=text,
+                               interventions=list(p.interventions), generation=p.generation)

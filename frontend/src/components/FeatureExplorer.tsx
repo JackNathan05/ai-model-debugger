@@ -22,6 +22,7 @@ import type { ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } fro
 import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary } from "./FeatureDictionary";
 import { Help } from "./Help";
+import { InterventionControls } from "./InterventionControls";
 
 interface Props {
   experimentId: string;
@@ -355,6 +356,8 @@ export function FeatureExplorer({
 
             {selected ? (
               <FeatureDetails
+                experimentId={experimentId}
+                prompt={prompt}
                 feature={selected}
                 tokens={tokens}
                 transcoderSetId={transcoderSetId ?? null}
@@ -387,6 +390,8 @@ function valueFor(s: FeatureSummary, sort: FeatureSort, position: number | null)
 }
 
 function FeatureDetails({
+  experimentId,
+  prompt,
   feature,
   tokens,
   transcoderSetId,
@@ -397,6 +402,8 @@ function FeatureDetails({
   onShowInGraph,
   onLabel,
 }: {
+  experimentId: string;
+  prompt: string;
   feature: FeatureSummary;
   tokens: string[];
   transcoderSetId: string | null;
@@ -468,6 +475,20 @@ function FeatureDetails({
           </button>
         </>
       )}
+
+      <h5>Intervene</h5>
+      <InterventionControls
+        key={feature.key}
+        experimentId={experimentId}
+        prompt={prompt}
+        inputTokens={tokens}
+        target={{
+          layer: feature.layer,
+          feature: feature.feature,
+          positions: [...feature.byPosition.keys()].sort((a, b) => a - b),
+          activations: Object.fromEntries(feature.byPosition),
+        }}
+      />
 
       <h5>Where it reads from</h5>
       <p className="small muted">

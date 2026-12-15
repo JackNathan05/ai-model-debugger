@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VIEW,
+  NO_EXTRA,
+  addNeighbours,
+  attributeJobs,
+  describeTargets,
+  formatProb,
+  mergeGraph,
+  placeNewNodes,
+  targetParams,
+  typedTargetProblem,
   edgeKey,
   expandEdges,
   exportGraph,
@@ -128,5 +137,70 @@ describe("graph helpers", () => {
     expect(out.prompt).toBe("Hello world");
     expect(out.graph).toBe(result);
     expect(String(out.edge_weight)).toContain("not a validated causal effect");
+  });
+
+  it("lists saved graphs newest first", () => {
+    const job = (id: string, status: JobInfo["status"], t: string) =>
+      ({ job_id: id, experiment_id: "e", job_type: "attribute", status, progress: 1, created_at: t }) as JobInfo;
+    const jobs = [job("a", "succeeded", "2026-12-15T10:00:00Z"), job("b", "failed", "2026-12-15T12:00:00Z"), job("c", "succeeded", "2026-12-15T11:00:00Z")];
+    expect(attributeJobs(jobs).map((j) => j.job_id)).toEqual(["c", "a"]);
+  });
+
+  it("describes targets and keeps tiny probabilities visible", () => {
+    expect(formatProb(0.62)).toBe("62%");
+    expect(formatProb(0.004)).toBe("0.4%");
+    expect(formatProb(0.00001)).toBe("<0.1%");
+    expect(describeTargets([{ token: " Austin", token_id: 1, prob: 0.1 }], "chosen")).toBe('chosen: " Austin"');
+    expect(describeTargets(result.logit_targets, "auto")).toBe('most likely: "!"');
+    expect(describeTargets(null, null)).toBe("not loaded yet");
+  });
+
+  it("splits picked and typed targets and checks typed ones", () => {
+    expect(
+      targetParams([
+        { token: " Paris", token_id: 5 },
+        { token: " Austin", token_id: null },
+        { token: " Paris", token_id: 5 },
+      ]),
+    ).toEqual({ ids: [5], tokens: [" Austin"] });
+    expect(typedTargetProblem("")).toMatch(/Type/);
+    expect(typedTargetProblem(" New York")).toMatch(/more than one word/);
+    expect(typedTargetProblem(" Austin")).toBeNull();
+  });
+
+  it("merges hidden neighbours without repeats and places them in their cell", () => {
+    const page = {
+      nodes: [
+        { id: "f:L1:P1:42", kind: "feature" as const, layer: 1, position: 1, feature: 42, activation: 0.5 },
+        { id: "f:L0:P0:5", kind: "feature" as const, layer: 0, position: 0, feature: 5, activation: 3 }, // already there
+      ],
+      edges: [
+        { source: "f:L1:P1:42", target: "f:L2:P1:7", weight: 0.01 },
+        { source: "t:P0", target: "f:L0:P0:5", weight: 1.0 }, // already there
+        { source: "f:L1:P1:99", target: "f:L2:P1:7", weight: 0.01 }, // unknown source: skipped
+      ],
+    };
+    const extra = addNeighbours(result, NO_EXTRA, page);
+    expect(extra.nodes.map((n) => n.id)).toEqual(["f:L1:P1:42"]);
+    expect(extra.edges.map(edgeKey)).toEqual(["f:L1:P1:42->f:L2:P1:7"]);
+    expect(addNeighbours(mergeGraph(result, extra), extra, page)).toBe(extra);
+    const merged = mergeGraph(result, extra);
+    expect(merged.nodes.length).toBe(result.nodes.length + 1);
+    expect(mergeGraph(result, NO_EXTRA)).toBe(result);
+
+    const pos = layoutGraph(result);
+    const added = placeNewNodes(result, result.nodes, extra.nodes).get("f:L1:P1:42")!;
+    expect(added.y).toBe(pos.get("f:L1:P1:9")!.y); // same layer row
+    const taken = [pos.get("f:L1:P1:9")!.x, pos.get("e:L1:P1")!.x];
+    expect(taken).not.toContain(added.x); // beside the nodes already in the cell
+    expect(Math.abs(added.x - pos.get("f:L1:P1:9")!.x)).toBeLessThan(100);
+  });
+
+  it("keeps the edge-strength scale of the graph as built", () => {
+    const strong = { source: "t:P1", target: "f:L1:P1:9", weight: 50 };
+    const merged = mergeGraph(result, { nodes: [], edges: [strong] });
+    // Scaled to the original strongest edge (1.0), a 0.05 threshold still shows 0.3 edges.
+    expect(visibleGraph(merged, view({ minWeight: 0.05 }), 1).edges.has("e:L1:P1->f:L2:P1:7")).toBe(true);
+    expect(visibleGraph(merged, view({ minWeight: 0.05 })).edges.has("e:L1:P1->f:L2:P1:7")).toBe(false);
   });
 });

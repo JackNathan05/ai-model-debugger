@@ -62,6 +62,14 @@ NODE_THRESHOLD = 0.8
 EDGE_THRESHOLD = 0.98
 MAX_FEATURE_NODES_SHOWN = 200
 MAX_EDGES_SHOWN = 3000
+# Reserve: edges hidden from the displayed graph that "Expand inputs/outputs" can still load
+# (served by the API, GET /api/jobs/{id}/graph/neighbours). It holds every edge that survived
+# prune_graph but was cut by the caps above, plus each surviving node's strongest
+# RESERVE_EDGES_PER_NODE incoming and outgoing edges from the full (unpruned) adjacency matrix,
+# at most MAX_RESERVE_EDGES edges in all (about 25 bytes each as JSON).
+RESERVE_EDGES_PER_NODE = 10
+MAX_RESERVE_EDGES = 50_000
+MAX_TARGETS = 10
 
 
 def _version(pkg: str) -> str | None:
@@ -115,6 +123,77 @@ def load_pinned_tokenizer(model_spec):
     if model_spec.architecture.lower() not in _NO_BOS_ARCHITECTURES:
         kwargs["add_bos_token"] = True
     return AutoTokenizer.from_pretrained(model_spec.hf_repo, revision=model_spec.revision, **kwargs)
+
+
+def resolve_targets(tokenizer, d_vocab: int, p: AttributeParams) -> list[int] | None:
+    """Output token ids the graph should explain, or None for circuit-tracer's automatic choice.
+
+    circuit-tracer 0.5.5 accepts strings (each must encode to exactly one token with
+    add_special_tokens=False) or a tensor of vocabulary ids. We resolve strings here, with the same
+    rule, so a bad target fails at once with a clear message instead of after loading the graph,
+    and pass circuit-tracer a single tensor of ids (picked ids and typed tokens together).
+    """
+    if not p.target_tokens and not p.target_token_ids:
+        return None
+    ids: list[int] = []
+    for t in p.target_token_ids or []:
+        if not 0 <= int(t) < d_vocab:
+            raise JobFailure(ErrorCode.invalid_request,
+                             f"Output token id {t} is outside this model's vocabulary (0 to {d_vocab - 1}).")
+        ids.append(int(t))
+    for s in p.target_tokens or []:
+        if not s:
+            raise JobFailure(ErrorCode.invalid_request, "An output token to explain is empty.",
+                             "Type the token, or pick one of the model's top predictions.")
+        enc = tokenizer.encode(s, add_special_tokens=False)
+        if len(enc) != 1:
+            pieces = ", ".join(repr(tokenizer.decode([i])) for i in enc[:6])
+            raise JobFailure(
+                ErrorCode.invalid_request,
+                f"{s!r} is not a single token for this model: it splits into {len(enc)} tokens ({pieces}). "
+                "A graph explains one next token at a time.",
+                "Pick one of the model's top predictions, or type a single token. Most words need a leading "
+                "space, for example ' Austin' rather than 'Austin'. To explain a longer answer, pick its first token.",
+            )
+        ids.append(int(enc[0]))
+    ids = list(dict.fromkeys(ids))  # keep order, drop repeats
+    if len(ids) > MAX_TARGETS:
+        raise JobFailure(ErrorCode.invalid_request,
+                         f"{len(ids)} output tokens were chosen; at most {MAX_TARGETS} can be explained in one graph.")
+    return ids
+
+
+def build_reserve(A: torch.Tensor, prune_nodes: torch.Tensor, prune_edges: torch.Tensor,
+                  shown_edges: torch.Tensor, per_node: int = RESERVE_EDGES_PER_NODE,
+                  max_edges: int = MAX_RESERVE_EDGES) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Pick the hidden edges to keep for later expansion. Returns (target, source, weight) tensors.
+
+    A[t, s] is the direct effect of node s on node t (circuit-tracer's layout). Candidates are the
+    edges that survived pruning (prune_edges, between prune_nodes) and each surviving node's
+    strongest `per_node` incoming and outgoing non-zero edges in the full matrix, minus the shown
+    edges. If more than `max_edges`, the per-node edges win, then the strongest by |weight|.
+    """
+    n = A.shape[0]
+    absA = A.abs()
+    nonzero = absA > 0
+    surviving = prune_edges & prune_nodes[:, None] & prune_nodes[None, :] & nonzero
+    per_node_mask = torch.zeros((n, n), dtype=torch.bool)
+    idx = torch.nonzero(prune_nodes).flatten()
+    k = min(per_node, n)
+    if idx.numel() and k:
+        _, cols = absA[idx].topk(k, dim=1)  # strongest inputs of each surviving node
+        per_node_mask[idx[:, None].expand_as(cols), cols] = True
+        _, rows = absA[:, idx].topk(k, dim=0)  # strongest outputs of each surviving node
+        per_node_mask[rows, idx[None, :].expand_as(rows)] = True
+    per_node_mask &= nonzero
+    cand = (surviving | per_node_mask) & ~shown_edges
+    tgt, src = torch.nonzero(cand, as_tuple=True)
+    w = A[tgt, src]
+    if w.numel() > max_edges:
+        score = w.abs() + per_node_mask[tgt, src].float() * (float(absA.max()) + 1.0)
+        top = torch.argsort(score, descending=True)[:max_edges]
+        tgt, src, w = tgt[top], src[top], w[top]
+    return tgt, src, w
 
 
 class TorchRuntime:
@@ -419,10 +498,11 @@ class TorchRuntime:
         from circuit_tracer import attribute
         from circuit_tracer.graph import prune_graph
 
+        target_ids = resolve_targets(model.tokenizer, int(model.cfg.d_vocab), p)
         progress(0.15, "computing attribution graph")
         graph = attribute(
             tokens, model,
-            attribution_targets=list(p.target_tokens) if p.target_tokens else None,
+            attribution_targets=torch.tensor(target_ids, dtype=torch.long) if target_ids else None,
             max_n_logits=p.max_n_logits, desired_logit_prob=p.desired_logit_prob,
             batch_size=p.batch_size, max_feature_nodes=p.max_feature_nodes,
             offload=None if load.offload is OffloadMode.none else load.offload.value,
@@ -448,9 +528,12 @@ class TorchRuntime:
             graph.to_pt(str(gpath))
             storage_ref = gpath.as_posix()
 
-        return self._graph_to_result(graph, strs, storage_ref, prune_graph)
+        result = self._graph_to_result(graph, strs, storage_ref, prune_graph)
+        result.pruning["target_mode"] = "chosen" if target_ids else "auto"
+        return result
 
-    def _graph_to_result(self, graph, strs, storage_ref, prune_graph) -> AttributeResult:
+    @staticmethod
+    def _graph_to_result(graph, strs, storage_ref, prune_graph) -> AttributeResult:
         n_pos = int(graph.n_pos)
         n_layers = int(graph.cfg.n_layers)
         n_feat = int(graph.selected_features.shape[0])
@@ -477,7 +560,9 @@ class TorchRuntime:
             tgt, src, w = tgt[top], src[top], w[top]
 
         locs = graph.active_features[graph.selected_features]  # (n_feat, 3): layer, pos, feature
-        acts = graph.activation_values
+        # activation_values covers ALL active features; index it through selected_features
+        # (as circuit_tracer.utils.create_graph_files does).
+        acts = graph.activation_values[graph.selected_features]
 
         def node(i: int) -> GraphNode:
             if i < n_feat:
@@ -497,6 +582,21 @@ class TorchRuntime:
         nodes_by_idx = {i: node(i) for i in kept}
         edges = [GraphEdge(source=nodes_by_idx[s].id, target=nodes_by_idx[t].id, weight=float(x))
                  for t, s, x in zip(tgt.tolist(), src.tolist(), w.tolist())]
+
+        # Reserve of hidden edges for "Expand inputs/outputs" (see RESERVE_EDGES_PER_NODE).
+        shown = torch.zeros_like(edge_mask)
+        shown[tgt, src] = True
+        r_tgt, r_src, r_w = build_reserve(A, pr.node_mask | node_mask, pr.edge_mask, shown)
+        r_idx = sorted(set(r_tgt.tolist()) | set(r_src.tolist()))
+        r_pos = {i: j for j, i in enumerate(r_idx)}
+        reserve = {
+            "format": "aimd.graph_reserve",
+            "version": 1,
+            "nodes": [(nodes_by_idx.get(i) or node(i)).model_dump(mode="json", exclude_none=True) for i in r_idx],
+            # [source index, target index, weight] into "nodes"
+            "edges": [[r_pos[s], r_pos[t], round(float(x), 6)]
+                      for t, s, x in zip(r_tgt.tolist(), r_src.tolist(), r_w.tolist())],
+        }
         logit_targets = [TokenProb(token=lt.token_str, token_id=int(lt.vocab_idx), prob=float(pv))
                          for lt, pv in zip(graph.logit_targets, graph.logit_probabilities.tolist())]
         pruning = {
@@ -514,11 +614,20 @@ class TorchRuntime:
             "n_edges_after_prune": n_edges_after_prune,
             "n_edges_kept": len(edges),
             "n_nodes_full": n_total,
+            "n_edges_full": int((A != 0).sum()),
             "edge_weight": "estimated direct attribution (not a validated causal effect)",
+            "reserve_rule": "hidden edges that survived pruning, plus each surviving node's strongest "
+                            f"{RESERVE_EDGES_PER_NODE} incoming and outgoing edges in the full graph; "
+                            f"at most {MAX_RESERVE_EDGES} edges",
+            "reserve_edges_per_node": RESERVE_EDGES_PER_NODE,
+            "max_reserve_edges": MAX_RESERVE_EDGES,
+            "n_reserve_edges": len(reserve["edges"]),
+            "n_reserve_nodes": len(reserve["nodes"]),
         }
         return AttributeResult(
             input_tokens=strs, logit_targets=logit_targets, nodes=list(nodes_by_idx.values()), edges=edges,
             n_active_features=int(graph.active_features.shape[0]), pruning=pruning, storage_ref=storage_ref,
+            reserve=reserve,
         )
 
     @torch.no_grad()
@@ -564,4 +673,4 @@ class TorchRuntime:
 
         return InterveneResult(freeze_attention=p.freeze_attention, baseline_top_k=self._top_k(model, base_p),
                                modified_top_k=self._top_k(model, new_p), kl_divergence=max(kl, 0.0),
-                               generated_text=text)
+                               generated_text=text, interventions=list(p.interventions), generation=p.generation)

@@ -58,6 +58,8 @@ Behavior:
 | GET | `/api/jobs/{job_id}` | | `JobInfo`. Refreshes from the worker while not finished, persists, and stores token ids on the experiment when first returned |
 | GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Cached in storage after the first fetch |
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
+| GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
+| GET | `/api/jobs/{job_id}/graph/neighbours` | `?node&direction=in\|out&limit=1..200 (25)&offset` | `{total, offset, limit, edges, nodes}`: connections of `node` that the displayed graph left out, strongest first, from the graph's saved reserve. 404 for graphs built before reserves were saved; 409 if the job's result hasn't been fetched yet |
 
 ### Experiment record (PRD §9.5)
 
@@ -116,3 +118,13 @@ Response (`ActivationView`). These are **measured** activations (PRD §10.5), no
 Errors: 404 `not_found` (unknown job; the API returns 404 `worker_lost_job` when it knows the job but the worker no longer does), 409 `invalid_request` (not a `capture_activations` job, or not succeeded), 400 `invalid_request` (unknown component, a layer or position that was not captured, unparsable `layer`/`positions`). The API relays the worker's 400 errors unchanged and maps an unreachable worker to 503 `worker_unavailable`.
 
 The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`) and `AIMD_DB_URL` (default `sqlite:///data/aimd.db`).
+
+### Attribution graphs
+
+`AttributeParams` takes `target_tokens` (strings, each must be exactly one token, usually with a leading space) and/or `target_token_ids`; together at most 10. With neither, the worker explains the most likely next tokens (up to 95% of the probability, at most 10). A string that splits into several tokens fails with 400 `invalid_request` before any GPU work.
+
+The worker returns the displayed graph (at most 200 feature nodes and 3,000 edges) plus a **reserve**: every edge that survived `prune_graph` but was cut by those caps, and each surviving node's 10 strongest incoming and outgoing edges from the full adjacency matrix, capped at 50,000 edges. The API stores the reserve separately (`<job_id>.graph-reserve`) on the first result fetch and strips it from `/api/jobs/{job_id}/result`; the `pruning` dict records the rule and counts. Semantics: [ADR-003](../PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md).
+
+### Interventions
+
+`InterveneParams` `{prompt, interventions: [{layer, position, feature, value}], freeze_attention=true, constrained_layers?, generation?}` runs a real forward pass with the listed feature activations replaced (circuit-tracer `feature_intervention`). `InterveneResult` gives the baseline and modified top-k next tokens, their KL divergence, optional generated text, and echoes `interventions` and `generation` so saved runs can be matched to a feature. Generating text re-runs the full model per token (no KV cache): about 25 s per token on the RTX 2060 with lazy transcoders.
