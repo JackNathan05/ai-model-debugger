@@ -182,6 +182,15 @@ class JobRequest(BaseModel):
     experiment_id: str
     load: LoadConfig
     params: JobParams
+    input_token_ids: list[int] | None = Field(
+        default=None,
+        description=(
+            "Canonical token ids for this experiment (ADR-001 observation 6). None on the first job: "
+            "the worker tokenizes once with ensure_tokenized and returns the ids in ReproMetadata; "
+            "the backend stores them on the experiment and sends them with every later job. "
+            "When set, the worker MUST use these ids and ignore params.prompt for tokenization."
+        ),
+    )
 
 
 class JobStatus(str, Enum):
@@ -227,6 +236,107 @@ class ReproMetadata(BaseModel):
     software: SoftwareVersions
     worker_id: str
     device_name: str
+
+
+# ---------------------------------------------------------------------------
+# Job results (returned by GET /jobs/{id}/result on the worker, relayed by the API)
+# ---------------------------------------------------------------------------
+
+
+class TokenProb(BaseModel):
+    token: str
+    token_id: int
+    prob: float
+
+
+class GenerateResult(BaseModel):
+    kind: Literal["generate"] = "generate"
+    input_tokens: list[str]
+    output_text: str
+    output_token_ids: list[int]
+    next_token_top_k: list[TokenProb] = Field(description="Top-k next-token distribution at the last input position")
+
+
+class CaptureActivationsResult(BaseModel):
+    kind: Literal["capture_activations"] = "capture_activations"
+    storage_ref: str = Field(description="Path/URI of the Parquet file written by aimd.activations.write")
+    index: dict = Field(description="aimd.activations.index() of the stored capture")
+
+
+class ActiveFeature(BaseModel):
+    layer: int
+    position: int
+    feature: int
+    activation: float
+
+
+class ExtractFeaturesResult(BaseModel):
+    kind: Literal["extract_features"] = "extract_features"
+    input_tokens: list[str]
+    features: list[ActiveFeature] = Field(description="Top-k active features per position, all requested layers")
+
+
+class GraphNode(BaseModel):
+    id: str = Field(description="Stable id, e.g. 'f:L24:P5:87001', 'e:L3:P2', 't:P0', 'l:Paris'")
+    kind: Literal["feature", "error", "token", "logit"]
+    layer: int | None = None
+    position: int | None = None
+    feature: int | None = None
+    label: str | None = None
+    activation: float | None = None
+
+
+class GraphEdge(BaseModel):
+    source: str
+    target: str
+    weight: float = Field(description="Estimated attribution (NOT a validated causal effect)")
+
+
+class AttributeResult(BaseModel):
+    kind: Literal["attribute"] = "attribute"
+    input_tokens: list[str]
+    logit_targets: list[TokenProb]
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    n_active_features: int
+    pruning: dict = Field(description="How the full graph was reduced to these nodes/edges")
+    storage_ref: str | None = Field(default=None, description="Full unpruned graph file, if saved")
+
+
+class InterveneResult(BaseModel):
+    kind: Literal["intervene"] = "intervene"
+    freeze_attention: bool
+    baseline_top_k: list[TokenProb]
+    modified_top_k: list[TokenProb]
+    kl_divergence: float
+    generated_text: str | None = None
+
+
+JobResult = Annotated[
+    Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult],
+    Field(discriminator="kind"),
+]
+
+
+# ---------------------------------------------------------------------------
+# Experiments (owned by the API backend; persisted by aimd.storage)
+# ---------------------------------------------------------------------------
+
+
+class ExperimentCreate(BaseModel):
+    title: str | None = None
+    prompt: str = Field(min_length=1)
+    load: LoadConfig
+
+
+class Experiment(BaseModel):
+    id: str
+    title: str | None = None
+    prompt: str
+    load: LoadConfig
+    input_token_ids: list[int] | None = None
+    created_at: datetime
+    notes: str | None = None
 
 
 class JobInfo(BaseModel):
