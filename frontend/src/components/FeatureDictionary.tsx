@@ -5,6 +5,7 @@ import { displayToken } from "../logic";
 import type { DictionaryExample, DictionaryFeature, FeatureLabel } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
+import { CategoryTag, LabelMark } from "./CategoryTag";
 
 /** Tokens of left/right context shown around the token a feature fired on. */
 const BEFORE = 20;
@@ -131,7 +132,7 @@ function LabelView({ label }: { label: FeatureLabel }) {
   return (
     <div className="dict-label">
       <p>
-        <strong>{label.label}</strong>
+        <strong>{label.label}</strong> <CategoryTag category="generated" compact /> <LabelMark />
       </p>
       {label.explanation && <p className="small">{label.explanation}</p>}
       <p className="small muted">

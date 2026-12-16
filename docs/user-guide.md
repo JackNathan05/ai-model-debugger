@@ -56,6 +56,34 @@ real model.
 
 Every **?** explains the term next to it.
 
+### Exploration and Research modes
+
+The switch at the top right changes how much detail the screen shows. Both modes show the same
+experiment, the same results and the same numbers. Switching never re-runs anything, and your
+selection stays where it was.
+
+- **Exploration** (the default on a first visit):
+  - Features are shown by their Claude-written name, when they have one, with a plain
+    strength word (strong / moderate / weak) next to the number.
+  - The graph starts with only its strongest connections.
+  - Interventions offer Suppress, with the recommended settings.
+  - Results lead with a plain summary.
+  - A **What next?** strip at the top ticks off the 8 steps of an investigation; click a step
+    to jump to it.
+  - Advanced controls are under **More options**.
+- **Research**: every ID, number, setting and table, expanded.
+
+Some things are shown in both modes, because they say how far a result can be trusted:
+- Evidence levels and their caveats.
+- Out-of-range warnings.
+- The "Claude-written, not verified" mark on descriptions.
+- A coloured tag on each panel saying what kind of evidence it holds:
+  - *Measured*
+  - *Extracted feature (transcoder)*
+  - *Estimated attribution*
+  - *Generated description (Claude)*
+  - *Observed through intervention*
+
 ## 3. Walkthrough: Tokyo → yen
 
 The question: does the model go through "Japan" on the way from "Tokyo" to "yen", even
@@ -76,7 +104,7 @@ though "Japan" is never written in the prompt?
    texts are about Japan and Tokyo. **Describe with Claude** writes a short description from
    those examples. It is marked as Claude-written: a suggestion, not a fact.
 5. **Intervene.** In the feature's **Intervene** section, choose **Suppress** and **Add to
-   group**. Do the same for L17:109547 and L16:121007 at " Tokyo", and L21:136683 at the last
+   group**. Scale, set and patch are under **More options**, or in Research mode. Do the same for L17:109547 and L16:121007 at " Tokyo", and L21:136683 at the last
    token. In the intervention laboratory, click **Run the group**. It takes about a minute
    and a half.
 6. **Compare the results.** " yen" drops from 51% to about 17% with attention fixed, and to

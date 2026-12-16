@@ -354,7 +354,9 @@ class _Builder:
         if not runs:
             s.add("note", "No attribution graph has a saved result.")
             return s
-        s.add("p", "Paths are ranked by their weakest connection (the smallest absolute edge weight on the path). "
+        s.add("p", "Paths are ranked by their weakest connection (the smallest absolute edge weight on the path) "
+                   "and run through features and input tokens only; error nodes (what the transcoders miss) are "
+                   "left out of paths but listed among the direct inputs. "
                    "Edge weights are estimated attributions, not measured effects.")
         self.labels_used = False
         for i, (job, r) in enumerate(runs, 1):
@@ -599,11 +601,20 @@ class _Builder:
         return s
 
 
+def _is_error(node_id: str, nodes: dict[str, dict]) -> bool:
+    n = nodes.get(node_id) or {}
+    return (n.get("kind") or node_id.split(":", 1)[0]) in ("error", "e")
+
+
 def top_paths(incoming: dict[str, list[tuple[str, float]]], target: str, nodes: dict[str, dict],
               beam: int = 50, fan_in: int = 10, max_depth: int = 8) -> list[tuple[list[tuple[str, float | None]], float]]:
     """Strongest paths into ``target``, found backwards with a beam search. A path's strength is
     its weakest edge (smallest |weight|). Returns [(path, strength)], strongest first; a path is
-    [(node_id, weight of the edge leaving it or None for the target)], source first."""
+    [(node_id, weight of the edge leaving it or None for the target)], source first.
+
+    Error nodes (what the transcoders miss) are left out: they are sources with no meaning of
+    their own, and they would otherwise start most paths. Their size shows in the direct inputs."""
+    incoming = {h: [(s, w) for s, w in ins if not _is_error(s, nodes)] for h, ins in incoming.items()}
     beams: list[tuple[list[tuple[str, float]], float]] = [([], float("inf"))]
     heads = [target]
     done: list[tuple[list[tuple[str, float]], float]] = []

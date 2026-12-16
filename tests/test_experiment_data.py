@@ -345,6 +345,12 @@ def test_top_paths_ranks_by_weakest_link():
     assert paths[0][0][0] == ("t:0", 1.0) and paths[0][0][-1] == ("l:1", None)
 
 
+def test_top_paths_leave_out_error_nodes():
+    incoming = {"l:1": [("e:L5:P1", 9.0), ("f:a", 1.0)], "f:a": [("e:L2:P1", 8.0), ("t:0", 0.5)]}
+    paths = top_paths(incoming, "l:1", {})
+    assert [[n for n, _ in p] for p, _ in paths] == [["t:0", "f:a", "l:1"]]
+
+
 # ---------------------------------------------------------------------------
 # Export
 # ---------------------------------------------------------------------------

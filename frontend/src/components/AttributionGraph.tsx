@@ -4,7 +4,6 @@ import { ApiError, api } from "../api";
 import { formatActivation } from "../activations";
 import { featureKey, neuronpediaUrl } from "../features";
 import {
-  DEFAULT_VIEW,
   NO_EXTRA,
   addNeighbours,
   describeTargets,
@@ -36,6 +35,10 @@ import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary } from "./FeatureDictionary";
 import { Help } from "./Help";
 import { InterventionControls } from "./InterventionControls";
+import { CategoryTag, LabelMark } from "./CategoryTag";
+import { MoreOptions, StrengthWord } from "./ModeControls";
+import { useMode, useReportProgress } from "./modeContext";
+import { adaptViewToMode, graphViewFor } from "../modes";
 
 interface Props {
   experimentId: string;
@@ -58,6 +61,23 @@ export const GRAPH_STYLE: cytoscape.StylesheetJson = [
   // min-zoomed-font-size: Cytoscape skips labels smaller than this many screen pixels (unreadable, and slow to draw).
   { selector: "node", style: { width: 11, height: 11, "background-color": COLORS.feature, label: "", "font-size": 10, "min-zoomed-font-size": 6 } },
   { selector: 'node[kind = "error"]', style: { shape: "diamond", "background-color": COLORS.error, width: 10, height: 10 } },
+  // Exploration Mode: a short name on every feature node (the Claude-written label when there is one).
+  {
+    selector: 'node.named[kind = "feature"]',
+    style: {
+      label: "data(short)",
+      "text-valign": "top",
+      "text-margin-y": -2,
+      "font-size": 9,
+      "min-zoomed-font-size": 8,
+      color: "#646d7e",
+      "text-background-color": "#ffffff",
+      "text-background-opacity": 0.7,
+      "text-background-padding": "1px",
+    },
+  },
+  // Described features: larger and darker, so the names read first when zoomed out.
+  { selector: 'node.named[kind = "feature"][?described]', style: { "font-size": 12, "min-zoomed-font-size": 4, color: "#1d2330", "font-weight": 600 } },
   {
     selector: 'node[kind = "token"], node[kind = "logit"]',
     style: {
@@ -170,7 +190,17 @@ interface MoreState {
   error: string | null;
 }
 
+/** A node's short on-graph name: its description (shortened) or its ID. */
+function shortName(n: GraphNode, desc: string | null, tokens: readonly string[]): string {
+  if (!desc) return nodeName(n, tokens);
+  return desc.length > 26 ? `${desc.slice(0, 25)}…` : desc;
+}
+
 export function AttributionGraph({ experimentId, prompt, initialJob, transcoderSetId, focusFeature, onOpenFeature }: Props) {
+  const { mode } = useMode();
+  const exploration = mode === "exploration";
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const [job, setJob] = useState<JobInfo | null>(initialJob ?? null);
   /** The graph as built by the worker. */
   const [result, setResult] = useState<AttributeResult | null>(null);
@@ -187,7 +217,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [view, setView] = useState<GraphView>(DEFAULT_VIEW);
+  const [view, setView] = useState<GraphView>(() => graphViewFor(mode));
   const [selection, setSelection] = useState<Selection>(null);
   const [pathStart, setPathStart] = useState<string | null>(null);
   const [path, setPath] = useState<Visible | null>(null);
@@ -212,7 +242,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     setResult(r);
     setExtra(NO_EXTRA);
     setMore(new Map());
-    setView(DEFAULT_VIEW);
+    setView(graphViewFor(modeRef.current));
     setSelection(null);
     setPath(null);
     setPathStart(null);
@@ -293,6 +323,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const large = (result?.nodes.length ?? 0) + (result?.edges.length ?? 0) > LARGE_GRAPH_ELEMENTS;
   const canWebgl = useMemo(() => webglAvailable(), []);
   const webgl = canWebgl && (webglChoice ?? large);
+  const maxFeatureAct = useMemo(() => (graph?.nodes ?? []).reduce((m, n) => (n.kind === "feature" ? Math.max(m, n.activation ?? 0) : m), 0), [graph]);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
 
@@ -323,7 +354,8 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
             : "";
       const desc = describeRef.current(n);
       const name = desc ? `${nodeName(n, r.input_tokens)} · ${desc}` : nodeName(n, r.input_tokens);
-      out.push({ group: "nodes", data: { id: n.id, kind: n.kind, text, name }, position: { ...(pos.get(n.id) ?? { x: 0, y: 0 }) }, classes: classes(n.id, !!vis?.nodes.has(n.id)) });
+      const short = shortName(n, desc, r.input_tokens);
+      out.push({ group: "nodes", data: { id: n.id, kind: n.kind, text, name, short, described: !!desc }, position: { ...(pos.get(n.id) ?? { x: 0, y: 0 }) }, classes: classes(n.id, !!vis?.nodes.has(n.id)) });
     }
     for (const e of edges) {
       out.push({
@@ -401,7 +433,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
         const desc = describe(n);
         const name = desc ? `${nodeName(n, graph.input_tokens)} · ${desc}` : nodeName(n, graph.input_tokens);
         const el = cy.getElementById(n.id);
-        if (el.nonempty() && el.data("name") !== name) el.data("name", name);
+        if (el.nonempty() && el.data("name") !== name) el.data({ name, short: shortName(n, desc, graph.input_tokens), described: !!desc });
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -445,6 +477,33 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
       });
     });
   }, [visible, selection, path, pathStart, edgesById, extra]);
+
+  // A mode switch: move the edge threshold to the new mode's default unless the user changed it. View only:
+  // nothing is fetched or rebuilt, and selection, hidden nodes and loaded connections stay.
+  const lastMode = useRef(mode);
+  useEffect(() => {
+    const from = lastMode.current;
+    lastMode.current = mode;
+    if (from !== mode) setView((v) => adaptViewToMode(v, from, mode));
+  }, [mode]);
+
+  // Names on feature nodes in Exploration (cheap: one class per feature node).
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.batch(() => {
+      cy.nodes('[kind = "feature"]').toggleClass("named", exploration);
+    });
+  }, [exploration, result, webgl, extra]);
+
+  // Progress for the "What next?" guide.
+  const report = useReportProgress();
+  useEffect(() => {
+    if (result) report(experimentId, { graphBuilt: true });
+  }, [result, experimentId, report]);
+  useEffect(() => {
+    if (selection?.type === "node" && nodesById.get(selection.id)?.kind === "feature") report(experimentId, { featureInspected: true });
+  }, [selection, nodesById, experimentId, report]);
 
   // Select a feature asked for by the Feature explorer.
   useEffect(() => {
@@ -508,7 +567,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   }
 
   function resetView() {
-    setView(DEFAULT_VIEW);
+    setView(graphViewFor(modeRef.current));
     setSelection(null);
     setPath(null);
     setPathStart(null);
@@ -598,9 +657,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
         <h3>
           Attribution graph <Help term="attribution" />
         </h3>
-        <span className="badge badge-estimate" title="Edge weights are estimates from the transcoder replacement model">
-          estimate
-        </span>
+        <CategoryTag category="estimated" />
       </div>
 
       {!result && !loading && (
@@ -657,6 +714,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
             {buildButtons("Build graph")}
           </details>
 
+          <MoreOptions summary="More options: edge threshold, layers, error nodes, export" openInitially={view.layers !== null || !view.showErrors}>
           <div className="row graph-controls">
             <label className="field narrow" title="Hide edges weaker than this share of the strongest edge">
               <span>Min. edge strength: {percent(view.minWeight)}</span>
@@ -695,6 +753,14 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
               </label>
             )}
           </div>
+          {exploration && (
+            <div className="row graph-actions">
+              <button type="button" className="btn btn-small" onClick={exportJson}>
+                Export JSON
+              </button>
+            </div>
+          )}
+          </MoreOptions>
           <div className="row graph-actions">
             <button type="button" className="btn btn-small" onClick={() => cyRef.current?.fit(cyRef.current.elements(":visible"), 20)}>
               Fit to screen
@@ -724,9 +790,11 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                 Clear path
               </button>
             )}
-            <button type="button" className="btn btn-small" onClick={exportJson}>
-              Export JSON
-            </button>
+            {!exploration && (
+              <button type="button" className="btn btn-small" onClick={exportJson}>
+                Export JSON
+              </button>
+            )}
             <span className="muted small graph-count">
               Showing {visible.nodes.size.toLocaleString()} of {graph.nodes.length.toLocaleString()} nodes, {visible.edges.size.toLocaleString()} of{" "}
               {graph.edges.length.toLocaleString()} edges
@@ -760,6 +828,11 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                 <span><i className="line" style={{ background: COLORS.positive }} /> pushes up</span>
                 <span><i className="line" style={{ background: COLORS.negative }} /> pushes down</span>
                 {extra.edges.length > 0 && <span>dashed: loaded from the full graph</span>}
+                {exploration && labels.size > 0 && (
+                  <span>
+                    names on nodes: <LabelMark />
+                  </span>
+                )}
               </div>
               <p className="small muted">
                 The worker kept {num("n_feature_nodes_kept")} of {num("n_feature_nodes_after_prune")} features left after pruning (from{" "}
@@ -772,9 +845,24 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
             </div>
 
             <aside className="feature-details">
-              {!selectedNode && !selectedEdge && (
+              {!selectedNode && !selectedEdge && !exploration && (
                 <div className="feature-details-empty small muted">
                   Click a node to see what it is, its strongest inputs and outputs, and to expand, isolate or hide it. Click an edge to see its weight.
+                </div>
+              )}
+              {!selectedNode && !selectedEdge && exploration && (
+                <div className="graph-explain small">
+                  <h4>How to read this graph</h4>
+                  <ul>
+                    <li>Your prompt's tokens are at the bottom; the predictions it explains (green) are at the top.</li>
+                    <li>Orange dots are features: patterns the model uses. Their names are Claude's guesses from example texts.</li>
+                    <li>Arrows go from cause to effect. Blue pushes the next one up, red pushes it down; thicker is stronger.</li>
+                    <li>
+                      Only the strongest connections are drawn (at least {percent(view.minWeight)} of the strongest), so the main path stands
+                      out. Lower the threshold in "More options" to see more.
+                    </li>
+                    <li>The weights are estimates, not proof. Click a feature, then use Intervene to test it for real.</li>
+                  </ul>
                 </div>
               )}
               {selectedNode && (
@@ -786,6 +874,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   visible={visible}
                   maxW={maxW}
                   description={describe(selectedNode)}
+                  maxActivation={maxFeatureAct}
                   transcoderSetId={transcoderSetId}
                   nodesById={nodesById}
                   pathStart={pathStart}
@@ -824,7 +913,8 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   </p>
                   {extraIds.has(edgeKey(selectedEdge)) && <p className="small muted">Loaded from the full graph: pruning or the display limit had left it out.</p>}
                   <p className="small muted">
-                    Estimated direct attribution from the transcoder replacement model, not a tested causal effect.
+                    Estimated direct attribution from the transcoder replacement model, not a tested causal effect.{" "}
+                    <CategoryTag category="estimated" compact />
                   </p>
                 </div>
               )}
@@ -948,6 +1038,7 @@ function NodeDetails(props: {
   visible: Visible;
   maxW: number;
   description: string | null;
+  maxActivation: number;
   transcoderSetId: string | null;
   nodesById: Map<string, GraphNode>;
   pathStart: string | null;
@@ -972,6 +1063,20 @@ function NodeDetails(props: {
   const hiddenIn = incoming.filter((e) => !visible.edges.has(edgeKey(e))).length;
   const hiddenOut = outgoing.filter((e) => !visible.edges.has(edgeKey(e))).length;
   const isFeature = node.kind === "feature" && node.layer != null && node.feature != null;
+  const exploration = useMode().mode === "exploration";
+
+  const pathButtons = (
+    <>
+      <button type="button" className="btn btn-small" onClick={props.onPath}>
+        {props.pathStart && props.pathStart !== node.id ? "Path to here" : "Start path here"}
+      </button>
+      {node.kind !== "token" && node.kind !== "logit" && (
+        <button type="button" className="btn btn-small" onClick={props.onHide}>
+          Hide
+        </button>
+      )}
+    </>
+  );
 
   const list = (edges: GraphEdge[], other: (e: GraphEdge) => string) => (
     <ul className="graph-edges small">
@@ -996,7 +1101,18 @@ function NodeDetails(props: {
 
   return (
     <div>
-      <h4>{nodeName(node, tokens)}</h4>
+      {exploration && props.description ? (
+        <h4>
+          {props.description} <span className="mono muted feature-id">{nodeName(node, tokens)}</span>
+        </h4>
+      ) : (
+        <h4>{nodeName(node, tokens)}</h4>
+      )}
+      {props.description && (
+        <p className="small">
+          <CategoryTag category="generated" compact /> <LabelMark />
+        </p>
+      )}
       <p className="small muted">{KIND_TEXT[node.kind]}</p>
       <dl className="graph-kv small">
         {node.layer != null && (
@@ -1016,7 +1132,10 @@ function NodeDetails(props: {
         {node.activation != null && (
           <>
             <dt>Activation</dt>
-            <dd>{formatActivation(node.activation)}</dd>
+            <dd>
+              {formatActivation(node.activation)}{" "}
+              {node.kind === "feature" && <StrengthWord value={node.activation} reference={props.maxActivation} basis="shown" />}
+            </dd>
           </>
         )}
         {node.kind === "logit" && (
@@ -1036,21 +1155,17 @@ function NodeDetails(props: {
         <button type="button" className="btn btn-small" onClick={props.onIsolate} title="Show only this node and its direct inputs and outputs">
           Isolate circuit
         </button>
-        <button type="button" className="btn btn-small" onClick={props.onPath}>
-          {props.pathStart && props.pathStart !== node.id ? "Path to here" : "Start path here"}
-        </button>
-        {node.kind !== "token" && node.kind !== "logit" && (
-          <button type="button" className="btn btn-small" onClick={props.onHide}>
-            Hide
-          </button>
-        )}
+        {!exploration && pathButtons}
         {isFeature && props.onOpenFeature && (
           <button type="button" className="btn btn-small" onClick={() => props.onOpenFeature!(node.layer!, node.feature!)}>
             Open in Feature explorer
           </button>
         )}
       </div>
-      <MoreButtons node={node} hasReserve={props.hasReserve} moreIn={props.moreIn} moreOut={props.moreOut} onLoadMore={props.onLoadMore} />
+      <MoreOptions summary="More options: path finder, hide, load hidden connections">
+        {exploration && <div className="graph-node-actions">{pathButtons}</div>}
+        <MoreButtons node={node} hasReserve={props.hasReserve} moreIn={props.moreIn} moreOut={props.moreOut} onLoadMore={props.onLoadMore} />
+      </MoreOptions>
       {props.extraIds.has(node.id) && <p className="small muted">Loaded from the full graph: pruning or the display limit had left it out.</p>}
       <h5>Strongest inputs</h5>
       {list(incoming, (e) => e.source)}

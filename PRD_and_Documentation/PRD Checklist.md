@@ -21,7 +21,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.2 Feature extraction & explorer | ✅ | ✅ | DG 1.2 closed (ADR-002, 2026-12-15). Feature explorer working on Qwen3 0.6B (1,920 features, 28 layers, 2026-12-15). Example texts for all 28 layers; features linked to their source activations and graph connections; intervention controls; feature descriptions by Claude via the Claude Code CLI (2026-12-15) |
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
-| | 1.5 Core application & UX | 🟨 | ⬜ | All five interface areas and the 8-step workflow work in the UI. Done 2026-12-15: reports and export, delete experiment, UI served by the API, layout at 1024 px, user guide. [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) (DG 1.5) proposed. Open: Research / Exploration modes, DG 1.5 |
+| | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
@@ -425,9 +425,9 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Clear loading and execution states
 - [x] Useful error messages
 - [x] Tooltips for technical terminology
-- [ ] Research Mode (detailed technical data: activations, layers, feature IDs, attribution values, intervention settings)
-- [ ] Exploration Mode (simplified descriptions, guided workflows)
-- [ ] Both modes run on the same underlying data and experiment infrastructure (§3.3)
+- [x] Research Mode (detailed technical data: activations, layers, feature IDs, attribution values, intervention settings) _Every ID, number, setting and table, expanded (ADR-005)_
+- [x] Exploration Mode (simplified descriptions, guided workflows) _Claude-written names first, strength words, a simpler graph, Suppress-first interventions, plain summaries, and a "What next?" guide through the 8 steps_
+- [x] Both modes run on the same underlying data and experiment infrastructure (§3.3) _One screen, two presentations: switching makes no API calls and keeps the selection (checked in the browser 2026-12-15). Evidence levels, out-of-range warnings, "Claude-written" marks and §10.5 category tags show in both_
 - [x] Exportable graph data
 - [x] Exportable experiment reports _"Download report" (one HTML page, or Markdown) built from saved results, every section tagged with its §10.5 category; "Export all data" zips every result as JSON_
 - [x] Users can move between workflow steps without losing the original experiment's context (§4)
@@ -436,15 +436,15 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Frontend: React + TypeScript + Cytoscape.js. _React 19, TypeScript, Cytoscape.js 3.35 (graph view loaded on demand)_
 - [x] Backend: Python + FastAPI + PyTorch
 - [x] Interpretability: Circuit Tracer (where compatible), TransformerLens (where appropriate), Neuronpedia-compatible feature data. _circuit-tracer 0.5.5 on TransformerLens; Neuronpedia links for Gemma Scope_
-- [ ] Storage: PostgreSQL + Parquet for large activation datasets. _Parquet in use; SQLite instead of PostgreSQL for now (single user, local)_
-- [ ] Infrastructure: Docker, separate GPU execution workers, Redis + Celery for background jobs. _Docker worker image and a separate GPU worker done; background jobs run in the worker's own queue, no Redis/Celery yet_
+- [x] Storage: PostgreSQL + Parquet for large activation datasets. _Confirmed at DG 1.5 ([ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md)): SQLite + Parquet; PostgreSQL deferred until there is more than one user_
+- [x] Infrastructure: Docker, separate GPU execution workers, Redis + Celery for background jobs. _Confirmed at DG 1.5 ([ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md)): Docker worker image and a separate GPU worker; jobs run in the worker's own queue. Redis/Celery deferred until there is more than one worker_
 
 ### Deliverables
-- [ ] Complete application interface
+- [x] Complete application interface _All five interface areas, both modes, reports and export_
 - [x] Integrated backend services _The API serves the built interface: worker + API is the whole product at http://localhost:8000_
 - [x] Graph visualization environment
-- [ ] Experiment workspace
-- [x] User documentation _[docs/user-guide.md](../docs/user-guide.md): getting started and the Tokyo → yen walkthrough. Mode sections to add once ADR-005 is accepted_
+- [x] Experiment workspace _Experiment list, reopen, research record, delete, report and export (no accounts or projects in Level 1, per ADR-005)_
+- [x] User documentation _[docs/user-guide.md](../docs/user-guide.md): getting started, both modes, and the Tokyo → yen walkthrough_
 
 ### Acceptance Criteria: full workflow without touching backend code
 - [x] 1. Load a supported model
@@ -457,16 +457,16 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] 8. Save the experiment
 
 ### 🚦 Decision Gate 1.5: Product Architecture and UX
-- [ ] 1. Standalone desktop app or browser-based app?
-- [ ] 2. Model execution local, remote, or both?
-- [ ] 3. How will model and experiment state persist?
-- [ ] 4. Do users need accounts and project workspaces?
-- [ ] 5. How do Research Mode and Exploration Mode differ?
-- [ ] 6. Which operations are synchronous and which are background jobs?
-- [ ] **Required outcome:** complete architecture and user experience specification
+- [x] 1. Standalone desktop app or browser-based app? _Browser app served locally by the API_
+- [x] 2. Model execution local, remote, or both? _Both, one worker at a time (ADR-001)_
+- [x] 3. How will model and experiment state persist? _SQLite + immutable JSON results + Parquet in one data folder; delete and export per experiment_
+- [x] 4. Do users need accounts and project workspaces? _Not in Level 1; revisit at Phase 2.6_
+- [x] 5. How do Research Mode and Exploration Mode differ? _One screen, two presentations of the same data; transparency markers in both_
+- [x] 6. Which operations are synchronous and which are background jobs? _GPU work is background jobs in the worker queue; everything else synchronous_
+- [x] **Required outcome:** complete architecture and user experience specification
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** Browser-based and local-first, with a local or rented worker. SQLite + JSON + Parquet; PostgreSQL, Redis/Celery and accounts deferred. Research and Exploration modes are two presentations of one screen. Accepted by Jack 2026-12-15.
+**ADR:** [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md)
 
 ---
 
@@ -1349,7 +1349,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Attribution methodology | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ✅ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ✅ | Intervention methodology | 1.4 | [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) | Jack | 2026-12-15 |
-| ⬜ | Application architecture | 1.5 | [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) (Proposed) | Jack | |
+| ✅ | Application architecture | 1.5 | [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) | Jack | 2026-12-15 |
 | ⬜ | Feature interpretation approach | 2.1 | | | |
 | ⬜ | Circuit definition | 2.2 | | | |
 | ⬜ | Causal evidence standards | 2.4 | | | |

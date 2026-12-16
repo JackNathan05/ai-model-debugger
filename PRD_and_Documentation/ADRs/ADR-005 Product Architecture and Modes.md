@@ -1,6 +1,6 @@
 # ADR-005: Product Architecture, Persistence and the Two Modes
 
-**Status:** Proposed
+**Status:** Accepted (2026-12-15, Jack)
 **Date:** 2026-12-15
 **Decision gate:** DG 1.5 (Product Architecture and UX)
 **Owner:** Jack

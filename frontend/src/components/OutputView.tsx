@@ -1,6 +1,7 @@
 import { displayToken } from "../logic";
 import type { GenerateResult, ReproMetadata } from "../types";
 import { Help } from "./Help";
+import { CategoryTag } from "./CategoryTag";
 
 interface Props {
   prompt: string;
@@ -16,7 +17,8 @@ export function OutputView({ prompt, result, repro }: Props) {
       <div className="card">
         <div className="card-head">
           <h3>Model output</h3>
-          <span className="badge badge-measured" title="Produced directly by the model">measured</span>
+          <CategoryTag category="measured" />
+          <Help term="categories" />
         </div>
         <p className="generated">
           <span className="prompt-echo">{prompt}</span>
@@ -47,7 +49,7 @@ export function OutputView({ prompt, result, repro }: Props) {
           <h3>
             Next-token probabilities <Help term="topK" />
           </h3>
-          <span className="badge badge-measured">measured</span>
+          <CategoryTag category="measured" />
         </div>
         <p className="muted small">After the last input token (position {result.input_tokens.length - 1}).</p>
         <ul className="topk">

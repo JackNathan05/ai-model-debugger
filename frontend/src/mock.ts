@@ -779,6 +779,25 @@ function createExperiment(body: ExperimentCreate, now: number): Experiment {
   return exp;
 }
 
+/** A few descriptions written up front, so Exploration Mode has feature names to show (labels say they are mock). */
+function seedMockLabels(prompt: string, nLayers: number, at: number): void {
+  const add = (layer: number, feature: number, label: string, explanation: string, confidence: FeatureLabel["confidence"]) =>
+    mockLabels.set(`L${layer}:${feature}`, {
+      layer, feature, label, explanation, confidence, source: "llm", model: "mock", created_at: new Date(at).toISOString(),
+    });
+  add(nLayers - 4, 16259, "capital city of a country (mock)",
+    "Fires on text naming a country's capital, most strongly on the word just before the city. Written by the mock backend; the real one asks Claude.", "medium");
+  const strongest = new Map<string, ActiveFeature>();
+  for (const f of fakeFeatures(prompt, nLayers, []).result.features) {
+    const k = `L${f.layer}:${f.feature}`;
+    if ((strongest.get(k)?.activation ?? -1) < f.activation) strongest.set(k, f);
+  }
+  const top = [...strongest.values()].sort((x, y) => y.activation - x.activation).slice(0, 4);
+  top.forEach((f, i) =>
+    add(f.layer, f.feature, `mock pattern ${i + 1}`, `A made-up description from the mock backend. It stands in for a Claude-written one.`, "low"),
+  );
+}
+
 export function resetMock(): void {
   mockLabels.clear();
   experiments.clear();
@@ -817,6 +836,7 @@ export function resetMock(): void {
     }
   }
   for (const j of jobs.values()) refresh(j, base);
+  seedMockLabels("The capital of France is", 28, base);
 }
 
 // ---- router --------------------------------------------------------------

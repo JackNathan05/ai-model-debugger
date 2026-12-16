@@ -22,7 +22,11 @@ import type { ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } fro
 import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary } from "./FeatureDictionary";
 import { Help } from "./Help";
-import { InterventionControls } from "./InterventionControls";
+import { InterventionControls, featureReferenceMax } from "./InterventionControls";
+import { CategoryTag, LabelMark } from "./CategoryTag";
+import { MoreOptions, StrengthWord } from "./ModeControls";
+import { useExploration } from "./modeContext";
+import { firstSentence, strengthReference } from "../modes";
 
 interface Props {
   experimentId: string;
@@ -48,6 +52,8 @@ interface Props {
 }
 
 const PAGE = 50;
+/** Exploration lists the top features only, ten at a time. */
+const EXPLORE_PAGE = 10;
 
 const SORTS: { id: FeatureSort; label: string }[] = [
   { id: "max", label: "Strongest activation" },
@@ -79,6 +85,8 @@ export function FeatureExplorer({
   const [filter, setFilter] = useState<FeatureFilter>(EMPTY_FILTER);
   const [sort, setSort] = useState<FeatureSort>("max");
   const [shown, setShown] = useState(PAGE);
+  const [exploreShown, setExploreShown] = useState(EXPLORE_PAGE);
+  const exploration = useExploration();
   // Descriptions written so far for this transcoder set, by feature key (for search and the table).
   const [labels, setLabels] = useState<Map<string, FeatureLabel>>(new Map());
   const setSelectedKey = onSelectKey;
@@ -158,6 +166,11 @@ export function FeatureExplorer({
   const selected = all.find((s) => s.key === selectedKey) ?? null;
   const tokens = result?.input_tokens ?? [];
   const maxShown = visible[0] ? Math.max(...visible.slice(0, shown).map((s) => valueFor(s, sort, filter.position))) : 0;
+  // Exploration: the top features, plus the selected one if it is further down.
+  const selectedIdx = selectedKey ? visible.findIndex((s) => s.key === selectedKey) : -1;
+  const rowCount = exploration ? Math.max(exploreShown, selectedIdx + 1) : shown;
+  // Strength words compare with the strongest feature in the list (corpus maxima are not loaded for every row).
+  const strongest = visible.reduce((m, s) => Math.max(m, valueFor(s, sort, filter.position)), 0);
 
   // A feature selected from elsewhere (the Activation inspector) may be filtered out or beyond the page:
   // clear the filter / extend the page once so its row is visible next to its details.
@@ -188,9 +201,7 @@ export function FeatureExplorer({
         <h3>
           Feature explorer <Help term="features" />
         </h3>
-        <span className="badge badge-measured" title="Transcoder feature activations computed from this forward pass">
-          measured
-        </span>
+        <CategoryTag category="extracted" />
       </div>
 
       {!result && !loading && (
@@ -260,6 +271,7 @@ export function FeatureExplorer({
             )}
           </div>
 
+          <MoreOptions summary="More options: search, layer filter, sorting" openInitially={filter.query !== "" || filter.minLayer !== null || filter.maxLayer !== null || sort !== "max"}>
           <div className="row feature-controls">
             <label className="field narrow">
               <span>Search</span>
@@ -307,6 +319,7 @@ export function FeatureExplorer({
               </select>
             </label>
           </div>
+          </MoreOptions>
 
           <p className="small muted">
             {visible.length.toLocaleString()} of {all.length.toLocaleString()} features
@@ -317,37 +330,74 @@ export function FeatureExplorer({
           <div className="feature-layout">
             <table className="feature-table small">
               <thead>
-                <tr>
-                  <th>Feature</th>
-                  <th>Description</th>
-                  <th>Layer</th>
-                  <th>Tokens</th>
-                  <th>{sort === "total" ? "Total" : filter.position !== null ? `At pos ${filter.position}` : "Max"}</th>
-                </tr>
+                {exploration ? (
+                  <tr>
+                    <th>
+                      Feature <span className="muted">(names: <LabelMark />)</span>
+                    </th>
+                    <th>
+                      Strength <Help term="strength" />
+                    </th>
+                  </tr>
+                ) : (
+                  <tr>
+                    <th>Feature</th>
+                    <th title="Claude-written, not verified">
+                      Description <span className="muted">(Claude-written, not verified)</span>
+                    </th>
+                    <th>Layer</th>
+                    <th>Tokens</th>
+                    <th>{sort === "total" ? "Total" : filter.position !== null ? `At pos ${filter.position}` : "Max"}</th>
+                  </tr>
+                )}
               </thead>
               <tbody>
-                {visible.slice(0, shown).map((s) => {
+                {visible.slice(0, rowCount).map((s) => {
                   const v = valueFor(s, sort, filter.position);
+                  const label = labels.get(s.key);
+                  const value = (
+                    <span className="feature-value">
+                      <span className="topk-bar">
+                        <span style={{ width: `${maxShown > 0 ? Math.max(0, (v / maxShown) * 100) : 0}%` }} />
+                      </span>
+                      <span className="mono">{formatActivation(v)}</span>
+                      <StrengthWord value={v} reference={strongest} basis="shown" />
+                    </span>
+                  );
                   return (
                     <tr
                       key={s.key}
                       className={s.key === selectedKey ? "selected" : undefined}
                       onClick={() => setSelectedKey(s.key === selectedKey ? null : s.key)}
                     >
-                      <td className="mono">{s.key}</td>
-                      <td className="feature-desc" title={labels.get(s.key)?.explanation}>
-                        {labels.get(s.key)?.label ?? ""}
-                      </td>
-                      <td>{s.layer}</td>
-                      <td>{s.byPosition.size}</td>
-                      <td>
-                        <span className="feature-value">
-                          <span className="topk-bar">
-                            <span style={{ width: `${maxShown > 0 ? Math.max(0, (v / maxShown) * 100) : 0}%` }} />
-                          </span>
-                          <span className="mono">{formatActivation(v)}</span>
-                        </span>
-                      </td>
+                      {exploration ? (
+                        <>
+                          <td className="feature-name">
+                            {label ? (
+                              <>
+                                <strong>{label.label}</strong> <span className="mono muted feature-id">{s.key}</span>
+                                {label.explanation && <div className="muted feature-expl">{firstSentence(label.explanation)}</div>}
+                              </>
+                            ) : (
+                              <>
+                                <span className="mono">{s.key}</span>{" "}
+                                <span className="muted">no description yet (layer {s.layer}, on {s.byPosition.size} token{s.byPosition.size === 1 ? "" : "s"})</span>
+                              </>
+                            )}
+                          </td>
+                          <td>{value}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="mono">{s.key}</td>
+                          <td className="feature-desc" title={label?.explanation}>
+                            {label?.label ?? ""}
+                          </td>
+                          <td>{s.layer}</td>
+                          <td>{s.byPosition.size}</td>
+                          <td>{value}</td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}
@@ -367,16 +417,23 @@ export function FeatureExplorer({
                 onRequestCapture={onRequestCapture}
                 onShowInGraph={onShowInGraph}
                 onLabel={addLabel}
+                label={labels.get(selected.key) ?? null}
               />
             ) : (
               <p className="muted small feature-details-empty">Click a feature to see its details.</p>
             )}
           </div>
-          {visible.length > shown && (
-            <button type="button" className="btn btn-secondary" onClick={() => setShown((n) => n + PAGE)}>
-              Show {Math.min(PAGE, visible.length - shown)} more
-            </button>
-          )}
+          {exploration
+            ? visible.length > rowCount && (
+                <button type="button" className="btn btn-secondary" onClick={() => setExploreShown(rowCount + EXPLORE_PAGE)}>
+                  Show {Math.min(EXPLORE_PAGE, visible.length - rowCount)} more
+                </button>
+              )
+            : visible.length > shown && (
+                <button type="button" className="btn btn-secondary" onClick={() => setShown((n) => n + PAGE)}>
+                  Show {Math.min(PAGE, visible.length - shown)} more
+                </button>
+              )}
         </>
       )}
     </div>
@@ -401,7 +458,9 @@ function FeatureDetails({
   onRequestCapture,
   onShowInGraph,
   onLabel,
+  label,
 }: {
+  label: FeatureLabel | null;
   experimentId: string;
   prompt: string;
   feature: FeatureSummary;
@@ -436,10 +495,51 @@ function FeatureDetails({
     return () => ctl.abort();
   }, [captureId, feature.layer]);
 
+  // The feature's maximum on the dictionary corpus, for the strength word. The same cached request the
+  // Intervene section makes for its out-of-range check, so no extra API call.
+  const [corpusMax, setCorpusMax] = useState<number | null>(null);
+  useEffect(() => {
+    setCorpusMax(null);
+    if (!transcoderSetId) return;
+    let live = true;
+    void featureReferenceMax(transcoderSetId, feature.layer, feature.feature).then((m) => {
+      if (live) setCorpusMax(m);
+    });
+    return () => {
+      live = false;
+    };
+  }, [transcoderSetId, feature.layer, feature.feature]);
+  const exploration = useExploration();
+  const ref = strengthReference(corpusMax, null);
+
   const alignment = checkAlignment(jobSide(captureJob, mlpIn?.tokens), jobSide(featuresJob, tokens));
   return (
     <aside className="feature-details" aria-label={`Details for feature ${feature.key}`}>
-      <h4 className="mono">{feature.key}</h4>
+      {exploration ? (
+        <>
+          <h4>
+            {label ? label.label : "Feature without a description yet"} <span className="mono muted feature-id">{feature.key}</span>
+          </h4>
+          {label && (
+            <p className="small">
+              {label.explanation && <>{label.explanation} </>}
+              <CategoryTag category="generated" compact /> <LabelMark />
+            </p>
+          )}
+          <p className="small">
+            Strongest here: <span className="mono">{formatActivation(feature.maxActivation)}</span>
+            {ref && <> <StrengthWord value={feature.maxActivation} reference={ref.reference} basis={ref.basis} /></>} <CategoryTag category="extracted" compact />
+            <br />
+            <span className="muted">
+              Layer {feature.layer}, active on {feature.byPosition.size} of {tokens.length} tokens.
+              {!label && " Describe it with Claude below to get a name."}
+            </span>
+          </p>
+        </>
+      ) : (
+        <h4 className="mono">{feature.key}</h4>
+      )}
+      <MoreOptions summary="All details">
       <table className="kv small">
         <tbody>
           <tr><td>Feature index</td><td className="mono">{feature.feature}</td></tr>
@@ -449,6 +549,7 @@ function FeatureDetails({
           <tr><td>Source</td><td className="mono">{transcoderSetId ?? "unknown"}</td></tr>
         </tbody>
       </table>
+      </MoreOptions>
 
       <h5>Activation on each token</h5>
       <ul className="topk dims">
@@ -491,6 +592,7 @@ function FeatureDetails({
         }}
       />
 
+      <MoreOptions summary="Where it reads from (MLP input)">
       <h5>Where it reads from</h5>
       <p className="small muted">
         A layer-{feature.layer} transcoder reads the layer-{feature.layer} MLP input (<code>mlp_in</code>, the normalized input to
@@ -548,6 +650,7 @@ function FeatureDetails({
           </table>
         </>
       )}
+      </MoreOptions>
 
       <FeatureDictionary
         setId={transcoderSetId}

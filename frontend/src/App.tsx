@@ -15,6 +15,9 @@ import { Help } from "./components/Help";
 import { OutputView } from "./components/OutputView";
 import { Sidebar } from "./components/Sidebar";
 import { WorkerStatus } from "./components/WorkerStatus";
+import { ModeContext, ProgressContext, type ModeContextValue, type ReportProgress } from "./components/modeContext";
+import { ModeSwitch, WhatNext } from "./components/ModeControls";
+import { EMPTY_WORKFLOW, browserStorage, readMode, workflowSteps, writeMode, type UiMode, type WorkflowState } from "./modes";
 import {
   defaultLoad,
   defaultModelId,
@@ -96,6 +99,30 @@ export default function App() {
   const [staged, setStaged] = useState<{ experimentId: string | null; items: StagedItem[] }>({ experimentId: null, items: [] });
   const [historyVersion, setHistoryVersion] = useState(0);
   const [openFeatureReq, setOpenFeatureReq] = useState<{ layer: number; feature: number; nonce: number } | null>(null);
+
+  // ---- interface mode (ADR-005): presentation only, remembered per browser ----
+  const [mode, setModeState] = useState<UiMode>(() => readMode(browserStorage()));
+  const modeValue = useMemo<ModeContextValue>(
+    () => ({
+      mode,
+      setMode: (m) => {
+        setModeState(m);
+        writeMode(browserStorage(), m);
+      },
+    }),
+    [mode],
+  );
+  // What the open experiment has done, reported by the panels from data they load anyway ("What next?").
+  const [progress, setProgress] = useState<{ experimentId: string | null; state: Partial<WorkflowState> }>({ experimentId: null, state: {} });
+  const reportProgress = useCallback<ReportProgress>(
+    (experimentId, patch) =>
+      setProgress((p) => {
+        const base = p.experimentId === experimentId ? p.state : {};
+        if (Object.entries(patch).every(([k, v]) => base[k as keyof WorkflowState] === v)) return p.experimentId === experimentId ? p : { experimentId, state: base };
+        return { experimentId, state: { ...base, ...patch } };
+      }),
+    [],
+  );
 
   // Health: poll so the status dot follows the worker.
   useEffect(() => {
@@ -210,6 +237,19 @@ export default function App() {
     };
   }, [output, experiments, staged, historyVersion]);
 
+  const steps = useMemo(() => {
+    const own = output && progress.experimentId === output.experimentId ? progress.state : {};
+    return workflowSteps({
+      ...EMPTY_WORKFLOW,
+      ...own,
+      modelChosen: load.model_id !== "",
+      hasOutput: output !== null,
+      captured: own.captured ?? !!output?.captureJob,
+      featuresExtracted: own.featuresExtracted ?? !!output?.featuresJob,
+      graphBuilt: own.graphBuilt ?? !!output?.attributeJob,
+    });
+  }, [output, progress, load.model_id]);
+
   const models = registry?.models ?? [];
   const model = models.find((m) => m.id === load.model_id);
   const compatibleSets = useMemo(
@@ -321,11 +361,14 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <ModeContext.Provider value={modeValue}>
+    <ProgressContext.Provider value={reportProgress}>
+    <div className={`app mode-${mode}`}>
       <header className="topbar">
         <h1>AI Model Debugger</h1>
         {MOCK_MODE && <span className="badge badge-mock" title="Responses are fake; no backend is used">mock data</span>}
         <span className="spacer" />
+        <ModeSwitch />
         <WorkerStatus health={health} error={healthError} />
       </header>
 
@@ -343,6 +386,7 @@ export default function App() {
         />
 
         <main className="main">
+          {mode === "exploration" && <WhatNext steps={steps} />}
           <h2 className="panel-title">Prompt &amp; Output</h2>
 
           {registryError !== null && (
@@ -354,7 +398,7 @@ export default function App() {
             </div>
           )}
 
-          <section className="card form">
+          <section className="card form" id="panel-prompt">
             <div className="row">
               <label className="field">
                 <span>Model</span>
@@ -573,5 +617,7 @@ export default function App() {
         </main>
       </div>
     </div>
+    </ProgressContext.Provider>
+    </ModeContext.Provider>
   );
 }

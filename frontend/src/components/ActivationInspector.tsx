@@ -14,6 +14,7 @@ import { displayToken, statusLabel } from "../logic";
 import type { ActivationComponent, ActivationView, ExtractFeaturesResult, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
+import { CategoryTag } from "./CategoryTag";
 
 interface Props {
   experimentId: string;
@@ -141,9 +142,7 @@ export function ActivationInspector({
         <h3>
           Activation inspector <Help term="activations" />
         </h3>
-        <span className="badge badge-measured" title="Read directly from the model's forward pass; not an estimate">
-          measured
-        </span>
+        <CategoryTag category="measured" />
       </div>
 
       {!captureJob && (

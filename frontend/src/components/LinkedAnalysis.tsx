@@ -4,6 +4,7 @@ import type { ExtractFeaturesResult, JobInfo } from "../types";
 import { featureKey } from "../features";
 import { ActivationInspector } from "./ActivationInspector";
 import { FeatureExplorer } from "./FeatureExplorer";
+import { useReportProgress } from "./modeContext";
 
 // Cytoscape is large, so the graph view loads only when an experiment is open.
 const AttributionGraph = lazy(() => import("./AttributionGraph").then((m) => ({ default: m.AttributionGraph })));
@@ -46,6 +47,18 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
     scrollTo(featuresRef.current);
   }, [openFeature]);
 
+  // Progress for the "What next?" guide, from state this component holds anyway.
+  const report = useReportProgress();
+  useEffect(() => {
+    if (captureJob) report(experimentId, { captured: true });
+  }, [captureJob, experimentId, report]);
+  useEffect(() => {
+    if (extraction) report(experimentId, { featuresExtracted: true });
+  }, [extraction, experimentId, report]);
+  useEffect(() => {
+    if (selectedFeature) report(experimentId, { featureInspected: true });
+  }, [selectedFeature, experimentId, report]);
+
   const onResult = useCallback((job: JobInfo, result: ExtractFeaturesResult) => setExtraction({ job, result }), []);
 
   return (
@@ -66,7 +79,7 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
           }}
         />
       </div>
-      <div ref={featuresRef}>
+      <div ref={featuresRef} id="panel-features">
         <FeatureExplorer
           experimentId={experimentId}
           prompt={prompt}
@@ -90,7 +103,7 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
           }}
         />
       </div>
-      <div ref={graphRef}>
+      <div ref={graphRef} id="panel-graph">
         <Suspense fallback={<p className="muted small">Loading the graph view...</p>}>
           <AttributionGraph
             experimentId={experimentId}

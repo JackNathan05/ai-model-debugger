@@ -32,6 +32,8 @@ import {
   type SavedIntervention,
 } from "./InterventionControls";
 import { useLab } from "./labContext";
+import { CategoryTag } from "./CategoryTag";
+import { useReportProgress } from "./modeContext";
 
 const HISTORY_LIMIT = 100;
 
@@ -82,6 +84,12 @@ export function InterventionLab({ experimentId, prompt }: { experimentId: string
     return () => ctl.abort();
   }, [experimentId, historyVersion]);
 
+  // How many interventions this experiment has, for the "What next?" guide.
+  const report = useReportProgress();
+  useEffect(() => {
+    if (saved) report(experimentId, { interventions: saved.length });
+  }, [saved, experimentId, report]);
+
   const summaries = useMemo(() => new Map((saved ?? []).map((s) => [s.job.job_id, summarizeRun(s.job, s.result)])), [saved]);
   const staged = lab?.staged ?? [];
   const group = groupInterventions(staged);
@@ -131,11 +139,12 @@ export function InterventionLab({ experimentId, prompt }: { experimentId: string
   const compareRows = (saved ?? []).filter((s) => selected.has(s.job.job_id)).map((s) => summaries.get(s.job.job_id)!);
 
   return (
-    <section className="card iv-lab" aria-label="Intervention laboratory">
+    <section className="card iv-lab" aria-label="Intervention laboratory" id="panel-lab">
       <div className="card-head">
         <h3>
           Intervention laboratory <Help term="combined" />
         </h3>
+        <CategoryTag category="observed" />
       </div>
       <p className="small muted">
         Change several features at once, and compare every intervention on this prompt side by side. To change one feature, use

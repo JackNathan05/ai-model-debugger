@@ -6,6 +6,7 @@ import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
 import { loadSavedInterventions } from "./InterventionControls";
 import { useLab } from "./labContext";
+import { useReportProgress } from "./modeContext";
 
 const STATUSES: { id: ValidationStatus; label: string }[] = [
   { id: "untested", label: "Untested" },
@@ -49,6 +50,17 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
   // Why "Supported" is not allowed yet (ADR-004: it needs an intervention at evidence level 2); null = allowed.
   const [supportedRule, setSupportedRule] = useState<string | null>(null);
   const historyVersion = useLab()?.historyVersion ?? 0;
+  const report = useReportProgress();
+
+  // The saved record, for the "What next?" guide.
+  useEffect(() => {
+    if (!saved) return;
+    report(experimentId, {
+      hypothesis: (saved.hypothesis ?? "").trim() !== "",
+      observed: (saved.observed_result ?? "").trim() !== "",
+      statusSet: saved.validation_status !== "untested",
+    });
+  }, [saved, experimentId, report]);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -112,7 +124,7 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
   );
 
   return (
-    <div className="card record">
+    <div className="card record" id="panel-record">
       <div className="card-head">
         <h3>
           Research record <Help term="researchRecord" />

@@ -322,3 +322,57 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .main { max-width: none; overflow-y: visible; }
   .inspector-detail { grid-template-columns: 1fr; }
 }
+
+/* ---- Research / Exploration modes (ADR-005) ---- */
+.mode-switch { display: inline-flex; align-items: center; gap: 0; }
+.mode-btn { font: inherit; font-size: 12px; padding: 4px 12px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); cursor: pointer; }
+.mode-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.mode-btn:nth-child(2) { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; margin-right: 6px; }
+.mode-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.mode-switch .help { margin-left: 4px; }
+.topbar .help-bubble { left: auto; right: -8px; transform: none; }
+
+.more-options > summary { cursor: pointer; color: var(--accent); margin: 4px 0; }
+.more-options[open] > summary { margin-bottom: 6px; }
+.collapsible > summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+.collapsible.forced-open > summary { display: none; }
+
+/* §10.5 category tags: the same names as the downloadable report. */
+.ctag { font-size: 10px; padding: 1px 7px; border-radius: 10px; border: 1px solid; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+.ctag-compact { font-size: 9px; padding: 0 5px; }
+.ctag-measured { color: #0b5a2a; background: #e4f5ea; border-color: #9fd3b0; }
+.ctag-extracted { color: #8a3b06; background: #fff1e6; border-color: #f2b98d; }
+.ctag-estimated { color: var(--estimate); background: var(--estimate-soft); border-color: #cdb6ee; }
+.ctag-generated { color: #6b4e00; background: var(--warn-soft); border-color: #e8cf86; }
+.ctag-observed { color: #1e3a8a; background: var(--accent-soft); border-color: #a9bbf2; }
+.label-mark { font-size: 11px; font-style: italic; color: var(--warn); white-space: nowrap; }
+
+.strength { font-size: 11px; font-weight: 600; margin-left: 4px; }
+.strength-strong { color: var(--ok); }
+.strength-moderate { color: var(--warn); }
+.strength-weak { color: var(--muted); }
+
+.what-next { position: sticky; top: 0; z-index: 5; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
+.what-next-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.what-next-hint { color: var(--text); }
+.what-next-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.wn-step { font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); cursor: pointer; }
+.wn-step:hover { border-color: var(--accent); }
+.wn-n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); font-size: 11px; font-weight: 700; }
+.wn-step.done { color: var(--ok); }
+.wn-step.done .wn-n { background: var(--ok-soft); }
+.wn-step.next { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.wn-step.next .wn-n { background: var(--accent); color: #fff; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.feature-name { max-width: 420px; }
+.feature-id { font-size: 10px; font-weight: 400; }
+.feature-expl { font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.feature-value:has(.strength) { grid-template-columns: 90px auto auto; }
+.feature-value .strength { margin-left: 0; }
+.graph-explain { padding: 4px 8px; }
+.graph-explain h4 { margin: 0 0 6px; }
+.graph-explain ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.iv-settings-summary { margin: 2px 0; }
+/* Panels the guide scrolls to clear the sticky strip. */
+.mode-exploration #panel-prompt, .mode-exploration #panel-features, .mode-exploration #panel-graph, .mode-exploration #panel-lab, .mode-exploration #panel-record { scroll-margin-top: 110px; }

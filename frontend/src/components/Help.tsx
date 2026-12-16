@@ -55,6 +55,14 @@ export const GLOSSARY = {
     "KL divergence measures how different two probability distributions are; here, the model's next-token predictions before and after the intervention. 0 means identical; around 0.1 is a noticeable shift; above 1 the predictions are very different. It covers every possible next token, not only the ones listed.",
   "experiment-report":
     "The report is one web page (or Markdown file) built from this experiment's saved results; nothing is re-run. Each section is tagged with what kind of evidence it is: measured by the model, extracted by the transcoder, an estimated attribution, a Claude-written description, or observed through an intervention. The export is a zip of every saved result as JSON, for your own analysis.",
+  modes:
+    "Exploration Mode shows feature names first, plain words for strength, a step-by-step guide, and keeps advanced controls and detailed tables behind \"More options\". Research Mode shows every control, identifier and number. Both show the same experiment with the same numbers: switching changes only the presentation and never re-runs anything. Evidence levels, out-of-range warnings, the Claude-written marking and the category of each number are shown in both. Your choice is remembered in this browser.",
+  workflow:
+    "The 8 steps of an investigation: 1 choose a model, 2 run a prompt, 3 look at its features, 4 build the attribution graph, 5 pick a feature and read what it seems to detect, 6 intervene on it (for example suppress it and re-run), 7 compare the results and their evidence level, 8 record your hypothesis and what you observed. Exploration Mode shows them as a \"What next?\" strip that points at the next step.",
+  categories:
+    "Every number says what kind of evidence it is. Measured: read directly from the model on this prompt. Extracted feature (transcoder): a transcoder feature and its activation, which describe an approximation of the model. Estimated attribution: attribution-graph weights, a linear estimate, not a validated causal effect. Generated description (Claude): written by Claude from example texts, not verified. Observed through intervention: what changed when a feature was changed and the model was run again. The downloadable report uses the same names.",
+  strength:
+    "Exploration Mode says how strongly a feature fires in words: strong (at least 50% of the reference), moderate (20 to 50%), weak (below 20%). The reference is the strongest this feature fires on the dictionary's reference text when that is known, otherwise the strongest feature in the list. The exact number is always shown next to it.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 
