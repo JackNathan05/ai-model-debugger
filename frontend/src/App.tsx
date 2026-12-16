@@ -314,6 +314,8 @@ export default function App() {
   }
 
   function stopWaiting() {
+    // A job that has not started yet is cancelled on the worker; a running one finishes there.
+    if (job && job.status === "queued") void api.cancelJob(job.job_id).catch(() => undefined);
     runAbort.current?.abort();
   }
 
@@ -553,8 +555,8 @@ export default function App() {
                 {running ? "Running..." : "Run"}
               </button>
               {running && (
-                <button type="button" className="btn btn-secondary" onClick={stopWaiting} title="Stop waiting in the UI. The job may still finish on the worker.">
-                  Stop waiting
+                <button type="button" className="btn btn-secondary" onClick={stopWaiting} title={job?.status === "queued" ? "Cancel the job before it starts." : "Stop waiting in the UI. A job that is already running on the GPU still finishes and is saved."}>
+                  {job?.status === "queued" ? "Cancel" : "Stop waiting"}
                 </button>
               )}
               {block && !running && <span className="block-reason small">{block}</span>}

@@ -14,6 +14,8 @@ dist/
 .env
 .env.*
 !.env.example
+# frontend/.env.mock holds only VITE_MOCK=1 (needed by npm run dev:mock)
+!frontend/.env.mock
 *.token
 
 # Large experiment artifacts (keep the small JSON results; they are evidence for ADRs)

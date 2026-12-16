@@ -6,7 +6,8 @@
 - ``GET /api/experiments/{id}/report`` builds the report (aimd.api.report) from saved results.
 - ``GET /api/experiments/{id}/export`` zips the experiment, its jobs, saved results and the report.
 
-Report and export read storage only: they never submit jobs or contact the worker.
+Report and export never submit jobs. They read saved results; a finished result that was
+never opened is fetched from the worker once (read-only) and saved first.
 """
 
 from __future__ import annotations

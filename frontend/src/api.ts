@@ -178,6 +178,9 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     submitJob: (experimentId: string, params: JobParams, signal?: AbortSignal) =>
       request<JobInfo>("POST", `/experiments/${encodeURIComponent(experimentId)}/jobs`, { params }, signal),
     getJob: (jobId: string, signal?: AbortSignal) => request<JobInfo>("GET", `/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
+    /** Cancels a job that has not started yet; a running job cannot be stopped (409). */
+    cancelJob: (jobId: string, signal?: AbortSignal) =>
+      request<JobInfo>("POST", `/jobs/${encodeURIComponent(jobId)}/cancel`, undefined, signal),
     getJobResult: (jobId: string, signal?: AbortSignal) =>
       request<JobResult>("GET", `/jobs/${encodeURIComponent(jobId)}/result`, undefined, signal),
 

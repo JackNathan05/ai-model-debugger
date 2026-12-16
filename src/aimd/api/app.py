@@ -346,6 +346,29 @@ def create_app(
     def get_job(job_id: str) -> JobInfo:
         return _refresh(_get_job(job_id))
 
+    @app.post("/api/jobs/{job_id}/cancel", response_model=JobInfo)
+    def cancel_job(job_id: str) -> JobInfo:
+        """Cancel a job that has not started. A running GPU job cannot be interrupted (ADR-005)."""
+        job = _refresh(_get_job(job_id))
+        if job.status in FINISHED:
+            return job
+        try:
+            fresh = worker.cancel(job_id)
+        except NotFoundError:
+            updated = _mark_forgotten(job)
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        except WorkerRequestError as exc:
+            if exc.status_code == 409:
+                raise ApiError(409, ErrorCode.invalid_request,
+                               "This job is already running on the GPU and cannot be stopped.",
+                               "Wait for it to finish; it usually takes under two minutes.") from None
+            raise
+        else:
+            updated = _merge(job, fresh)
+        store.save_job(updated)
+        return updated
+
     @app.get("/api/jobs/{job_id}/result")
     def get_result(job_id: str) -> dict:
         return _load_result(job_id)

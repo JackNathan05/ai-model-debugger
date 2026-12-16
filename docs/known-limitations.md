@@ -1,0 +1,355 @@
+# Known Limitations
+
+What AI Model Debugger cannot do yet, or does only approximately, as of Level 1 (PRD Phase 1.6).
+Each item says where the limitation is recorded, what it means for you, and, where there is one,
+what would lift it. Nothing here is a bug report; these are known, accepted boundaries.
+
+Sources are the decision records (ADRs) in
+[PRD_and_Documentation/ADRs](../PRD_and_Documentation/ADRs/), the research notes in
+[PRD_and_Documentation/Research](../PRD_and_Documentation/Research/), and the code.
+
+ADR links used below:
+[ADR-001](../PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md) (models and execution) ·
+[ADR-002](../PRD_and_Documentation/ADRs/ADR-002%20Feature%20Representation%20Strategy.md) (features) ·
+[ADR-003](../PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) (attribution graphs) ·
+[ADR-004](../PRD_and_Documentation/ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) (interventions and evidence) ·
+[ADR-005](../PRD_and_Documentation/ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) (product architecture and modes)
+
+---
+
+## 1. Scientific limitations
+
+### 1.1 Transcoders only approximate the MLPs; error nodes hold what they miss
+
+**Source:** ADR-002 (decision 4, "What the features don't explain is shown"; Option B disadvantages),
+ADR-003 (Context, "Nodes").
+
+Features come from per-layer transcoders, which are trained to imitate each MLP layer with a
+sparse set of readable features. They don't imitate it perfectly. The difference between the real
+MLP output and the transcoder's reconstruction is shown in every attribution graph as a grey
+diamond **error node** at each layer and token. Per-layer transcoders leave larger error nodes than
+cross-layer ones would.
+
+- **What it means for you:** a graph is never the whole story. A large error node at a layer means
+  much of that layer's computation is not described by any feature you can click. The app does not
+  yet show circuit-tracer's replacement and completeness scores (ADR-003 follow-up work), so the
+  error nodes are the only indication of how much is unexplained.
+- **What would lift it:** cross-layer transcoders, which ADR-002 names as the next feature method
+  to add (Gemma 2 2B and Llama 3.2 1B have them); showing the replacement and completeness scores
+  (ADR-003 follow-up).
+
+### 1.2 Attribution edges are linear estimates, computed with attention frozen
+
+**Source:** ADR-003 (Context, "A linearised local replacement model"; decision 2 and 6),
+[DG-1.4 Early Intervention Evidence](../PRD_and_Documentation/Research/DG-1.4%20Early%20Intervention%20Evidence.md).
+
+Every edge weight is circuit-tracer's estimate of a **direct effect** in a linearised replacement
+model: attention patterns and LayerNorm scales are frozen at their values for this prompt, and
+the MLPs are replaced by transcoders. It is not a measurement on the real model. Weights can be
+compared only within one graph, not across graphs or prompts. Graphs explain only the **next
+token after the prompt**, not later tokens of a generated continuation (ADR-003 decision 7).
+
+- **What it means for you:** treat a strong edge as a hypothesis. The UI marks it "estimate" for
+  that reason. The measured effect can be very different: zeroing the top 5 features by
+  attribution moved p(" Paris") from 0.887 to 0.112 with attention frozen but only to 0.335 with
+  attention free (DG-1.4).
+- **What would lift it:** nothing removes this in Level 1. Test the edges you care about with an
+  intervention (section 1.3). ADR-003 says to revisit the method if interventions regularly
+  contradict strong edges.
+
+### 1.3 Evidence level 3 ("robust across prompts") is not assessed
+
+**Source:** ADR-004 decision 7 (level 3 is "Level 2 (Phase 2.4)"); `src/aimd/api/intervention_routes.py`
+(levels 0–2 only); `LIMITATIONS` in `src/aimd/api/report.py`.
+
+Intervention results are classified at evidence level 0, 1 or 2. Level 3 needs the same effect on
+most prompts of a prompt set, and the app has no prompt-set runner yet.
+
+- **What it means for you:** the strongest claim the app can support is "specific effect **on
+  this prompt**". It never says a feature *is* the cause, or the only route (ADR-004, "Overlapping
+  pathways").
+- **What would lift it:** Level 2 automated causal validation (PRD Phase 2.4).
+
+### 1.4 Evidence thresholds are provisional and were calibrated on one small model
+
+**Source:** ADR-004 decision 7 ("Thresholds are provisional"); constants `DELTA_THRESHOLD = 0.05`,
+`KL_THRESHOLD = 0.01`, `CONTROLS_REQUIRED = 10` in `src/aimd/api/intervention_routes.py`.
+
+The cut-offs (target probability change 0.05, KL 0.01, beat 10 matched controls) were set from
+runs on Qwen3 0.6B only.
+
+- **What it means for you:** a result just above or below a threshold is borderline. Read the
+  numbers and the reasons each result gives, not just the level.
+- **What would lift it:** ADR-004 plans to check the thresholds against Gemma 2 2B and the
+  published examples in Phase 1.6, and to revisit them if they misclassify known effects.
+
+### 1.5 Matched controls may come from other tokens at the same layer
+
+**Source:** ADR-004 Amendment 1; DG-1.4 update (2026-12-15).
+
+For level 2, an effect must beat 10 control features at the same layer with a similar activation
+(within ±50%). These transcoders are sparse (a median of 9 active features per layer and token on
+the Tokyo prompt), so there are rarely 10 matches at the same token. Same-token candidates are
+used first, then candidates at the other prompt tokens.
+
+- **What it means for you:** a control at another token is a weaker match: equally strong, same
+  layer, but in a different place. The result shows which token each control used. If fewer than
+  10 controls can be matched, the result cannot reach level 2 and `controls_note` says why (for
+  example, only 6 matched at layer 7 in the DG-1.4 runs).
+- **What would lift it:** ADR-004 says to revisit this if Gemma Scope, which has more active
+  features per token, makes same-token controls routinely available.
+
+### 1.6 Feature descriptions are written by Claude, unverified, and their confidence is not calibrated
+
+**Source:** ADR-002 decision 4 ("Descriptions are suggestions", "No 'verified' status yet");
+`src/aimd/dictionary/label.py`; [feature-dictionary.md](feature-dictionary.md).
+
+Descriptions are generated by Claude from a feature's top example texts in a public corpus
+(`NeelNanda/pile-10k`). Each carries a confidence of low, medium or high, which is Claude's own
+judgement, not a measured accuracy. Nothing checks a description against the feature's behaviour.
+
+- **What it means for you:** a description is a starting point. The example texts and numbers
+  next to it are the evidence. Two further gaps, both ADR-002 follow-up work: the labelling prompt
+  still names Qwen3 0.6B (it must take the model name from the registry before Gemma features are
+  labelled), and there is no warning yet on features that fire on a large share of tokens (likely
+  to mean several things).
+- **What would lift it:** feature validation in Level 2 (PRD Phase 2.4), per ADR-002.
+
+### 1.7 All work so far is on Qwen3 0.6B; the Gemma 2 2B reference experiment has not been run
+
+**Source:** ADR-001 (decision 1–2, observation 3, Amendment 1);
+[PoC Demo Tokyo to Yen](../PRD_and_Documentation/Research/PoC%20Demo%20Tokyo%20to%20Yen.md);
+[cloud-worker.md](cloud-worker.md).
+
+The proof of concept, the evidence in ADR-004 and every timing in this document come from
+**Qwen3 0.6B**, the *development* model, chosen because it fits a 6 GB GPU. It is meant for
+engineering, not for scientific claims. It does not answer the Dallas prompt (its top token is
+" the"), so the worked example uses a two-hop prompt it does answer: Tokyo → yen.
+
+**The published Dallas → Texas → Austin reference experiment on Gemma 2 2B has not been run yet.**
+Gemma 2 2B needs a rented GPU, and the worker image has not yet been run on one.
+
+- **What it means for you:** nothing in this repository reproduces the published Dallas → Austin
+  result. Development-model results must not be presented as reproducing it (ADR-001
+  Consequences, PRD §15).
+- **What would lift it:** the planned Phase 1.6 rented-GPU session on Gemma 2 2B (ADR-001,
+  cloud-worker.md).
+
+### 1.8 Results are per prompt
+
+**Source:** ADR-004 Option B ("a single prompt still does not generalise"), decision 7;
+PoC Demo caveats.
+
+Every graph, intervention and evidence level describes one prompt. Feature groups for
+interventions are often chosen by hand from the graph, and other groupings can give different
+numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at generated tokens
+(ADR-004 decision 4).
+
+- **What it means for you:** a finding on one prompt is a case study. To argue for a general
+  mechanism you need to repeat it on many prompts yourself, outside the app for now.
+- **What would lift it:** prompt sets and automated validation (PRD Phase 2.4).
+
+---
+
+## 2. Models and hardware
+
+### 2.1 Only the predefined models in the registry can be used
+
+**Source:** ADR-001 decision 4; `config/models.yaml`; `src/aimd/registry.py`.
+
+The registry lists Qwen3 0.6B, Llama 3.2 1B and Gemma 2 2B, each with one per-layer transcoder
+set. Any other model or transcoder set is rejected with an error before any job runs.
+
+- **What it means for you:** you can't load your own model from the UI. A developer can add one
+  to `config/models.yaml` if circuit-tracer supports it (see [architecture.md](architecture.md#9-adding-a-model)).
+- **What would lift it:** bring-your-own models, deferred to the model adapter work in PRD
+  Phase 3.1.
+
+### 2.2 Qwen3 0.6B needs lazy transcoder loading on a 6 GB GPU
+
+**Source:** ADR-001 decision 2, Pending Evidence, observations 1 and 7.
+
+The Qwen3 0.6B transcoders are 18.8 GB (163,840 features × 28 layers). Held in memory they need
+about 22 GB, so on a 6 GB card the encoders and decoders must be read from disk on demand ("lazy"
+loading). The UI turns both on by default (`frontend/src/logic.ts`). The first download from
+Hugging Face is about 20 GB ([user-guide.md](user-guide.md)).
+
+- **What it means for you:** it works, but disk reads dominate some steps, notably the
+  "attention fixed" intervention pass (about 25 s) and the first load. An SSD helps. On Windows
+  the NVIDIA driver can spill GPU memory into system RAM, which makes a run very slow instead of
+  failing (ADR-001 observation 2).
+- **What would lift it:** a GPU with more memory; ADR-001 also suggests an SSD-resident transcoder
+  cache.
+
+### 2.3 Gemma 2 2B does not fit the RTX 2060 and needs a rented 16–24 GB GPU
+
+**Source:** ADR-001 (Context, decision 3, Pending Evidence, "Revisit If");
+`experiments/results/gemma_run.log`; [cloud-worker.md](cloud-worker.md).
+
+Gemma 2 2B with its transcoders is estimated at about 9 GB in fp16 before activations. With CPU
+offload on the RTX 2060 it crashed while loading, twice.
+
+- **What it means for you:** the reference model can only be used through a worker on a rented
+  GPU of 16–24 GB, which costs money per session. Batch the runs (cloud-worker.md).
+- **What would lift it:** a local GPU with at least 12 GB (ADR-001 "Revisit If").
+
+### 2.4 Llama 3.2 1B is gated and untested
+
+**Source:** ADR-001 (Context, decision 2, Pending Evidence); `gated: true` in `config/models.yaml`.
+
+Llama 3.2 1B (and Gemma 2 2B) require accepting a license on Hugging Face and logging in with your
+own token. Meta had not granted access when ADR-001 was written, so Llama has never been run in
+this project.
+
+- **What it means for you:** expect a gated-model error until you have access; treat Llama
+  support as unverified.
+- **What would lift it:** Hugging Face access, then the memory test from ADR-001.
+
+### 2.5 Per-head attention patterns are not captured
+
+**Source:** ADR-001 decision 5; `ActivationComponent` in `src/aimd/contracts.py`.
+
+The activation inspector captures the residual stream, MLP inputs and outputs, attention block
+outputs and logits. Per-head attention patterns were deferred because of their memory cost.
+Interventions on attention heads and error nodes are also out of scope for Level 1 (ADR-004
+decision 2).
+
+- **What it means for you:** you can see what the attention block as a whole writes, but not which
+  head attends where.
+- **What would lift it:** no date is set; ADR-001 defers it.
+
+### 2.6 One GPU worker at a time, one job at a time
+
+**Source:** ADR-001 decision 3; ADR-005 decisions 2 and 6; `src/aimd/worker/service.py`.
+
+The API talks to a single worker address. The worker keeps one model loaded and runs jobs one at
+a time from an in-memory queue. A job that asks for a different model or settings makes the
+worker unload and reload.
+
+- **What it means for you:** a long job (an attribution graph, an intervention with controls)
+  blocks the next one. Switching between models costs a full reload each time.
+- **What would lift it:** ADR-005 says to revisit this when more than one GPU worker is needed at
+  the same time (a real job queue).
+
+---
+
+## 3. Product limitations
+
+### 3.1 Single user, no accounts, SQLite
+
+**Source:** ADR-005 decisions 3–4 and "Revisit If".
+
+Experiments live in a SQLite file on the machine that runs the API. There are no accounts, no
+sharing and no project workspaces; the experiment list is the workspace.
+
+- **What it means for you:** run one instance per person. Don't put the API on a network others
+  can reach; nothing restricts who can read or delete experiments.
+- **What would lift it:** PRD Phase 2.6 (research workspace), or earlier if more than one person
+  needs the same instance (ADR-005: accounts, PostgreSQL, a durable queue).
+
+### 3.2 Queued jobs are lost if the worker restarts; running jobs can't be cancelled
+
+**Source:** ADR-005 Q6 Option A; `_mark_forgotten` in `src/aimd/api/app.py`; `JobManager.cancel` in
+`src/aimd/worker/service.py`.
+
+The worker's job queue and finished results are held in memory. If the worker process restarts,
+queued and running jobs are gone, and the API marks them failed with the message "The worker no
+longer has a record of this job". A finished result the API has not yet fetched is lost too (the
+UI normally fetches it straight away). A job can be cancelled only while it is still queued
+(`POST /api/jobs/{id}/cancel`, or **Cancel** in the UI); a job already running on the GPU finishes.
+
+- **What it means for you:** after restarting the worker, run the affected jobs again. Saved
+  results are not affected. If you start a long job by mistake and it is already running, you have to wait for it or restart
+  the worker.
+- **What would lift it:** a durable queue (ADR-005 defers Redis/Celery to Phase 2.6, or earlier if
+  several workers are needed).
+
+### 3.3 Delete can't remove files on a remote worker
+
+**Source:** `src/aimd/api/experiment_routes.py` (`worker_files`, `delete_experiment`);
+[api-spec.md](api-spec.md#experiment-data-delete-report-export-adr-005-decision-3-prd-104-105).
+
+Deleting an experiment removes its database rows and saved results, and the worker's files for it
+(activation captures, full graphs) **only when they are inside the API's local data folder**
+(`AIMD_DATA_DIR`). An experiment with a queued or running job can't be deleted.
+
+- **What it means for you:** with a worker on a rented GPU, its activation Parquet files and
+  `.pt` graphs stay on that machine. Delete them there, or delete the rented volume. The same
+  applies to exports: activation captures can be included only when the file is local.
+
+### 3.4 The report only includes saved results
+
+**Source:** ADR-005 ("Built by the API from saved results only"); `src/aimd/api/report.py`
+(`LIMITATIONS`); `src/aimd/api/experiment_routes.py`.
+
+The report and the export are built from what the experiment saved. Nothing is re-run. Before
+building one, the API tries to fetch any finished results it has not saved yet; if the worker
+can't be reached (or has restarted), those jobs are listed as "not fetched" and left out.
+
+- **What it means for you:** a report never claims more than the experiment produced, but it can
+  be incomplete if the worker went away before results were opened. Open each result in the app
+  before exporting if in doubt.
+
+### 3.5 Describing a feature sends public corpus text to Anthropic
+
+**Source:** `src/aimd/api/dictionary_routes.py` (module note); `src/aimd/dictionary/label.py`;
+[feature-dictionary.md](feature-dictionary.md).
+
+**Describe with Claude** (and the bulk labelling command) sends the feature's top example texts
+from the public Pile-10k corpus to Anthropic, through the Claude Code CLI or the Anthropic API
+(`AIMD_LABELER`). Your prompts are not sent. It is the only feature that sends data off the
+machine, and only when you ask. Each call takes 10–60 s (ADR-005) and counts against your Claude
+plan or API usage.
+
+- **What it means for you:** if you can't send any data to an external service, don't use it; every
+  other feature works without it.
+
+### 3.6 Desktop-first; phones are not supported
+
+**Source:** ADR-005 ("Responsive layout").
+
+The interface is designed for widths of 1280 px and up and is usable down to 1024 px. Below that
+the experiment list becomes a menu and panels stack.
+
+- **What it means for you:** use a desktop or laptop browser. Phones are not a target.
+
+### 3.7 The worker has no authentication
+
+**Source:** `src/aimd/worker/server.py` (no authentication on any route);
+`docker/worker/Dockerfile` (`CMD` binds `0.0.0.0:8001`).
+
+Anyone who can reach the worker's port can submit jobs and read results. Locally it listens on
+`127.0.0.1` by default. The Docker image listens on all interfaces.
+
+- **What it means for you:** on a rented GPU, don't expose port 8001 to the internet. Reach it
+  through a private network or a tunnel.
+
+---
+
+## 4. Performance
+
+Typical job times on the development setup: Qwen3 0.6B, fp32, lazy transcoders, RTX 2060 (6 GB).
+A short prompt (about 12 tokens) such as the Tokyo → yen example. Times grow with prompt length
+and, for graphs, with the number of active features.
+
+| Step | Typical time | Notes and sources |
+|---|---|---|
+| First model load | ~70 s | Reads the transcoders from disk. ADR-001 measured 161 s with a cold disk cache. Later jobs reuse the loaded model |
+| Generate | ~3 s | |
+| Capture activations | ~1 s | |
+| Feature extraction | ~28 s | All layers |
+| Attribution graph | ~35 s warm, up to 1–3 min | ADR-001: 33 s for 11 tokens; ADR-005 and the user guide: 1–3 min |
+| Intervention, both attention modes + 10 controls | ~40–90 s | The "attention fixed" pass is about 25 s on its own (ADR-004). DG-1.4 update: 60–85 s for one feature. Capturing changed features costs more the earlier the intervened layer |
+| Reproduce an intervention | ~30 s | |
+| Describe a feature with Claude | 10–60 s | Not GPU work (ADR-005) |
+| Build the feature dictionary | ~40 min, ~300 MB | One-off, per transcoder set ([feature-dictionary.md](feature-dictionary.md)) |
+| Peak GPU memory | ~4 GB | ADR-001: 4.12 GB for the full pipeline |
+
+- **What it means for you:** most steps finish within a couple of minutes, and the UI shows
+  progress while they run. Because the worker runs one job at a time (section 2.6), queue long jobs
+  deliberately.
+- These numbers are for the development model only. Gemma 2 2B on a rented GPU has not been timed
+  (section 1.7).
+
+A fuller benchmark table, produced by `experiments/validate_level1.py` through the public API,
+will be in `experiments/results/level1_validation_qwen3-0.6b.json`.

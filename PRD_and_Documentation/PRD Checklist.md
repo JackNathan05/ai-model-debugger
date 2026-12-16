@@ -22,7 +22,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
-| | 1.6 Level 1 validation & release | ⬜ | ⬜ | |
+| | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Open: Dallas → Austin on Gemma 2 2B (rented GPU), Level 1 release, DG 1.6 |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
@@ -473,14 +473,14 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 1.6: Level 1 Validation and Release
 
 ### Functional Validation
-- [ ] Model loading
-- [ ] Activation extraction
-- [ ] Feature extraction
-- [ ] Attribution graph generation
-- [ ] Graph navigation
-- [ ] Intervention execution
-- [ ] Output comparison
-- [ ] Experiment persistence
+- [x] Model loading _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Activation extraction _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Feature extraction _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Attribution graph generation _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Graph navigation _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Intervention execution _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Output comparison _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Experiment persistence _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
 
 ### Scientific Validation (using published interpretability examples)
 - [ ] Dallas → Texas → Austin reference experiment (if compatible assets are available)
@@ -488,14 +488,14 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Relevant connections appear
 - [ ] Graph is consistent with the documented experiment
 - [ ] Interventions produce the expected changes
-- [ ] Limitations are clearly communicated
+- [x] Limitations are clearly communicated _[docs/known-limitations.md](../docs/known-limitations.md); evidence levels and caveats in the UI and reports_
 
 ### Deliverables
 - [ ] Stable Level 1 release
-- [ ] Reference experiments
-- [ ] Technical documentation
-- [ ] Known limitations document
-- [ ] Initial performance benchmarks
+- [x] Reference experiments _Tokyo → yen (PoC), Madrid → Spanish, Jordan → basketball, France → Paris on Qwen3 0.6B, rerunnable with `experiments/validate_level1.py`. Dallas → Austin on Gemma 2 2B still to run_
+- [x] Technical documentation _[docs/architecture.md](../docs/architecture.md), [docs/api-spec.md](../docs/api-spec.md)_
+- [x] Known limitations document _[docs/known-limitations.md](../docs/known-limitations.md)_
+- [x] Initial performance benchmarks _RTX 2060: full investigation ≈ 2½ min of GPU time per prompt, peak 4.0 GB ([Level 1 Validation](Research/Level%201%20Validation.md))_
 
 ### 🚦 Decision Gate 1.6: Level 1 Product Readiness
 - [ ] 1. Is the platform reliable enough for repeated experiments?

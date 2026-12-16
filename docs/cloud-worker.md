@@ -30,22 +30,31 @@ See ADR-001.
 
 ## During the rental
 
-1. Pick a machine with an NVIDIA GPU, the NVIDIA container runtime, and a **persistent
-   volume** (so the ~18 GB of Gemma downloads survive between rentals).
-2. Run:
+1. Pick a machine with an NVIDIA GPU (16–24 GB), the NVIDIA container runtime, SSH access,
+   and a **persistent volume**, so the ~18 GB of Gemma downloads survive between rentals.
+2. Start the worker. The image's default command runs it on port 8001:
    ```
    docker run --rm --gpus all \
      -e HF_TOKEN=$HF_TOKEN \
      -v aimd-cache:/cache \
      -v aimd-results:/app/experiments/results \
-     ghcr.io/<you>/aimd-worker:<git-sha> \
-     python experiments/memory_test.py --model google/gemma-2-2b --transcoders gemma --dtype float32
+     -p 127.0.0.1:8001:8001 \
+     ghcr.io/jacknathan05/aimd-worker:<git-sha>
    ```
-   With no command, the container prints whether CUDA works and exits, which is a cheap
-   first check.
-3. Copy `experiments/results/*.json` (and any Parquet captures) back to your PC.
-4. **Stop or delete the instance immediately.** Keep the volume if you'll rent again soon.
-   Delete it if not, since storage bills too.
+   - **The worker has no authentication.** Publish the port on 127.0.0.1 only, as above,
+     and never open it to the internet in the provider's firewall.
+   - **To run a script instead,** put the command after the image name, e.g.
+     `python experiments/memory_test.py --model google/gemma-2-2b --transcoders gemma`.
+3. From your PC, tunnel the port over SSH and point your local API at it:
+   ```
+   ssh -N -L 8001:localhost:8001 <user>@<rented-host> -p <ssh-port>
+   AIMD_WORKER_URL=http://localhost:8001 python -m aimd.api --port 8000
+   ```
+   - Experiments, reports and results stay on your PC; only the model runs remotely.
+   - Activation captures and full graph files are written on the rented machine. Copy
+     anything you want to keep before stopping it.
+4. **Stop or delete the instance immediately** when you are done. Keep the volume if you'll
+   rent again soon; delete it if not, since storage bills too.
 
 ## Cost checklist
 
@@ -55,7 +64,8 @@ See ADR-001.
 - [ ] Persistent cache volume reused, not re-downloading 18 GB
 - [ ] Instance stopped as soon as results are copied off
 
-## Not verified yet
+## Verification status
 
-This image has **not been built or run**: Docker isn't installed on the dev PC. Do the
-first build before the first rental, so any build errors are fixed for free.
+- **Image:** built and tested in Docker on the local RTX 2060 (2026-12-15). CI publishes it on
+  every push to `main`, and anyone can pull it.
+- **Not yet run on a rented GPU:** the first rental is the Gemma 2 2B reference run in Phase 1.6.

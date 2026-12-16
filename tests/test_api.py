@@ -223,8 +223,15 @@ class FakeWorker:
             raise NotFoundError(job_id)
         return self.results[job_id]
 
-    def cancel(self, job_id: str) -> JobInfo:  # pragma: no cover - not exposed by the API
-        raise NotImplementedError
+    def cancel(self, job_id: str) -> JobInfo:
+        self._check()
+        info = self.jobs[job_id]
+        if info.status is JobStatus.running:
+            raise WorkerRequestError(409, JobError(code=ErrorCode.invalid_request, message="already running"))
+        if info.status is JobStatus.queued:
+            info = info.model_copy(update={"status": JobStatus.cancelled, "message": "cancelled before it started"})
+            self.jobs[job_id] = info
+        return info
 
     def activations(self, job_id: str, component: str, layer: int | None = None,
                     positions: list[int] | None = None, summary: bool = True) -> dict:

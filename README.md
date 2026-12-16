@@ -44,6 +44,9 @@ Attribution edges are estimates; interventions are how you test them. See
 | `PRD_and_Documentation/` | PRD, checklist, decision records (ADRs) and research notes |
 | `experiments/` | One-off measurement scripts and their small JSON results |
 
+Further reading: [architecture](docs/architecture.md) (how the parts fit together, for
+developers) and [known limitations](docs/known-limitations.md).
+
 ## Running it locally
 
 Needs Python 3.11, Node 22 and, for real models, an NVIDIA GPU with CUDA.
@@ -64,7 +67,7 @@ For UI development, `npm --prefix frontend run dev` serves a live-reloading inte
 http://localhost:5173 that talks to the same API. The [user guide](docs/user-guide.md) walks
 through a first investigation.
 
-Without a GPU, `npm run dev:mock` runs the UI against built-in mock data.
+Without a GPU, `npm --prefix frontend run dev:mock` runs the UI against built-in mock data.
 
 Model weights and transcoders download from Hugging Face on first use. Gated models (Gemma,
 Llama) need you to accept their licenses on Hugging Face and log in with your own token.

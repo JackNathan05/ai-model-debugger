@@ -1,0 +1,482 @@
+{
+  "started": "2026-12-16T02:05:08.794294+00:00",
+  "load": {
+    "model_id": "qwen3-0.6b",
+    "transcoder_set_id": "qwen3-0.6b-plt-lowl0",
+    "dtype": "float32",
+    "lazy_encoder": true,
+    "lazy_decoder": true,
+    "offload": "none"
+  },
+  "generation": {
+    "max_new_tokens": 8,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed": 0
+  },
+  "worker": {
+    "worker_id": "JacksPC-gpu",
+    "device_name": "NVIDIA GeForce RTX 2060",
+    "total_memory_gb": 6.0,
+    "software": {
+      "python": "3.11.9",
+      "torch": "2.14.1+cu126",
+      "cuda": "12.6",
+      "transformers": "5.27.1",
+      "transformer_lens": "3.9.0",
+      "circuit_tracer": "0.5.5"
+    }
+  },
+  "client": "Windows-10-10.0.19045-SP0",
+  "prompts": [
+    {
+      "prompt": "Fact: the currency of the country containing Tokyo is the",
+      "expected": " yen",
+      "kind": "two-hop",
+      "checks": {
+        "model_loading": true,
+        "expected_top_token": true,
+        "activation_extraction": true,
+        "feature_extraction": true,
+        "attribution_graph": true,
+        "graph_navigation": true,
+        "intervention_execution": true,
+        "output_comparison": true,
+        "intervention_reproducible": true,
+        "experiment_persistence": true,
+        "report_and_export": true
+      },
+      "experiment_id": "acb90a05-92f4-4f80-ba1c-5bbf4846cfba",
+      "timings": [
+        {
+          "step": "generate",
+          "status": "succeeded",
+          "wall_s": 2.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "1.9s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "capture_activations",
+          "status": "succeeded",
+          "wall_s": 1.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "0.4s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "extract_features",
+          "status": "succeeded",
+          "wall_s": 26.2,
+          "peak_gpu_gb": 3.78,
+          "worker_message": "25.9s, peak GPU 3.78 GB"
+        },
+        {
+          "step": "attribute",
+          "status": "succeeded",
+          "wall_s": 35.6,
+          "peak_gpu_gb": 3.81,
+          "worker_message": "34.6s, peak GPU 3.81 GB"
+        },
+        {
+          "step": "graph_neighbours",
+          "status": "succeeded",
+          "wall_s": 0.15
+        },
+        {
+          "step": "intervene (2 modes, 10 controls)",
+          "status": "succeeded",
+          "wall_s": 43.4,
+          "peak_gpu_gb": 3.98,
+          "worker_message": "42.5s, peak GPU 3.98 GB"
+        },
+        {
+          "step": "reproduce",
+          "status": "succeeded",
+          "wall_s": 43.4,
+          "peak_gpu_gb": 3.98,
+          "worker_message": "43.2s, peak GPU 3.98 GB"
+        },
+        {
+          "step": "report + export",
+          "status": "succeeded",
+          "wall_s": 0.33
+        }
+      ],
+      "top_token": " yen",
+      "top_prob": 0.5055410861968994,
+      "output_text": " yen, and the currency of the country",
+      "active_features": 3466,
+      "graph_size": {
+        "nodes": 372,
+        "edges": 3000
+      },
+      "top_graph_input": {
+        "node": "f:L24:P11:137304",
+        "layer": 24,
+        "position": 11,
+        "feature": 137304,
+        "edge_weight": 1.8808164596557617
+      },
+      "intervention": {
+        "feature": "L24:137304 @ 11",
+        "frozen": [
+          0.5055410861968994,
+          0.34025558829307556
+        ],
+        "free": [
+          0.5055410861968994,
+          0.40261927247047424
+        ],
+        "evidence_level": 1,
+        "graph_direction": "agrees",
+        "controls_beaten": 9,
+        "controls_run": 10
+      },
+      "reproduction": {
+        "of_job_id": "edb9f70b548948a19da9c9fdb45b28bb",
+        "max_abs_diff": 0.0,
+        "matches": true,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "prompt": "Fact: the language spoken in the country whose capital is Madrid is",
+      "expected": " Spanish",
+      "kind": "two-hop",
+      "checks": {
+        "model_loading": true,
+        "expected_top_token": true,
+        "activation_extraction": true,
+        "feature_extraction": true,
+        "attribution_graph": true,
+        "graph_navigation": true,
+        "intervention_execution": true,
+        "output_comparison": true,
+        "intervention_reproducible": true,
+        "experiment_persistence": true,
+        "report_and_export": true
+      },
+      "experiment_id": "825febf1-2c85-4e9e-8c7d-3d80456449c4",
+      "timings": [
+        {
+          "step": "generate",
+          "status": "succeeded",
+          "wall_s": 2.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "1.7s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "capture_activations",
+          "status": "succeeded",
+          "wall_s": 1.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "0.4s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "extract_features",
+          "status": "succeeded",
+          "wall_s": 33.2,
+          "peak_gpu_gb": 3.78,
+          "worker_message": "32.7s, peak GPU 3.78 GB"
+        },
+        {
+          "step": "attribute",
+          "status": "succeeded",
+          "wall_s": 30.2,
+          "peak_gpu_gb": 3.82,
+          "worker_message": "30.0s, peak GPU 3.82 GB"
+        },
+        {
+          "step": "graph_neighbours",
+          "status": "succeeded",
+          "wall_s": 0.14
+        },
+        {
+          "step": "intervene (2 modes, 10 controls)",
+          "status": "succeeded",
+          "wall_s": 54.5,
+          "peak_gpu_gb": 4.02,
+          "worker_message": "53.6s, peak GPU 4.02 GB"
+        },
+        {
+          "step": "reproduce",
+          "status": "succeeded",
+          "wall_s": 47.4,
+          "peak_gpu_gb": 4.02,
+          "worker_message": "46.8s, peak GPU 4.02 GB"
+        },
+        {
+          "step": "report + export",
+          "status": "succeeded",
+          "wall_s": 0.38
+        }
+      ],
+      "top_token": " Spanish",
+      "top_prob": 0.3839356601238251,
+      "output_text": " Spanish. The country whose capital is Madrid",
+      "active_features": 3795,
+      "graph_size": {
+        "nodes": 395,
+        "edges": 3000
+      },
+      "top_graph_input": {
+        "node": "f:L21:P13:70583",
+        "layer": 21,
+        "position": 13,
+        "feature": 70583,
+        "edge_weight": 2.494523525238037
+      },
+      "intervention": {
+        "feature": "L21:70583 @ 13",
+        "frozen": [
+          0.3839356601238251,
+          0.09027273207902908
+        ],
+        "free": [
+          0.3839356601238251,
+          0.2113487720489502
+        ],
+        "evidence_level": 2,
+        "graph_direction": "agrees",
+        "controls_beaten": 10,
+        "controls_run": 10
+      },
+      "reproduction": {
+        "of_job_id": "1f7549a3b8234949855a1443bf5067eb",
+        "max_abs_diff": 0.0,
+        "matches": true,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "prompt": "Fact: Michael Jordan plays the sport of",
+      "expected": " basketball",
+      "kind": "one-hop",
+      "checks": {
+        "model_loading": true,
+        "expected_top_token": true,
+        "activation_extraction": true,
+        "feature_extraction": true,
+        "attribution_graph": true,
+        "graph_navigation": true,
+        "intervention_execution": true,
+        "output_comparison": true,
+        "intervention_reproducible": true,
+        "experiment_persistence": true,
+        "report_and_export": true
+      },
+      "experiment_id": "2d2b4f97-0816-4170-8353-9390c93c72d6",
+      "timings": [
+        {
+          "step": "generate",
+          "status": "succeeded",
+          "wall_s": 2.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "1.7s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "capture_activations",
+          "status": "succeeded",
+          "wall_s": 1.0,
+          "peak_gpu_gb": 3.43,
+          "worker_message": "0.4s, peak GPU 3.43 GB"
+        },
+        {
+          "step": "extract_features",
+          "status": "succeeded",
+          "wall_s": 27.2,
+          "peak_gpu_gb": 3.78,
+          "worker_message": "26.4s, peak GPU 3.78 GB"
+        },
+        {
+          "step": "attribute",
+          "status": "succeeded",
+          "wall_s": 29.2,
+          "peak_gpu_gb": 3.81,
+          "worker_message": "28.9s, peak GPU 3.81 GB"
+        },
+        {
+          "step": "graph_neighbours",
+          "status": "succeeded",
+          "wall_s": 0.14
+        },
+        {
+          "step": "intervene (2 modes, 10 controls)",
+          "status": "succeeded",
+          "wall_s": 33.3,
+          "peak_gpu_gb": 3.93,
+          "worker_message": "32.7s, peak GPU 3.93 GB"
+        },
+        {
+          "step": "reproduce",
+          "status": "succeeded",
+          "wall_s": 31.3,
+          "peak_gpu_gb": 3.93,
+          "worker_message": "31.2s, peak GPU 3.93 GB"
+        },
+        {
+          "step": "report + export",
+          "status": "succeeded",
+          "wall_s": 0.24
+        }
+      ],
+      "top_token": " basketball",
+      "top_prob": 0.8264684677124023,
+      "output_text": " basketball. He is a basketball player.",
+      "active_features": 2929,
+      "graph_size": {
+        "nodes": 340,
+        "edges": 3000
+      },
+      "top_graph_input": {
+        "node": "f:L23:P8:90418",
+        "layer": 23,
+        "position": 8,
+        "feature": 90418,
+        "edge_weight": 3.3525266647338867
+      },
+      "intervention": {
+        "feature": "L23:90418 @ 8",
+        "frozen": [
+          0.8264684677124023,
+          0.7916295528411865
+        ],
+        "free": [
+          0.8264684677124023,
+          0.8360568284988403
+        ],
+        "evidence_level": 1,
+        "graph_direction": "disagrees",
+        "controls_beaten": 6,
+        "controls_run": 8
+      },
+      "reproduction": {
+        "of_job_id": "bb051537892a4941bd74d7f6aef2ccc7",
+        "max_abs_diff": 0.0,
+        "matches": true,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "prompt": "The capital of France is",
+      "expected": " Paris",
+      "kind": "one-hop",
+      "checks": {
+        "model_loading": true,
+        "expected_top_token": true,
+        "activation_extraction": true,
+        "feature_extraction": true,
+        "attribution_graph": true,
+        "graph_navigation": true,
+        "intervention_execution": true,
+        "output_comparison": true,
+        "intervention_reproducible": true,
+        "experiment_persistence": true,
+        "report_and_export": true
+      },
+      "experiment_id": "45ed723f-edaa-4a06-8d8c-0b424d378bfd",
+      "timings": [
+        {
+          "step": "generate",
+          "status": "succeeded",
+          "wall_s": 2.0,
+          "peak_gpu_gb": 3.42,
+          "worker_message": "1.6s, peak GPU 3.42 GB"
+        },
+        {
+          "step": "capture_activations",
+          "status": "succeeded",
+          "wall_s": 1.0,
+          "peak_gpu_gb": 3.42,
+          "worker_message": "0.3s, peak GPU 3.42 GB"
+        },
+        {
+          "step": "extract_features",
+          "status": "succeeded",
+          "wall_s": 26.2,
+          "peak_gpu_gb": 3.78,
+          "worker_message": "25.3s, peak GPU 3.78 GB"
+        },
+        {
+          "step": "attribute",
+          "status": "succeeded",
+          "wall_s": 29.2,
+          "peak_gpu_gb": 3.8,
+          "worker_message": "28.3s, peak GPU 3.80 GB"
+        },
+        {
+          "step": "graph_neighbours",
+          "status": "succeeded",
+          "wall_s": 0.04
+        },
+        {
+          "step": "intervene (2 modes, 10 controls)",
+          "status": "succeeded",
+          "wall_s": 30.3,
+          "peak_gpu_gb": 3.88,
+          "worker_message": "28.1s, peak GPU 3.88 GB"
+        },
+        {
+          "step": "reproduce",
+          "status": "succeeded",
+          "wall_s": 28.2,
+          "peak_gpu_gb": 3.88,
+          "worker_message": "28.1s, peak GPU 3.88 GB"
+        },
+        {
+          "step": "report + export",
+          "status": "succeeded",
+          "wall_s": 0.23
+        }
+      ],
+      "top_token": " Paris",
+      "top_prob": 0.8874104022979736,
+      "output_text": " Paris, and the capital of Italy is",
+      "active_features": 2118,
+      "graph_size": {
+        "nodes": 299,
+        "edges": 3000
+      },
+      "top_graph_input": {
+        "node": "f:L24:P5:16259",
+        "layer": 24,
+        "position": 5,
+        "feature": 16259,
+        "edge_weight": 2.8513152599334717
+      },
+      "intervention": {
+        "feature": "L24:16259 @ 5",
+        "frozen": [
+          0.8874104022979736,
+          0.6520101428031921
+        ],
+        "free": [
+          0.8874104022979736,
+          0.7104220986366272
+        ],
+        "evidence_level": 1,
+        "graph_direction": "agrees",
+        "controls_beaten": 5,
+        "controls_run": 5
+      },
+      "reproduction": {
+        "of_job_id": "828145d7f53f44b9aee84b1013f2cb82",
+        "max_abs_diff": 0.0,
+        "matches": true,
+        "tolerance": 0.0001
+      }
+    }
+  ],
+  "determinism": {
+    "same_text": true,
+    "same_top_k": true,
+    "same_features": true,
+    "same_graph_nodes": true,
+    "max_edge_weight_diff": 3.814697265625e-06
+  },
+  "failure_isolation": {
+    "failed_cleanly": true,
+    "how": "job failed: Intervention {'layer': 999, 'position': 1, 'feature': 1, 'value': 0.0, 'op': 'suppress'} is out of range for 6 tokens, 28 layers, 163840 features.",
+    "next_run_matches_clean": true
+  },
+  "finished": "2026-12-16T02:16:33.170243+00:00"
+}

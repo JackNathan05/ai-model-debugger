@@ -167,3 +167,10 @@ anywhere. The one exception is **Describe with Claude**, which sends a feature's
 | A run fails partway | The message says why. Earlier results are unaffected; run it again. |
 | "Describe with Claude" is unavailable | Sign in with `claude` on the machine that runs the API, or set up an Anthropic API key. See [feature-dictionary.md](feature-dictionary.md). |
 | The page at :8000 says to build the interface | Run `npm --prefix frontend run build`, then reload. |
+
+## Further reading
+
+- [Known limitations](known-limitations.md): what the tool can't do yet, and how far its results
+  can be trusted.
+- [Architecture](architecture.md): how the interface, API and GPU worker fit together, for
+  developers.

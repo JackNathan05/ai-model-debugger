@@ -233,3 +233,12 @@ What exists after Phases 1.1–1.4 (all verified on the RTX 2060):
 
 - **PRD sections:** §1.5 (interface areas, additional requirements, DG 1.5), §3.3 (two modes), §4 (workflow context), §10.4 (data control), §10.5 (scientific transparency).
 - **Related ADRs:** ADR-001 (worker contract, execution topology), ADR-004 (evidence levels, stored once).
+
+## Note (2026-12-15, during Phase 1.6): cancelling jobs
+
+- **Can be cancelled:** a job that has not started yet, from the API (`POST /api/jobs/{id}/cancel`)
+  and from the UI.
+- **Cannot be stopped:** a job already running on the GPU. The worker cannot interrupt a forward
+  pass safely, so the job finishes and is saved. Jobs take seconds to a couple of minutes on the
+  development GPU.
+- **Revisit if:** jobs get long enough that this matters (larger models, prompt sets).
