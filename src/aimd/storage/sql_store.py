@@ -42,6 +42,21 @@ from aimd.storage.models import Base, ExperimentRow, JobRow
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 
+
+def _belongs_to(name: str, job_id: str) -> bool:
+    """Whether a file in results_dir is stored under job_id: "<job_id>.json", a side file
+    "<job_id>.<suffix>.json" (suffix without dots, e.g. graph-reserve), or a temp file left by an
+    interrupted save_result (".<key>.<random>.tmp")."""
+    if name == f"{job_id}.json":
+        return True
+    if name.startswith(f"{job_id}.") and name.endswith(".json"):
+        middle = name[len(job_id) + 1:-len(".json")]
+        return bool(middle) and "." not in middle
+    if name.startswith(f".{job_id}.") and name.endswith(".tmp"):
+        middle = name[len(job_id) + 2:-len(".tmp")]
+        return bool(middle) and middle.count(".") <= 1
+    return False
+
 # Columns added after a table was first released: (table, column, DDL type and constraints).
 # Each must be nullable or carry a default so existing rows stay valid.
 _ADDED_COLUMNS: list[tuple[str, str, str]] = [
@@ -273,6 +288,47 @@ class SqlExperimentStore:
 
     def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
         return self.update_experiment(experiment_id, ExperimentUpdate(notes=notes))
+
+    def delete_experiment(self, experiment_id: str) -> list[str]:
+        """Delete an experiment, its job rows and every result file keyed by its job ids
+        ("<job_id>.json" and side files such as "<job_id>.graph-reserve.json"). Only files inside
+        ``results_dir`` are touched. Returns the deleted job ids; raises NotFoundError."""
+        with self._tx() as session:
+            row = self._get_experiment_row(session, experiment_id)
+            job_rows = list(session.scalars(select(JobRow).where(JobRow.experiment_id == experiment_id)))
+            job_ids = [j.job_id for j in job_rows]
+            # Ids of other experiments' jobs that extend one of these ids ("<id>.x"): their files
+            # look like side files of ours and must be kept.
+            others = [
+                jid for jid in session.scalars(select(JobRow.job_id).where(JobRow.experiment_id != experiment_id))
+                if any(jid.startswith(f"{j}.") for j in job_ids)
+            ]
+            for j in job_rows:
+                session.delete(j)
+            session.flush()
+            session.delete(row)
+        for path in self.result_files(job_ids, keep=others):
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+        return job_ids
+
+    def result_files(self, job_ids: list[str], keep: list[str] | None = None) -> list[Path]:
+        """Every file in ``results_dir`` stored under these job ids: the result, its side files
+        ("<job_id>.<suffix>.json") and leftover temp files from interrupted writes. Files that
+        also match a job id in ``keep`` are left out."""
+        wanted = {j for j in job_ids if _SAFE_ID.match(j)}
+        keep = keep or []
+        if not wanted:
+            return []
+        out: list[Path] = []
+        for path in self._results_dir.iterdir():
+            if not path.is_file() or any(_belongs_to(path.name, k) for k in keep):
+                continue
+            if any(_belongs_to(path.name, j) for j in wanted):
+                out.append(path)
+        return sorted(out)
 
     # ------------------------------------------------------------------ jobs
 

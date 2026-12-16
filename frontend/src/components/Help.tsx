@@ -53,6 +53,8 @@ export const GLOSSARY = {
     "Several changes applied together in one run, for example suppressing all the features that seem to carry one idea. Stage them with \"Add to group\" in a feature's Intervene section.",
   klDivergence:
     "KL divergence measures how different two probability distributions are; here, the model's next-token predictions before and after the intervention. 0 means identical; around 0.1 is a noticeable shift; above 1 the predictions are very different. It covers every possible next token, not only the ones listed.",
+  "experiment-report":
+    "The report is one web page (or Markdown file) built from this experiment's saved results; nothing is re-run. Each section is tagged with what kind of evidence it is: measured by the model, extracted by the transcoder, an estimated attribution, a Claude-written description, or observed through an intervention. The export is a zip of every saved result as JSON, for your own analysis.",
   repro: "Everything needed to reproduce this result exactly: model and transcoder revisions, settings, token ids and software versions.",
 } as const;
 

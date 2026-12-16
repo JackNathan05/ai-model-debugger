@@ -905,6 +905,13 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       const expJobs = [...jobs.values()].filter((j) => j.info.experiment_id === exp.id).map((j) => refresh(j, now));
       return json(200, { experiment: exp, jobs: expJobs });
     }
+    if (method === "DELETE") {
+      const busy = [...jobs.values()].some((j) => j.info.experiment_id === exp.id && ["queued", "running"].includes(refresh(j, now).status));
+      if (busy) return apiError(409, "invalid_request", "This experiment has a job still running. Wait for it to finish or cancel it, then delete.");
+      for (const [id, j] of jobs) if (j.info.experiment_id === exp.id) jobs.delete(id);
+      experiments.delete(exp.id);
+      return new Response(null, { status: 204 });
+    }
     if (method === "PATCH") {
       const body = await readBody<ExperimentUpdate>(init);
       if (!body || Object.keys(body).length === 0) return apiError(422, "invalid_request", "Send at least one field to update.");

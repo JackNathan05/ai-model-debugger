@@ -9,7 +9,7 @@ transcoders. The development model is Qwen3 0.6B with the `qwen3-0.6b-plt-lowl0`
 transcoders, which fit on a 6 GB GPU; Gemma 2 2B with Gemma Scope is the reference model
 (see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
 
-**Status:** early. The proof of concept and Phases 1.1–1.3 of the
+**Status:** early. The proof of concept and Phases 1.1–1.4 of the
 [PRD](PRD_and_Documentation/PRD.md) are done; progress is tracked in the
 [PRD checklist](PRD_and_Documentation/PRD%20Checklist.md). A worked example, tracing how the
 model answers "the currency of the country containing Tokyo is the" with " yen", is in
@@ -24,8 +24,10 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   fires, and an optional plain-language description written by Claude.
 - **Attribution graphs:** which features and tokens drive a chosen output token, with pruning,
   filtering and on-demand loading of hidden connections.
-- **Interventions:** suppress, scale or set a feature and compare the output with the original.
+- **Interventions:** suppress, scale, set or patch features, alone or in groups, and compare
+  the output with the original, with matched random controls and an evidence level.
 - **Research record:** write down a hypothesis and what the evidence showed.
+- **Reports:** download an experiment as one web page or Markdown, or export all its data.
 
 Attribution edges are estimates; interventions are how you test them. See
 [ADR-003](PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md).
@@ -52,11 +54,15 @@ python -m venv .venv
 pip install -r docker/worker/requirements.txt   # pinned torch (CUDA 12.6), circuit-tracer, ...
 pip install -e ".[dev]"
 
-python -m aimd.worker --host 127.0.0.1 --port 8001   # GPU worker
-python -m aimd.api --host 127.0.0.1 --port 8000      # API (talks to the worker)
+npm --prefix frontend ci && npm --prefix frontend run build   # the web interface
 
-cd frontend && npm ci && npm run dev                  # UI on http://localhost:5173
+python -m aimd.worker --host 127.0.0.1 --port 8001   # GPU worker
+python -m aimd.api --host 127.0.0.1 --port 8000      # API + interface on http://localhost:8000
 ```
+
+For UI development, `npm --prefix frontend run dev` serves a live-reloading interface on
+http://localhost:5173 that talks to the same API. The [user guide](docs/user-guide.md) walks
+through a first investigation.
 
 Without a GPU, `npm run dev:mock` runs the UI against built-in mock data.
 

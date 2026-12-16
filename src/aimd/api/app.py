@@ -50,8 +50,10 @@ from aimd.ports import (
     WorkerUnavailableError,
 )
 from aimd.api.dictionary_routes import Labeler, install_dictionary_routes
+from aimd.api.experiment_routes import install_experiment_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
+from aimd.api.ui import install_ui
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -122,8 +124,15 @@ def create_app(
     registry: Registry | None = None,
     dictionary_root: Path | None = None,
     labeler: Labeler | None = None,
+    ui_dir: Path | None = None,
+    data_dir: Path | None = None,
 ) -> FastAPI:
+    """``ui_dir``: the built UI (default frontend/dist in the repository; see aimd.api.ui).
+    ``data_dir``: the data folder, the only place experiment deletion removes worker files from
+    (default: the parent of the store's results directory, when it has one)."""
     reg = registry if registry is not None else load_registry()
+    if data_dir is None and getattr(store, "results_dir", None) is not None:
+        data_dir = Path(store.results_dir).parent
 
     app = FastAPI(
         title="AI Model Debugger API",
@@ -274,7 +283,16 @@ def create_app(
     @app.get("/api/experiments/{experiment_id}", response_model=ExperimentDetail)
     def get_experiment(experiment_id: str) -> ExperimentDetail:
         experiment = _get_experiment(experiment_id)
-        return ExperimentDetail(experiment=experiment, jobs=store.list_jobs(experiment_id))
+        jobs = []
+        for job in store.list_jobs(experiment_id):
+            # Jobs that finished while nobody was watching would otherwise still say queued/running.
+            if job.status not in FINISHED:
+                try:
+                    job = _refresh(job)
+                except ApiError:
+                    pass  # worker unreachable: show the last known status
+            jobs.append(job)
+        return ExperimentDetail(experiment=experiment, jobs=jobs)
 
     @app.patch("/api/experiments/{experiment_id}", response_model=Experiment)
     def update_experiment(experiment_id: str, body: ExperimentUpdate) -> Experiment:
@@ -321,6 +339,8 @@ def create_app(
         return info
 
     install_intervention_routes(app, store, interventions, _submit)
+    install_experiment_routes(app, store, reg, _refresh, data_dir, interventions.root,
+                              lambda job_id: _load_result(job_id))
 
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:
@@ -427,4 +447,5 @@ def create_app(
             status = exc.status_code if 400 <= exc.status_code < 600 else 502
             raise ApiError(status, exc.error.code, exc.error.message, exc.error.hint) from None
 
+    install_ui(app, ui_dir)  # last: the UI never shadows an API route
     return app

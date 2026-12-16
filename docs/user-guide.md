@@ -1,0 +1,141 @@
+# User Guide
+
+This guide covers running AI Model Debugger and a first investigation with it. It walks
+through a worked example: how Qwen3 0.6B answers *"Fact: the currency of the country
+containing Tokyo is the"* with " yen".
+
+You don't need to read any code. Every step below happens in the browser.
+
+## 1. Start it
+
+You need Python 3.11, Node 22 and an NVIDIA GPU with at least 6 GB of memory. Without a GPU,
+see "Trying it without a GPU" below. Install once, from the repository folder:
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+pip install -r docker/worker/requirements.txt
+pip install -e ".[dev]"
+npm --prefix frontend ci
+npm --prefix frontend run build      # builds the web interface the API serves
+```
+
+Then start two programs, each in its own terminal:
+
+```bash
+python -m aimd.worker --host 127.0.0.1 --port 8001   # runs the model on the GPU
+python -m aimd.api --host 127.0.0.1 --port 8000      # stores experiments, serves the interface
+```
+
+Open **http://localhost:8000**. The dot at the top right turns green ("GPU worker online") when
+the worker is reachable.
+
+The first run downloads the model and its transcoders from Hugging Face, about 20 GB. After
+that they load from disk.
+
+**Using a rented GPU instead:** run the published worker image on the rented machine, then
+point the API at it. See [cloud-worker.md](cloud-worker.md).
+
+**Trying it without a GPU:** `npm --prefix frontend run dev:mock` opens the interface at
+http://localhost:5173 with made-up data. Every screen works, but the numbers are not from a
+real model.
+
+## 2. The screen
+
+- **Left:** your saved experiments, newest first. Click one to reopen it exactly as you left
+  it.
+- **Right:** the open experiment, top to bottom:
+  1. **Prompt & Output**: the prompt, settings and the model's answer.
+  2. **Activation inspector**: which features fire at each token and layer.
+  3. **Feature explorer**: one feature in detail: example texts, how often it fires, a
+     description.
+  4. **Attribution graph**: which features push the model toward a chosen output token.
+  5. **Intervention laboratory**: change features and measure what happens.
+  6. **Research record**: your hypothesis and what the evidence showed.
+  7. **This experiment**: download a report, export the data, or delete the experiment.
+
+Every **?** explains the term next to it.
+
+## 3. Walkthrough: Tokyo → yen
+
+The question: does the model go through "Japan" on the way from "Tokyo" to "yen", even
+though "Japan" is never written in the prompt?
+
+1. **Load a model and submit a prompt.** Click **+ New experiment**. Keep the model
+   *Qwen3 0.6B* and the transcoder set *qwen3-0.6b-plt-lowl0*. The memory check shows whether
+   they fit your GPU. Type the prompt, give it a title, and click **Run**. The output shows
+   " yen" as the most likely next token, at about 51%.
+2. **Inspect the internal features.** In the activation inspector, click **Capture
+   activations** (a few seconds), then pick the token " Tokyo" (position 9). The feature
+   explorer lists the features active there, strongest first. Click one to see it in detail.
+3. **Build an attribution graph.** In the attribution graph panel, choose " yen" as the
+   target and click **Build attribution graph**. It takes 1–3 minutes on an RTX 2060. The graph shows
+   features as nodes, with the output token at the top. Thicker edges mean larger estimated
+   contributions.
+4. **Investigate a feature.** Click a node, for example L16:139039 at " Tokyo". Its example
+   texts are about Japan and Tokyo. **Describe with Claude** writes a short description from
+   those examples. It is marked as Claude-written: a suggestion, not a fact.
+5. **Intervene.** In the feature's **Intervene** section, choose **Suppress** and **Add to
+   group**. Do the same for L17:109547 and L16:121007 at " Tokyo", and L21:136683 at the last
+   token. In the intervention laboratory, click **Run the group**. It takes about a minute
+   and a half.
+6. **Compare the results.** " yen" drops from 51% to about 17% with attention fixed, and to
+   about 23% with attention free. The effect is larger than all 10 random control features,
+   so the result is marked **Evidence 2: specific effect on this prompt**. Tick two runs in
+   the history to compare them side by side.
+7. **Save the experiment.** Everything is saved as you go. In the research record, write
+   your hypothesis ("Tokyo → Japan → yen") and set its status. **Supported** becomes
+   available once an intervention reaches evidence level 2.
+
+## 4. Reading the results
+
+- **Measured vs estimated:**
+  - The output probabilities and activations are *measured*: read directly from the model.
+  - Features are *extracted* by the transcoder, an approximation of the model's layer.
+  - Attribution edges are *estimates* of influence.
+  - Only interventions *test* a claim.
+  - Reports tag every section with which of these it is.
+- **Attention fixed and attention free:**
+  - *Fixed* keeps the attention patterns from the original run, so it mostly measures the
+    direct effect.
+  - *Free* lets the rest of the model react.
+  - When the free effect is smaller, other parts of the model are compensating.
+- **Evidence levels:**
+
+  | Level | Meaning |
+  |---|---|
+  | 0 | No measurable effect |
+  | 1 | Changes the output on this prompt |
+  | 2 | Specific effect: larger than 10 matched random features, and in the direction the graph predicts |
+  | 3 | Robust across many prompts (not assessed yet) |
+
+  Each result also says why it got its level. A result marked **out of range** pushed a feature
+  far beyond any value it reaches in normal text, so treat it with care.
+- **Reproduce** re-runs a saved intervention with exactly the same settings and checks that
+  the numbers match.
+
+## 5. Reports, export and deleting
+
+At the bottom of an open experiment:
+
+- **Download report:** one web page with the prompt, output, features, graphs, interventions
+  and research record. It is built from saved results only; nothing is re-run. Open it in a
+  browser and print to PDF if you need a PDF. **Markdown** gives the same report as text.
+- **Export all data (.zip):** every saved result as JSON, plus the report, for your own
+  analysis.
+- **Delete experiment:** removes the experiment and its files from this computer, after
+  asking. This cannot be undone.
+
+Experiments are stored in the API's data folder on your computer. Nothing is uploaded
+anywhere. The one exception is **Describe with Claude**, which sends a feature's example texts
+(public corpus text, not your prompts) to Anthropic.
+
+## 6. When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "GPU worker offline" | Start the worker (step 1), or check the worker address the API uses. |
+| "Does not fit in GPU memory" | Choose lazy loading for the transcoders, or a smaller model. |
+| A run fails partway | The message says why. Earlier results are unaffected; run it again. |
+| "Describe with Claude" is unavailable | Sign in with `claude` on the machine that runs the API, or set up an Anthropic API key. See [feature-dictionary.md](feature-dictionary.md). |
+| The page at :8000 says to build the interface | Run `npm --prefix frontend run build`, then reload. |

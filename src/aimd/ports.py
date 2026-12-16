@@ -55,6 +55,9 @@ class ExperimentStore(Protocol):
     # Only the fields set on `update` change; raises NotFoundError.
     def update_notes(self, experiment_id: str, notes: str | None) -> Experiment: ...
     # Shorthand for update_experiment(experiment_id, ExperimentUpdate(notes=notes)).
+    def delete_experiment(self, experiment_id: str) -> list[str]: ...
+    # Removes the experiment, its jobs and the results stored under its job ids (including side
+    # files such as "<job_id>.graph-reserve"); returns the deleted job ids; raises NotFoundError.
 
     def save_job(self, job: JobInfo) -> JobInfo: ...  # insert or update by job_id
     def get_job(self, job_id: str) -> JobInfo: ...  # raises NotFoundError

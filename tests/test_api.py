@@ -92,6 +92,16 @@ class MemoryStore:
     def update_notes(self, experiment_id: str, notes: str | None) -> Experiment:
         return self.update_experiment(experiment_id, ExperimentUpdate(notes=notes))
 
+    def delete_experiment(self, experiment_id: str) -> list[str]:
+        self.get_experiment(experiment_id)
+        job_ids = [j for j, info in self.jobs.items() if info.experiment_id == experiment_id]
+        for j in job_ids:
+            del self.jobs[j]
+            for key in [k for k in self.results if k == j or k.startswith(f"{j}.")]:
+                del self.results[key]
+        del self.experiments[experiment_id]
+        return job_ids
+
     def save_job(self, job: JobInfo) -> JobInfo:
         self.jobs[job.job_id] = job
         return job

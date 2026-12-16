@@ -299,3 +299,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .iv-compare-scroll { overflow-x: auto; }
 .iv-compare-table td { padding-right: 12px; }
 .iv-compare-table td:first-child { color: var(--text); white-space: normal; min-width: 200px; }
+
+/* Experiment actions: report, export, delete (ADR-005) */
+.exp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+.exp-actions-label { font-weight: 600; }
+.exp-actions a.btn, .exp-actions a.link-btn { text-decoration: none; }
+.exp-actions .is-disabled { opacity: 0.5; pointer-events: none; }
+.exp-actions-error { flex-basis: 100%; }
+.btn-danger { border-color: var(--bad); color: var(--bad); background: var(--panel); }
+.btn-danger:hover:not(:disabled) { background: var(--bad-soft); }
+
+/* Desktop-first; usable down to 1024 px, panels stack below that (ADR-005) */
+.main { min-width: 0; }
+@media (max-width: 1200px) {
+  .sidebar { width: 230px; }
+  .main { padding: 12px 16px 40px; }
+}
+@media (max-width: 1023px) {
+  .app { height: auto; min-height: 100vh; }
+  .layout { flex-direction: column; }
+  .sidebar { width: auto; max-height: 200px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .main { max-width: none; overflow-y: visible; }
+  .inspector-detail { grid-template-columns: 1fr; }
+}

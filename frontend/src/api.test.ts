@@ -156,6 +156,18 @@ describe("pollJob / runGenerate", () => {
     expect(detail.experiment.input_token_ids).toEqual(out.job.repro?.input_token_ids);
   }, 10_000);
 
+  it("deletes a finished experiment, and builds download links", async () => {
+    resetMock();
+    const api = createApi((u, i) => mockFetch(u, i, { latencyMs: 0 }));
+    const out = await api.runGenerate({ prompt: "The capital of France is", load: LOAD }, { max_new_tokens: 4, temperature: 0, top_p: 1, seed: 0 }, { intervalMs: 50 });
+    const id = out.experiment.id;
+    expect(api.reportUrl(id, "md")).toBe(`/api/experiments/${id}/report?format=md`);
+    expect(api.exportUrl(id)).toBe(`/api/experiments/${id}/export`);
+    await api.deleteExperiment(id);
+    expect((await api.listExperiments()).some((e) => e.id === id)).toBe(false);
+    await expect(api.getExperiment(id)).rejects.toBeInstanceOf(ApiError);
+  }, 10_000);
+
   it("mock rejects an incompatible transcoder set with incompatible_assets", async () => {
     const api = createApi((u, i) => mockFetch(u, i, { latencyMs: 0 }));
     await expect(

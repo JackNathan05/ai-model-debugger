@@ -1,0 +1,798 @@
+"""Experiment report (ADR-005 "Experiment report", PRD §1.5 and §10.5).
+
+Built only from what the experiment saved: the experiment row, its job rows and the stored result
+files (plus Claude-written labels from the feature dictionary). Nothing is run, and the worker is
+never contacted, so the report cannot claim anything the experiment did not produce.
+
+Every section that states numbers is tagged with its PRD §10.5 category. The report is built once
+as a small document tree (``Report``) and rendered to a self-contained HTML file (inline CSS, no
+external requests, prints cleanly) or to Markdown. All user and model text is escaped by the
+renderers; builders only ever produce plain strings.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Callable
+
+from aimd.contracts import Experiment, JobInfo, JobStatus, JobType
+
+# ---------------------------------------------------------------------------
+# Categories (PRD §10.5)
+# ---------------------------------------------------------------------------
+
+MEASURED = "measured"
+EXTRACTED = "extracted"
+ESTIMATED = "estimated"
+GENERATED = "generated"
+OBSERVED = "observed"
+
+CATEGORIES: dict[str, tuple[str, str]] = {
+    MEASURED: ("Measured",
+               "Read directly from the model on this prompt: output text, output probabilities and activations."),
+    EXTRACTED: ("Extracted feature (transcoder)",
+                "A feature of the pretrained transcoder and its activation on this prompt. Transcoders approximate "
+                "the model's MLP layers, so features describe an approximation of the model."),
+    ESTIMATED: ("Estimated attribution",
+                "Attribution-graph weights: a linear estimate of how much one node influences another, computed "
+                "from transcoders. Not a validated causal effect."),
+    GENERATED: ("Generated description (Claude)",
+                "A feature description written by Claude from example texts. Claude-written, not verified."),
+    OBSERVED: ("Observed through intervention",
+               "What changed when a feature was changed and the model was run again on this prompt."),
+}
+
+LABEL_MARK = "Claude-written, not verified"
+INTERVENTION_CAVEAT = (
+    "An effect shows this feature contributes to the output on this prompt. It does not show it is the only "
+    "route, or that the model has a single mechanism."
+)
+LIMITATIONS = [
+    "Evidence level 3 (a robust effect across a set of prompts) is not assessed: every result here is for one "
+    "prompt.",
+    "Attribution graphs are approximations built from transcoders: they leave out what the transcoders miss "
+    "(error nodes) and their weights are estimates, not measured effects.",
+    "Feature descriptions are written by Claude from example texts and have not been verified.",
+    "Evidence thresholds are provisional (ADR-004) and were calibrated on one small model.",
+    "This report lists only what the experiment saved; nothing was re-run to produce it.",
+]
+
+MAX_FEATURES = 10
+MAX_TOP_TOKENS = 10
+MAX_GRAPH_TARGETS = 3
+MAX_NODES = 5
+MAX_PATHS = 5
+MAX_APPLIED = 10
+MAX_CHANGED = 5
+MAX_REASONS = 12
+
+# ---------------------------------------------------------------------------
+# Document tree
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Block:
+    """One piece of content. kind: p (paragraph), note, kv (key/value rows), table, list, pre."""
+
+    kind: str
+    data: Any
+    tag: str | None = None  # a CATEGORIES key, when this block differs from its section's tag
+    headers: list[str] | None = None  # tables only
+
+
+@dataclass
+class Section:
+    title: str
+    tag: str | None = None
+    blocks: list[Block] = field(default_factory=list)
+    children: list["Section"] = field(default_factory=list)
+
+    def add(self, kind: str, data: Any, tag: str | None = None, headers: list[str] | None = None) -> "Section":
+        self.blocks.append(Block(kind, data, tag, headers))
+        return self
+
+
+@dataclass
+class Report:
+    title: str
+    meta: list[tuple[str, str]]
+    sections: list[Section]
+    filename_stem: str
+
+
+LabelLookup = Callable[[int, int], "dict | None"]
+SavedResult = Callable[[str], "dict | None"]
+
+# ---------------------------------------------------------------------------
+# Formatting helpers (plain strings; escaping happens in the renderers)
+# ---------------------------------------------------------------------------
+
+
+def tok(s: Any) -> str:
+    """A token shown with quotes so leading spaces are visible."""
+    text = str(s).replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    return f"'{text}'"
+
+
+def pct(p: Any) -> str:
+    try:
+        return f"{float(p) * 100:.1f}%"
+    except (TypeError, ValueError):
+        return "n/a"
+
+
+def pp(d: Any) -> str:
+    try:
+        return f"{float(d) * 100:+.1f} pp"
+    except (TypeError, ValueError):
+        return "n/a"
+
+
+def num(x: Any, digits: int = 3) -> str:
+    try:
+        return f"{float(x):.{digits}f}"
+    except (TypeError, ValueError):
+        return "n/a"
+
+
+def signed(x: Any, digits: int = 3) -> str:
+    try:
+        return f"{float(x):+.{digits}f}"
+    except (TypeError, ValueError):
+        return "n/a"
+
+
+def day(dt: datetime | None) -> str:
+    return dt.date().isoformat() if dt else "n/a"
+
+
+def stamp(dt: datetime | None) -> str:
+    return dt.strftime("%Y-%m-%d %H:%M UTC") if dt else "n/a"
+
+
+def slugify(text: str, max_len: int = 60) -> str:
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
+    return slug[:max_len].strip("-") or "experiment"
+
+
+def experiment_title(exp: Experiment) -> str:
+    if exp.title and exp.title.strip():
+        return exp.title.strip()
+    prompt = " ".join(exp.prompt.split())
+    return prompt if len(prompt) <= 60 else prompt[:57] + "..."
+
+
+def filename_stem(exp: Experiment) -> str:
+    return f"{slugify(experiment_title(exp))}-{day(exp.created_at)}"
+
+
+def _label_text(rec: dict | None) -> str | None:
+    if not rec or not rec.get("label"):
+        return None
+    return str(rec["label"])
+
+
+def _token_at(tokens: list[str], pos: Any) -> str:
+    try:
+        return tok(tokens[int(pos)])
+    except (TypeError, ValueError, IndexError):
+        return "?"
+
+
+# ---------------------------------------------------------------------------
+# Builder
+# ---------------------------------------------------------------------------
+
+
+class _Builder:
+    def __init__(self, exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
+                 params_of: SavedResult):
+        self.exp = exp
+        self.jobs = jobs
+        self.saved = saved
+        self.label_of = label_of
+        self.params_of = params_of
+        self.results: dict[str, dict | None] = {}
+        self.input_tokens: list[str] = []
+        self.labels_used = False
+
+    def result(self, job: JobInfo) -> dict | None:
+        if job.job_id not in self.results:
+            self.results[job.job_id] = self.saved(job.job_id) if job.status is JobStatus.succeeded else None
+        return self.results[job.job_id]
+
+    def finished(self, job_type: JobType) -> list[tuple[JobInfo, dict]]:
+        out = []
+        for j in self.jobs:
+            if j.job_type is job_type and j.status is JobStatus.succeeded:
+                r = self.result(j)
+                if r is not None:
+                    out.append((j, r))
+        return out
+
+    def label(self, layer: Any, feature: Any) -> str | None:
+        try:
+            text = _label_text(self.label_of(int(layer), int(feature)))
+        except (TypeError, ValueError):
+            return None
+        if text:
+            self.labels_used = True
+        return text
+
+    def feature_name(self, layer: Any, feature: Any, position: Any = None, with_label: bool = True) -> str:
+        name = f"L{layer}:{feature}"
+        if position is not None:
+            name += f" at {_token_at(self.input_tokens, position)} (token {position})"
+        lab = self.label(layer, feature) if with_label else None
+        return f"{name} [{lab}]" if lab else name
+
+    # -- sections ---------------------------------------------------------------------------
+    def build(self, generated_at: datetime) -> Report:
+        for _, r in self.finished(JobType.generate) + self.finished(JobType.extract_features) + \
+                self.finished(JobType.attribute) + self.finished(JobType.intervene):
+            if r.get("input_tokens"):
+                self.input_tokens = list(r["input_tokens"])
+                break
+        title = experiment_title(self.exp)
+        meta = [
+            ("Report generated", stamp(generated_at)),
+            ("Experiment created", stamp(self.exp.created_at)),
+            ("Experiment id", self.exp.id),
+        ]
+        sections = [
+            self.legend(),
+            self.setup(),
+            self.output(),
+            self.features(),
+            self.graphs(),
+            self.interventions(),
+            self.record(),
+            self.job_list(),
+        ]
+        return Report(title=title, meta=meta, sections=sections, filename_stem=filename_stem(self.exp))
+
+    def legend(self) -> Section:
+        s = Section("How to read this report")
+        s.add("p", "Each section is tagged with the kind of claim it makes (PRD §10.5):")
+        s.add("kv", [(CATEGORIES[k][0], CATEGORIES[k][1]) for k in CATEGORIES])
+        s.add("p", "Limitations:")
+        s.add("list", list(LIMITATIONS))
+        return s
+
+    def setup(self) -> Section:
+        exp = self.exp
+        s = Section("Prompt and configuration")
+        s.add("pre", exp.prompt)
+        load = exp.load
+        rows = [("Model", load.model_id), ("Transcoder set", load.transcoder_set_id),
+                ("Data type", load.dtype.value), ("Offload", load.offload.value),
+                ("Lazy encoder / decoder", f"{load.lazy_encoder} / {load.lazy_decoder}")]
+        repro = next((j.repro for j in self.jobs if j.status is JobStatus.succeeded and j.repro is not None), None)
+        if repro is None:
+            s.add("kv", rows)
+            s.add("note", "No job has finished yet, so the exact model and transcoder revisions are not known.")
+            return s
+        sw = repro.software
+        software = ", ".join(f"{k} {v}" for k, v in sw.model_dump().items() if v)
+        rows += [
+            ("Model revision", repro.model_revision),
+            ("Transcoder revision", repro.transcoder_revision),
+            ("Tokenizer", repro.tokenizer_repo),
+            ("Input tokens", f"{len(repro.input_token_ids)} token ids: {repro.input_token_ids[:64]}"
+                             + (" ..." if len(repro.input_token_ids) > 64 else "")),
+            ("Worker", f"{repro.worker_id} ({repro.device_name})"),
+            ("Software", software or "n/a"),
+        ]
+        if repro.seed is not None:
+            rows.append(("Seed", str(repro.seed)))
+        s.add("kv", rows)
+        revisions = {(j.repro.model_revision, j.repro.transcoder_revision)
+                     for j in self.jobs if j.repro is not None}
+        if len(revisions) > 1:
+            s.add("note", "Jobs in this experiment ran with different model or transcoder revisions; each job's "
+                          "revisions are in the exported job files.")
+        s.add("p", "To reproduce: create an experiment with the same prompt, model, transcoder set and settings at "
+                   "these revisions; the token ids above are sent with every job.")
+        return s
+
+    def output(self) -> Section:
+        s = Section("Model output", tag=MEASURED)
+        runs = self.finished(JobType.generate)
+        if not runs:
+            s.add("note", "No generate job has a saved result.")
+            return s
+        job, r = runs[-1]
+        s.add("p", "Output text:")
+        s.add("pre", str(r.get("output_text", "")))
+        gen = job.repro.generation if job.repro is not None else None
+        if gen is not None:
+            s.add("kv", [("Generation", f"up to {gen.max_new_tokens} tokens, temperature {gen.temperature}, "
+                                        f"top-p {gen.top_p}, seed {gen.seed}"),
+                         ("Job", f"{job.job_id}, finished {stamp(job.finished_at)}")])
+        top = list(r.get("next_token_top_k") or [])[:MAX_TOP_TOKENS]
+        if top:
+            s.add("p", "Most likely next tokens after the prompt:")
+            s.add("table", [[str(i + 1), tok(t.get("token")), pct(t.get("prob"))] for i, t in enumerate(top)],
+                  headers=["Rank", "Token", "Probability"])
+        if len(runs) > 1:
+            s.add("note", f"{len(runs)} generate jobs were saved; this is the newest.")
+        return s
+
+    def features(self) -> Section:
+        s = Section("Top features", tag=EXTRACTED)
+        runs = self.finished(JobType.extract_features)
+        if not runs:
+            s.add("note", "No feature extraction job has a saved result.")
+            return s
+        job, r = runs[-1]
+        tokens = list(r.get("input_tokens") or self.input_tokens)
+        feats = sorted(r.get("features") or [], key=lambda f: -float(f.get("activation", 0.0)))
+        rows, any_label = [], False
+        for f in feats[:MAX_FEATURES]:
+            lab = self.label(f.get("layer"), f.get("feature"))
+            any_label = any_label or bool(lab)
+            rows.append([f"L{f.get('layer')}:{f.get('feature')}", f"{_token_at(tokens, f.get('position'))} "
+                         f"({f.get('position')})", num(f.get("activation")),
+                         f"{lab} ({LABEL_MARK})" if lab else "not described yet"])
+        s.add("p", f"The {len(rows)} strongest of {len(feats)} active features (all layers and tokens), "
+                   f"from job {job.job_id}.")
+        s.add("table", rows, headers=["Feature", "Token (position)", "Activation", "Description"])
+        if any_label:
+            s.add("note", f"Descriptions are Claude-written, not verified.", tag=GENERATED)
+        return s
+
+    # -- graphs -----------------------------------------------------------------------------
+    def graphs(self) -> Section:
+        s = Section("Attribution graphs", tag=ESTIMATED)
+        runs = self.finished(JobType.attribute)
+        if not runs:
+            s.add("note", "No attribution graph has a saved result.")
+            return s
+        s.add("p", "Paths are ranked by their weakest connection (the smallest absolute edge weight on the path). "
+                   "Edge weights are estimated attributions, not measured effects.")
+        self.labels_used = False
+        for i, (job, r) in enumerate(runs, 1):
+            s.children.append(self.graph(i, job, r))
+        if self.labels_used:
+            s.add("note", "Feature descriptions in [brackets] are Claude-written, not verified.", tag=GENERATED)
+        return s
+
+    def graph(self, i: int, job: JobInfo, r: dict) -> Section:
+        targets = list(r.get("logit_targets") or [])
+        names = ", ".join(tok(t.get("token")) for t in targets[:MAX_GRAPH_TARGETS]) or "no target"
+        g = Section(f"Graph {i}: explains {names}", tag=ESTIMATED)
+        pruning = r.get("pruning") or {}
+        tokens = list(r.get("input_tokens") or self.input_tokens)
+        saved_tokens, self.input_tokens = self.input_tokens, tokens
+        nodes = {n["id"]: n for n in r.get("nodes") or [] if "id" in n}
+        incoming: dict[str, list[tuple[str, float]]] = {}
+        for e in r.get("edges") or []:
+            try:
+                incoming.setdefault(e["target"], []).append((e["source"], float(e["weight"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+        for lst in incoming.values():
+            lst.sort(key=lambda x: -abs(x[1]))
+        g.add("kv", [("Job", f"{job.job_id}, finished {stamp(job.finished_at)}"),
+                     ("Targets", "chosen by the user" if pruning.get("target_mode") == "chosen"
+                      else "the most likely next tokens (automatic)"),
+                     ("Size", f"{len(nodes)} nodes and {len(r.get('edges') or [])} edges shown, from "
+                              f"{r.get('n_active_features', 'n/a')} active features")])
+        for t in targets[:MAX_GRAPH_TARGETS]:
+            logit = f"l:{t.get('token_id')}"
+            g.add("p", f"Target {tok(t.get('token'))}: model probability {pct(t.get('prob'))}.", tag=MEASURED)
+            direct = incoming.get(logit, [])[:MAX_NODES]
+            if direct:
+                g.add("table", [[self.node_name(nodes, src), signed(w)] for src, w in direct],
+                      headers=[f"Strongest direct inputs to {tok(t.get('token'))}", "Edge weight"])
+            else:
+                g.add("note", f"No edges into {tok(t.get('token'))} were saved with this graph.")
+            paths = top_paths(incoming, logit, nodes)[:MAX_PATHS]
+            if paths:
+                g.add("table", [[str(k + 1), self.path_text(nodes, p), num(b)] for k, (p, b) in enumerate(paths)],
+                      headers=["#", f"Top paths to {tok(t.get('token'))} (edge weights on the arrows)", "Weakest link"])
+        if len(targets) > MAX_GRAPH_TARGETS:
+            g.add("note", f"This graph explains {len(targets)} tokens; the first {MAX_GRAPH_TARGETS} are shown.")
+        self.input_tokens = saved_tokens
+        return g
+
+    def node_name(self, nodes: dict[str, dict], node_id: str) -> str:
+        n = nodes.get(node_id) or {}
+        kind = n.get("kind") or node_id.split(":", 1)[0]
+        if kind in ("feature", "f"):
+            if n:
+                return self.feature_name(n.get("layer"), n.get("feature"), n.get("position"))
+            m = re.match(r"f:L(\d+):P(\d+):(\d+)$", node_id)
+            return self.feature_name(m[1], m[3], m[2]) if m else node_id
+        if kind in ("token", "t"):
+            pos = n.get("position")
+            return f"input {tok(n['label']) if n.get('label') is not None else _token_at(self.input_tokens, pos)} " \
+                   f"(token {pos})"
+        if kind in ("error", "e"):
+            return f"error at layer {n.get('layer')}, token {n.get('position')} (what the transcoder misses)"
+        if kind in ("logit", "l"):
+            return f"output {tok(n['label'])}" if n.get("label") is not None else f"output token {node_id[2:]}"
+        return node_id
+
+    def path_text(self, nodes: dict[str, dict], path: list[tuple[str, float | None]]) -> str:
+        out = ""
+        for node_id, w in path:  # w: weight of the edge to the next node
+            out += self.node_name(nodes, node_id)
+            if w is not None:
+                out += f" ({signed(w)}) → "
+        return out
+
+    # -- interventions ----------------------------------------------------------------------
+    def interventions(self) -> Section:
+        s = Section("Interventions", tag=OBSERVED)
+        runs = self.finished(JobType.intervene)
+        if not runs:
+            s.add("note", "No intervention has a saved result.")
+            return s
+        s.add("p", "Each intervention changed transcoder features and ran the model again on the same prompt. "
+                   "\"Attention fixed\" keeps the original attention patterns; \"attention free\" lets them "
+                   "respond to the change.")
+        for i, (job, r) in enumerate(runs, 1):
+            s.children.append(self.intervention(i, job, r))
+        return s
+
+    def intervention(self, i: int, job: JobInfo, r: dict) -> Section:
+        tokens = self.input_tokens
+        applied = r.get("applied")
+        echo = r.get("interventions") or []
+        target_tok = (r.get("target_token") or {}).get("token")
+        what = []
+        for a in (applied or [{"intervention": iv} for iv in echo])[:3]:
+            iv = a.get("intervention") or {}
+            what.append(f"{iv.get('op') or 'set'} L{iv.get('layer')}:{iv.get('feature')}")
+        n_iv = len(applied or echo)
+        title = f"Intervention {i}: " + ", ".join(what) + (f" and {n_iv - 3} more" if n_iv > 3 else "")
+        sec = Section(title, tag=OBSERVED)
+        sec.add("kv", [("Job", f"{job.job_id}, finished {stamp(job.finished_at)}")]
+                + ([("Measured token", f"{tok(target_tok)} (baseline {pct(r['target_token'].get('prob'))})")]
+                   if target_tok is not None else []))
+
+        # What was changed
+        rows = []
+        for a in (applied or [])[:MAX_APPLIED]:
+            iv = a.get("intervention") or {}
+            ref = a.get("reference_max")
+            flag = "OUT OF RANGE" if a.get("out_of_range") else "in range"
+            rows.append([self.op_text(iv), self.feature_name(iv.get("layer"), iv.get("feature"), iv.get("position")),
+                         f"{num(a.get('original_activation'))} → {num(iv.get('value'))}",
+                         f"{flag} (corpus max {num(ref)})" if ref is not None else flag])
+        if rows:
+            sec.add("table", rows, headers=["Change", "Feature (token)", "Activation before → target", "Range"])
+        elif echo:
+            sec.add("table", [[self.op_text(iv), self.feature_name(iv.get("layer"), iv.get("feature"),
+                                                                    iv.get("position")), num(iv.get("value"))]
+                              for iv in echo[:MAX_APPLIED]], headers=["Change", "Feature (token)", "Target value"])
+        if n_iv > MAX_APPLIED:
+            sec.add("note", f"{n_iv} features were changed; the first {MAX_APPLIED} are listed.")
+        if r.get("out_of_range"):
+            sec.add("note", "Out of range: at least one target value is outside the range this feature reaches on "
+                            "real text (negative, or above its corpus maximum), so the evidence is capped at "
+                            "level 1.")
+
+        # Runs: before → after for each attention mode
+        run_list = r.get("runs")
+        if not run_list:  # results saved before ADR-004: one legacy run
+            base, mod = r.get("baseline_top_k") or [], r.get("modified_top_k") or []
+            top = base[0] if base else {}
+            after = next((t for t in mod if t.get("token_id") == top.get("token_id")), None)
+            run_list = [{"mode": "frozen" if r.get("freeze_attention", True) else "free",
+                         "baseline_top_k": base, "modified_top_k": mod, "kl_divergence": r.get("kl_divergence"),
+                         "target_prob_before": top.get("prob"),
+                         "target_prob_after": after.get("prob") if after else None,
+                         "delta_target_prob": (float(after["prob"]) - float(top["prob"])) if after and top else None,
+                         "generated_text": r.get("generated_text")}]
+            if target_tok is None and top:
+                target_tok = top.get("token")
+            sec.add("note", "This result was saved before both attention modes were measured; it has one run.")
+        mode_names = {"frozen": "Attention fixed", "free": "Attention free"}
+        table = []
+        for run in run_list:
+            b = (run.get("baseline_top_k") or [{}])[0]
+            m = (run.get("modified_top_k") or [{}])[0]
+            table.append([mode_names.get(run.get("mode"), str(run.get("mode"))),
+                          f"{pct(run.get('target_prob_before'))} → {pct(run.get('target_prob_after'))}",
+                          pp(run.get("delta_target_prob")), num(run.get("kl_divergence")),
+                          f"{tok(b.get('token'))} → {tok(m.get('token'))}" if b and m else "n/a"])
+        sec.add("table", table, headers=["Mode", f"p({tok(target_tok) if target_tok is not None else 'top token'})"
+                                                 " before → after", "Change", "KL divergence",
+                                         "Top token before → after"])
+        for run in run_list:
+            if run.get("generated_text"):
+                sec.add("p", f"Text generated with the intervention applied "
+                             f"({mode_names.get(run.get('mode'), run.get('mode'))}):")
+                sec.add("pre", str(run["generated_text"]))
+        free = next((x for x in run_list if x.get("mode") == "free"), None)
+        changed = (free or run_list[0]).get("changed_features") or []
+        if changed:
+            sec.add("table", [[self.feature_name(c.get("layer"), c.get("feature"), c.get("position")),
+                               f"{num(c.get('before'))} → {num(c.get('after'))}"] for c in changed[:MAX_CHANGED]],
+                    headers=["Downstream features that changed most", "Activation before → after"])
+
+        # Evidence
+        ev = r.get("evidence")
+        if ev:
+            sec.add("p", f"Evidence level {ev.get('level')}: {ev.get('label')}.")
+            reasons = list(ev.get("reasons") or [])[:MAX_REASONS]
+            if reasons:
+                sec.add("list", reasons)
+            controls = r.get("controls")
+            if controls is not None:
+                beaten = ev.get("controls_beaten")
+                ran = (f"{len(controls)} ran" + (f"; the change was larger than {beaten} of them"
+                                                  if beaten is not None else "")) if controls else "none ran"
+                sec.add("kv", [("Matched controls", ran)]
+                        + ([("Controls note", str(r["controls_note"]))] if r.get("controls_note") else []))
+            direction = {"agrees": "agrees with the attribution graph's prediction",
+                         "disagrees": "is opposite to the attribution graph's prediction",
+                         "not_in_graph": "could not be compared: the intervened features have no edge to the token "
+                                         "in the graph",
+                         "no_graph": "not checked: no saved graph explains this token"}.get(ev.get("graph_direction"))
+            if direction:
+                sec.add("p", f"Direction of the change: {direction}.", tag=ESTIMATED)
+        else:
+            sec.add("note", "Evidence level not assessed: this result was saved before evidence levels were added.")
+        sec.add("note", INTERVENTION_CAVEAT)
+
+        # Reproduction
+        rep = r.get("reproduction")
+        params = self.params_of(job.job_id) or {}
+        if rep:
+            verdict = "matches" if rep.get("matches") else "does NOT match"
+            sec.add("p", f"Reproduction: this run re-ran job {rep.get('of_job_id')} and {verdict} it (largest "
+                         f"difference {num(rep.get('max_abs_diff'), 6)}, tolerance {rep.get('tolerance')}).")
+        elif params.get("reproduces_job_id"):
+            sec.add("note", f"This run re-ran job {params['reproduces_job_id']}, but the comparison was not saved.")
+        return sec
+
+    @staticmethod
+    def op_text(iv: dict) -> str:
+        op = iv.get("op")
+        if op == "scale":
+            return f"scale x{iv.get('scale')}"
+        if op == "patch":
+            src = iv.get("source") or {}
+            where = f"experiment {src['experiment_id']}" if src.get("experiment_id") else "this prompt"
+            return f"patch from token {src.get('position')} of {where}"
+        if op in ("suppress", "set"):
+            return op
+        return "set (legacy)"
+
+    # -- research record and jobs -----------------------------------------------------------
+    def record(self) -> Section:
+        exp = self.exp
+        s = Section("Research record")
+        s.add("p", "Written by the researcher; not a measurement.")
+        s.add("kv", [("Hypothesis", exp.hypothesis or "not recorded"),
+                     ("Expected result", exp.expected_result or "not recorded"),
+                     ("Observed result", exp.observed_result or "not recorded"),
+                     ("Status", exp.validation_status.value)])
+        if exp.notes:
+            s.add("p", "Notes:")
+            s.add("pre", exp.notes)
+        return s
+
+    def job_list(self) -> Section:
+        s = Section("Jobs")
+        if not self.jobs:
+            s.add("note", "This experiment has no jobs.")
+            return s
+        rows = []
+        for j in self.jobs:
+            saved = "saved" if self.result(j) is not None else ("not fetched" if j.status is JobStatus.succeeded
+                                                                else "none")
+            rows.append([j.job_id, j.job_type.value, j.status.value, stamp(j.finished_at), saved])
+        s.add("table", rows, headers=["Job", "Type", "Status", "Finished", "Result"])
+        if any(j.status is JobStatus.succeeded and self.result(j) is None for j in self.jobs):
+            s.add("note", "Results marked \"not fetched\" have not been opened in the app yet, so they are not in "
+                          "this report. Open them, then download the report again.")
+        return s
+
+
+def top_paths(incoming: dict[str, list[tuple[str, float]]], target: str, nodes: dict[str, dict],
+              beam: int = 50, fan_in: int = 10, max_depth: int = 8) -> list[tuple[list[tuple[str, float | None]], float]]:
+    """Strongest paths into ``target``, found backwards with a beam search. A path's strength is
+    its weakest edge (smallest |weight|). Returns [(path, strength)], strongest first; a path is
+    [(node_id, weight of the edge leaving it or None for the target)], source first."""
+    beams: list[tuple[list[tuple[str, float]], float]] = [([], float("inf"))]
+    heads = [target]
+    done: list[tuple[list[tuple[str, float]], float]] = []
+    for _ in range(max_depth):
+        nxt: list[tuple[list[tuple[str, float]], float, str]] = []
+        for (edges, strength), head in zip(beams, heads):
+            ins = incoming.get(head, [])[:fan_in]
+            seen = {head} | {s for s, _ in edges}
+            ins = [(s, w) for s, w in ins if s not in seen]
+            if not ins:
+                if edges:
+                    done.append((edges, strength))
+                continue
+            for src, w in ins:
+                nxt.append(([(src, w)] + edges, min(strength, abs(w)), src))
+        if not nxt:
+            break
+        nxt.sort(key=lambda x: -x[1])
+        nxt = nxt[:beam]
+        beams = [(e, s) for e, s, _ in nxt]
+        heads = [h for _, _, h in nxt]
+    else:
+        done.extend(b for b in beams if b[0])
+    done.sort(key=lambda x: -x[1])
+    out = []
+    seen_paths = set()
+    for edges, strength in done:
+        key = tuple(s for s, _ in edges)
+        if key in seen_paths:
+            continue
+        seen_paths.add(key)
+        out.append(([(s, w) for s, w in edges] + [(target, None)], strength))
+    return out
+
+
+def build_report(exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
+                 params_of: SavedResult, generated_at: datetime) -> Report:
+    return _Builder(exp, jobs, saved, label_of, params_of).build(generated_at)
+
+
+# ---------------------------------------------------------------------------
+# HTML
+# ---------------------------------------------------------------------------
+
+_CSS = """
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1d2330;
+       margin: 0; background: #fff; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 24px 48px; }
+h1 { font-size: 24px; margin: 0 0 8px; }
+h2 { font-size: 18px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #d9dde5; }
+h3 { font-size: 15px; margin: 20px 0 6px; }
+.meta { color: #5a6272; margin: 0 0 8px; }
+.meta span { margin-right: 18px; white-space: nowrap; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 8px;
+       border-radius: 9px; border: 1px solid; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
+.tag-measured { color: #0b5a2a; background: #e4f5ea; border-color: #9fd3b0; }
+.tag-extracted { color: #234a8a; background: #e6eefb; border-color: #a9c0ea; }
+.tag-estimated { color: #7a4a00; background: #fdf1dc; border-color: #ebc78a; }
+.tag-generated { color: #6b2c7a; background: #f6e8fa; border-color: #d6aee2; }
+.tag-observed { color: #8a1f2b; background: #fbe7e9; border-color: #e6a8b0; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 13px; }
+th, td { border: 1px solid #d9dde5; padding: 4px 8px; text-align: left; vertical-align: top;
+         overflow-wrap: anywhere; }
+th { background: #f3f5f8; font-weight: 600; }
+table.kv th { width: 28%; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f9; border: 1px solid #e1e4ea;
+      border-radius: 4px; padding: 8px 10px; font: 13px/1.45 Consolas, "Courier New", monospace; margin: 6px 0; }
+.note { border-left: 3px solid #b8bfcc; background: #f6f7f9; padding: 6px 10px; margin: 8px 0; color: #3b4352; }
+ul { margin: 4px 0 12px; padding-left: 22px; }
+section.sub { margin-left: 4px; padding-left: 12px; border-left: 2px solid #eef0f4; }
+footer { margin-top: 40px; color: #5a6272; font-size: 12px; }
+@media print {
+  body { font-size: 11pt; }
+  main { max-width: none; padding: 0; }
+  h2 { break-after: avoid; }
+  h3 { break-after: avoid; }
+  table, pre, .note { break-inside: avoid; }
+  .tag, th, pre, .note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+"""
+
+
+def _e(s: Any) -> str:
+    return html.escape(str(s), quote=True)
+
+
+def _tag_html(tag: str | None) -> str:
+    if not tag:
+        return ""
+    return f'<span class="tag tag-{tag}">{_e(CATEGORIES[tag][0])}</span>'
+
+
+def _block_html(b: Block, section_tag: str | None) -> str:
+    tag = _tag_html(b.tag) if b.tag and b.tag != section_tag else ""
+    if b.kind == "p":
+        return f"<p>{_e(b.data)}{tag}</p>"
+    if b.kind == "note":
+        return f'<div class="note">{_e(b.data)}{tag}</div>'
+    if b.kind == "pre":
+        return f"<pre>{_e(b.data)}</pre>{tag}"
+    if b.kind == "list":
+        return f"<ul>{''.join(f'<li>{_e(x)}</li>' for x in b.data)}</ul>{tag}"
+    if b.kind == "kv":
+        rows = "".join(f"<tr><th>{_e(k)}</th><td>{_e(v)}</td></tr>" for k, v in b.data)
+        return f'{tag}<table class="kv"><tbody>{rows}</tbody></table>'
+    if b.kind == "table":
+        head = "".join(f"<th>{_e(h)}</th>" for h in (b.headers or []))
+        rows = "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in row) + "</tr>" for row in b.data)
+        return f"{tag}<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+    raise ValueError(f"unknown block kind {b.kind!r}")
+
+
+def _section_html(s: Section, level: int) -> str:
+    h = f"h{min(level, 4)}"
+    parts = [f"<{h}>{_e(s.title)}{_tag_html(s.tag)}</{h}>"]
+    parts += [_block_html(b, s.tag) for b in s.blocks]
+    parts += [_section_html(c, level + 1) for c in s.children]
+    cls = ' class="sub"' if level > 2 else ""
+    return f"<section{cls}>{''.join(parts)}</section>"
+
+
+def render_html(report: Report) -> str:
+    meta = "".join(f"<span><strong>{_e(k)}:</strong> {_e(v)}</span>" for k, v in report.meta)
+    body = "".join(_section_html(s, 2) for s in report.sections)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>{_e(report.title)}: experiment report</title><style>{_CSS}</style></head>"
+        f"<body><main><h1>{_e(report.title)}</h1><p class=\"meta\">{meta}</p>{body}"
+        "<footer>Made by AI Model Debugger from saved results only. Nothing was re-run to produce this report."
+        "</footer></main></body></html>\n"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Markdown
+# ---------------------------------------------------------------------------
+
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>|#!~])")
+
+
+def _m(s: Any) -> str:
+    """Escape text for Markdown: no markup, links or raw HTML survive, and it stays on one line."""
+    text = " ".join(str(s).splitlines())
+    return _MD_SPECIAL.sub(r"\\\1", text)
+
+
+def _md_tag(tag: str | None) -> str:
+    return f" `[{CATEGORIES[tag][0]}]`" if tag else ""
+
+
+def _fence(text: str) -> str:
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}text\n{text}\n{fence}"
+
+
+def _block_md(b: Block, section_tag: str | None) -> str:
+    tag = _md_tag(b.tag) if b.tag and b.tag != section_tag else ""
+    if b.kind == "p":
+        return f"{_m(b.data)}{tag}"
+    if b.kind == "note":
+        return f"> {_m(b.data)}{tag}"
+    if b.kind == "pre":
+        return _fence(str(b.data)) + (f"\n{tag.strip()}" if tag else "")
+    if b.kind == "list":
+        return "\n".join(f"- {_m(x)}" for x in b.data) + (f"\n\n{tag.strip()}" if tag else "")
+    if b.kind == "kv":
+        return (f"{tag.strip()}\n\n" if tag else "") + "\n".join(f"- **{_m(k)}:** {_m(v)}" for k, v in b.data)
+    if b.kind == "table":
+        headers = b.headers or [""] * (len(b.data[0]) if b.data else 1)
+        lines = ["| " + " | ".join(_m(h) for h in headers) + " |", "|" + "---|" * len(headers)]
+        lines += ["| " + " | ".join(_m(c) for c in row) + " |" for row in b.data]
+        return (f"{tag.strip()}\n\n" if tag else "") + "\n".join(lines)
+    raise ValueError(f"unknown block kind {b.kind!r}")
+
+
+def _section_md(s: Section, level: int) -> str:
+    parts = [f"{'#' * min(level, 6)} {_m(s.title)}{_md_tag(s.tag)}"]
+    parts += [_block_md(b, s.tag) for b in s.blocks]
+    parts += [_section_md(c, level + 1) for c in s.children]
+    return "\n\n".join(parts)
+
+
+def render_markdown(report: Report) -> str:
+    meta = "\n".join(f"- **{_m(k)}:** {_m(v)}" for k, v in report.meta)
+    body = "\n\n".join(_section_md(s, 2) for s in report.sections)
+    return (f"# {_m(report.title)}\n\n{meta}\n\n{body}\n\n---\n\n"
+            "Made by AI Model Debugger from saved results only. Nothing was re-run to produce this report.\n")

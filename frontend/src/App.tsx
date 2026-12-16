@@ -5,6 +5,7 @@ import { InterventionLab } from "./components/InterventionLab";
 import { LabContext, type LabContextValue } from "./components/labContext";
 import { LinkedAnalysis } from "./components/LinkedAnalysis";
 import { ResearchRecord } from "./components/ResearchRecord";
+import { ExperimentActions } from "./components/ExperimentActions";
 import { latestFeaturesJob } from "./features";
 import { latestAttributeJob } from "./graph";
 import type { StagedItem } from "./lab";
@@ -554,6 +555,16 @@ export default function App() {
               />
               <InterventionLab key={`lab-${output.experimentId}`} experimentId={output.experimentId} prompt={output.prompt} />
               <ResearchRecord key={`record-${output.experimentId}`} experimentId={output.experimentId} />
+              <ExperimentActions
+                key={`actions-${output.experimentId}`}
+                experimentId={output.experimentId}
+                title={title || output.prompt}
+                disabled={running}
+                onDeleted={() => {
+                  newExperiment();
+                  refreshExperiments();
+                }}
+              />
             </LabContext.Provider>
           )}
           {!output && !running && !opening && error === null && (

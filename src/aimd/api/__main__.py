@@ -3,6 +3,9 @@
 Configuration (environment):
 - AIMD_DB_URL      default sqlite:///data/aimd.db
 - AIMD_WORKER_URL  default http://localhost:8001
+- AIMD_UI_DIR      default frontend/dist in the repository (the built UI, served at /)
+- AIMD_DATA_DIR    default the folder holding the results directory (data/); experiment deletion
+                   only removes files inside it
 
 aimd.storage and aimd.worker are imported inside main() so this module imports even when
 those packages are not installed or not built yet.
@@ -40,7 +43,10 @@ def main(argv: list[str] | None = None) -> None:
     worker_url = os.environ.get("AIMD_WORKER_URL", DEFAULT_WORKER_URL)
     _ensure_sqlite_dir(db_url)
 
-    app = create_app(SqlExperimentStore(db_url), HttpWorkerClient(worker_url))
+    ui_dir = os.environ.get("AIMD_UI_DIR")
+    data_dir = os.environ.get("AIMD_DATA_DIR")
+    app = create_app(SqlExperimentStore(db_url), HttpWorkerClient(worker_url),
+                     ui_dir=Path(ui_dir) if ui_dir else None, data_dir=Path(data_dir) if data_dir else None)
     print(f"AIMD API on http://{args.host}:{args.port}  (db={db_url}, worker={worker_url})")
     uvicorn.run(app, host=args.host, port=args.port)
 

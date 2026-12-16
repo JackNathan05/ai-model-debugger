@@ -61,6 +61,9 @@ Behavior:
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
 | GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
 | GET | `/api/jobs/{job_id}/graph/neighbours` | `?node&direction=in\|out&limit=1..200 (25)&offset` | `{total, offset, limit, edges, nodes}`: connections of `node` that the displayed graph left out, strongest first, from the graph's saved reserve. 404 for graphs built before reserves were saved; 409 if the job's result hasn't been fetched yet |
+| DELETE | `/api/experiments/{id}` | | `{"deleted": true, "experiment_id", "jobs_deleted", "worker_files_deleted"}`. Removes the experiment, its jobs and their stored files. 409 while any of its jobs is queued or running, 404 for unknown experiments (see "Experiment data") |
+| GET | `/api/experiments/{id}/report` | `?format=html\|md` (`html`) | The experiment report as a download (`Content-Disposition: attachment`), built from saved results only |
+| GET | `/api/experiments/{id}/export` | `?activations=true\|false` (`false`) | A zip of the experiment, its jobs, saved results and the report in both formats |
 
 ### Experiment record (PRD §9.5)
 
@@ -120,7 +123,7 @@ Response (`ActivationView`). These are **measured** activations (PRD §10.5), no
 
 Errors: 404 `not_found` (unknown job; the API returns 404 `worker_lost_job` when it knows the job but the worker no longer does), 409 `invalid_request` (not a `capture_activations` job, or not succeeded), 400 `invalid_request` (unknown component, a layer or position that was not captured, unparsable `layer`/`positions`). The API relays the worker's 400 errors unchanged and maps an unreachable worker to 503 `worker_unavailable`.
 
-The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`) and `AIMD_DB_URL` (default `sqlite:///data/aimd.db`).
+The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`), `AIMD_DB_URL` (default `sqlite:///data/aimd.db`), `AIMD_UI_DIR` (default `frontend/dist` in the repository) and `AIMD_DATA_DIR` (default: the folder that holds the results directory, i.e. `data/`).
 
 ### Attribution graphs
 
@@ -166,3 +169,52 @@ Out-of-range layer/token/feature, a patch source token past the end of its promp
 - `reproduction` (when `reproduces_job_id` is set): `max_abs_diff` over every run matched by mode, of `target_prob_before/after` and the probabilities of tokens in both top-k lists; `matches` = `max_abs_diff` ≤ 1e-4.
 
 The params of each intervene job are stored as `<job_id>.intervene-params` next to its result, for Reproduce. Frozen runs cost about 25 s on the RTX 2060 with lazy transcoders (an extra clean pass); free runs and controls are fast, except that capturing changed features encodes every layer from the earliest intervened one.
+
+### Serving the UI
+
+The API serves the built UI (ADR-005 decision 1), so `python -m aimd.api` plus a worker is the whole product at http://localhost:8000. Build it once with `npm --prefix frontend run build`; the Vite dev server (`npm --prefix frontend run dev`, port 5173) is for development only.
+
+- With a build (`AIMD_UI_DIR`, default `frontend/dist`): `/assets/*` are static files, other files at the top of the build (e.g. a favicon) are served as they are, and every other GET outside `/api` returns `index.html`, so client-side routes survive a reload. A path that would leave the build folder gets `index.html`, never the file.
+- `/api/*` always wins: API routes are matched first, and an unknown `/api` path (any method) still returns the JSON 404 `not_found`. A missing `/assets/*` file is also a JSON 404.
+- Without a build: `GET /` returns `{"message", "hint", "api"}`, where the hint says to run `npm --prefix frontend run build`.
+
+### Experiment data: delete, report, export (ADR-005 decision 3, PRD §10.4, §10.5)
+
+**`DELETE /api/experiments/{id}`** removes, in this order:
+1. The experiment row and its job rows (one transaction).
+2. Every result file stored under its job ids: `<job_id>.json` and its side files (`<job_id>.graph-reserve.json`, `<job_id>.intervene-params.json`, interrupted-write temp files). A file that belongs to another experiment's job id is kept, even if the names look alike.
+3. Files the worker wrote for its jobs in the local data folder (`AIMD_DATA_DIR`): `activations/<job_id>.parquet`, `graphs/<job_id>.pt`, and a result's `storage_ref` when its file name contains the job id. Anything that resolves outside the data folder is never deleted. When the worker runs on another machine, its files stay there.
+
+Jobs whose stored status is `queued` or `running` are refreshed from the worker first. If any is still queued or running (or the worker cannot be reached to check), the answer is 409 `invalid_request` ("This experiment still has N job(s) queued or running: …"), with a hint to wait until they finish. The UI asks before calling this; the API does not ask again.
+
+**`GET /api/experiments/{id}/report?format=html|md`** (default `html`) returns `text/html` or `text/markdown` with `Content-Disposition: attachment; filename="<slug of the title>-<created date>.<ext>"` (the prompt is used when there is no title). It reads storage only: it never submits a job and never contacts the worker, so results not yet fetched in the app are listed as "not fetched" and left out. The HTML is one self-contained file (inline CSS, no scripts, images, fonts or links; prints cleanly), and all user and model text is escaped (HTML-escaped in HTML; Markdown special characters backslash-escaped, prompt, notes and generated text in code blocks).
+
+Contents, each numeric section tagged with its §10.5 category (`Measured`, `Extracted feature (transcoder)`, `Estimated attribution`, `Generated description (Claude)`, `Observed through intervention`), after a legend and a limitations list:
+
+| Section | Source | Tag |
+|---|---|---|
+| Title, report and experiment dates, id | experiment | |
+| Prompt and configuration: model, transcoder set, dtype, offload, model and transcoder revisions, tokenizer, token ids, worker, software, seed | experiment + the first succeeded job's `repro` | |
+| Model output: output text, generation settings, top 10 next tokens | newest saved `generate` result | Measured |
+| Top features: the 10 strongest (layer, token, activation), with Claude labels from the dictionary's `labels.jsonl` marked "Claude-written, not verified" | newest saved `extract_features` result | Extracted (labels: Generated) |
+| Attribution graphs: for each saved graph and each of its first 3 target tokens, the target's probability, the 5 strongest direct inputs and the 5 strongest paths (beam search backwards from the logit node; a path's strength is its weakest edge) | saved `attribute` results | Estimated (target probability: Measured) |
+| Interventions: what was changed (op, feature, token, before → target, range flag with corpus max), p(target) before → after, change, KL and top token for each attention mode, generated text, downstream changed features, evidence level, label and reasons, controls, graph direction, the fixed caveat, reproduction result | saved `intervene` results (+ `<job_id>.intervene-params`) | Observed (graph direction: Estimated) |
+| Research record: hypothesis, expected and observed result, status, notes | experiment | Written by the researcher (no §10.5 category) |
+| Jobs: id, type, status, finished, whether the result is saved | job rows | |
+
+Old results are handled: intervene results saved before ADR-004 (no `runs`, `applied`, `evidence`) show their single run and "Evidence level not assessed".
+
+**`GET /api/experiments/{id}/export?activations=false`** returns `application/zip` named `<slug>-<created date>.zip`:
+
+```
+experiment.json                      format, version, exported_at, experiment (with the research record),
+                                     research_record, jobs[], files[], skipped[] (what was left out and why)
+report.html, report.md               the report above
+jobs/<job_id>/job.json               JobInfo (status, error, reproducibility metadata)
+jobs/<job_id>/result.json            the saved result, when fetched
+jobs/<job_id>/intervene-params.json  intervene jobs: the exact request (used by Reproduce)
+jobs/<job_id>/graph-reserve.json     attribute jobs: the hidden-edge reserve
+jobs/<job_id>/activations.parquet    capture jobs, only with ?activations=true and when the file is in the local data folder
+```
+
+Only intervene jobs store their request parameters; for the other job types `job.json`'s `repro` records the configuration they ran with. Like the report, the export reads storage only.

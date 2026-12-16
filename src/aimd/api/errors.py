@@ -11,7 +11,7 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from aimd.contracts import ErrorCode, JobError
@@ -120,8 +120,12 @@ def install_error_handlers(app: FastAPI) -> None:
         return error_response(400, JobError(code=ErrorCode.incompatible_assets, message=str(exc)))
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def _http(request: Request, exc: StarletteHTTPException) -> Response:
         if exc.status_code == 404:
+            spa = getattr(request.app.state, "spa_fallback", None)  # aimd.api.ui: client-side routes
+            page = spa(request) if spa is not None else None
+            if page is not None:
+                return page
             error = JobError(
                 code=ErrorCode.not_found,
                 message="This API address does not exist.",

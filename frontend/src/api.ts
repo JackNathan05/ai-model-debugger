@@ -169,6 +169,11 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       request<Experiment>("PATCH", `/experiments/${encodeURIComponent(id)}`, { notes }, signal),
     updateExperiment: (id: string, update: ExperimentUpdate, signal?: AbortSignal) =>
       request<Experiment>("PATCH", `/experiments/${encodeURIComponent(id)}`, update, signal),
+    deleteExperiment: (id: string, signal?: AbortSignal) =>
+      request<void>("DELETE", `/experiments/${encodeURIComponent(id)}`, undefined, signal),
+    /** Download addresses (plain links; the browser saves the file). */
+    reportUrl: (id: string, format: "html" | "md") => `${base}/experiments/${encodeURIComponent(id)}/report?format=${format}`,
+    exportUrl: (id: string) => `${base}/experiments/${encodeURIComponent(id)}/export`,
 
     submitJob: (experimentId: string, params: JobParams, signal?: AbortSignal) =>
       request<JobInfo>("POST", `/experiments/${encodeURIComponent(experimentId)}/jobs`, { params }, signal),
