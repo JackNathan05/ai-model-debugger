@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, LABEL_MARK } from "./categories";
 import { DEFAULT_VIEW } from "./graph";
@@ -223,7 +221,11 @@ describe("mock mode", () => {
 // may call the API, and the mode is never passed to the API client. (Mode-dependent effects only change the
 // graph's view or Cytoscape classes.)
 
-const COMPONENTS = join(__dirname, "components");
+// Source text of the components and App, read at build time by Vite (no Node APIs needed).
+const SOURCES: Record<string, string> = {
+  ...import.meta.glob<string>("./components/*.tsx", { query: "?raw", import: "default", eager: true }),
+  ...import.meta.glob<string>("./App.tsx", { query: "?raw", import: "default", eager: true }),
+};
 const MODE_NAMES = ["mode", "exploration", "modeRef"];
 
 /** Each useEffect(...) call's full text (naive bracket matching; the sources have no unbalanced brackets in strings). */
@@ -253,17 +255,17 @@ function deps(effect: string): string[] {
 }
 
 describe("mode switching makes no API calls", () => {
-  const files = [...readdirSync(COMPONENTS).filter((f) => f.endsWith(".tsx")).map((f) => join(COMPONENTS, f)), join(__dirname, "App.tsx")];
+  const files = Object.keys(SOURCES);
 
   it("finds the effects it checks", () => {
-    const all = files.flatMap((f) => effects(readFileSync(f, "utf8")));
+    const all = files.flatMap((f) => effects(SOURCES[f]!));
     expect(all.length).toBeGreaterThan(20);
     expect(all.some((e) => deps(e).includes("mode"))).toBe(true); // the graph's view adaptation
   });
 
   for (const file of files) {
     it(`${file.split(/[\\/]/).pop()}: no mode-dependent effect calls the API`, () => {
-      const src = readFileSync(file, "utf8");
+      const src = SOURCES[file]!;
       for (const e of effects(src)) {
         const modeDep = deps(e).some((d) => MODE_NAMES.includes(d));
         if (modeDep) expect(e).not.toMatch(/\bapi\.|featureReferenceMax|loadSaved|loadContext|fetch\(/);
