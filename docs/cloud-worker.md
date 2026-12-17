@@ -6,6 +6,9 @@ See ADR-001.
 
 **Goal:** spend billed GPU time only on experiments, not on setup or downloads.
 
+**Google Cloud:** for the Gemma reference run on Google Cloud credits, follow the step-by-step
+[gcp-gemma-runbook.md](gcp-gemma-runbook.md). It applies this guide to one specific VM setup.
+
 ---
 
 ## Before renting (free)
@@ -68,4 +71,5 @@ See ADR-001.
 
 - **Image:** built and tested in Docker on the local RTX 2060 (2026-12-15). CI publishes it on
   every push to `main`, and anyone can pull it.
-- **Not yet run on a rented GPU:** the first rental is the Gemma 2 2B reference run in Phase 1.6.
+- **Not yet run on a rented GPU:** the first rental is the Gemma 2 2B reference run in Phase 1.6,
+  planned on Google Cloud (see gcp-gemma-runbook.md).

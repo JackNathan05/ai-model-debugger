@@ -12,8 +12,10 @@ It also checks:
 Results go to experiments/results/level1_validation_<model>.json. Needs the API (and a worker)
 running; nothing here touches the backend's code or storage directly.
 
-    python experiments/validate_level1.py                 # all prompts
+    python experiments/validate_level1.py                 # all prompts, Qwen3 0.6B (local GPU)
     python experiments/validate_level1.py --quick         # first prompt only, no repeat
+    python experiments/validate_level1.py --model gemma   # reference run: Gemma 2 2B (rented GPU,
+                                                          # see docs/gcp-gemma-runbook.md)
 """
 
 from __future__ import annotations
@@ -29,17 +31,29 @@ from pathlib import Path
 import httpx
 
 API = "http://127.0.0.1:8000/api"
-LOAD = {"model_id": "qwen3-0.6b", "transcoder_set_id": "qwen3-0.6b-plt-lowl0", "dtype": "float32",
-        "lazy_encoder": True, "lazy_decoder": True, "offload": "none"}
 GEN = {"max_new_tokens": 8, "temperature": 0.0, "top_p": 1.0, "seed": 0}
 
 # (prompt, expected top next token, kind). Two-hop prompts are the Dallas-style shape (ADR-001 Amendment 1).
-PROMPTS = [
+SHARED_PROMPTS = [
     ("Fact: the currency of the country containing Tokyo is the", " yen", "two-hop"),
     ("Fact: the language spoken in the country whose capital is Madrid is", " Spanish", "two-hop"),
     ("Fact: Michael Jordan plays the sport of", " basketball", "one-hop"),
     ("The capital of France is", " Paris", "one-hop"),
 ]
+DALLAS = ("Fact: the capital of the state containing Dallas is", " Austin", "two-hop")
+
+# Model profiles. Gemma runs in float32 (its native dtype, as in circuit-tracer's reference graphs);
+# that needs a 16-24 GB GPU, so it runs on a rented worker.
+PROFILES = {
+    "qwen": {"load": {"model_id": "qwen3-0.6b", "transcoder_set_id": "qwen3-0.6b-plt-lowl0", "dtype": "float32",
+                      "lazy_encoder": True, "lazy_decoder": True, "offload": "none"},
+             "prompts": SHARED_PROMPTS},
+    "gemma": {"load": {"model_id": "gemma-2-2b", "transcoder_set_id": "gemma-scope-plt-16k", "dtype": "float32",
+                       "lazy_encoder": True, "lazy_decoder": True, "offload": "none"},
+              "prompts": [DALLAS, *SHARED_PROMPTS]},
+}
+LOAD: dict = PROFILES["qwen"]["load"]
+PROMPTS: list = PROFILES["qwen"]["prompts"]
 
 c = httpx.Client(timeout=120, trust_env=False)
 
@@ -251,9 +265,14 @@ def failure_isolation(prompt: str) -> dict:
 
 
 def main() -> int:
+    global LOAD, PROMPTS, API
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--model", choices=sorted(PROFILES), default="qwen")
+    ap.add_argument("--api", default=API, help="API base URL, e.g. http://127.0.0.1:8010/api")
     args = ap.parse_args()
+    API = args.api.rstrip("/")
+    LOAD, PROMPTS = PROFILES[args.model]["load"], PROFILES[args.model]["prompts"]
     caps = call("GET", "/worker").json()
     started = datetime.now(timezone.utc)
     prompts = PROMPTS[:1] if args.quick else PROMPTS
@@ -264,7 +283,7 @@ def main() -> int:
         report["prompts"].append(investigate(p, exp_tok, kind, f"Validation {i}: {exp_tok.strip()}"))
     if not args.quick:
         report["determinism"] = determinism(PROMPTS[0][0])
-        report["failure_isolation"] = failure_isolation(PROMPTS[3][0])
+        report["failure_isolation"] = failure_isolation(PROMPTS[-1][0])
     report["finished"] = datetime.now(timezone.utc).isoformat()
     out = Path(__file__).parent / "results" / f"level1_validation_{LOAD['model_id']}{'_quick' if args.quick else ''}.json"
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
