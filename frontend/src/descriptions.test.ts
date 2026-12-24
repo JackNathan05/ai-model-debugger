@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApi } from "./api";
 import { withLabel } from "./components/FeatureDictionary";
+import { searchSummary } from "./components/FeatureSearch";
 import { HUMAN_MARK, authorMark, groupRows, otherDescriptions, statusView } from "./descriptions";
 import { mockFetch, resetMock } from "./mock";
 import type { DescriptionCheck, FeatureLabel } from "./types";
@@ -77,6 +78,16 @@ describe("the whole flow against the mock backend", () => {
     f = await api.getDictionaryFeature(...at);
     expect(f.label).toBeNull();
     expect(f.descriptions).toHaveLength(2);
+  });
+
+  it("searches descriptions by words", async () => {
+    const r = await api.searchFeatures(SET, "capital cities & towns");
+    expect(r.hits.map((h) => h.feature)).toContain(16259);
+    expect(r.hits[0]!.examples.length).toBeGreaterThan(0);
+    expect(searchSummary("capital", r)).toMatch(/described features (is|are) close to "capital"/);
+    const none = await api.searchFeatures(SET, "xylophone");
+    expect(searchSummary("xylophone", none)).toMatch(/None of the .*can't be found/);
+    expect(searchSummary("x", { described: 0, hits: [] })).toMatch(/nothing to search/);
   });
 
   it("explains a collection that failed", async () => {

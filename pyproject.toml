@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 worker = ["torch>=2.0", "circuit-tracer"]
+search = ["onnxruntime>=1.20", "tokenizers>=0.20"]
 dev = ["pytest>=8"]
 
 [build-system]

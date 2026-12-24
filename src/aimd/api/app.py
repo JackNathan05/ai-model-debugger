@@ -52,6 +52,7 @@ from aimd.ports import (
     WorkerUnavailableError,
 )
 from aimd.api.dictionary_routes import Checker, Labeler, install_dictionary_routes
+from aimd.dictionary.search import DescriptionSearch
 from aimd.api.experiment_routes import install_experiment_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
@@ -129,6 +130,7 @@ def create_app(
     ui_dir: Path | None = None,
     data_dir: Path | None = None,
     checker: Checker | None = None,
+    search: DescriptionSearch | None = None,
 ) -> FastAPI:
     """``ui_dir``: the built UI (default frontend/dist in the repository; see aimd.api.ui).
     ``data_dir``: the data folder, the only place experiment deletion removes worker files from
@@ -156,7 +158,7 @@ def create_app(
     app.state.store = store
     app.state.worker = worker
     app.state.registry = reg
-    install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker)
+    install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker, search)
     install_graph_routes(app, store)
     interventions = InterventionSupport(store, reg, dictionary_root, lambda job_id: _load_result(job_id))
 

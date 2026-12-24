@@ -25,6 +25,8 @@ export const GLOSSARY = {
     "A feature is one learned direction in the transcoder's dictionary: a pattern the model represents, such as 'a city name' or 'French'. The transcoder turns each layer's MLP input into a few active features; the number is how strongly each one fires on that token.",
   featureDescription:
     "A plain-language guess at what a feature detects, written by an external LLM (Claude) from the feature's strongest example texts on a public corpus. It is a hypothesis: check it against the examples. Gemma Scope features also have public Neuronpedia dashboards.",
+  meaningSearch:
+    "Compares the meaning of your words with every feature description, using a small language model on this computer. Nothing is sent anywhere. Only features that have a description can be found, and a match is only as good as that description, so check its test and example texts.",
   descriptionTest:
     "Claude gets only the description and up to 40 texts it was not written from: some where the feature fires strongly or at medium strength, some where it stays silent. It has to say where the feature fires. Supported: it finds at least 80% of strong and 50% of medium firings and wrongly picks at most 20% of the silent texts. These limits are provisional. The test can't tell two similar descriptions apart, and it says nothing about what the feature causes.",
   researchRecord:

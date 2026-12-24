@@ -173,6 +173,13 @@ its medium texts. The new description names both and is flagged as possibly mean
 
 Collecting one feature's firings took 33–48 s, plus about 30 s to load the model the first time.
 
+### Search by meaning
+
+all-MiniLM-L6-v2 on the CPU, over the six described features and 14 questions: the right features
+scored 0.36 to 0.64, unrelated ones 0.27 or less. "Geographic locations" finds the city-name feature
+(0.55); "cooking recipes" finds nothing. Matches under 0.30 are hidden, a provisional limit. A search
+takes about 5 ms after 0.6 s to load the model.
+
 ## Consequences
 
 - A new worker job collects a feature's firings, on the same queue as other GPU jobs.

@@ -30,6 +30,7 @@ from aimd.contracts import (
     LoadConfig,
 )
 from aimd.dictionary import DEFAULT_DICTIONARY_DIR, evidence
+from aimd.dictionary.search import DescriptionSearch, SearchUnavailable
 from aimd.dictionary.store import DictionaryStore, context_tokens
 from aimd.ports import NotFoundError, WorkerClient, WorkerRequestError, WorkerUnavailableError
 from aimd.registry import DType, Registry, RegistryError
@@ -89,10 +90,12 @@ def _default_labeler(store: DictionaryStore, layer: int, feature: int) -> dict[s
 
 def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
                               labeler: Labeler | None, worker: WorkerClient,
-                              checker: Checker | None = None) -> None:
+                              checker: Checker | None = None,
+                              search: DescriptionSearch | None = None) -> None:
     root = Path(root) if root is not None else DEFAULT_DICTIONARY_DIR
     label_fn = labeler or _default_labeler
     check_fn = checker or _default_checker
+    search = search or DescriptionSearch()  # loads its model on the first search
     collecting: dict[tuple[str, int, int], str] = {}  # feature -> worker job id
     collect_lock = threading.Lock()
     stores: dict[str, DictionaryStore] = {}
@@ -278,6 +281,23 @@ def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
                           limit: int = Query(200, ge=1, le=5000)) -> list[dict]:
         s = store_for(set_id)
         return s.search_labels(q, limit) if q else s.all_labels()[:limit]
+
+    @app.get("/api/dictionary/{set_id}/search")
+    def search_features(set_id: str, q: str = Query(min_length=1, max_length=200),
+                        limit: int = Query(10, ge=1, le=50)) -> dict:
+        """Described features whose description is close in meaning to ``q``, with their evidence."""
+        s = store_for(set_id)
+        if not q.strip():
+            raise ApiError(400, ErrorCode.invalid_request, "Type what to look for.")
+        try:
+            found = search(s, q.strip(), limit)
+        except SearchUnavailable as exc:
+            raise ApiError(503, ErrorCode.search_unavailable, f"Search is not set up: {exc}.",
+                           'Run: pip install -e ".[search]", then python -m aimd.dictionary.search --download '
+                           "(90 MB, once).") from None
+        hits = [{"score": round(score, 3), **s.feature(d["layer"], d["feature"], 3)} for score, d in found
+                if s.stats(d["layer"], d["feature"])]
+        return {"described": len(s.all_labels()), "hits": hits}
 
     @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/label")
     def dictionary_label_feature(set_id: str, layer: int, feature: int) -> dict:

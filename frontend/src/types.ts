@@ -19,6 +19,7 @@ export type ErrorCode =
   | "worker_lost_job"
   | "worker_unavailable"
   | "labeler_unavailable"
+  | "search_unavailable"
   | "internal";
 
 // ---- Registry ------------------------------------------------------------
@@ -570,6 +571,13 @@ export interface FiringsStatus {
   progress?: number;
   message?: string | null;
   error?: { message: string; hint?: string | null };
+}
+
+export interface FeatureSearchResult {
+  /** How many features have a description, and so can be found. */
+  described: number;
+  /** score: similarity of meaning, 1 is identical. */
+  hits: (DictionaryFeature & { score: number })[];
 }
 
 export interface RelatedFeature {

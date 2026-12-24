@@ -213,6 +213,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .dict-more { margin: 6px 0; }
 .dict-more > summary { cursor: pointer; }
 .dict-more .dict-label { margin: 8px 0; }
+.feature-search input { flex: 1 1 220px; max-width: 420px; }
 .dict-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .dict-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
 .dict-form label { display: block; margin-bottom: 6px; }

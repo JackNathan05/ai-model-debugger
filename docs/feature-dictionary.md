@@ -89,6 +89,24 @@ descriptions** with their tests, so disagreements stay visible.
 Nothing is overwritten. `labels.jsonl` holds descriptions, `checks.jsonl` tests and `reviews.jsonl`
 verdicts; each only ever gains lines.
 
+## Find features by meaning
+
+"Find features by meaning" in the feature explorer compares your words with every description, so
+"geographic locations" finds a feature described as "City name used as a physical location". Set it up
+once:
+
+```
+pip install -e ".[search]"
+python -m aimd.dictionary.search --download
+```
+
+This saves `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0, 90 MB, pinned revision, checksum
+verified) under `data/models`. It runs on the API machine's CPU, and searches are not sent anywhere.
+
+Only features with a description can be found, whether or not they fire on your prompt. Matches below
+a similarity of 0.30 are hidden. That limit is provisional: it was set on six descriptions, where
+matches scored 0.36 or more and unrelated ones 0.27 or less.
+
 ## API
 
 | Method | Path | |
@@ -101,6 +119,7 @@ verdicts; each only ever gains lines.
 | POST | `.../features/{layer}/{feature}/descriptions` | write a description: `label`, `explanation`, optional `corrects` (id) |
 | POST | `.../descriptions/{id}/test` | test it with Claude (409 until the firings are collected) |
 | POST | `.../descriptions/{id}/review` | `verdict`: `confirmed`, `rejected` or `cleared`; optional `note` |
+| GET | `/api/dictionary/{set}/search?q=` | described features close in meaning to `q`, each with `score`, its description, statistics and 3 examples; 503 `search_unavailable` until set up |
 | GET | `.../features/{layer}/{feature}/related` | features whose strongest examples overlap with this one's |
 
 The feature endpoint also returns `descriptions` (all of them, newest first, each with its latest

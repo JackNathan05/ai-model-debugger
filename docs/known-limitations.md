@@ -112,6 +112,7 @@ apart, its cut-offs come from six features, and it uses Claude to judge Claude.
 - **What it means for you:** a description is a starting point. The example texts and numbers
   next to it are the evidence. The app warns about features that fire on more than 1% of tokens
   (likely to mean several things) or fewer than 5 times (too little evidence).
+- **Search by meaning** only finds features that already have a description, which so far is a handful.
 - **What would lift it:** checking the cut-offs on about 30 features, and interventions, which test
   what a feature does and not only where it fires.
 

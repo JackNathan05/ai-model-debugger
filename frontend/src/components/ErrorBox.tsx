@@ -8,6 +8,7 @@ const TITLES: Record<string, string> = {
   gated_model_no_access: "No access to gated model",
   invalid_request: "Request rejected",
   worker_unavailable: "GPU worker unavailable",
+  search_unavailable: "Search is not set up",
   internal: "Something went wrong",
   network: "Backend not reachable",
   http: "Unexpected response",

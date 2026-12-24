@@ -15,6 +15,7 @@ import {
   type ExtractFeaturesParams,
   type ExtractFeaturesResult,
   type FeatureLabel,
+  type FeatureSearchResult,
   type FiringsStatus,
   type RelatedFeature,
   type ReviewVerdict,
@@ -193,6 +194,8 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       request<DictionaryFeature>("GET", `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}`, undefined, signal),
     getFeatureLabels: (setId: string, signal?: AbortSignal) =>
       request<FeatureLabel[]>("GET", `/dictionary/${encodeURIComponent(setId)}/labels?limit=5000`, undefined, signal),
+    searchFeatures: (setId: string, query: string, signal?: AbortSignal) =>
+      request<FeatureSearchResult>("GET", `/dictionary/${encodeURIComponent(setId)}/search?q=${encodeURIComponent(query)}`, undefined, signal),
     /** Ask the backend to describe a feature with Claude. Sends its example texts to Anthropic. */
     labelFeature: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
       request<FeatureLabel>("POST", `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}/label`, undefined, signal),

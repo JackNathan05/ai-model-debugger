@@ -21,6 +21,7 @@ import { displayToken, statusLabel } from "../logic";
 import type { ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary, withLabel } from "./FeatureDictionary";
+import { FeatureSearch } from "./FeatureSearch";
 import { Help } from "./Help";
 import { InterventionControls, featureReferenceMax } from "./InterventionControls";
 import { CategoryTag, LabelMark } from "./CategoryTag";
@@ -162,6 +163,7 @@ export function FeatureExplorer({
     () => sortFeatures(filterFeatures(all, filter, descriptions), sort, filter.position),
     [all, filter, sort, descriptions],
   );
+  const activeKeys = useMemo(() => (result ? new Set(all.map((s) => s.key)) : null), [all, result]);
   const perLayer = useMemo(() => countByLayer(visible), [visible]);
   const selected = all.find((s) => s.key === selectedKey) ?? null;
   const tokens = result?.input_tokens ?? [];
@@ -235,6 +237,8 @@ export function FeatureExplorer({
       )}
 
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
+
+      {transcoderSetId && <FeatureSearch setId={transcoderSetId} active={activeKeys} onSelect={setSelectedKey} />}
 
       {result && (
         <>

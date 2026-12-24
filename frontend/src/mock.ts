@@ -1060,6 +1060,16 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     }
     if (method === "GET" && !m[4]) return json(200, d);
   }
+  if (method === "GET" && (m = path.match(/^\/api\/dictionary\/([^/]+)\/search$/))) {
+    // The real backend compares meanings; the mock only looks for shared words.
+    const words = (url.searchParams.get("q") ?? "").toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+    const labels = [...mockLabels.keys()].map(currentMockLabel).filter((l) => l !== null);
+    const hits = labels
+      .filter((l) => words.some((w) => `${l.label} ${l.explanation}`.toLowerCase().includes(w)))
+      .flatMap((l) => mockDictionaryFeature(l.layer, l.feature) ?? [])
+      .map((d) => ({ ...d, score: 0.5 }));
+    return json(200, { described: labels.length, hits });
+  }
   if (method === "GET" && (m = path.match(/^\/api\/dictionary\/([^/]+)\/labels$/))) {
     return json(200, [...mockLabels.keys()].map(currentMockLabel).filter((l) => l !== null).map((l) => ({
       // Like the real list: a test's groups and texts are left out.
