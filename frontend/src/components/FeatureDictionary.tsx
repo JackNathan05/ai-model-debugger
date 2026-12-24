@@ -11,6 +11,12 @@ import { CategoryTag, LabelMark } from "./CategoryTag";
 const BEFORE = 20;
 const AFTER = 4;
 
+/** Why a description of this feature deserves extra doubt (ADR-002, ADR-006). */
+export const FLAG_TEXT = {
+  broad: "This feature fires on more than 1% of all text, so it may mean several things. One description is unlikely to cover it.",
+  rare: "This feature fired fewer than 5 times on the example texts, too few to support a reliable description.",
+} as const;
+
 /**
  * Description and example texts for one feature, from the feature dictionary built on a public
  * corpus (PRD 1.2). Descriptions are written by an external LLM on request and say so (PRD 10.6).
@@ -79,6 +85,11 @@ export function FeatureDictionary({
         Description <Help term="featureDescription" />
       </h5>
       {loading && <p className="small muted">Loading…</p>}
+      {data?.flags?.map((f) => (
+        <p key={f} className="note small" role="note">
+          {FLAG_TEXT[f]}
+        </p>
+      ))}
       {label && <LabelView label={label} />}
       {data && (
         <p className="small">

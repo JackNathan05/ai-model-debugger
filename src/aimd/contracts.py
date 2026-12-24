@@ -79,6 +79,11 @@ class LoadConfig(BaseModel):
     offload: OffloadMode = OffloadMode.none
 
 
+# Format of a saved job result. Raise it when a saved field changes meaning or goes away; adding
+# an optional field does not need it. Results saved before 2026-12-24 have no version (format 1).
+RESULT_SCHEMA_VERSION = 1
+
+
 class JobType(str, Enum):
     generate = "generate"
     capture_activations = "capture_activations"

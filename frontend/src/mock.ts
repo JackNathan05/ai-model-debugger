@@ -872,7 +872,8 @@ export function mockDictionaryFeature(layer: number, feature: number): Dictionar
     layer,
     feature,
     max_activation: examples[0]!.activation,
-    frequency: ((feature % 50) + 1) / 100000,
+    frequency: feature % 11 === 0 ? 0.02 : ((feature % 50) + 1) / 100000,
+    flags: feature % 11 === 0 ? ["broad"] : [],
     examples,
     label: mockLabels.get(`L${layer}:${feature}`) ?? null,
   };

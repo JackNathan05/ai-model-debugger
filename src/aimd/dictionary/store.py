@@ -20,6 +20,12 @@ from aimd.dictionary import DEFAULT_DICTIONARY_DIR
 
 LABELS_FILE = "labels.jsonl"
 
+# Reasons to doubt any description of a feature, from how often it fires on the corpus.
+# Measured on the Qwen3 0.6B dictionary (2026-12-24): 0.04% of features fire on over 1% of
+# tokens; 44% fire fewer than 5 times.
+BROAD_FREQUENCY = 0.01
+MIN_FIRINGS = 5
+
 
 class DictionaryStore:
     """One built dictionary directory (one transcoder set at one revision)."""
@@ -38,6 +44,11 @@ class DictionaryStore:
 
     def manifest(self) -> dict[str, Any]:
         return json.loads((self.dir / "manifest.json").read_text())
+
+    def corpus_tokens(self) -> int:
+        """Corpus tokens a feature could fire on (the prefix token of each context never counts)."""
+        corpus = self.manifest()["corpus"]
+        return int(corpus["n_contexts"]) * (int(corpus["ctx_len"]) - 1)
 
     def layers(self) -> list[int]:
         return sorted(int(p.stem.split("_")[1]) for p in self.dir.glob("layer_*.parquet"))
@@ -81,9 +92,19 @@ class DictionaryStore:
             "layer": layer,
             "feature": feature,
             **stats,
+            "flags": self.flags(stats["frequency"]),
             "examples": self.examples(layer, feature, n_examples),
             "label": self.label(layer, feature),
         }
+
+    def flags(self, frequency: float) -> list[str]:
+        """"broad": fires on so many tokens that it may mean several things.
+        "rare": fired too few times on the corpus to support a description."""
+        if frequency >= BROAD_FREQUENCY:
+            return ["broad"]
+        if round(frequency * self.corpus_tokens()) < MIN_FIRINGS:
+            return ["rare"]
+        return []
 
     # -- labels ------------------------------------------------------------------------------
     def _load_labels(self) -> dict[tuple[int, int], dict[str, Any]]:

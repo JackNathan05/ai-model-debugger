@@ -30,14 +30,14 @@ from aimd.dictionary.store import DictionaryStore, top_features
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"  # v2: the model is named from the registry (v1 always said Qwen3 0.6B)
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 WINDOW_BEFORE = 24  # tokens of left context shown per example
 WINDOW_AFTER = 4
 
-SYSTEM = (
-    "You label features of a sparse transcoder trained on a small language model "
-    "(Qwen3 0.6B). You see the contexts where one feature activates most strongly. In each, "
+SYSTEM_TEMPLATE = (
+    "You label features of a sparse transcoder trained on the language model "
+    "{model}. You see the contexts where one feature activates most strongly. In each, "
     "the token the feature fires on is wrapped in [[double brackets]], followed by its "
     "activation. Describe what the feature detects, as specifically as the evidence allows. "
     "Consider both the marked token and what comes before it. If the examples have no "
@@ -58,6 +58,20 @@ SCHEMA = {
 
 class LabelerUnavailable(RuntimeError):
     """No way to reach Claude: no CLI or SDK, or not signed in."""
+
+
+def system_prompt(store: DictionaryStore) -> str:
+    """The labelling instructions, naming the model this dictionary was built from."""
+    from aimd.registry import RegistryError, load_registry
+
+    model_id = store.manifest().get("model_id")
+    if not model_id:
+        raise ValueError(f"{store.dir}/manifest.json does not say which model it was built from")
+    try:
+        name = load_registry().model(model_id).display_name
+    except RegistryError:  # a dictionary for a model since removed from the registry
+        name = model_id
+    return SYSTEM_TEMPLATE.format(model=name)
 
 
 def render_example(ex: dict[str, Any]) -> str:
@@ -159,9 +173,10 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
     if not examples:
         raise LookupError(f"L{layer}:{feature} has no examples in {store.dir}")
     client = client or make_client()
+    system = system_prompt(store)
     prompt = build_prompt(layer, feature, examples)
     if isinstance(client, ClaudeCodeClient):
-        res = client.complete(system=SYSTEM, prompt=prompt, model=model, schema=SCHEMA)
+        res = client.complete(system=system, prompt=prompt, model=model, schema=SCHEMA)
         if res["stop_reason"] == "refusal":
             raise RuntimeError(f"L{layer}:{feature}: the model declined to label this feature")
         if not isinstance(res["structured"], dict):
@@ -174,7 +189,7 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
         response = client.beta.messages.create(
             model=model,
             max_tokens=2000,
-            system=SYSTEM,
+            system=system,
             messages=[{"role": "user", "content": prompt}],
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
             betas=[FALLBACK_BETA],

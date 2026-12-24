@@ -528,6 +528,8 @@ export interface DictionaryFeature {
   max_activation: number;
   /** Fraction of corpus tokens it fires on. */
   frequency: number;
+  /** "broad": fires on over 1% of tokens. "rare": fired under 5 times on the corpus. */
+  flags?: ("broad" | "rare")[];
   examples: DictionaryExample[];
   label: FeatureLabel | null;
 }

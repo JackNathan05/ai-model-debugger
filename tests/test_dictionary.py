@@ -36,9 +36,10 @@ def build_fake(root, revision):
     pq.write_table(pa.table({
         "feature": pa.array([7, 9], pa.int32()),
         "max_activation": pa.array([8.0, 1.5], pa.float32()),
-        "frequency": pa.array([0.01, 0.001], pa.float32()),
+        "frequency": pa.array([0.02, 0.001], pa.float32()),
     }), d / "stats_24.parquet")
     (d / "manifest.json").write_text(json.dumps({"transcoder_set_id": SET_ID, "top_k": 10,
+                                                 "model_id": "qwen3-0.6b",
                                                  "corpus": {"n_contexts": 2, "ctx_len": 6}}))
     return d
 
@@ -110,12 +111,34 @@ def fake_client(**kw):
 def test_label_feature_records_provenance(store):
     client = fake_client(payload={"label": "x", "explanation": "y", "confidence": "high"})
     rec = label_feature(store, 24, 7, client=client)
-    assert rec["model"] == "claude-opus-5-5" and rec["prompt_version"] == "v1"
+    assert rec["model"] == "claude-opus-5-5" and rec["prompt_version"] == "v2"
     assert [e["context"] for e in rec["examples_used"]] == [0, 1]
     call = client.beta.messages.calls[0]
     assert call["output_config"]["format"]["type"] == "json_schema"
     assert call["fallbacks"] == "default"
     assert store.label(24, 7)["label"] == "x"
+
+
+def test_labelling_prompt_names_the_dictionarys_own_model(store):
+    m = json.loads((store.dir / "manifest.json").read_text())
+    for model_id, name in (("qwen3-0.6b", "Qwen3 0.6B"), ("gemma-2-2b", "Gemma 2 2B")):
+        (store.dir / "manifest.json").write_text(json.dumps({**m, "model_id": model_id}))
+        client = fake_client(payload={"label": "x", "explanation": "y", "confidence": "high"})
+        label_feature(store, 24, 7, client=client)
+        system = client.beta.messages.calls[0]["system"]
+        assert name in system
+        assert ("Qwen" in system) == (model_id == "qwen3-0.6b")
+
+
+def test_flags_for_features_that_fire_too_often_or_too_rarely(store):
+    m = json.loads((store.dir / "manifest.json").read_text())
+    m["corpus"] = {"n_contexts": 1000, "ctx_len": 11}  # 10,000 tokens
+    (store.dir / "manifest.json").write_text(json.dumps(m))
+    assert store.corpus_tokens() == 10_000
+    assert store.flags(0.01) == ["broad"]
+    assert store.flags(0.0099) == []
+    assert store.flags(0.0005) == []  # exactly 5 firings
+    assert store.flags(0.0004) == ["rare"]
 
 
 def test_label_feature_refusal_and_missing_credentials(store):
@@ -211,6 +234,7 @@ def test_api_feature_examples_and_label_flow(api):
     r = api.get(f"/api/dictionary/{SET_ID}/features/24/7?examples=1")
     assert r.status_code == 200
     body = r.json()
+    assert body["flags"] == ["broad"]
     assert body["max_activation"] == 8.0 and len(body["examples"]) == 1 and body["label"] is None
 
     r = api.post(f"/api/dictionary/{SET_ID}/features/24/7/label")

@@ -682,7 +682,7 @@ def test_result_fetched_once_then_cached(client, store, worker):
     worker.finish(job["job_id"])
     r = client.get(f"/api/jobs/{job['job_id']}/result")
     assert r.status_code == 200, r.text
-    assert r.json() == _generate_result()
+    assert r.json() == {"schema_version": 1, **_generate_result()}  # saved results say their format
     assert worker.result_calls == 1
     assert store.save_result_calls == 1
     assert store.jobs[job["job_id"]].result_ref == f"mem://results/{job['job_id']}"
@@ -693,7 +693,7 @@ def test_result_fetched_once_then_cached(client, store, worker):
     worker.available = False
     r = client.get(f"/api/jobs/{job['job_id']}/result")
     assert r.status_code == 200
-    assert r.json() == _generate_result()
+    assert r.json() == {"schema_version": 1, **_generate_result()}  # saved results say their format
     assert worker.result_calls == 1
     assert store.save_result_calls == 1
     # result_ref survives later status reads.

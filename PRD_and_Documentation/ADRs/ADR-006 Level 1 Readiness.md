@@ -1,6 +1,6 @@
 # ADR-006: Level 1 Product Readiness
 
-**Status:** Proposed (awaiting Jack)
+**Status:** Accepted (2026-12-24, Jack)
 **Date:** 2026-12-24
 **Decision gate:** DG 1.6 (Level 1 Product Readiness)
 **Owner:** Jack

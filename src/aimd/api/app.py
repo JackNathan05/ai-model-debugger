@@ -24,6 +24,7 @@ from aimd.api.errors import (
     worker_unavailable,
 )
 from aimd.contracts import (
+    RESULT_SCHEMA_VERSION,
     ActivationComponent,
     ErrorCode,
     Experiment,
@@ -424,6 +425,7 @@ def create_app(
         payload = result.model_dump(mode="json")
         payload = split_graph_reserve(store, job_id, payload)  # attribute: hidden edges stored apart
         payload = interventions.enrich(job, payload)  # intervene: evidence, out-of-range, reproduction
+        payload = {"schema_version": RESULT_SCHEMA_VERSION, **payload}
         result_ref = store.save_result(job_id, payload)
         store.save_job(job.model_copy(update={"result_ref": result_ref}))
         return payload
