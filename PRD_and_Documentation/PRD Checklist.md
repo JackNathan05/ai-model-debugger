@@ -23,7 +23,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
-| **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
+| **Level 2: Automated Research** | 2.1 Automated feature interpretation | 🟨 | ⬜ | Started 2026-12-24. Done: labelling prompt names the right model, saved results carry a format version, warnings on too-broad and too-rare features. Open: DG 2.1 ([ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) draft, GPU measurement pending), then the build |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
@@ -570,8 +570,8 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] 6. How are contradictory interpretations handled?
 - [ ] **Required outcome:** standardized feature interpretation process with evidence tracking and human review
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _Draft, waiting for a GPU measurement_
+**ADR:** [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Draft)
 
 ---
 

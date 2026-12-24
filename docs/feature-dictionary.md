@@ -4,6 +4,9 @@ Neuronpedia hosts dashboards for Gemma Scope but not for the Qwen3 0.6B developm
 (`qwen3-0.6b-plt-lowl0`). So we build our own: for every transcoder feature, the corpus contexts
 where it fires most strongly, plus an optional plain-language description written by Claude.
 
+A feature's details carry a warning (`flags` in the API) when its description deserves extra doubt:
+`broad` if it fires on more than 1% of corpus tokens, `rare` if it fired fewer than 5 times.
+
 ## Build the example texts (local GPU, about 40 minutes, about 300 MB)
 
 ```powershell
