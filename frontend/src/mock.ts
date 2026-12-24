@@ -578,6 +578,8 @@ function fakeGraph(prompt: string, nLayers: number, ids: number[]): { result: At
         method: "mock: hand-made graph",
         node_threshold: 0.8,
         edge_threshold: 0.98,
+        replacement_score: 0.41,
+        completeness_score: 0.85,
         n_feature_nodes_kept: nodes.filter((n) => n.kind === "feature").length,
         n_edges_kept: edges.length,
         edge_weight: "estimated direct attribution (not a validated causal effect)",

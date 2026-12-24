@@ -357,6 +357,7 @@ class FakeRuntime:
             n_active_features=1000 + len(ids) * 37,
             pruning={"method": "fake (dry run)", "max_feature_nodes": p.max_feature_nodes,
                      "n_feature_nodes_kept": len(feat_nodes), "n_edges_kept": len(edges),
+                     "replacement_score": 0.4, "completeness_score": 0.8,
                      "target_mode": "chosen" if chosen is not None else "auto",
                      "reserve_rule": "fake: a few hidden features with weak edges",
                      "n_reserve_edges": len(reserve["edges"]), "n_reserve_nodes": len(reserve["nodes"])},

@@ -27,6 +27,8 @@ export const GLOSSARY = {
     "A plain-language guess at what a feature detects, written by an external LLM (Claude) from the feature's strongest example texts on a public corpus. It is a hypothesis: check it against the examples. Gemma Scope features also have public Neuronpedia dashboards.",
   meaningSearch:
     "Compares the meaning of your words with every feature description, using a small language model on this computer. Nothing is sent anywhere. Only features that have a description can be found, and a match is only as good as that description, so check its test and example texts.",
+  graphScores:
+    "Measured on the full graph, before pruning. Replacement score: of all the influence that reaches the outputs, the share that can be traced back to the input tokens through features alone. Completeness score: how much of each node's input comes from features or tokens, averaged by influence; it gives partial credit. The rest comes from error nodes. A low score means the graph, and any pathway in it, may leave out what matters.",
   descriptionTest:
     "Claude gets only the description and up to 40 texts it was not written from: some where the feature fires strongly or at medium strength, some where it stays silent. It has to say where the feature fires. Supported: it finds at least 80% of strong and 50% of medium firings and wrongly picks at most 20% of the silent texts. These limits are provisional. The test can't tell two similar descriptions apart, and it says nothing about what the feature causes.",
   researchRecord:

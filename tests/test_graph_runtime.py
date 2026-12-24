@@ -147,6 +147,8 @@ def test_feature_activation_read_through_selected_features():
     res = rt.TorchRuntime._graph_to_result(graph, ["a", "b", "c", "d"], None, ct_graph.prune_graph)
     feats = [n for n in res.nodes if n.kind == "feature"]
     assert feats
+    scores = (res.pruning["replacement_score"], res.pruning["completeness_score"])
+    assert scores == pytest.approx(ct_graph.compute_graph_scores(graph), abs=1e-4) and all(0 <= s <= 1 for s in scores)
     for n in feats:
         # feature column of active_features is the active-feature index in this synthetic graph
         assert n.activation == pytest.approx(float(graph.activation_values[n.feature]))

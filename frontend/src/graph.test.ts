@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  graphScores,
   DEFAULT_VIEW,
   NO_EXTRA,
   addNeighbours,
@@ -202,5 +203,13 @@ describe("graph helpers", () => {
     // Scaled to the original strongest edge (1.0), a 0.05 threshold still shows 0.3 edges.
     expect(visibleGraph(merged, view({ minWeight: 0.05 }), 1).edges.has("e:L1:P1->f:L2:P1:7")).toBe(true);
     expect(visibleGraph(merged, view({ minWeight: 0.05 })).edges.has("e:L1:P1->f:L2:P1:7")).toBe(false);
+  });
+});
+
+describe("graphScores", () => {
+  it("needs both scores, which older graphs lack", () => {
+    expect(graphScores({ replacement_score: 0.41, completeness_score: 0.85 })).toEqual({ replacement: 0.41, completeness: 0.85 });
+    expect(graphScores({})).toBeNull();
+    expect(graphScores({ replacement_score: null, completeness_score: 0.8 })).toBeNull();
   });
 });

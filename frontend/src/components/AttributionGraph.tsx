@@ -4,6 +4,7 @@ import { ApiError, api } from "../api";
 import { formatActivation } from "../activations";
 import { featureKey, neuronpediaUrl } from "../features";
 import {
+  graphScores,
   NO_EXTRA,
   addNeighbours,
   describeTargets,
@@ -615,6 +616,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   const hovered = hover ? nodesById.get(hover) : null;
   const pruning = result?.pruning ?? {};
   const num = (k: string) => (typeof pruning[k] === "number" ? (pruning[k] as number).toLocaleString() : "?");
+  const scores = graphScores(pruning);
   const hasReserve = typeof pruning.n_reserve_edges === "number";
   const chosenMissing = targetMode === "chosen" && chosen.length === 0;
   const savedJobs = graphs.length > 0 ? graphs : job ? [{ job_id: job.job_id, created_at: job.created_at } as GraphSummary] : [];
@@ -706,6 +708,22 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   <code>{displayToken(t.token)}</code> {formatProb(t.prob)}
                 </span>
               ))}
+            </p>
+            <p className="small graph-explaining">
+              {scores ? (
+                <>
+                  Features explain <strong>{percent(scores.replacement)}</strong> of what drives these outputs. The other{" "}
+                  {percent(1 - scores.replacement)} goes through error nodes: parts of the model no feature describes.
+                  {!exploration && (
+                    <span className="muted">
+                      {" "}Replacement score {scores.replacement.toFixed(2)}, completeness score {scores.completeness.toFixed(2)}.
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="muted">How much of the model this graph explains was not measured. Build it again to see.</span>
+              )}{" "}
+              <Help term="graphScores" />
             </p>
           </div>
           <details className="graph-build">

@@ -607,6 +607,10 @@ class TorchRuntime:
         A = graph.adjacency_matrix
         n_total = A.shape[0]
 
+        # How much of the model the full graph explains (ADR-003 follow-up, required by ADR-006).
+        from circuit_tracer.graph import compute_graph_scores
+
+        replacement, completeness = compute_graph_scores(graph)
         pr = prune_graph(graph, node_threshold=NODE_THRESHOLD, edge_threshold=EDGE_THRESHOLD)
         node_mask = pr.node_mask.clone()
         # Cap feature nodes for readability: keep the most influential (lowest cumulative score).
@@ -672,6 +676,8 @@ class TorchRuntime:
             "max_edges_shown": MAX_EDGES_SHOWN,
             "feature_rank": "cumulative node influence on logit targets",
             "edge_rank": "|attribution estimate|",
+            "replacement_score": round(replacement, 4),
+            "completeness_score": round(completeness, 4),
             "n_selected_features": n_feat,
             "n_feature_nodes_after_prune": n_feat_after_prune,
             "n_feature_nodes_kept": sum(1 for i in kept if i < n_feat),

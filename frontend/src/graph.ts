@@ -9,6 +9,12 @@ export function latestAttributeJob(jobs: readonly JobInfo[]): JobInfo | undefine
   return attributeJobs(jobs)[0];
 }
 
+/** How much of the model a graph explains (circuit-tracer's scores), or null for graphs saved before 2026-12-24. */
+export function graphScores(pruning: Record<string, unknown>): { replacement: number; completeness: number } | null {
+  const { replacement_score: r, completeness_score: c } = pruning;
+  return typeof r === "number" && typeof c === "number" ? { replacement: r, completeness: c } : null;
+}
+
 /** An experiment's succeeded attribute jobs (its saved graphs), newest first. */
 export function attributeJobs(jobs: readonly JobInfo[]): JobInfo[] {
   return sortNewestFirst(jobs.filter((j) => j.job_type === "attribute" && j.status === "succeeded"));

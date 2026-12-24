@@ -393,7 +393,13 @@ class _Builder:
                      ("Targets", "chosen by the user" if pruning.get("target_mode") == "chosen"
                       else "the most likely next tokens (automatic)"),
                      ("Size", f"{len(nodes)} nodes and {len(r.get('edges') or [])} edges shown, from "
-                              f"{r.get('n_active_features', 'n/a')} active features")])
+                              f"{r.get('n_active_features', 'n/a')} active features"),
+                     ("Explained by features", f"{pct(pruning['replacement_score'])} of the influence on the targets "
+                      f"(replacement score); {pct(pruning['completeness_score'])} of each node's inputs on average, "
+                      "weighted by influence (completeness score)"
+                      if isinstance(pruning.get("replacement_score"), (int, float))
+                      and isinstance(pruning.get("completeness_score"), (int, float))
+                      else "not measured (graph built before these scores were saved)")])
         for t in targets[:MAX_GRAPH_TARGETS]:
             logit = f"l:{t.get('token_id')}"
             g.add("p", f"Target {tok(t.get('token'))}: model probability {pct(t.get('prob'))}.", tag=MEASURED)

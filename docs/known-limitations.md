@@ -31,12 +31,11 @@ diamond **error node** at each layer and token. Per-layer transcoders leave larg
 cross-layer ones would.
 
 - **What it means for you:** a graph is never the whole story. A large error node at a layer means
-  much of that layer's computation is not described by any feature you can click. The app does not
-  yet show circuit-tracer's replacement and completeness scores (ADR-003 follow-up work), so the
-  error nodes are the only indication of how much is unexplained.
+  much of that layer's computation is not described by any feature you can click. The app shows how
+  much of what drives the outputs features explain (the replacement score): 38% to 41% on five
+  prompts with Qwen3 0.6B. Graphs built before 2026-12-24 have no score until they are built again.
 - **What would lift it:** cross-layer transcoders, which ADR-002 names as the next feature method
-  to add (Gemma 2 2B and Llama 3.2 1B have them); showing the replacement and completeness scores
-  (ADR-003 follow-up).
+  to add (Gemma 2 2B and Llama 3.2 1B have them).
 
 ### 1.2 Attribution edges are linear estimates, computed with attention frozen
 
