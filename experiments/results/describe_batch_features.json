@@ -1,0 +1,152 @@
+[
+ {
+  "group": "graph",
+  "layer": 6,
+  "feature": 117303
+ },
+ {
+  "group": "graph",
+  "layer": 7,
+  "feature": 70063
+ },
+ {
+  "group": "graph",
+  "layer": 25,
+  "feature": 18445
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 123952
+ },
+ {
+  "group": "graph",
+  "layer": 27,
+  "feature": 162211
+ },
+ {
+  "group": "graph",
+  "layer": 10,
+  "feature": 35961
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 147945
+ },
+ {
+  "group": "graph",
+  "layer": 22,
+  "feature": 71219
+ },
+ {
+  "group": "graph",
+  "layer": 21,
+  "feature": 24464
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 90418
+ },
+ {
+  "group": "graph",
+  "layer": 24,
+  "feature": 31277
+ },
+ {
+  "group": "graph",
+  "layer": 22,
+  "feature": 498
+ },
+ {
+  "group": "graph",
+  "layer": 24,
+  "feature": 16259
+ },
+ {
+  "group": "graph",
+  "layer": 27,
+  "feature": 4655
+ },
+ {
+  "group": "graph",
+  "layer": 21,
+  "feature": 136683
+ },
+ {
+  "group": "random",
+  "layer": 12,
+  "feature": 49310
+ },
+ {
+  "group": "random",
+  "layer": 13,
+  "feature": 84057
+ },
+ {
+  "group": "random",
+  "layer": 16,
+  "feature": 103652
+ },
+ {
+  "group": "random",
+  "layer": 15,
+  "feature": 116618
+ },
+ {
+  "group": "random",
+  "layer": 9,
+  "feature": 24409
+ },
+ {
+  "group": "random",
+  "layer": 15,
+  "feature": 65712
+ },
+ {
+  "group": "random",
+  "layer": 11,
+  "feature": 51686
+ },
+ {
+  "group": "random",
+  "layer": 19,
+  "feature": 60785
+ },
+ {
+  "group": "random",
+  "layer": 16,
+  "feature": 64812
+ },
+ {
+  "group": "random",
+  "layer": 3,
+  "feature": 8892
+ },
+ {
+  "group": "random",
+  "layer": 8,
+  "feature": 71021
+ },
+ {
+  "group": "random",
+  "layer": 3,
+  "feature": 11572
+ },
+ {
+  "group": "random",
+  "layer": 26,
+  "feature": 53009
+ },
+ {
+  "group": "random",
+  "layer": 7,
+  "feature": 45677
+ },
+ {
+  "group": "random",
+  "layer": 17,
+  "feature": 78681
+ }
+]

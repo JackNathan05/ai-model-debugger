@@ -27,7 +27,7 @@ from aimd.dictionary.store import DictionaryStore, context_tokens
 
 STRONG, MEDIUM = 0.4, 0.1
 PER_GROUP = 10  # test texts per group
-MIN_STRONG = 5  # fewer unseen strong texts than this: no test
+MIN_STRONG = 5  # fewer unseen strong texts than this, or fewer silent ones: no test
 GROUPS = ("strong", "medium", "random", "same_token")
 
 # Provisional cut-offs (ADR-007): chosen after seeing six features, not validated.
@@ -136,14 +136,24 @@ class _Picker:
         self.take(kind, self.groups[kind], n)
 
     def take_silent(self, n_random: int, n_same_token: int) -> None:
-        """Texts where the feature never fires: at a random token, and at a token whose text it
-        does fire on elsewhere, which only a precise description can rule out."""
-        silent = [c for c in range(len(self.tokens)) if c not in self.fires_in]
+        """Tokens where the feature is silent: a random one, and one whose text it does fire on
+        elsewhere, which only a precise description can rule out. Texts where it never fires come
+        first. A broad feature may fire somewhere in every text; then its silent tokens are used."""
         words = {self.tokens[c][p] for k in ("strong", "medium") for c, p in self.groups[k]}
-        self.take("same_token", [(c, p) for c in silent for p, t in enumerate(self.tokens[c])
-                                 if t in words and p >= 3], n_same_token)
-        self.take("random", [(c, self.rng.randrange(min(8, len(self.tokens[c]) // 2), len(self.tokens[c])))
-                             for c in silent], n_random)
+        texts = range(len(self.tokens))
+        pools = [[c for c in texts if c not in self.fires_in], [c for c in texts if c in self.fires_in]]
+        for kind, n in (("same_token", n_same_token), ("random", n_random)):
+            for pool in pools:
+                left = n - sum(i["kind"] == kind for i in self.items)
+                if left <= 0:
+                    break
+                if kind == "same_token":
+                    spots = [(c, p) for c in pool for p, t in enumerate(self.tokens[c])
+                             if t in words and p >= 3 and (c, p) not in self.act]
+                else:
+                    spots = [(c, self.rng.randrange(min(8, len(self.tokens[c]) // 2), len(self.tokens[c]))) for c in pool]
+                    spots = [s for s in spots if s not in self.act]
+                self.take(kind, spots, left)
 
 
 def writing_items(store: DictionaryStore, firings: list, seed: int) -> list[dict[str, Any]]:

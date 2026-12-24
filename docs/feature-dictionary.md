@@ -66,12 +66,13 @@ can still describe from the 10 strongest texts (prompt `v2`).
 
 **Test** gives Claude only the description and up to 40 shuffled texts it was not written from: 10
 strong, 10 medium, 10 silent at a random token, and 10 silent at a token the feature fires on
-elsewhere. Claude says where the feature should fire, and the app compares that with where it does.
+elsewhere. (A broad feature may fire somewhere in every text. Then the silent examples are other
+words in those texts.) Claude says where the feature should fire, and the app compares that with where it does.
 
 | Status | Rule (provisional, ADR-007) |
 |---|---|
 | Untested | No test has been run |
-| Too few texts to test | Fewer than 5 unseen strong firings |
+| Too few texts to test | Fewer than 5 unseen texts where it fires strongly, or where it is silent |
 | Supported | Finds at least 80% of strong and 50% of medium firings, and wrongly picks at most 20% of silent texts |
 | Partly supported | Misses that, but the score (balanced accuracy) is at least 0.65 |
 | Not supported | Below that |

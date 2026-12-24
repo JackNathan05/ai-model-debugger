@@ -127,6 +127,26 @@ def test_check_uses_only_unseen_texts_and_does_not_reveal_the_answer(store):
     assert store.label(24, 7)["check"]["status"] == "partly"
 
 
+def test_a_feature_that_fires_in_every_text_is_still_tested_on_silent_tokens(store):
+    firings = [(c, 5, 10.0) for c in range(N_CTX)]
+    for items in (evidence.writing_items(store, firings, 0), evidence.test_items(store, firings, set(), 0)):
+        silent = [i for i in items if i["kind"] in ("random", "same_token")]
+        assert silent and all((i["context"], i["position"]) not in {(c, p) for c, p, _ in firings} for i in silent)
+        assert len({i["context"] for i in items}) == len(items)
+    assert sum(i["kind"] == "random" for i in items) == 10
+
+
+def test_no_silent_token_means_no_test(store, monkeypatch):
+    everywhere = [(c, p, 10.0) for c in range(N_CTX) for p in range(CTX_LEN - 1)]
+    items = evidence.test_items(store, everywhere, set(), 0)
+    assert {i["kind"] for i in items} == {"strong"}
+    monkeypatch.setattr(evidence, "load", lambda *a: everywhere)
+    label = store.append_label({"layer": 24, "feature": 7, "label": "anything", "explanation": "", "source": "human"})
+    client = claude(picks("."))
+    assert check_description(store, 24, 7, label["id"], client=client)["status"] == "too_few"
+    assert client.calls == []
+
+
 def test_too_few_unseen_strong_texts_is_reported_without_asking_claude(store):
     evidence.save(store, 24, 7, FIRINGS, {})
     rec = store.append_label({"layer": 24, "feature": 7, "label": "x", "explanation": "",

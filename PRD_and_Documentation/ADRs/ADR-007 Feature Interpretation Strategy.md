@@ -180,6 +180,36 @@ scored 0.36 to 0.64, unrelated ones 0.27 or less. "Geographic locations" finds t
 (0.55); "cooking recipes" finds nothing. Matches under 0.30 are hidden, a provisional limit. A search
 takes about 5 ms after 0.6 s to load the model.
 
+### Thirty more features
+
+`experiments/describe_batch.py`. The rule was fixed before any result: 15 features with the strongest
+edges in the saved graphs of five prompts, and 15 picked at random. All have at least 100 firings and
+15 strong texts, which only about 2% of the dictionary's features can meet, so this says nothing
+about rare features.
+
+| | Supported | Partly supported | Not supported | Average score |
+|---|---|---|---|---|
+| From graphs (15) | 6 | 7 | 2 | 0.77 |
+| Random (15) | 12 | 3 | 0 | 0.89 |
+| All (30) | 18 | 10 | 2 | 0.83 |
+
+- **A flaw in the test, found and fixed.** Six graph features fire somewhere in every text, so the
+  first run had no silent texts for them and a vague description could not lose points. "Token whose
+  continuation is near-certain" came out as Supported. The test now uses silent tokens within such
+  texts and refuses to run with fewer than 5. Those six were described and tested again; that feature
+  is now Not supported (0.53). The void tests are kept and marked in `checks.jsonl`.
+- **The features that matter most in graphs are the hardest to describe.** Several are broad ones
+  about how predictable the next word is.
+- **Claude's own confidence points the right way:** high averaged 0.94, medium 0.86, low 0.71. So
+  does its "several meanings" flag: 0.70 with it, 0.87 without.
+- **A status is less firm than it looks.** Redrawing the test texts at random keeps the same status
+  80% of the time. Near a cut-off, one or two texts decide it: 0.90 can be Partly supported and 0.82
+  Supported. The score is the better guide.
+- **The cut-offs stay as they are, still provisional.** They separate clear cases, and tuning them
+  on the same features would prove nothing.
+- **Search, with 36 described features:** most unrelated questions stay under 0.30, but
+  "punctuation" wrongly matches several features at up to 0.41.
+
 ## Consequences
 
 - A new worker job collects a feature's firings, on the same queue as other GPU jobs.
@@ -191,7 +221,7 @@ takes about 5 ms after 0.6 s to load the model.
 ## Revisit If
 
 - More features show that the richer evidence does not give better descriptions after all.
-- After about 30 tested features, to check the provisional cut-offs.
+- Statuses near a cut-off cause trouble in practice: then test on more texts per group.
 - Gemma runs: Neuronpedia already has labels for Gemma Scope, which would be a useful comparison.
 - Phase 2.2 shows that a feature's neighbours in the graph are needed to describe it.
 

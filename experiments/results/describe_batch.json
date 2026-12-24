@@ -1,0 +1,961 @@
+[
+ {
+  "group": "graph",
+  "layer": 6,
+  "feature": 117303,
+  "label": "Start of predictable or repeated noun phrase",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.11994709074497223,
+  "status": "not_supported",
+  "reasons": [
+   "misses_strong",
+   "misses_medium",
+   "too_loose"
+  ],
+  "accuracy": 0.525,
+  "groups": {
+   "strong": {
+    "picked": 2,
+    "total": 10
+   },
+   "medium": {
+    "picked": 4,
+    "total": 10
+   },
+   "random": {
+    "picked": 3,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 2,
+    "total": 10
+   }
+  },
+  "same_status": 0.951
+ },
+ {
+  "group": "graph",
+  "layer": 7,
+  "feature": 70063,
+  "label": "Start of a phrase or word that needs continuing",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.08633862435817719,
+  "status": "partly",
+  "reasons": [
+   "too_loose"
+  ],
+  "accuracy": 0.775,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 7,
+    "total": 10
+   },
+   "random": {
+    "picked": 3,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 2,
+    "total": 10
+   }
+  },
+  "same_status": 0.637
+ },
+ {
+  "group": "graph",
+  "layer": 25,
+  "feature": 18445,
+  "label": "Diffuse, no clear common pattern",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.9487407207489014,
+  "status": "not_supported",
+  "reasons": [
+   "misses_strong",
+   "misses_medium"
+  ],
+  "accuracy": 0.525,
+  "groups": {
+   "strong": {
+    "picked": 2,
+    "total": 10
+   },
+   "medium": {
+    "picked": 3,
+    "total": 10
+   },
+   "random": {
+    "picked": 1,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 3,
+    "total": 10
+   }
+  },
+  "same_status": 0.963
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 123952,
+  "label": "Predicting a French proper name next",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0032275132834911346,
+  "status": "partly",
+  "reasons": [
+   "misses_strong"
+  ],
+  "accuracy": 0.9,
+  "groups": {
+   "strong": {
+    "picked": 7,
+    "total": 10
+   },
+   "medium": {
+    "picked": 9,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.596
+ },
+ {
+  "group": "graph",
+  "layer": 27,
+  "feature": 162211,
+  "label": "committing to a phrase or word continuation (unclear)",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.9990476369857788,
+  "status": "partly",
+  "reasons": [
+   "misses_medium",
+   "too_loose"
+  ],
+  "accuracy": 0.664,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 4,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 1
+   },
+   "same_token": {
+    "picked": 3,
+    "total": 10
+   }
+  },
+  "same_status": 0.47
+ },
+ {
+  "group": "graph",
+  "layer": 10,
+  "feature": 35961,
+  "label": "Function word or digit starting a set phrase (unclear)",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.06748148053884506,
+  "status": "partly",
+  "reasons": [
+   "misses_medium"
+  ],
+  "accuracy": 0.75,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 4,
+    "total": 10
+   },
+   "random": {
+    "picked": 1,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 1,
+    "total": 10
+   }
+  },
+  "same_status": 0.748
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 147945,
+  "label": "Japanese names/words in progress",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.005185185000300407,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.825,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 5,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.425
+ },
+ {
+  "group": "graph",
+  "layer": 22,
+  "feature": 71219,
+  "label": "Point where a translation or language name comes next",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.003814814845100045,
+  "status": "partly",
+  "reasons": [
+   "misses_strong",
+   "misses_medium"
+  ],
+  "accuracy": 0.65,
+  "groups": {
+   "strong": {
+    "picked": 5,
+    "total": 10
+   },
+   "medium": {
+    "picked": 1,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.613
+ },
+ {
+  "group": "graph",
+  "layer": 21,
+  "feature": 24464,
+  "label": "Tokens inside French-language or France-related context",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.004328042268753052,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.85,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 6,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.588
+ },
+ {
+  "group": "graph",
+  "layer": 23,
+  "feature": 90418,
+  "label": "Sports team/league affiliation context in bios",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.011486772447824478,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.95,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 8,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.989
+ },
+ {
+  "group": "graph",
+  "layer": 24,
+  "feature": 31277,
+  "label": "Predictable next-word slots in fluent prose (unclear)",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.9980423450469971,
+  "status": "partly",
+  "reasons": [
+   "misses_strong"
+  ],
+  "accuracy": 0.817,
+  "groups": {
+   "strong": {
+    "picked": 7,
+    "total": 10
+   },
+   "medium": {
+    "picked": 7,
+    "total": 10
+   },
+   "random": {
+    "picked": 1,
+    "total": 5
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.599
+ },
+ {
+  "group": "graph",
+  "layer": 22,
+  "feature": 498,
+  "label": "Inside or near Spanish/Hispanic proper names",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.006280423142015934,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.9,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 6,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.81
+ },
+ {
+  "group": "graph",
+  "layer": 24,
+  "feature": 16259,
+  "label": "Token just before a place name is expected",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.004037037026137114,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.85,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 5,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 1,
+    "total": 10
+   }
+  },
+  "same_status": 0.63
+ },
+ {
+  "group": "graph",
+  "layer": 27,
+  "feature": 4655,
+  "label": "Preposition after a noun or verb in news prose",
+  "confidence": "low",
+  "several_meanings": false,
+  "frequency": 0.034343916922807693,
+  "status": "partly",
+  "reasons": [
+   "misses_medium"
+  ],
+  "accuracy": 0.775,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 3,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.895
+ },
+ {
+  "group": "graph",
+  "layer": 21,
+  "feature": 136683,
+  "label": "Tokens inside Japanese names and Japan-related context",
+  "confidence": "high",
+  "several_meanings": false,
+  "frequency": 0.005005291197448969,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.85,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 6,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 1,
+    "total": 10
+   }
+  },
+  "same_status": 0.774
+ },
+ {
+  "group": "random",
+  "layer": 12,
+  "feature": 49310,
+  "label": "hyperbolic intensity/chaos/magnitude words",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0006031746161170304,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.975,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 9,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 1.0
+ },
+ {
+  "group": "random",
+  "layer": 13,
+  "feature": 84057,
+  "label": "Preposition/article introducing an event or venue",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0005291005363687873,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.912,
+  "groups": {
+   "strong": {
+    "picked": 7,
+    "total": 7
+   },
+   "medium": {
+    "picked": 7,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.955
+ },
+ {
+  "group": "random",
+  "layer": 16,
+  "feature": 103652,
+  "label": "\"these/those\" after a preposition or verb",
+  "confidence": "high",
+  "several_meanings": false,
+  "frequency": 0.0008783068624325097,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.925,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 8,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 0
+   }
+  },
+  "same_status": 0.934
+ },
+ {
+  "group": "random",
+  "layer": 15,
+  "feature": 116618,
+  "label": "Code syntax and pieces of foreign proper names",
+  "confidence": "low",
+  "several_meanings": true,
+  "frequency": 0.001518518547527492,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.85,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 7,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 1,
+    "total": 10
+   }
+  },
+  "same_status": 0.642
+ },
+ {
+  "group": "random",
+  "layer": 9,
+  "feature": 24409,
+  "label": "data retrieval/access verbs (get, read, select, load)",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.002920634811744094,
+  "status": "partly",
+  "reasons": [
+   "misses_medium"
+  ],
+  "accuracy": 0.8,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 3,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.882
+ },
+ {
+  "group": "random",
+  "layer": 15,
+  "feature": 65712,
+  "label": "Action noun awaiting an \"of\" object",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.001571428612805903,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.9,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 8,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 2,
+    "total": 10
+   }
+  },
+  "same_status": 0.972
+ },
+ {
+  "group": "random",
+  "layer": 11,
+  "feature": 51686,
+  "label": "Software product, language, and license names",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0006613756413571537,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 1.0,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 10,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 1.0
+ },
+ {
+  "group": "random",
+  "layer": 19,
+  "feature": 60785,
+  "label": "Words beginning with letter O",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.003666666569188237,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.975,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 10,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.938
+ },
+ {
+  "group": "random",
+  "layer": 16,
+  "feature": 64812,
+  "label": "Completing a repeated name at sentence start",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0005396825144998729,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.825,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 6,
+    "total": 10
+   },
+   "random": {
+    "picked": 1,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.564
+ },
+ {
+  "group": "random",
+  "layer": 3,
+  "feature": 8892,
+  "label": "First token of body after title",
+  "confidence": "high",
+  "several_meanings": false,
+  "frequency": 0.0028042327612638474,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.975,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 10,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 1,
+    "total": 10
+   }
+  },
+  "same_status": 0.997
+ },
+ {
+  "group": "random",
+  "layer": 8,
+  "feature": 71021,
+  "label": "continuation pieces of technical compound terms",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0019100529607385397,
+  "status": "partly",
+  "reasons": [
+   "misses_strong"
+  ],
+  "accuracy": 0.675,
+  "groups": {
+   "strong": {
+    "picked": 3,
+    "total": 10
+   },
+   "medium": {
+    "picked": 6,
+    "total": 10
+   },
+   "random": {
+    "picked": 2,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.752
+ },
+ {
+  "group": "random",
+  "layer": 3,
+  "feature": 11572,
+  "label": "word-internal subword fragment in split words",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0007354497211053967,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.85,
+  "groups": {
+   "strong": {
+    "picked": 9,
+    "total": 10
+   },
+   "medium": {
+    "picked": 7,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 2,
+    "total": 10
+   }
+  },
+  "same_status": 0.86
+ },
+ {
+  "group": "random",
+  "layer": 26,
+  "feature": 53009,
+  "label": "Start of predictable multi-token word or path",
+  "confidence": "medium",
+  "several_meanings": false,
+  "frequency": 0.0008518518297933042,
+  "status": "partly",
+  "reasons": [
+   "misses_medium"
+  ],
+  "accuracy": 0.7,
+  "groups": {
+   "strong": {
+    "picked": 8,
+    "total": 10
+   },
+   "medium": {
+    "picked": 1,
+    "total": 10
+   },
+   "random": {
+    "picked": 1,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.912
+ },
+ {
+  "group": "random",
+  "layer": 7,
+  "feature": 45677,
+  "label": "Function header end / start of function body",
+  "confidence": "high",
+  "several_meanings": false,
+  "frequency": 0.0019576719496399164,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 0.975,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 9,
+    "total": 10
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 0.999
+ },
+ {
+  "group": "random",
+  "layer": 17,
+  "feature": 78681,
+  "label": "\"All rights reserved\" in copyright headers",
+  "confidence": "high",
+  "several_meanings": false,
+  "frequency": 0.0006825396558269858,
+  "status": "supported",
+  "reasons": [],
+  "accuracy": 1.0,
+  "groups": {
+   "strong": {
+    "picked": 10,
+    "total": 10
+   },
+   "medium": {
+    "picked": 4,
+    "total": 4
+   },
+   "random": {
+    "picked": 0,
+    "total": 10
+   },
+   "same_token": {
+    "picked": 0,
+    "total": 10
+   }
+  },
+  "same_status": 1.0
+ }
+]

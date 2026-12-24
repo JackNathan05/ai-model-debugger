@@ -323,7 +323,9 @@ def check_description(store: DictionaryStore, layer: int, feature: int, label_id
     base = {"label_id": label_id, "layer": layer, "feature": feature, "prompt_version": CHECK_PROMPT_VERSION,
             "cutoffs": evidence.CUTOFFS}
     n_strong = sum(i["kind"] == "strong" for i in items)
-    if n_strong < evidence.MIN_STRONG:
+    # Without silent texts nothing counts against a vague description, so that is not a test either.
+    n_silent = sum(i["kind"] in ("random", "same_token") for i in items)
+    if min(n_strong, n_silent) < evidence.MIN_STRONG:
         return store.append_check({**base, "status": "too_few", "reasons": [], "balanced_accuracy": None,
                                    "groups": {"strong": {"picked": 0, "total": n_strong}}, "items": []})
     tokens = context_tokens(store.dir)

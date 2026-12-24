@@ -28,7 +28,7 @@ export function statusView(check: Pick<DescriptionCheck, "status" | "reasons"> |
     case "not_supported":
       return { text: "Not supported", tone: "bad", detail: `This feature could not be interpreted reliably with this description. ${why}`.trim() };
     case "too_few":
-      return { text: "Too few texts to test", tone: "none", detail: "Fewer than 5 texts with strong firings are left that the description was not written from." };
+      return { text: "Too few texts to test", tone: "none", detail: "The test needs at least 5 texts where the feature fires strongly and 5 where it stays silent, none of them used to write the description." };
     default:
       return { text: "Untested", tone: "none", detail: "Nobody has checked this description against other texts." };
   }
