@@ -22,7 +22,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
-| | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). Open: Level 1 release, DG 1.6 |
+| | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). Open: DG 1.6 ([ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) proposed, awaiting Jack), Level 1 release |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ⬜ | ⬜ | |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
@@ -505,8 +505,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] 5. Are the core interfaces stable enough for automation?
 - [ ] 6. Which limitations must be addressed before automated research is introduced?
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _Proposed, not yet accepted: start Level 2, with each known gap tied to the phase that needs it closed_
+**ADR:** [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) (Proposed)
 
 ### ✅ Level 1 Exit Criteria
 - [ ] The application reliably supports manual investigations of model internals using supported models and pretrained interpretability assets
@@ -529,7 +529,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [ ] Related features
 
 ### Functional Requirements: Automated Description Generation (LLM)
-_Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example contexts, self-reported confidence). Not yet run against Claude: needs Anthropic credentials on this machine._
+_Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example contexts, self-reported confidence). Run through the Claude Code CLI: 7 labels saved so far. Not yet run in bulk._
 - [ ] Short feature label
 - [ ] Detailed feature description
 - [ ] Example contexts
