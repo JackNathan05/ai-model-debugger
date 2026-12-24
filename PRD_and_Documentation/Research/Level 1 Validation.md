@@ -96,7 +96,8 @@ Other timings:
 ## Not covered here
 
 - **Gemma 2 2B and the Dallas → Texas → Austin reference experiment** have not been run. They need
-  a rented 16–24 GB GPU (ADR-001).
+  a rented 16–24 GB GPU (ADR-001). Deferred on 2026-12-24; the steps are in
+  [docs/gcp-gemma-runbook.md](../../docs/gcp-gemma-runbook.md).
 - **Repeated-experiment reliability over days and many users** is not covered: this is one
   session on one machine.
 - **Usability by someone other than the developer** (DG 1.6 question 3) needs a person to try it.

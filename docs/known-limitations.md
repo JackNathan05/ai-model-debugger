@@ -132,8 +132,8 @@ Gemma 2 2B needs a rented GPU, and the worker image has not yet been run on one.
 - **What it means for you:** nothing in this repository reproduces the published Dallas → Austin
   result. Development-model results must not be presented as reproducing it (ADR-001
   Consequences, PRD §15).
-- **What would lift it:** the planned Phase 1.6 rented-GPU session on Gemma 2 2B (ADR-001,
-  cloud-worker.md).
+- **What would lift it:** a rented-GPU session on Gemma 2 2B. Deferred on 2026-12-24 with no date set;
+  the steps are ready in [gcp-gemma-runbook.md](gcp-gemma-runbook.md).
 
 ### 1.8 Results are per prompt
 
