@@ -1,6 +1,6 @@
 # ADR-007: Feature Interpretation Strategy
 
-**Status:** Proposed (measured 2026-12-24, waiting for Jack's decision)
+**Status:** Accepted (2026-12-24, Jack)
 **Date:** 2026-12-24
 **Decision gate:** DG 2.1 (Feature Interpretation Strategy)
 **Owner:** Jack
@@ -74,7 +74,7 @@ some where it doesn't, and score how well it tells them apart.
 #### Option C: Send each search to Claude with the list of labels
 - **Disadvantages:** Slow, uses the plan on every search, and grows with the number of labels.
 
-## Decision (proposed)
+## Decision
 
 1. **LLM:** Claude Opus 5.5 at low effort, as now. The model that answered is saved with each label.
 2. **Evidence per feature:** its own examples, in four groups: strong firings (at least 40% of the
@@ -148,6 +148,31 @@ under 10% of its maximum.
 - The sample is small: six features, 5 texts per group, one judgement each.
 - Whether the richer evidence produces better descriptions has not been tested.
 
+### After building it: do richer texts give better descriptions?
+
+`experiments/describe_compare.py`, through the app on the RTX 2060. Each feature's saved description
+(written from its 10 strongest texts) and a new one (written from strong, medium and silent texts)
+were each tested on texts that description was not written from.
+
+| Feature | Old score | New score | New status |
+|---|---|---|---|
+| L17:109547 | 0.63 | 0.82 | Partly supported |
+| L23:102211 | 0.58 | 0.86 | Supported |
+| L24:148858 | 0.68 | 0.95 | Supported |
+| L16:121007 | 0.70 | 0.80 | Partly supported |
+| L18:33190 | 0.82 | 0.79 | Partly supported |
+| L20:60979 | too few texts | too few texts | Too few texts to test |
+
+Four of the five testable features scored higher; the average went from 0.68 to 0.85. The gain is
+mostly in medium firings found. This is a small sample with one run each, and the two descriptions of
+a feature were tested on different texts, so small differences mean nothing.
+
+L17:109547 shows what the old method missed. Its strongest texts are all Japanese words, and Claude
+labelled it that way with high confidence. It also fires on patent boilerplate, which only shows in
+its medium texts. The new description names both and is flagged as possibly meaning several things.
+
+Collecting one feature's firings took 33–48 s, plus about 30 s to load the model the first time.
+
 ## Consequences
 
 - A new worker job collects a feature's firings, on the same queue as other GPU jobs.
@@ -158,7 +183,7 @@ under 10% of its maximum.
 
 ## Revisit If
 
-- Descriptions written from the richer evidence do not score better than the current ones.
+- More features show that the richer evidence does not give better descriptions after all.
 - After about 30 tested features, to check the provisional cut-offs.
 - Gemma runs: Neuronpedia already has labels for Gemma Scope, which would be a useful comparison.
 - Phase 2.2 shows that a feature's neighbours in the graph are needed to describe it.

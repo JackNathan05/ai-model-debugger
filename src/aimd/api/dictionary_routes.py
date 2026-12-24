@@ -1,25 +1,84 @@
 """Feature dictionary endpoints: example contexts, statistics and labels (PRD Phase 1.2).
 
 The dictionary is built offline (python -m aimd.dictionary.build_examples) and read here with
-pyarrow only. Labelling calls Claude; it is the one endpoint that sends data off the machine,
-and only when a user asks for it.
+pyarrow only. Describing a feature and testing a description call Claude; they are the only
+endpoints that send data off the machine, and only when a user asks for it.
+
+Testing (ADR-007) needs every firing of the feature, which a worker job collects on request. That
+job belongs to no experiment, so it is tracked here in memory: if the API restarts meanwhile, the
+user starts it again.
 """
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
+import pyarrow.parquet as pq
 from fastapi import FastAPI, Query
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from aimd.api.errors import ApiError
-from aimd.contracts import ErrorCode
-from aimd.dictionary import DEFAULT_DICTIONARY_DIR
-from aimd.dictionary.store import DictionaryStore
-from aimd.registry import Registry, RegistryError
+from aimd.api.errors import ApiError, worker_unavailable
+from aimd.contracts import (
+    CollectFiringsParams,
+    CollectFiringsResult,
+    ErrorCode,
+    FeatureRef,
+    JobRequest,
+    JobStatus,
+    LoadConfig,
+)
+from aimd.dictionary import DEFAULT_DICTIONARY_DIR, evidence
+from aimd.dictionary.store import DictionaryStore, context_tokens
+from aimd.ports import NotFoundError, WorkerClient, WorkerRequestError, WorkerUnavailableError
+from aimd.registry import DType, Registry, RegistryError
 
 # (store, layer, feature) -> label record. Injected so tests never call the real API.
 Labeler = Callable[[DictionaryStore, int, int], dict[str, Any]]
+
+
+# (store, layer, feature, label id) -> test record.
+Checker = Callable[[DictionaryStore, int, int, str], dict[str, Any]]
+
+SIGN_IN_HINT = ("Sign in to Claude Code (`claude`) on the machine that runs the API, or run `ant auth login` / "
+                "set ANTHROPIC_API_KEY, then try again.")
+
+
+class DescriptionCreate(BaseModel):
+    """A description written by a person, on its own or correcting another one."""
+
+    label: str = Field(max_length=200)
+    explanation: str = Field(default="", max_length=2000)
+    corrects: str | None = None
+
+    @field_validator("label")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("the description is empty")
+        return v.strip()
+
+
+class ReviewCreate(BaseModel):
+    verdict: Literal["confirmed", "rejected", "cleared"]
+    note: str | None = Field(default=None, max_length=2000)
+
+
+def _default_checker(store: DictionaryStore, layer: int, feature: int, label_id: str) -> dict[str, Any]:
+    from aimd.dictionary.label import check_description
+
+    return check_description(store, layer, feature, label_id)
+
+
+def _with_wrong_texts(store: DictionaryStore, check: dict[str, Any] | None) -> dict[str, Any] | None:
+    """A test as the UI shows it: the texts it got wrong, with their tokens, instead of every text."""
+    if check is None:
+        return None
+    tokens = context_tokens(store.dir)
+    wrong = [{**i, "tokens": tokens[i["context"]]} for i in check.get("items", [])
+             if i["picked"] != (i["kind"] in ("strong", "medium"))]
+    return {**{k: v for k, v in check.items() if k != "items"}, "wrong": wrong}
 
 
 def _default_labeler(store: DictionaryStore, layer: int, feature: int) -> dict[str, Any]:
@@ -29,9 +88,13 @@ def _default_labeler(store: DictionaryStore, layer: int, feature: int) -> dict[s
 
 
 def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
-                              labeler: Labeler | None) -> None:
+                              labeler: Labeler | None, worker: WorkerClient,
+                              checker: Checker | None = None) -> None:
     root = Path(root) if root is not None else DEFAULT_DICTIONARY_DIR
     label_fn = labeler or _default_labeler
+    check_fn = checker or _default_checker
+    collecting: dict[tuple[str, int, int], str] = {}  # feature -> worker job id
+    collect_lock = threading.Lock()
     stores: dict[str, DictionaryStore] = {}
 
     def store_for(set_id: str) -> DictionaryStore:
@@ -76,7 +139,139 @@ def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
                 f"L{layer}:{feature} never fired on the dictionary corpus, so there are no examples.",
                 "It may fire only on rare text; the prompt's own activations are still valid.",
             )
+        firings = evidence.load(s, layer, feature)
+        out["firings"] = evidence.summary(s, firings) if firings else None
+        out["descriptions"] = [{**d, "check": _with_wrong_texts(s, d["check"])}
+                               for d in s.descriptions(layer, feature)]
+        # The current description with its full test, not the short form that lists of labels carry.
+        current = (out["label"] or {}).get("id")
+        out["label"] = next((d for d in out["descriptions"] if d["id"] == current), None)
         return out
+
+    @app.get("/api/dictionary/{set_id}/features/{layer}/{feature}/related")
+    def related_features(set_id: str, layer: int, feature: int) -> list[dict]:
+        return store_for(set_id).related(layer, feature)
+
+    # -- collecting every firing (a GPU job) ----------------------------------------------
+    def firings_status(set_id: str, s: DictionaryStore, layer: int, feature: int) -> dict:
+        """ready | none | queued | running | failed, saving the worker's result when it is done."""
+        key = (set_id, layer, feature)
+        if evidence.load(s, layer, feature):
+            return {"status": "ready"}
+        job_id = collecting.get(key)
+        if job_id is None:
+            return {"status": "none"}
+
+        def failed(message: str, hint: str | None = None) -> dict:
+            collecting.pop(key, None)
+            return {"status": "failed", "error": {"message": message, "hint": hint}}
+
+        try:
+            job = worker.status(job_id)
+            if job.status in (JobStatus.queued, JobStatus.running):
+                return {"status": job.status.value, "progress": job.progress, "message": job.message}
+            if job.status is not JobStatus.succeeded:
+                return failed(job.error.message if job.error else "The job was cancelled.",
+                              job.error.hint if job.error else None)
+            result = CollectFiringsResult.model_validate(worker.result(job_id))
+        except NotFoundError:
+            return failed("The worker no longer has this job, most likely because it was restarted.", "Start it again.")
+        except WorkerUnavailableError as exc:
+            raise worker_unavailable(str(exc) or None) from None
+        except ValidationError:
+            return failed("The worker returned a result in an unexpected format.",
+                          "Check that the worker and API are the same version.")
+        firings = next((f.firings for f in result.features if (f.layer, f.feature) == (layer, feature)), [])
+        try:
+            evidence.save(s, layer, feature, firings, {
+                "job_id": job_id, "finished_at": str(job.finished_at),
+                "repro": job.repro.model_dump(mode="json") if job.repro else None})
+        except ValueError as exc:
+            return failed(f"The result was not saved because it does not match the dictionary: {exc}.",
+                          "Check that the worker runs the same model and transcoder revisions, not a dry run.")
+        collecting.pop(key, None)
+        return {"status": "ready"}
+
+    @app.get("/api/dictionary/{set_id}/features/{layer}/{feature}/firings")
+    def get_firings_status(set_id: str, layer: int, feature: int) -> dict:
+        s = store_for(set_id)
+        with collect_lock:
+            return firings_status(set_id, s, layer, feature)
+
+    @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/firings", status_code=202)
+    def collect_firings(set_id: str, layer: int, feature: int) -> dict:
+        """Start finding every firing of the feature, unless that is done or already running."""
+        s = store_for(set_id)
+        if s.stats(layer, feature) is None:
+            raise ApiError(404, ErrorCode.not_found, f"L{layer}:{feature} never fired on the dictionary corpus.")
+        with collect_lock:
+            now = firings_status(set_id, s, layer, feature)
+            if now["status"] in ("ready", "queued", "running"):
+                return now
+            tc = reg.transcoder_set(set_id)
+            contexts = pq.read_table(s.dir / "contexts.parquet", columns=["context", "token_ids"]).sort_by("context")
+            try:
+                # The dictionary was built in float32. Reuse the loaded setup when it matches, so
+                # nothing is reloaded; otherwise load the smallest one.
+                loaded = worker.capabilities().loaded_config
+                same = loaded is not None and loaded.transcoder_set_id == set_id and loaded.dtype is DType.float32
+                job = worker.submit(JobRequest(
+                    experiment_id="dictionary",
+                    load=loaded if same else LoadConfig(model_id=tc.model_id, transcoder_set_id=set_id,
+                                                        lazy_encoder=True, lazy_decoder=True),
+                    params=CollectFiringsParams(features=[FeatureRef(layer=layer, feature=feature)],
+                                                contexts=contexts.column("token_ids").to_pylist())))
+            except WorkerUnavailableError as exc:
+                raise worker_unavailable(str(exc) or None) from None
+            except WorkerRequestError as exc:
+                raise ApiError(exc.status_code, exc.error.code, exc.error.message, exc.error.hint) from None
+            collecting[(set_id, layer, feature)] = job.job_id
+            return {"status": job.status.value, "progress": job.progress, "message": job.message}
+
+    # -- descriptions: a person's versions, reviews and tests ------------------------------
+    def description(s: DictionaryStore, layer: int, feature: int, label_id: str) -> dict:
+        for d in s.descriptions(layer, feature):
+            if d["id"] == label_id:
+                return {**d, "check": _with_wrong_texts(s, d["check"])}
+        raise ApiError(404, ErrorCode.not_found, f"L{layer}:{feature} has no description '{label_id}'.")
+
+    @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/descriptions", status_code=201)
+    def write_description(set_id: str, layer: int, feature: int, body: DescriptionCreate) -> dict:
+        s = store_for(set_id)
+        if s.stats(layer, feature) is None:
+            raise ApiError(404, ErrorCode.not_found, f"L{layer}:{feature} never fired on the dictionary corpus.")
+        if body.corrects is not None:
+            description(s, layer, feature, body.corrects)
+        rec = s.append_label({"layer": layer, "feature": feature, "label": body.label,
+                              "explanation": body.explanation.strip(), "source": "human", "corrects": body.corrects})
+        return description(s, layer, feature, rec["id"])
+
+    @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/descriptions/{label_id}/review")
+    def review_description(set_id: str, layer: int, feature: int, label_id: str, body: ReviewCreate) -> dict:
+        s = store_for(set_id)
+        description(s, layer, feature, label_id)
+        s.append_review({"label_id": label_id, "layer": layer, "feature": feature,
+                         "verdict": body.verdict, "note": body.note})
+        return description(s, layer, feature, label_id)
+
+    @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/descriptions/{label_id}/test")
+    def test_description(set_id: str, layer: int, feature: int, label_id: str) -> dict:
+        """Ask Claude to predict, from the description alone, where the feature fires on unseen texts."""
+        s = store_for(set_id)
+        description(s, layer, feature, label_id)
+        if not evidence.load(s, layer, feature):
+            raise ApiError(409, ErrorCode.invalid_request, "This feature's firings have not been collected yet.",
+                           "Collect them first; it takes about a minute on the GPU.")
+        ask_claude(lambda: check_fn(s, layer, feature, label_id))
+        return description(s, layer, feature, label_id)
+
+    def ask_claude(call: Callable[[], dict]) -> dict:
+        from aimd.dictionary.label import LabelerUnavailable
+
+        try:
+            return call()
+        except LabelerUnavailable as exc:
+            raise ApiError(503, ErrorCode.labeler_unavailable, str(exc), SIGN_IN_HINT) from None
 
     @app.get("/api/dictionary/{set_id}/labels")
     def dictionary_labels(set_id: str, q: str | None = Query(None, max_length=200),
@@ -86,14 +281,8 @@ def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
 
     @app.post("/api/dictionary/{set_id}/features/{layer}/{feature}/label")
     def dictionary_label_feature(set_id: str, layer: int, feature: int) -> dict:
-        from aimd.dictionary.label import LabelerUnavailable
-
         s = store_for(set_id)
         if s.stats(layer, feature) is None:
             raise ApiError(404, ErrorCode.not_found,
                            f"L{layer}:{feature} has no examples to describe.")
-        try:
-            return label_fn(s, layer, feature)
-        except LabelerUnavailable as exc:
-            raise ApiError(503, ErrorCode.labeler_unavailable, str(exc),
-                           "Sign in to Claude Code (`claude`) on the machine that runs the API, or run `ant auth login` / set ANTHROPIC_API_KEY, then try again.") from None
+        return ask_claude(lambda: label_fn(s, layer, feature))

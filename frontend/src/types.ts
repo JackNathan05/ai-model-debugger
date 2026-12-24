@@ -520,6 +520,65 @@ export interface FeatureLabel {
   model?: string;
   prompt_version?: string;
   created_at?: string;
+  id?: string;
+  /** Other descriptions the texts would also fit, from Claude (prompt v3 on). */
+  other_readings?: string[];
+  several_meanings?: boolean;
+  /** source "human": the id of the description this one replaces, if any. */
+  corrects?: string | null;
+  review?: DescriptionReview | null;
+  /** Latest test. Lists of labels carry only its status, reasons and accuracy. */
+  check?: DescriptionCheck | null;
+}
+
+export type ReviewVerdict = "confirmed" | "rejected" | "cleared";
+
+export interface DescriptionReview {
+  verdict: ReviewVerdict;
+  note?: string | null;
+  created_at?: string;
+}
+
+export type CheckStatus = "supported" | "partly" | "not_supported" | "too_few";
+export type CheckReason = "misses_strong" | "misses_medium" | "too_loose";
+export type CheckGroup = "strong" | "medium" | "random" | "same_token";
+
+/** A description tested on texts it was not written from (ADR-007). */
+export interface DescriptionCheck {
+  status: CheckStatus;
+  reasons: CheckReason[];
+  /** 0.5 is guessing, 1 is perfect. Null when there were too few texts. */
+  balanced_accuracy: number | null;
+  groups?: Partial<Record<CheckGroup, { picked: number; total: number }>>;
+  /** Texts the description got wrong. Lists of labels carry neither this nor groups. */
+  wrong?: (DictionaryExample & { kind: CheckGroup; picked: boolean })[];
+  model?: string;
+  created_at?: string;
+}
+
+/** Every firing of a feature on the corpus, summed up. Faint: under 10% of its maximum. */
+export interface FiringsSummary {
+  count: number;
+  bands: { strong: number; medium: number; faint: number };
+  tokens: { token: string; count: number; max_activation: number }[];
+  distinct_tokens: number;
+  medium_examples: DictionaryExample[];
+}
+
+export interface FiringsStatus {
+  status: "none" | "queued" | "running" | "ready" | "failed";
+  progress?: number;
+  message?: string | null;
+  error?: { message: string; hint?: string | null };
+}
+
+export interface RelatedFeature {
+  layer: number;
+  feature: number;
+  /** How many of the `of` strongest examples it shares. */
+  shared_examples: number;
+  of: number;
+  label: FeatureLabel | null;
 }
 
 export interface DictionaryFeature {
@@ -531,5 +590,10 @@ export interface DictionaryFeature {
   /** "broad": fires on over 1% of tokens. "rare": fired under 5 times on the corpus. */
   flags?: ("broad" | "rare")[];
   examples: DictionaryExample[];
+  /** The description to show first: a person's, else the newest. Rejected ones are left out. */
   label: FeatureLabel | null;
+  /** All of them, newest first, rejected ones included. */
+  descriptions?: FeatureLabel[];
+  /** Null until its firings have been collected on the GPU. */
+  firings?: FiringsSummary | null;
 }

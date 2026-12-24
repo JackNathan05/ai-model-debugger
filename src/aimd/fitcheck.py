@@ -34,6 +34,9 @@ WORKSPACE_GB = {
     # Qwen_Qwen3-0.6B_float32_lazyenc_nooffload.json, 2026-12-15). Longer prompts need more.
     JobType.attribute: 1.25,
     JobType.intervene: 0.50,
+    # One layer's full encoder is read to take the chosen rows (0.67 GB for Qwen3 0.6B in float32).
+    # Measured 2026-12-24: 3.76 GB peak in all with 7 features.
+    JobType.collect_firings: 1.25,
 }
 SAFETY_MARGIN = 0.10  # keep 10% of free memory in reserve
 

@@ -28,9 +28,12 @@ from aimd.contracts import (
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
+    CollectFiringsParams,
+    CollectFiringsResult,
     ErrorCode,
     ExtractFeaturesParams,
     ExtractFeaturesResult,
+    FeatureFirings,
     GenerateParams,
     GenerateResult,
     GraphEdge,
@@ -160,6 +163,19 @@ def resolve_targets(tokenizer, d_vocab: int, p: AttributeParams) -> list[int] | 
         raise JobFailure(ErrorCode.invalid_request,
                          f"{len(ids)} output tokens were chosen; at most {MAX_TARGETS} can be explained in one graph.")
     return ids
+
+
+def encoder_threshold(activation_function, idx: torch.Tensor, device) -> torch.Tensor | float:
+    """The level each chosen feature's pre-activation must pass to count: 0 for ReLU, the feature's
+    own threshold for JumpReLU. TopK depends on every other feature, so rows alone can't decide it."""
+    if activation_function is torch.nn.functional.relu or isinstance(activation_function, torch.nn.ReLU):
+        return 0.0
+    threshold = getattr(activation_function, "threshold", None)
+    if threshold is None:
+        raise JobFailure(ErrorCode.invalid_request,
+                         "Firings can't be collected for this transcoder type; only ReLU and JumpReLU are supported.")
+    t = threshold.detach()
+    return (t if t.dim() == 0 or t.numel() == 1 else t[idx.to(t.device)]).to(device)
 
 
 def build_reserve(A: torch.Tensor, prune_nodes: torch.Tensor, prune_edges: torch.Tensor,
@@ -380,7 +396,10 @@ class TorchRuntime:
         job_type = JobType(p.kind)
         model_spec, tc = resolve_load(self.registry, request.load)
         model = self._ensure_loaded(request.load, job_type, progress)
-        tokens = self._tokens(model, request, model.cfg.d_vocab)
+        if isinstance(p, CollectFiringsParams):
+            tokens = torch.empty(0, dtype=torch.long)  # no prompt: it runs on the texts in the request
+        else:
+            tokens = self._tokens(model, request, model.cfg.d_vocab)
         ids = [int(t) for t in tokens.tolist()]
         strs = [model.tokenizer.decode([t]) for t in ids]
 
@@ -410,6 +429,8 @@ class TorchRuntime:
             result = self._attribute(model, job_id, tokens, strs, p, request.load, progress)
         elif isinstance(p, InterveneParams):
             result = self._intervene(model, tokens, p, tc.width)
+        elif isinstance(p, CollectFiringsParams):
+            result = self._collect_firings(model, p, tc.width, progress)
         else:  # pragma: no cover
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
         progress(1.0, "done")
@@ -478,6 +499,64 @@ class TorchRuntime:
             feats.append(ActiveFeature(layer=int(idx[0, i]), position=int(idx[1, i]),
                                        feature=int(idx[2, i]), activation=float(vals[i])))
         return ExtractFeaturesResult(input_tokens=strs, features=feats)
+
+    @torch.inference_mode()
+    def _collect_firings(self, model, p: CollectFiringsParams, width: int,
+                         progress: ProgressFn) -> CollectFiringsResult:
+        """One pass of the model over the texts, applying only the chosen features' encoder rows."""
+        if len({len(c) for c in p.contexts}) != 1 or not p.contexts[0]:
+            raise JobFailure(ErrorCode.invalid_request, "The texts must all have the same number of tokens.")
+        ctx = torch.tensor(p.contexts, dtype=torch.long)
+        if int(ctx.min()) < 0 or int(ctx.max()) >= model.cfg.d_vocab:
+            raise JobFailure(ErrorCode.invalid_request, "The texts contain token ids outside the model's vocabulary.")
+        want: dict[int, list[int]] = {}
+        for ref in p.features:
+            if ref.layer >= model.cfg.n_layers or ref.feature >= width:
+                raise JobFailure(ErrorCode.invalid_request, f"Feature L{ref.layer}:{ref.feature} does not exist.")
+            if ref.feature not in want.setdefault(ref.layer, []):
+                want[ref.layer].append(ref.feature)
+
+        progress(0.12, "reading the features' encoder weights")
+        rows = {}
+        for layer, feats in want.items():
+            tc = model.transcoders[layer]
+            idx = torch.tensor(feats)
+            W = tc.W_enc  # a lazy encoder reads the whole matrix here; keep only the rows
+            w = W[idx.to(W.device)].detach().clone().to(self.device)
+            del W
+            b = tc.b_enc[idx.to(tc.b_enc.device)].detach().to(self.device)
+            rows[layer] = (w, b, encoder_threshold(tc.activation_function, idx, self.device))
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
+
+        found: dict[tuple[int, int], list[tuple[int, int, float]]] = {(la, f): [] for la, fs in want.items() for f in fs}
+        n = len(ctx)
+        for start in range(0, n, p.batch_size):
+            out = {}
+
+            def hook_for(layer):
+                w, b, threshold = rows[layer]
+
+                def hook(x, hook):  # noqa: ARG001
+                    a = torch.nn.functional.linear(x.to(w.dtype), w, b)
+                    a = a * (a > threshold)
+                    a[:, 0] = 0  # prefix token, as in the dictionary
+                    out[layer] = a
+                return hook
+
+            model.run_with_hooks(
+                ctx[start:start + p.batch_size].to(self.device),
+                fwd_hooks=[(f"blocks.{la}.{model.feature_input_hook}", hook_for(la)) for la in want],
+                stop_at_layer=max(want) + 1)
+            for layer, a in out.items():
+                at = a.nonzero()
+                vals = a[tuple(at.T)].float().tolist()
+                for (c, pos, k), v in zip(at.tolist(), vals):
+                    found[(layer, want[layer][k])].append((start + c, pos, v))
+            done = min(n, start + p.batch_size)
+            progress(0.15 + 0.84 * done / n, f"read {done} of {n} example texts")
+        return CollectFiringsResult(n_contexts=n, features=[
+            FeatureFirings(layer=la, feature=f, firings=fs) for (la, f), fs in found.items()])
 
     def _attribute(self, model, job_id, tokens, strs, p: AttributeParams, load: LoadConfig,
                    progress: ProgressFn) -> AttributeResult:

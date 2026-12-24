@@ -26,6 +26,7 @@ from aimd.api.errors import (
 from aimd.contracts import (
     RESULT_SCHEMA_VERSION,
     ActivationComponent,
+    CollectFiringsParams,
     ErrorCode,
     Experiment,
     ExperimentCreate,
@@ -50,7 +51,7 @@ from aimd.ports import (
     WorkerRequestError,
     WorkerUnavailableError,
 )
-from aimd.api.dictionary_routes import Labeler, install_dictionary_routes
+from aimd.api.dictionary_routes import Checker, Labeler, install_dictionary_routes
 from aimd.api.experiment_routes import install_experiment_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
@@ -127,6 +128,7 @@ def create_app(
     labeler: Labeler | None = None,
     ui_dir: Path | None = None,
     data_dir: Path | None = None,
+    checker: Checker | None = None,
 ) -> FastAPI:
     """``ui_dir``: the built UI (default frontend/dist in the repository; see aimd.api.ui).
     ``data_dir``: the data folder, the only place experiment deletion removes worker files from
@@ -154,7 +156,7 @@ def create_app(
     app.state.store = store
     app.state.worker = worker
     app.state.registry = reg
-    install_dictionary_routes(app, reg, dictionary_root, labeler)
+    install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker)
     install_graph_routes(app, store)
     interventions = InterventionSupport(store, reg, dictionary_root, lambda job_id: _load_result(job_id))
 
@@ -306,6 +308,10 @@ def create_app(
     @app.post("/api/experiments/{experiment_id}/jobs", response_model=JobInfo, status_code=202)
     def submit_job(experiment_id: str, body: JobSubmit) -> JobInfo:
         experiment = _get_experiment(experiment_id)
+        if isinstance(body.params, CollectFiringsParams):
+            raise ApiError(400, ErrorCode.invalid_request,
+                           "Collecting a feature's firings is not part of an experiment.",
+                           "Use POST /api/dictionary/{set}/features/{layer}/{feature}/firings.")
         if body.params.prompt != experiment.prompt:
             raise ApiError(
                 400,

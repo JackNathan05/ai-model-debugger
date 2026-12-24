@@ -25,12 +25,15 @@ import subprocess
 import tempfile
 from typing import Any
 
-from aimd.dictionary.store import DictionaryStore, top_features
+from aimd.dictionary import evidence
+from aimd.dictionary.store import DictionaryStore, context_tokens, top_features
 
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "claude-opus-5-5"
 PROMPT_VERSION = "v2"  # v2: the model is named from the registry (v1 always said Qwen3 0.6B)
+RICH_PROMPT_VERSION = "v3"  # strong, medium and silent texts, once all firings are collected
+CHECK_PROMPT_VERSION = "check-v1"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 WINDOW_BEFORE = 24  # tokens of left context shown per example
 WINDOW_AFTER = 4
@@ -56,11 +59,53 @@ SCHEMA = {
 }
 
 
+RICH_SYSTEM_TEMPLATE = (
+    "You label features of a sparse transcoder trained on the language model {model}. You see texts "
+    "with one token wrapped in [[double brackets]], in groups: where the feature fires strongly, "
+    "where it fires at medium strength, and where it stays silent although it fires on the same "
+    "token elsewhere. Activations are shown as a percentage of the feature's maximum. Describe what "
+    "decides whether the feature fires on the marked token, given what comes before it. The "
+    "description must cover the medium texts as well as the strong ones, and must rule out the "
+    "silent ones: say what they lack if you can tell. Someone will use only your description to "
+    "predict where the feature fires on new texts. If the texts have no common pattern, or several "
+    "unrelated ones, say so and give low confidence; do not invent one."
+)
+
+RICH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        **SCHEMA["properties"],
+        "explanation": {"type": "string", "description": "Two or three sentences: when it fires, and when it does not."},
+        "other_readings": {"type": "array", "items": {"type": "string"},
+                           "description": "Up to 3 other descriptions the texts would also fit. Empty if none."},
+        "several_meanings": {"type": "boolean",
+                             "description": "True if the texts show two or more unrelated patterns."},
+    },
+    "required": ["label", "explanation", "confidence", "other_readings", "several_meanings"],
+    "additionalProperties": False,
+}
+
+CHECK_SYSTEM = (
+    "You check descriptions of features inside a language model. You get one description and a "
+    "numbered list of texts. In each text one token is wrapped in [[double brackets]]. For each "
+    "text, decide whether a feature that fits the description would fire on the marked token, "
+    "given what comes before it. Judge only by the description. Answer for every text."
+)
+
+CHECK_SCHEMA = {
+    "type": "object",
+    "properties": {"fires": {"type": "array", "items": {"type": "integer"},
+                             "description": "Numbers of the texts where the feature would fire. Empty if none."}},
+    "required": ["fires"],
+    "additionalProperties": False,
+}
+
+
 class LabelerUnavailable(RuntimeError):
     """No way to reach Claude: no CLI or SDK, or not signed in."""
 
 
-def system_prompt(store: DictionaryStore) -> str:
+def system_prompt(store: DictionaryStore, template: str = SYSTEM_TEMPLATE) -> str:
     """The labelling instructions, naming the model this dictionary was built from."""
     from aimd.registry import RegistryError, load_registry
 
@@ -71,15 +116,33 @@ def system_prompt(store: DictionaryStore) -> str:
         name = load_registry().model(model_id).display_name
     except RegistryError:  # a dictionary for a model since removed from the registry
         name = model_id
-    return SYSTEM_TEMPLATE.format(model=name)
+    return template.format(model=name)
 
 
-def render_example(ex: dict[str, Any]) -> str:
-    toks, pos = ex["tokens"], ex["position"]
+def render_text(toks: list[str], pos: int) -> str:
     lo, hi = max(0, pos - WINDOW_BEFORE), min(len(toks), pos + 1 + WINDOW_AFTER)
     left = "".join(toks[lo:pos])
     right = "".join(toks[pos + 1:hi])
-    return f"{'…' if lo > 0 else ''}{left}[[{toks[pos]}]]{right}…  (activation {ex['activation']:.1f})"
+    return f"{'…' if lo > 0 else ''}{left}[[{toks[pos]}]]{right}…"
+
+
+def render_example(ex: dict[str, Any]) -> str:
+    return f"{render_text(ex['tokens'], ex['position'])}  (activation {ex['activation']:.1f})"
+
+
+def build_rich_prompt(layer: int, feature: int, tokens: list[list[str]], items: list[dict[str, Any]],
+                      top: float) -> str:
+    lines = [f"Feature L{layer}:{feature}."]
+    for kind, title in (("strong", "Fires strongly"), ("medium", "Fires at medium strength"),
+                        ("same_token", "Stays silent, although it fires on the same token elsewhere")):
+        of_kind = sorted((i for i in items if i["kind"] == kind), key=lambda i: -i["activation"])
+        if not of_kind:
+            continue
+        lines += ["", f"{title}:"]
+        for i in of_kind:
+            text = json.dumps(render_text(tokens[i["context"]], i["position"]), ensure_ascii=False)
+            lines.append(f"- {text}" + (f"  ({100 * i['activation'] / top:.0f}%)" if kind != "same_token" else ""))
+    return "\n".join(lines)
 
 
 def build_prompt(layer: int, feature: int, examples: list[dict[str, Any]]) -> str:
@@ -167,22 +230,16 @@ def make_client(backend: str | None = None):
     return anthropic.Anthropic()
 
 
-def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=None,
-                  model: str = DEFAULT_MODEL, n_examples: int = 10) -> dict[str, Any]:
-    examples = store.examples(layer, feature, n_examples)
-    if not examples:
-        raise LookupError(f"L{layer}:{feature} has no examples in {store.dir}")
-    client = client or make_client()
-    system = system_prompt(store)
-    prompt = build_prompt(layer, feature, examples)
+def ask(client, *, system: str, prompt: str, schema: dict, model: str = DEFAULT_MODEL,
+        what: str = "this feature") -> dict[str, Any]:
+    """One structured answer from Claude: {structured, model (the one that answered), usage, via}."""
     if isinstance(client, ClaudeCodeClient):
-        res = client.complete(system=system, prompt=prompt, model=model, schema=SCHEMA)
+        res = client.complete(system=system, prompt=prompt, model=model, schema=schema)
         if res["stop_reason"] == "refusal":
-            raise RuntimeError(f"L{layer}:{feature}: the model declined to label this feature")
+            raise RuntimeError(f"{what}: the model declined to answer")
         if not isinstance(res["structured"], dict):
-            raise RuntimeError(f"L{layer}:{feature}: Claude Code returned no structured output")
-        return _save(store, layer, feature, res["structured"], res["model"], res["usage"],
-                     examples, via="claude-code")
+            raise RuntimeError(f"{what}: Claude Code returned no structured output")
+        return {"structured": res["structured"], "model": res["model"], "usage": res["usage"], "via": "claude-code"}
     import anthropic
 
     try:
@@ -191,7 +248,7 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
             max_tokens=2000,
             system=system,
             messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
             betas=[FALLBACK_BETA],
             fallbacks="default",
         )
@@ -202,32 +259,83 @@ def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=No
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
         raise LabelerUnavailable(f"{NO_CREDENTIALS} ({e.message})") from e
     if response.stop_reason == "refusal":
-        raise RuntimeError(f"L{layer}:{feature}: the model declined to label this feature")
+        raise RuntimeError(f"{what}: the model declined to answer")
     if response.stop_reason == "max_tokens":
-        raise RuntimeError(f"L{layer}:{feature}: response was cut off")
+        raise RuntimeError(f"{what}: the response was cut off")
     text = next(b.text for b in response.content if b.type == "text")
     # response.model is the model that answered, which a fallback can change.
-    return _save(store, layer, feature, json.loads(text), response.model,
-                 {"input_tokens": response.usage.input_tokens,
-                  "output_tokens": response.usage.output_tokens}, examples, via="api")
+    return {"structured": json.loads(text), "model": response.model, "via": "api",
+            "usage": {"input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens}}
 
 
-def _save(store: DictionaryStore, layer: int, feature: int, out: dict[str, Any], model: str,
-          usage: dict[str, int], examples: list[dict[str, Any]], *, via: str) -> dict[str, Any]:
+def label_feature(store: DictionaryStore, layer: int, feature: int, *, client=None,
+                  model: str = DEFAULT_MODEL, n_examples: int = 10) -> dict[str, Any]:
+    """Describe a feature and save the description. Uses strong, medium and silent texts when all
+    of its firings have been collected (ADR-007), otherwise only its strongest examples."""
+    firings = evidence.load(store, layer, feature)
+    if firings:
+        tokens = context_tokens(store.dir)
+        used = evidence.writing_items(store, firings, seed=len(store.descriptions(layer, feature)))
+        system, schema, version = system_prompt(store, RICH_SYSTEM_TEMPLATE), RICH_SCHEMA, RICH_PROMPT_VERSION
+        prompt = build_rich_prompt(layer, feature, tokens, used, max(a for _, _, a in firings))
+    else:
+        examples = store.examples(layer, feature, n_examples)
+        if not examples:
+            raise LookupError(f"L{layer}:{feature} has no examples in {store.dir}")
+        used = [{"context": e["context"], "position": e["position"], "activation": round(e["activation"], 3)}
+                for e in examples]
+        system, schema, version = system_prompt(store), SCHEMA, PROMPT_VERSION
+        prompt = build_prompt(layer, feature, examples)
+    res = ask(client or make_client(), system=system, prompt=prompt, schema=schema, model=model,
+              what=f"L{layer}:{feature}")
+    out = res["structured"]
     return store.append_label({
         "layer": layer,
         "feature": feature,
         "label": out["label"],
         "explanation": out["explanation"],
         "confidence": out["confidence"],
+        **({"other_readings": out.get("other_readings", []), "several_meanings": bool(out.get("several_meanings"))}
+           if firings else {}),
         "source": "llm",
-        "model": model,
-        "via": via,
-        "prompt_version": PROMPT_VERSION,
-        "examples_used": [{"context": e["context"], "position": e["position"],
-                           "activation": round(e["activation"], 3)} for e in examples],
-        "usage": usage,
+        "model": res["model"],
+        "via": res["via"],
+        "prompt_version": version,
+        "examples_used": used,
+        "usage": res["usage"],
     })
+
+
+def check_description(store: DictionaryStore, layer: int, feature: int, label_id: str, *, client=None,
+                      model: str = DEFAULT_MODEL) -> dict[str, Any]:
+    """Test one description on texts it was not written from, and save the result (ADR-007).
+    Claude sees only the description and the shuffled texts, not where the feature fires."""
+    firings = evidence.load(store, layer, feature)
+    if not firings:
+        raise LookupError(f"L{layer}:{feature}: its firings have not been collected")
+    rec = next((d for d in store.descriptions(layer, feature) if d["id"] == label_id), None)
+    if rec is None:
+        raise LookupError(f"L{layer}:{feature} has no description {label_id}")
+    # A correction builds on the description it replaces, so those texts are not unseen either.
+    used = {e["context"] for d in store.descriptions(layer, feature)
+            if d["id"] in (label_id, rec.get("corrects")) for e in d.get("examples_used", [])}
+    items = evidence.test_items(store, firings, used, seed=int(label_id, 16) % 2**32)
+    base = {"label_id": label_id, "layer": layer, "feature": feature, "prompt_version": CHECK_PROMPT_VERSION,
+            "cutoffs": evidence.CUTOFFS}
+    n_strong = sum(i["kind"] == "strong" for i in items)
+    if n_strong < evidence.MIN_STRONG:
+        return store.append_check({**base, "status": "too_few", "reasons": [], "balanced_accuracy": None,
+                                   "groups": {"strong": {"picked": 0, "total": n_strong}}, "items": []})
+    tokens = context_tokens(store.dir)
+    lines = [f"Description: {rec['label']}. {rec.get('explanation') or ''}".strip(), "", "Texts:"]
+    lines += [f"{n}. {json.dumps(render_text(tokens[i['context']], i['position']), ensure_ascii=False)}"
+              for n, i in enumerate(items, 1)]
+    res = ask(client or make_client(), system=CHECK_SYSTEM, prompt="\n".join(lines), schema=CHECK_SCHEMA,
+              model=model, what=f"L{layer}:{feature}")
+    said = set(res["structured"]["fires"])
+    items = [{**i, "picked": n in said} for n, i in enumerate(items, 1)]
+    return store.append_check({**base, **evidence.score(items), "items": items, "model": res["model"],
+                               "via": res["via"], "usage": res["usage"]})
 
 
 def _parse_features(spec: str) -> list[tuple[int, int]]:

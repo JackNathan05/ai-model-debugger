@@ -20,7 +20,7 @@ import { FEATURE_INPUT_COMPONENT, checkAlignment, jobSide, sourcePositions } fro
 import { displayToken, statusLabel } from "../logic";
 import type { ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
-import { FeatureDictionary } from "./FeatureDictionary";
+import { FeatureDictionary, withLabel } from "./FeatureDictionary";
 import { Help } from "./Help";
 import { InterventionControls, featureReferenceMax } from "./InterventionControls";
 import { CategoryTag, LabelMark } from "./CategoryTag";
@@ -129,8 +129,8 @@ export function FeatureExplorer({
     return () => ctl.abort();
   }, [transcoderSetId]);
 
-  function addLabel(l: FeatureLabel) {
-    setLabels((m) => new Map(m).set(featureKey(l.layer, l.feature), l));
+  function changeLabel(layer: number, feature: number, l: FeatureLabel | null) {
+    setLabels((m) => withLabel(m, featureKey(layer, feature), l));
   }
 
   async function extract() {
@@ -416,7 +416,7 @@ export function FeatureExplorer({
                 onShowSource={onShowSource}
                 onRequestCapture={onRequestCapture}
                 onShowInGraph={onShowInGraph}
-                onLabel={addLabel}
+                onLabel={changeLabel}
                 label={labels.get(selected.key) ?? null}
               />
             ) : (
@@ -471,7 +471,7 @@ function FeatureDetails({
   onShowSource?: (layer: number, position: number) => void;
   onRequestCapture?: () => void;
   onShowInGraph?: (layer: number, feature: number) => void;
-  onLabel?: (label: FeatureLabel) => void;
+  onLabel?: (layer: number, feature: number, label: FeatureLabel | null) => void;
 }) {
   const pattern = tokenPattern(feature, tokens.length);
   const link = transcoderSetId ? neuronpediaUrl(transcoderSetId, feature.layer, feature.feature) : null;
@@ -523,7 +523,7 @@ function FeatureDetails({
           {label && (
             <p className="small">
               {label.explanation && <>{label.explanation} </>}
-              <CategoryTag category="generated" compact /> <LabelMark />
+              {label.source !== "human" && <CategoryTag category="generated" compact />} <LabelMark label={label} />
             </p>
           )}
           <p className="small">

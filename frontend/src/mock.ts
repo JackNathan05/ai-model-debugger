@@ -36,6 +36,7 @@ import type {
   GraphNode,
   DictionaryFeature,
   FeatureLabel,
+  FiringsStatus,
   ExperimentUpdate,
   ActiveFeature,
   ExtractFeaturesResult,
@@ -120,7 +121,11 @@ const RUN_MS = 2500;
 // ---- helpers -------------------------------------------------------------
 
 /** Feature descriptions written through the mock "Describe" endpoint. */
-const mockLabels = new Map<string, FeatureLabel>();
+/** Every description written, oldest first, by feature key. */
+const mockLabels = new Map<string, FeatureLabel[]>();
+/** When collecting each feature's firings started. */
+const mockFirings = new Map<string, number>();
+const MOCK_COLLECT_MS = 400;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -779,10 +784,24 @@ function createExperiment(body: ExperimentCreate, now: number): Experiment {
   return exp;
 }
 
+function addMockLabel(label: FeatureLabel): FeatureLabel {
+  const key = `L${label.layer}:${label.feature}`;
+  const list = mockLabels.get(key) ?? [];
+  const saved = { id: `${key}-${list.length + 1}`, review: null, check: null, ...label };
+  mockLabels.set(key, [...list, saved]);
+  return saved;
+}
+
+/** The same order as the real store: a person's, then a confirmed one, then the newest; never a rejected one. */
+function currentMockLabel(key: string): FeatureLabel | null {
+  const usable = (mockLabels.get(key) ?? []).filter((l) => l.review?.verdict !== "rejected");
+  return usable.filter((l) => l.source === "human").at(-1) ?? usable.filter((l) => l.review?.verdict === "confirmed").at(-1) ?? usable.at(-1) ?? null;
+}
+
 /** A few descriptions written up front, so Exploration Mode has feature names to show (labels say they are mock). */
 function seedMockLabels(prompt: string, nLayers: number, at: number): void {
   const add = (layer: number, feature: number, label: string, explanation: string, confidence: FeatureLabel["confidence"]) =>
-    mockLabels.set(`L${layer}:${feature}`, {
+    addMockLabel({
       layer, feature, label, explanation, confidence, source: "llm", model: "mock", created_at: new Date(at).toISOString(),
     });
   add(nLayers - 4, 16259, "capital city of a country (mock)",
@@ -800,6 +819,7 @@ function seedMockLabels(prompt: string, nLayers: number, at: number): void {
 
 export function resetMock(): void {
   mockLabels.clear();
+  mockFirings.clear();
   experiments.clear();
   jobs.clear();
   const base = Date.now();
@@ -875,7 +895,11 @@ export function mockDictionaryFeature(layer: number, feature: number): Dictionar
     frequency: feature % 11 === 0 ? 0.02 : ((feature % 50) + 1) / 100000,
     flags: feature % 11 === 0 ? ["broad"] : [],
     examples,
-    label: mockLabels.get(`L${layer}:${feature}`) ?? null,
+    label: currentMockLabel(`L${layer}:${feature}`),
+    descriptions: [...(mockLabels.get(`L${layer}:${feature}`) ?? [])].reverse(),
+    firings: mockFirings.has(`L${layer}:${feature}`)
+      ? { count: 40, bands: { strong: 12, medium: 18, faint: 10 }, tokens: [{ token: " city", count: 9, max_activation: 12 }], distinct_tokens: 6, medium_examples: examples.slice(2) }
+      : null,
   };
 }
 
@@ -983,12 +1007,45 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     }
     return json(202, submitJob(exp, body.params, now));
   }
-  if ((m = path.match(/^\/api\/dictionary\/([^/]+)\/features\/(\d+)\/(\d+)(\/label)?$/))) {
+  if ((m = path.match(/^\/api\/dictionary\/([^/]+)\/features\/(\d+)\/(\d+)(\/.*)?$/))) {
     const layer = Number(m[2]);
     const feature = Number(m[3]);
     const d = mockDictionaryFeature(layer, feature);
     if (!d) return apiError(404, "not_found", `L${layer}:${feature} never fired on the dictionary corpus, so there are no examples.`);
-    if (method === "POST" && m[4]) {
+    const key = `L${layer}:${feature}`;
+    if (m[4] === "/related" && method === "GET") {
+      return json(200, [{ layer, feature: feature + 1, shared_examples: 3, of: 10, label: currentMockLabel(`L${layer}:${feature + 1}`) }]);
+    }
+    if (m[4] === "/firings") {
+      if (method === "POST" && !mockFirings.has(key)) mockFirings.set(key, now);
+      const started = mockFirings.get(key);
+      const status: FiringsStatus = started === undefined ? { status: "none" }
+        : now - started < MOCK_COLLECT_MS ? { status: "running", progress: (now - started) / MOCK_COLLECT_MS, message: null } : { status: "ready" };
+      return json(method === "POST" ? 202 : 200, status);
+    }
+    if (m[4] === "/descriptions" && method === "POST") {
+      const body = await readBody<{ label: string; explanation: string; corrects?: string | null }>(init);
+      if (!body?.label?.trim()) return json(422, { detail: [{ loc: ["body", "label"], msg: "the description is empty" }] });
+      return json(201, addMockLabel({ layer, feature, label: body.label.trim(), explanation: body.explanation, corrects: body.corrects, source: "human", created_at: new Date(now).toISOString() }));
+    }
+    const act = m[4]?.match(/^\/descriptions\/([^/]+)\/(review|test)$/);
+    if (act && method === "POST") {
+      const label = mockLabels.get(key)?.find((l) => l.id === decodeURIComponent(act[1]!));
+      if (!label) return apiError(404, "not_found", "No such description.");
+      if (act[2] === "review") {
+        const body = await readBody<{ verdict: "confirmed" | "rejected" | "cleared" }>(init);
+        label.review = !body || body.verdict === "cleared" ? null : { verdict: body.verdict };
+      } else {
+        if (!mockFirings.has(key)) return apiError(409, "invalid_request", "This feature's firings have not been collected yet.");
+        const wrong = d.examples.slice(1, 3).map((ex) => ({ ...ex, kind: "medium" as const, picked: false }));
+        label.check = {
+          status: "partly", reasons: ["misses_medium"], balanced_accuracy: 0.8, model: "mock", wrong,
+          groups: { strong: { picked: 9, total: 10 }, medium: { picked: 3, total: 10 }, random: { picked: 0, total: 10 }, same_token: { picked: 0, total: 10 } },
+        };
+      }
+      return json(200, label);
+    }
+    if (method === "POST" && m[4] === "/label") {
       const label: FeatureLabel = {
         layer,
         feature,
@@ -999,13 +1056,15 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
         model: "mock",
         created_at: new Date(now).toISOString(),
       };
-      mockLabels.set(`L${layer}:${feature}`, label);
-      return json(200, label);
+      return json(200, addMockLabel(label));
     }
     if (method === "GET" && !m[4]) return json(200, d);
   }
   if (method === "GET" && (m = path.match(/^\/api\/dictionary\/([^/]+)\/labels$/))) {
-    return json(200, [...mockLabels.values()]);
+    return json(200, [...mockLabels.keys()].map(currentMockLabel).filter((l) => l !== null).map((l) => ({
+      // Like the real list: a test's groups and texts are left out.
+      ...l, check: l.check && { ...l.check, groups: undefined, wrong: undefined },
+    })));
   }
   if (method === "GET" && (m = path.match(/^\/api\/jobs\/([^/]+)\/activations$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));

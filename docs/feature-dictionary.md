@@ -42,10 +42,52 @@ Then either:
   run makes.
 
 Model: `claude-opus-5-5` at low effort with structured JSON output (through the API, with
-server-side refusal fallback). `--backend claude-code|api` overrides `AIMD_LABELER` for the CLI. Each label is appended to `labels.jsonl` (the latest line for a feature wins) with:
+server-side refusal fallback). `--backend claude-code|api` overrides `AIMD_LABELER` for the CLI. Each label is appended to `labels.jsonl` with:
 the model that actually answered, which route was used (`via`), prompt version, date, confidence, token usage and the exact
 examples sent (PRD 10.6). The UI shows every label as a suggestion from an external LLM, next to
 the examples it came from.
+
+## Collect a feature's firings
+
+The dictionary holds only each feature's 10 strongest texts. The first time you describe or test a
+feature, a GPU job runs the model over all 3,000 corpus texts and saves every place that feature
+fires (`firings/L<layer>_<feature>.parquet`). It takes about 45 s on the RTX 2060, plus about 30 s if
+the model has to be loaded. The result is refused if its firing count or maximum does not match the
+dictionary, so a dry-run worker or another model revision can't add wrong data.
+
+Firings are grouped by strength, as a share of the feature's own maximum: strong (at least 40%),
+medium (10% to 40%) and faint (under 10%, never used as evidence).
+
+Once they are collected, Claude writes descriptions from strong and medium texts plus texts where
+the feature stays silent on the same token (prompt `v3`). If the GPU worker can't be reached, you
+can still describe from the 10 strongest texts (prompt `v2`).
+
+## Test a description
+
+**Test** gives Claude only the description and up to 40 shuffled texts it was not written from: 10
+strong, 10 medium, 10 silent at a random token, and 10 silent at a token the feature fires on
+elsewhere. Claude says where the feature should fire, and the app compares that with where it does.
+
+| Status | Rule (provisional, ADR-007) |
+|---|---|
+| Untested | No test has been run |
+| Too few texts to test | Fewer than 5 unseen strong firings |
+| Supported | Finds at least 80% of strong and 50% of medium firings, and wrongly picks at most 20% of silent texts |
+| Partly supported | Misses that, but the score (balanced accuracy) is at least 0.65 |
+| Not supported | Below that |
+
+A score of 0.50 is guessing. The test tells a description from an unrelated one, but not from a
+similar one, and it says nothing about what the feature causes.
+
+## Confirm, correct or reject
+
+Any description can be confirmed, corrected (which adds your version) or rejected, and you can write
+your own. The feature is named by the newest one a person wrote or confirmed, otherwise by the newest
+from Claude. A rejected description is never used as a name. All the others stay listed under **Other
+descriptions** with their tests, so disagreements stay visible.
+
+Nothing is overwritten. `labels.jsonl` holds descriptions, `checks.jsonl` tests and `reviews.jsonl`
+verdicts; each only ever gains lines.
 
 ## API
 
@@ -55,3 +97,12 @@ the examples it came from.
 | GET | `/api/dictionary/{set}/features/{layer}/{feature}?examples=10` | stats, example contexts, label |
 | GET | `/api/dictionary/{set}/labels?q=text` | all labels, or search by description |
 | POST | `/api/dictionary/{set}/features/{layer}/{feature}/label` | describe with Claude (503 `labeler_unavailable` without credentials) |
+| GET, POST | `.../features/{layer}/{feature}/firings` | status of collecting its firings (`none`, `queued`, `running`, `ready`, `failed`); POST starts it |
+| POST | `.../features/{layer}/{feature}/descriptions` | write a description: `label`, `explanation`, optional `corrects` (id) |
+| POST | `.../descriptions/{id}/test` | test it with Claude (409 until the firings are collected) |
+| POST | `.../descriptions/{id}/review` | `verdict`: `confirmed`, `rejected` or `cleared`; optional `note` |
+| GET | `.../features/{layer}/{feature}/related` | features whose strongest examples overlap with this one's |
+
+The feature endpoint also returns `descriptions` (all of them, newest first, each with its latest
+`check` and `review`) and `firings` (counts by strength, tokens, medium examples; `null` until
+collected).

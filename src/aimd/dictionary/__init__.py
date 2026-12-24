@@ -10,7 +10,10 @@ descriptions"). Layout on disk, one directory per transcoder set and revision:
         layer_<L>.parquet    top-k activating examples per feature (feature, rank, activation,
                              context, position)
         stats_<L>.parquet    per-feature max activation and firing frequency
-        labels.jsonl         LLM-written descriptions (aimd.dictionary.label), append-only
+        labels.jsonl         descriptions, by Claude (aimd.dictionary.label) or a person, append-only
+        checks.jsonl         tests of descriptions on unseen texts (ADR-007), append-only
+        reviews.jsonl        a person's verdicts: confirmed, rejected, cleared; append-only
+        firings/L<L>_<F>.parquet  every firing of one feature, collected on request
 
 Readers (aimd.dictionary.store) need only pyarrow, so the API can serve this without torch.
 """

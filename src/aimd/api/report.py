@@ -47,6 +47,7 @@ CATEGORIES: dict[str, tuple[str, str]] = {
 }
 
 LABEL_MARK = "Claude-written, not verified"
+HUMAN_LABEL_MARK = "written by a person, not verified"
 INTERVENTION_CAVEAT = (
     "An effect shows this feature contributes to the output on this prompt. It does not show it is the only "
     "route, or that the model has a single mechanism."
@@ -178,6 +179,10 @@ def _label_text(rec: dict | None) -> str | None:
     return str(rec["label"])
 
 
+def _label_mark(rec: dict | None) -> str:
+    return HUMAN_LABEL_MARK if rec and rec.get("source") == "human" else LABEL_MARK
+
+
 def _token_at(tokens: list[str], pos: Any) -> str:
     try:
         return tok(tokens[int(pos)])
@@ -224,6 +229,9 @@ class _Builder:
         if text:
             self.labels_used = True
         return text
+
+    def label_mark(self, layer: Any, feature: Any) -> str:
+        return _label_mark(self.label_of(int(layer), int(feature)))
 
     def feature_name(self, layer: Any, feature: Any, position: Any = None, with_label: bool = True) -> str:
         name = f"L{layer}:{feature}"
@@ -339,12 +347,12 @@ class _Builder:
             any_label = any_label or bool(lab)
             rows.append([f"L{f.get('layer')}:{f.get('feature')}", f"{_token_at(tokens, f.get('position'))} "
                          f"({f.get('position')})", num(f.get("activation")),
-                         f"{lab} ({LABEL_MARK})" if lab else "not described yet"])
+                         f"{lab} ({self.label_mark(f['layer'], f['feature'])})" if lab else "not described yet"])
         s.add("p", f"The {len(rows)} strongest of {len(feats)} active features (all layers and tokens), "
                    f"from job {job.job_id}.")
         s.add("table", rows, headers=["Feature", "Token (position)", "Activation", "Description"])
         if any_label:
-            s.add("note", f"Descriptions are Claude-written, not verified.", tag=GENERATED)
+            s.add("note", "Descriptions are Claude-written, not verified, unless marked as written by a person.", tag=GENERATED)
         return s
 
     # -- graphs -----------------------------------------------------------------------------
@@ -362,7 +370,7 @@ class _Builder:
         for i, (job, r) in enumerate(runs, 1):
             s.children.append(self.graph(i, job, r))
         if self.labels_used:
-            s.add("note", "Feature descriptions in [brackets] are Claude-written, not verified.", tag=GENERATED)
+            s.add("note", "Feature descriptions in [brackets] are Claude-written, not verified, unless a person wrote or corrected them.", tag=GENERATED)
         return s
 
     def graph(self, i: int, job: JobInfo, r: dict) -> Section:

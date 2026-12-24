@@ -28,10 +28,13 @@ from aimd.contracts import (
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
+    CollectFiringsParams,
+    CollectFiringsResult,
     ControlRun,
     ErrorCode,
     ExtractFeaturesParams,
     ExtractFeaturesResult,
+    FeatureFirings,
     GenerateParams,
     GenerateResult,
     GraphEdge,
@@ -156,6 +159,10 @@ class FakeRuntime:
         model, tc = resolve_load(self.registry, request.load)
         progress(0.05, "loading model")
         self._ensure_loaded(request)
+        if isinstance(request.params, CollectFiringsParams):
+            progress(1.0, "done")
+            return RunOutcome(self._collect_firings(request.params), self._repro(request, [], 0, None),
+                              "dry run (fake results)")
         prompt = request.params.prompt
         if "__oom__" in prompt:
             raise JobFailure(ErrorCode.out_of_memory, "The GPU ran out of memory (simulated).",
@@ -196,6 +203,15 @@ class FakeRuntime:
         repro = self._repro(request, ids, seed, generation)
         progress(1.0, "done")
         return RunOutcome(result, repro, "dry run (fake results)")
+
+    @staticmethod
+    def _collect_firings(p: CollectFiringsParams) -> CollectFiringsResult:
+        """Each feature fires on about 1 in 20 tokens. Never saved by the API: it won't match a real dictionary."""
+        return CollectFiringsResult(n_contexts=len(p.contexts), features=[
+            FeatureFirings(layer=r.layer, feature=r.feature, firings=[
+                (c, pos, 0.5 + _h("fire", r.layer, r.feature, c, pos) % 100 / 10)
+                for c, toks in enumerate(p.contexts) for pos in range(1, len(toks))
+                if _h("on", r.layer, r.feature, c, pos) % 20 == 0]) for r in p.features])
 
     def _repro(self, request: JobRequest, ids: list[int], seed: int, generation) -> ReproMetadata:
         model, tc = resolve_load(self.registry, request.load)

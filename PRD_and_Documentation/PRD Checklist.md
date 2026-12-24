@@ -23,7 +23,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
-| **Level 2: Automated Research** | 2.1 Automated feature interpretation | 🟨 | ⬜ | Started 2026-12-24. Done: labelling prompt names the right model, saved results carry a format version, warnings on too-broad and too-rare features. Open: DG 2.1 ([ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) proposed, measured 2026-12-24, waiting for Jack), then the build |
+| **Level 2: Automated Research** | 2.1 Automated feature interpretation | 🟨 | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Open: natural-language feature search |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
@@ -520,58 +520,58 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 ## Phase 2.1: Automated Feature Interpretation
 
 ### Functional Requirements: Feature Context Collection (per feature)
-- [ ] Strongly activating examples
-- [ ] Weakly activating examples
-- [ ] Suppressing examples, where applicable
-- [ ] Associated tokens
-- [ ] Layer information
-- [ ] Activation distributions
-- [ ] Related features
+- [x] Strongly activating examples _At least 40% of the feature's maximum, from all its firings on the corpus_
+- [x] Weakly activating examples _Medium, 10% to 40%. Below 10% is counted but not used: measured to be mostly noise (ADR-007)_
+- [ ] Suppressing examples, where applicable _Not built. Transcoder features are never negative, so no text "suppresses" one directly; texts where it stays silent on the same token are used instead_
+- [x] Associated tokens
+- [x] Layer information
+- [x] Activation distributions _Counts of strong, medium and faint firings_
+- [x] Related features _Features that share at least 2 of the 10 strongest examples_
 
 ### Functional Requirements: Automated Description Generation (LLM)
-_Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example contexts, self-reported confidence). Run through the Claude Code CLI: 7 labels saved so far. Not yet run in bulk._
-- [ ] Short feature label
-- [ ] Detailed feature description
-- [ ] Example contexts
-- [ ] Potential semantic interpretations
-- [ ] Confidence or uncertainty indicators
+_Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example contexts, self-reported confidence). Run through the Claude Code CLI: Since 2026-12-24 written from strong, medium and silent texts. Not yet run in bulk._
+- [x] Short feature label
+- [x] Detailed feature description
+- [x] Example contexts
+- [x] Potential semantic interpretations _"Would also fit", from Claude_
+- [x] Confidence or uncertainty indicators _Test status and score, next to Claude's own guess_
 
 ### Functional Requirements: Feature Validation
-- [ ] Test generated descriptions against additional examples
-- [ ] Identify examples consistent with the description
-- [ ] Identify examples inconsistent with the description
-- [ ] Identify potentially polysemantic behavior
-- [ ] Identify features that cannot be reliably interpreted
+- [x] Test generated descriptions against additional examples _Up to 40 unseen texts per test_
+- [x] Identify examples consistent with the description _Counted per group; only the wrong texts are listed_
+- [x] Identify examples inconsistent with the description
+- [x] Identify potentially polysemantic behavior _Claude's flag, plus a warning on features that fire on over 1% of tokens_
+- [x] Identify features that cannot be reliably interpreted _Status "Not supported"_
 
 ### Functional Requirements: Feature Search
 - [ ] Natural-language feature search (e.g. "Find features associated with geographic locations")
 - [ ] Return candidate features with supporting evidence
 
 ### Deliverables
-- [ ] Automated feature labeling pipeline
-- [ ] Feature interpretation model integration
-- [ ] Feature description database
+- [x] Automated feature labeling pipeline _One feature at a time, on request_
+- [x] Feature interpretation model integration
+- [x] Feature description database _Append-only files next to the dictionary_
 - [ ] Semantic feature search
-- [ ] Description validation interface
+- [x] Description validation interface
 
 ### Acceptance Criteria
-- [ ] Descriptions can be generated for previously unlabeled features
-- [ ] Descriptions include supporting examples
-- [ ] Users can inspect the evidence behind each description
-- [ ] Ambiguous or inconsistent features can be flagged
-- [ ] Generated labels are not automatically treated as ground truth
+- [x] Descriptions can be generated for previously unlabeled features
+- [x] Descriptions include supporting examples
+- [x] Users can inspect the evidence behind each description
+- [x] Ambiguous or inconsistent features can be flagged
+- [x] Generated labels are not automatically treated as ground truth
 
 ### 🚦 Decision Gate 2.1: Feature Interpretation Strategy
 - [x] 1. Which LLM generates feature descriptions? _Claude Opus 5.5 (`claude-opus-5-5`), low effort, with server-side refusal fallback; the model that actually answered is stored with each label_
-- [ ] 2. Descriptions from a single feature's examples, or from relationships with surrounding features? _For now a single feature's top 10 corpus examples; revisit once attribution graphs (1.3) exist_
-- [ ] 3. How is confidence calculated? _Proposed: a test on unseen texts. Measured on six labels: it rejects unrelated descriptions, but can't tell similar ones apart (ADR-007)_
+- [x] 2. Descriptions from a single feature's examples, or from relationships with surrounding features? _A single feature's own texts. Related features are shown to the user but not given to Claude_
+- [x] 3. How is confidence calculated? _A test on unseen texts. It rejects unrelated descriptions, but can't tell similar ones apart; cut-offs are provisional_
 - [x] 4. How are feature descriptions versioned? _Append-only labels.jsonl per dictionary (transcoder set + revision); each line has model, prompt_version, date and examples used; the latest line wins_
-- [ ] 5. Can users correct labels?
-- [ ] 6. How are contradictory interpretations handled?
-- [ ] **Required outcome:** standardized feature interpretation process with evidence tracking and human review
+- [x] 5. Can users correct labels? _Yes: confirm, correct, reject, or write their own. A person's version is shown first_
+- [x] 6. How are contradictory interpretations handled? _All are kept and shown with their tests, never merged_
+- [x] **Required outcome:** standardized feature interpretation process with evidence tracking and human review
 
-**Decision:** _Proposed, measured 2026-12-24; waiting for Jack_
-**ADR:** [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Proposed)
+**Decision:** Accepted by Jack, 2026-12-24
+**ADR:** [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Accepted)
 
 ---
 
@@ -1350,7 +1350,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Graph data schema | 1.3 | [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) | Jack | 2026-12-15 |
 | ✅ | Intervention methodology | 1.4 | [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) | Jack | 2026-12-15 |
 | ✅ | Application architecture | 1.5 | [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) | Jack | 2026-12-15 |
-| ⬜ | Feature interpretation approach | 2.1 | | | |
+| ✅ | Feature interpretation approach | 2.1 | [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Accepted) | Jack | 2026-12-24 |
 | ⬜ | Circuit definition | 2.2 | | | |
 | ⬜ | Causal evidence standards | 2.4 | | | |
 | ⬜ | Agent autonomy | 2.5 | | | |

@@ -15,6 +15,9 @@ import {
   type ExtractFeaturesParams,
   type ExtractFeaturesResult,
   type FeatureLabel,
+  type FiringsStatus,
+  type RelatedFeature,
+  type ReviewVerdict,
   type FitCheckRequest,
   type FitCheckResponse,
   type GenerateParams,
@@ -150,6 +153,8 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     return (await res.json()) as T;
   }
 
+  const featurePath = (setId: string, layer: number, feature: number) => `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}`;
+
   const api = {
     health: (signal?: AbortSignal) => request<HealthResponse>("GET", "/health", undefined, signal),
     models: (signal?: AbortSignal) => request<ModelsResponse>("GET", "/models", undefined, signal),
@@ -191,6 +196,34 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     /** Ask the backend to describe a feature with Claude. Sends its example texts to Anthropic. */
     labelFeature: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
       request<FeatureLabel>("POST", `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}/label`, undefined, signal),
+    getRelatedFeatures: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
+      request<RelatedFeature[]>("GET", `${featurePath(setId, layer, feature)}/related`, undefined, signal),
+    getFiringsStatus: (setId: string, layer: number, feature: number, signal?: AbortSignal) =>
+      request<FiringsStatus>("GET", `${featurePath(setId, layer, feature)}/firings`, undefined, signal),
+    /** Find every firing of a feature on the reference texts (a GPU job), and wait until it is saved. */
+    async collectFirings(
+      setId: string, layer: number, feature: number,
+      opts: { signal?: AbortSignal; intervalMs?: number; onUpdate?: (s: FiringsStatus) => void } = {},
+    ): Promise<void> {
+      const path = `${featurePath(setId, layer, feature)}/firings`;
+      let s = await request<FiringsStatus>("POST", path, undefined, opts.signal);
+      while (s.status === "queued" || s.status === "running") {
+        opts.onUpdate?.(s);
+        await sleep(opts.intervalMs ?? 1000, opts.signal);
+        s = await request<FiringsStatus>("GET", path, undefined, opts.signal);
+      }
+      if (s.status !== "ready") {
+        throw new ApiError("internal", s.error?.message ?? "Collecting this feature's firings did not finish.", s.error?.hint ?? "Start it again.");
+      }
+    },
+    /** Save a description written by a person, optionally replacing another one. */
+    writeDescription: (setId: string, layer: number, feature: number, body: { label: string; explanation: string; corrects?: string | null }) =>
+      request<FeatureLabel>("POST", `${featurePath(setId, layer, feature)}/descriptions`, body),
+    reviewDescription: (setId: string, layer: number, feature: number, labelId: string, verdict: ReviewVerdict) =>
+      request<FeatureLabel>("POST", `${featurePath(setId, layer, feature)}/descriptions/${encodeURIComponent(labelId)}/review`, { verdict }),
+    /** Ask Claude to predict from the description alone where the feature fires. Sends public corpus text. */
+    testDescription: (setId: string, layer: number, feature: number, labelId: string) =>
+      request<FeatureLabel>("POST", `${featurePath(setId, layer, feature)}/descriptions/${encodeURIComponent(labelId)}/test`),
 
     getActivations: (jobId: string, q: ActivationQuery, signal?: AbortSignal) =>
       request<ActivationView>("GET", `/jobs/${encodeURIComponent(jobId)}/activations?${activationQueryString(q)}`, undefined, signal),

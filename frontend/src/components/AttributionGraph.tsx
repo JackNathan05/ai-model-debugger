@@ -32,7 +32,7 @@ import {
 import { displayToken, latestGenerateJob, statusLabel } from "../logic";
 import type { AttributeResult, FeatureLabel, GraphEdge, GraphNode, JobInfo, TokenProb } from "../types";
 import { ErrorBox } from "./ErrorBox";
-import { FeatureDictionary } from "./FeatureDictionary";
+import { FeatureDictionary, withLabel } from "./FeatureDictionary";
 import { Help } from "./Help";
 import { InterventionControls } from "./InterventionControls";
 import { CategoryTag, LabelMark } from "./CategoryTag";
@@ -874,6 +874,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   visible={visible}
                   maxW={maxW}
                   description={describe(selectedNode)}
+                  label={selectedNode.layer != null && selectedNode.feature != null ? (labels.get(featureKey(selectedNode.layer, selectedNode.feature)) ?? null) : null}
                   maxActivation={maxFeatureAct}
                   transcoderSetId={transcoderSetId}
                   nodesById={nodesById}
@@ -892,7 +893,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
                   }}
                   onPath={() => choosePathEnd(selectedNode.id)}
                   onOpenFeature={onOpenFeature}
-                  onLabel={(l) => setLabels((m) => new Map(m).set(featureKey(l.layer, l.feature), l))}
+                  onLabel={(layer, feature, l) => setLabels((m) => withLabel(m, featureKey(layer, feature), l))}
                 />
               )}
               {selectedEdge && (
@@ -1038,6 +1039,7 @@ function NodeDetails(props: {
   visible: Visible;
   maxW: number;
   description: string | null;
+  label: FeatureLabel | null;
   maxActivation: number;
   transcoderSetId: string | null;
   nodesById: Map<string, GraphNode>;
@@ -1053,7 +1055,7 @@ function NodeDetails(props: {
   onHide: () => void;
   onPath: () => void;
   onOpenFeature?: (layer: number, feature: number) => void;
-  onLabel: (label: FeatureLabel) => void;
+  onLabel: (layer: number, feature: number, label: FeatureLabel | null) => void;
   experimentId: string;
   prompt: string;
 }) {
@@ -1110,7 +1112,7 @@ function NodeDetails(props: {
       )}
       {props.description && (
         <p className="small">
-          <CategoryTag category="generated" compact /> <LabelMark />
+          {props.label?.source !== "human" && <CategoryTag category="generated" compact />} <LabelMark label={props.label} />
         </p>
       )}
       <p className="small muted">{KIND_TEXT[node.kind]}</p>

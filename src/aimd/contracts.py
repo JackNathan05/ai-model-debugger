@@ -90,6 +90,7 @@ class JobType(str, Enum):
     extract_features = "extract_features"
     attribute = "attribute"
     intervene = "intervene"
+    collect_firings = "collect_firings"
 
 
 class MemoryBreakdown(BaseModel):
@@ -240,8 +241,25 @@ class InterveneParams(BaseModel):
     reproduces_job_id: str | None = Field(default=None, description="Set by POST /api/jobs/{id}/reproduce")
 
 
+class FeatureRef(BaseModel):
+    layer: int = Field(ge=0)
+    feature: int = Field(ge=0)
+
+
+class CollectFiringsParams(BaseModel):
+    """Find every place chosen features fire on the dictionary's texts (ADR-007). It has no prompt:
+    the API sends the texts' token ids, because the worker may be on a machine without them."""
+
+    kind: Literal["collect_firings"] = "collect_firings"
+    features: list[FeatureRef] = Field(min_length=1, max_length=64)
+    contexts: list[list[int]] = Field(min_length=1, description="Token ids, all the same length; position 0 is "
+                                                                "the prefix token, where features never count")
+    batch_size: int = Field(default=16, ge=1, le=256)
+
+
 JobParams = Annotated[
-    Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams],
+    Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams,
+          CollectFiringsParams],
     Field(discriminator="kind"),
 ]
 
@@ -461,8 +479,22 @@ class InterveneResult(BaseModel):
     reproduction: Reproduction | None = None
 
 
+class FeatureFirings(BaseModel):
+    layer: int
+    feature: int
+    firings: list[tuple[int, int, float]] = Field(
+        description="(context index, token position including the prefix token, activation)")
+
+
+class CollectFiringsResult(BaseModel):
+    kind: Literal["collect_firings"] = "collect_firings"
+    n_contexts: int
+    features: list[FeatureFirings]
+
+
 JobResult = Annotated[
-    Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult],
+    Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult,
+          CollectFiringsResult],
     Field(discriminator="kind"),
 ]
 

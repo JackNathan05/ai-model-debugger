@@ -126,6 +126,14 @@ Errors: 404 `not_found` (unknown job; the API returns 404 `worker_lost_job` when
 
 The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`), `AIMD_DB_URL` (default `sqlite:///data/aimd.db`), `AIMD_UI_DIR` (default `frontend/dist` in the repository) and `AIMD_DATA_DIR` (default: the folder that holds the results directory, i.e. `data/`).
 
+### Collecting a feature's firings (`collect_firings`, ADR-007)
+
+A worker job that is not part of an experiment: `POST /api/experiments/{id}/jobs` refuses it with 400.
+The API starts it from `POST /api/dictionary/{set}/features/{layer}/{feature}/firings` and sends the
+corpus texts' token ids in `params.contexts`, because the worker may be on another machine. The result
+lists `[context, position, activation]` for each feature, with positions counting the prefix token.
+ReLU and JumpReLU transcoders are supported. Routes: [feature-dictionary.md](feature-dictionary.md).
+
 ### Attribution graphs
 
 `AttributeParams` takes `target_tokens` (strings, each must be exactly one token, usually with a leading space) and/or `target_token_ids`; together at most 10. With neither, the worker explains the most likely next tokens (up to 95% of the probability, at most 10). A string that splits into several tokens fails with 400 `invalid_request` before any GPU work.

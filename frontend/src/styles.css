@@ -208,6 +208,20 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .dict-examples li { margin: 4px 0; overflow-wrap: anywhere; }
 .dict-text { white-space: pre-wrap; }
 .dict-hit { font-weight: 600; padding: 0 1px; border-radius: 2px; }
+.dict-rejected { opacity: 0.6; }
+.dict-rejected strong { text-decoration: line-through; }
+.dict-more { margin: 6px 0; }
+.dict-more > summary { cursor: pointer; }
+.dict-more .dict-label { margin: 8px 0; }
+.dict-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dict-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 6px 0; }
+.dict-form label { display: block; margin-bottom: 6px; }
+.dict-form input, .dict-form textarea { display: block; width: 100%; font: inherit; padding: 4px 6px; margin-top: 2px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); color: var(--text); }
+.check-status { font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border); }
+.check-good { color: var(--ok); background: var(--ok-soft); }
+.check-warn { color: var(--warn); background: var(--warn-soft); }
+.check-bad { color: var(--bad); background: var(--bad-soft); }
+.label-mark-person { color: var(--ok); }
 .feature-desc { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Attribution graph (Phase 1.3) */

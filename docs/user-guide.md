@@ -102,7 +102,8 @@ though "Japan" is never written in the prompt?
    contributions.
 4. **Investigate a feature.** Click a node, for example L16:139039 at " Tokyo". Its example
    texts are about Japan and Tokyo. **Describe with Claude** writes a short description from
-   those examples. It is marked as Claude-written: a suggestion, not a fact.
+   those examples. It is marked as Claude-written: a suggestion, not a fact. **Test** checks it on
+   texts it was not written from, and you can confirm, correct or reject it.
 5. **Intervene.** In the feature's **Intervene** section, choose **Suppress** and **Add to
    group**. Scale, set and patch are under **More options**, or in Research mode. Do the same for L17:109547 and L16:121007 at " Tokyo", and L21:136683 at the last
    token. In the intervention laboratory, click **Run the group**. It takes about a minute
@@ -155,8 +156,8 @@ At the bottom of an open experiment:
   asking. This cannot be undone.
 
 Experiments are stored in the API's data folder on your computer. Nothing is uploaded
-anywhere. The one exception is **Describe with Claude**, which sends a feature's example texts
-(public corpus text, not your prompts) to Anthropic.
+anywhere. The exceptions are **Describe with Claude** and **Test**, which send example texts
+(public corpus text, not your prompts) and the description to Anthropic.
 
 ## 6. When something goes wrong
 
