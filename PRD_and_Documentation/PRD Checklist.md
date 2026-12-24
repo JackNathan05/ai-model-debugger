@@ -23,7 +23,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
-| **Level 2: Automated Research** | 2.1 Automated feature interpretation | 🟨 | ⬜ | Started 2026-12-24. Done: labelling prompt names the right model, saved results carry a format version, warnings on too-broad and too-rare features. Open: DG 2.1 ([ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) draft, GPU measurement pending), then the build |
+| **Level 2: Automated Research** | 2.1 Automated feature interpretation | 🟨 | ⬜ | Started 2026-12-24. Done: labelling prompt names the right model, saved results carry a format version, warnings on too-broad and too-rare features. Open: DG 2.1 ([ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) proposed, measured 2026-12-24, waiting for Jack), then the build |
 | | 2.2 Automated circuit discovery | ⬜ | ⬜ | |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
@@ -564,14 +564,14 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ### 🚦 Decision Gate 2.1: Feature Interpretation Strategy
 - [x] 1. Which LLM generates feature descriptions? _Claude Opus 5.5 (`claude-opus-5-5`), low effort, with server-side refusal fallback; the model that actually answered is stored with each label_
 - [ ] 2. Descriptions from a single feature's examples, or from relationships with surrounding features? _For now a single feature's top 10 corpus examples; revisit once attribution graphs (1.3) exist_
-- [ ] 3. How is confidence calculated? _Currently the LLM's own low/medium/high, not calibrated; needs a held-out-examples check_
+- [ ] 3. How is confidence calculated? _Proposed: a test on unseen texts. Measured on six labels: it rejects unrelated descriptions, but can't tell similar ones apart (ADR-007)_
 - [x] 4. How are feature descriptions versioned? _Append-only labels.jsonl per dictionary (transcoder set + revision); each line has model, prompt_version, date and examples used; the latest line wins_
 - [ ] 5. Can users correct labels?
 - [ ] 6. How are contradictory interpretations handled?
 - [ ] **Required outcome:** standardized feature interpretation process with evidence tracking and human review
 
-**Decision:** _Draft, waiting for a GPU measurement_
-**ADR:** [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Draft)
+**Decision:** _Proposed, measured 2026-12-24; waiting for Jack_
+**ADR:** [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Proposed)
 
 ---
 

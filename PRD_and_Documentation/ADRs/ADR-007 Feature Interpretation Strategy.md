@@ -1,6 +1,6 @@
 # ADR-007: Feature Interpretation Strategy
 
-**Status:** Draft (the measurements under "Pending evidence" have not been run)
+**Status:** Proposed (measured 2026-12-24, waiting for Jack's decision)
 **Date:** 2026-12-24
 **Decision gate:** DG 2.1 (Feature Interpretation Strategy)
 **Owner:** Jack
@@ -77,22 +77,26 @@ some where it doesn't, and score how well it tells them apart.
 ## Decision (proposed)
 
 1. **LLM:** Claude Opus 5.5 at low effort, as now. The model that answered is saved with each label.
-2. **Evidence per feature:** its own examples, in four groups: strong firings, weak firings, random
-   silent tokens, and tokens with the same text where it stays silent. Related features are shown
+2. **Evidence per feature:** its own examples, in four groups: strong firings (at least 40% of the
+   feature's maximum), medium firings (10-40%), random silent tokens, and tokens with the same text
+   where it stays silent. Firings under 10% are counted and shown, but not used for testing: they
+   are mostly unrelated to the feature (see Evidence). Related features are shown
    to the user but not given to Claude, so a wrong neighbouring label can't spread.
    - "Suppressing examples" don't apply: these features are never negative.
 3. **Confidence is measured** by the unseen-text test (Option B). Texts used to write the
    description are never used to test it. Claude's own rating is kept, as "Claude's guess".
-4. **Status**, worked out from the test:
+4. **Status**, worked out from the test, on up to 10 texts per group:
 
-   | Status | Meaning |
+   | Status | Rule (provisional) |
    |---|---|
    | Untested | No test has been run |
-   | Supported | It predicts both strong and weak firings, and rejects silent tokens |
-   | Partly supported | It works for some groups only, e.g. strong firings but not weak ones. May mean several things |
-   | Not supported | Little better than guessing. Shown as "could not be interpreted reliably" |
+   | Too few texts | Fewer than 5 unseen strong firings |
+   | Supported | Predicts at least 80% of strong and 50% of medium firings, and wrongly picks at most 20% of silent tokens |
+   | Partly supported | Misses "Supported", but its balanced accuracy is at least 0.65. The panel says what failed: "strong firings only" or "too loose" |
+   | Not supported | Below that. Shown as "could not be interpreted reliably" |
 
-   The cut-offs are set from the pending measurement, not guessed here.
+   These cut-offs were chosen after seeing six features, so they are a starting point, not a
+   validated threshold. Raw scores are always shown next to the status.
 5. **Versions:** append-only, as now. A new description, a test result or a correction each adds a
    record. Nothing is overwritten.
 6. **Users can confirm, correct or reject a label.** Their version is shown first and marked as
@@ -103,15 +107,46 @@ some where it doesn't, and score how well it tells them apart.
    status and examples.
 9. **No label is treated as fact.** Even "supported" means "predicts firing on this corpus".
 
-## Pending evidence
+## Evidence (2026-12-24, Qwen3 0.6B, RTX 2060)
 
-Both scripts are written and have not been run:
+**Collecting firings** (`experiments/feature_profile_spike.py`): one pass over all 3,000 corpus
+texts took 47 s for 7 features at once, plus 36 s to load the model. Every firing count and maximum
+matched the dictionary. That is fast enough for an on-request job. Loading the model took free
+system memory from 3.0 GB to 0.04 GB for a moment, so 3 GB free is the bare minimum.
 
-1. `experiments/feature_profile_spike.py`: how long it takes to find every firing of chosen
-   features in the corpus. It decides whether this can be an on-request job.
-2. `experiments/label_check_spike.py`: whether the test separates right from wrong descriptions.
-   It tests each saved label, then repeats with another feature's label as a control. If the
-   wrong labels score as well as the right ones, the test is useless and Q3 must be reopened.
+**Testing descriptions** (`experiments/label_check_spike.py`): two rounds.
+
+*Round 1* split firings by rank (top and bottom third). Descriptions scored 0.60-0.75 and unrelated
+ones 0.50. The misses showed the grouping was wrong: the "weak" firings were mostly at 0.2-4% of
+the maximum, on words like "relates" for a Japanese-word feature. 19-64% of a feature's firings are
+under 10% of its maximum.
+
+*Round 2* used strength bands and texts not seen in round 1. Balanced accuracy, 0.50 = guessing:
+
+| Feature | Claude's guess | Strong | Medium | Wrongly picked | Own | Similar feature's | Unrelated | Status by the rule above |
+|---|---|---|---|---|---|---|---|---|
+| L24:148858 URL scheme | high | 5/5 | 0/5 | 0/10 | 0.75 | - | 0.50 | Partly (strong only) |
+| L16:121007 romanized Japanese | high | 4/5 | 2/5 | 0/10 | 0.80 | 0.75 | 0.50 | Partly |
+| L18:33190 major cities | high | 5/5 | 4/5 | 3/10 | 0.80 | - | 0.50 | Partly (too loose) |
+| L17:109547 Japanese words | high | 1/5 | 1/5 | 0/10 | 0.60 | 0.60 | 0.50 | Not supported |
+| L23:102211 currency phrases | medium | 2/5 | 0/5 | 0/10 | 0.60 | 0.60 | 0.50 | Not supported |
+| L20:60979 currency terms | medium | 0/1 | 1/5 | 0/10 | 0.58 | 0.58 | 0.50 | Too few texts |
+
+**What this supports:**
+- The test tells a description from an unrelated one: all 12 unrelated runs scored exactly 0.50.
+- Claude's own rating is not a safe confidence. L17:109547 is rated "high" and predicted 2 of 10
+  firings. It also fires on "Metal Gear" and "Korean", which its description leaves out.
+- Descriptions written from the top 10 texts are too narrow. They predicted 17 of 26 strong
+  firings and 8 of 30 medium ones. This is the reason to give Claude medium firings and
+  same-token silent texts when it writes the description.
+
+**What it does not support:**
+- **It can't tell close descriptions apart.** On the four features that have a similar partner, the
+  partner's description scored almost the same (mean 0.63 against 0.65). A good score means "about
+  the right topic", not "exactly right".
+- None of the six descriptions reaches "Supported".
+- The sample is small: six features, 5 texts per group, one judgement each.
+- Whether the richer evidence produces better descriptions has not been tested.
 
 ## Consequences
 
@@ -123,7 +158,8 @@ Both scripts are written and have not been run:
 
 ## Revisit If
 
-- The control in the pending measurement scores close to the real labels.
+- Descriptions written from the richer evidence do not score better than the current ones.
+- After about 30 tested features, to check the provisional cut-offs.
 - Gemma runs: Neuronpedia already has labels for Gemma Scope, which would be a useful comparison.
 - Phase 2.2 shows that a feature's neighbours in the graph are needed to describe it.
 

@@ -1,0 +1,1631 @@
+[
+ {
+  "feature": "17:109547",
+  "description_from": "own",
+  "label": "Japanese name/word continuation subword tokens",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    3,
+    5
+   ],
+   "weak": [
+    1,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.7
+  },
+  "said": [
+   5,
+   6,
+   9,
+   16
+  ],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 1837,
+    "position": 46
+   },
+   {
+    "kind": "random",
+    "context": 1197,
+    "position": 39
+   },
+   {
+    "kind": "same_token",
+    "context": 367,
+    "position": 27
+   },
+   {
+    "kind": "random",
+    "context": 2600,
+    "position": 23
+   },
+   {
+    "kind": "weak",
+    "context": 568,
+    "position": 17
+   },
+   {
+    "kind": "strong",
+    "context": 1443,
+    "position": 60
+   },
+   {
+    "kind": "same_token",
+    "context": 1445,
+    "position": 7
+   },
+   {
+    "kind": "weak",
+    "context": 1322,
+    "position": 61
+   },
+   {
+    "kind": "strong",
+    "context": 1815,
+    "position": 23
+   },
+   {
+    "kind": "same_token",
+    "context": 1067,
+    "position": 34
+   },
+   {
+    "kind": "same_token",
+    "context": 1171,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 2580,
+    "position": 12
+   },
+   {
+    "kind": "random",
+    "context": 2432,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 1491,
+    "position": 46
+   },
+   {
+    "kind": "random",
+    "context": 216,
+    "position": 13
+   },
+   {
+    "kind": "strong",
+    "context": 2829,
+    "position": 18
+   },
+   {
+    "kind": "strong",
+    "context": 2454,
+    "position": 31
+   },
+   {
+    "kind": "random",
+    "context": 2043,
+    "position": 34
+   },
+   {
+    "kind": "weak",
+    "context": 506,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 2692,
+    "position": 12
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2647,
+   "output_tokens": 527
+  }
+ },
+ {
+  "feature": "20:60979",
+  "description_from": "own",
+  "label": "currency and monetary instrument terms",
+  "confidence": "medium",
+  "score": {
+   "strong": [
+    1,
+    5
+   ],
+   "weak": [
+    1,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.6
+  },
+  "said": [
+   12,
+   18
+  ],
+  "items": [
+   {
+    "kind": "strong",
+    "context": 2697,
+    "position": 40
+   },
+   {
+    "kind": "strong",
+    "context": 2500,
+    "position": 30
+   },
+   {
+    "kind": "random",
+    "context": 334,
+    "position": 59
+   },
+   {
+    "kind": "random",
+    "context": 1252,
+    "position": 36
+   },
+   {
+    "kind": "same_token",
+    "context": 1919,
+    "position": 46
+   },
+   {
+    "kind": "strong",
+    "context": 1906,
+    "position": 8
+   },
+   {
+    "kind": "same_token",
+    "context": 2558,
+    "position": 47
+   },
+   {
+    "kind": "weak",
+    "context": 2789,
+    "position": 26
+   },
+   {
+    "kind": "weak",
+    "context": 562,
+    "position": 15
+   },
+   {
+    "kind": "weak",
+    "context": 2358,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 2903,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 397,
+    "position": 54
+   },
+   {
+    "kind": "same_token",
+    "context": 2655,
+    "position": 61
+   },
+   {
+    "kind": "same_token",
+    "context": 1356,
+    "position": 15
+   },
+   {
+    "kind": "random",
+    "context": 378,
+    "position": 21
+   },
+   {
+    "kind": "random",
+    "context": 519,
+    "position": 32
+   },
+   {
+    "kind": "strong",
+    "context": 288,
+    "position": 11
+   },
+   {
+    "kind": "weak",
+    "context": 935,
+    "position": 42
+   },
+   {
+    "kind": "random",
+    "context": 1859,
+    "position": 42
+   },
+   {
+    "kind": "same_token",
+    "context": 2572,
+    "position": 54
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2658,
+   "output_tokens": 317
+  }
+ },
+ {
+  "feature": "23:102211",
+  "description_from": "own",
+  "label": "tokens inside currency/money compound phrases",
+  "confidence": "medium",
+  "score": {
+   "strong": [
+    2,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.6
+  },
+  "said": [
+   8,
+   19
+  ],
+  "items": [
+   {
+    "kind": "weak",
+    "context": 1452,
+    "position": 10
+   },
+   {
+    "kind": "strong",
+    "context": 634,
+    "position": 36
+   },
+   {
+    "kind": "random",
+    "context": 528,
+    "position": 49
+   },
+   {
+    "kind": "same_token",
+    "context": 455,
+    "position": 47
+   },
+   {
+    "kind": "random",
+    "context": 157,
+    "position": 61
+   },
+   {
+    "kind": "same_token",
+    "context": 1316,
+    "position": 30
+   },
+   {
+    "kind": "weak",
+    "context": 2433,
+    "position": 0
+   },
+   {
+    "kind": "strong",
+    "context": 43,
+    "position": 43
+   },
+   {
+    "kind": "random",
+    "context": 91,
+    "position": 12
+   },
+   {
+    "kind": "random",
+    "context": 261,
+    "position": 35
+   },
+   {
+    "kind": "same_token",
+    "context": 967,
+    "position": 47
+   },
+   {
+    "kind": "same_token",
+    "context": 2272,
+    "position": 28
+   },
+   {
+    "kind": "same_token",
+    "context": 2023,
+    "position": 4
+   },
+   {
+    "kind": "weak",
+    "context": 1317,
+    "position": 56
+   },
+   {
+    "kind": "strong",
+    "context": 48,
+    "position": 33
+   },
+   {
+    "kind": "strong",
+    "context": 2154,
+    "position": 10
+   },
+   {
+    "kind": "random",
+    "context": 97,
+    "position": 11
+   },
+   {
+    "kind": "weak",
+    "context": 1021,
+    "position": 14
+   },
+   {
+    "kind": "strong",
+    "context": 1546,
+    "position": 54
+   },
+   {
+    "kind": "weak",
+    "context": 1730,
+    "position": 39
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2604,
+   "output_tokens": 309
+  }
+ },
+ {
+  "feature": "24:148858",
+  "description_from": "own",
+  "label": "URL scheme token (http/https) starting links",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    2,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.6
+  },
+  "said": [
+   3,
+   15
+  ],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 203,
+    "position": 36
+   },
+   {
+    "kind": "random",
+    "context": 2778,
+    "position": 48
+   },
+   {
+    "kind": "strong",
+    "context": 643,
+    "position": 17
+   },
+   {
+    "kind": "weak",
+    "context": 2512,
+    "position": 11
+   },
+   {
+    "kind": "same_token",
+    "context": 748,
+    "position": 9
+   },
+   {
+    "kind": "random",
+    "context": 2853,
+    "position": 34
+   },
+   {
+    "kind": "same_token",
+    "context": 1237,
+    "position": 27
+   },
+   {
+    "kind": "strong",
+    "context": 1758,
+    "position": 45
+   },
+   {
+    "kind": "same_token",
+    "context": 1843,
+    "position": 41
+   },
+   {
+    "kind": "random",
+    "context": 2723,
+    "position": 36
+   },
+   {
+    "kind": "strong",
+    "context": 2828,
+    "position": 23
+   },
+   {
+    "kind": "random",
+    "context": 841,
+    "position": 44
+   },
+   {
+    "kind": "weak",
+    "context": 2451,
+    "position": 18
+   },
+   {
+    "kind": "weak",
+    "context": 1810,
+    "position": 17
+   },
+   {
+    "kind": "strong",
+    "context": 1007,
+    "position": 8
+   },
+   {
+    "kind": "weak",
+    "context": 1792,
+    "position": 21
+   },
+   {
+    "kind": "strong",
+    "context": 962,
+    "position": 58
+   },
+   {
+    "kind": "weak",
+    "context": 1309,
+    "position": 2
+   },
+   {
+    "kind": "same_token",
+    "context": 1638,
+    "position": 16
+   },
+   {
+    "kind": "random",
+    "context": 2585,
+    "position": 22
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2567,
+   "output_tokens": 242
+  }
+ },
+ {
+  "feature": "16:121007",
+  "description_from": "own",
+  "label": "Subword tokens inside romanized Japanese words",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    4,
+    5
+   ],
+   "weak": [
+    1,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.75
+  },
+  "said": [
+   2,
+   6,
+   9,
+   17,
+   18
+  ],
+  "items": [
+   {
+    "kind": "weak",
+    "context": 1861,
+    "position": 26
+   },
+   {
+    "kind": "strong",
+    "context": 2081,
+    "position": 13
+   },
+   {
+    "kind": "weak",
+    "context": 333,
+    "position": 5
+   },
+   {
+    "kind": "random",
+    "context": 265,
+    "position": 35
+   },
+   {
+    "kind": "same_token",
+    "context": 2678,
+    "position": 15
+   },
+   {
+    "kind": "strong",
+    "context": 2227,
+    "position": 4
+   },
+   {
+    "kind": "same_token",
+    "context": 1270,
+    "position": 58
+   },
+   {
+    "kind": "same_token",
+    "context": 1721,
+    "position": 22
+   },
+   {
+    "kind": "strong",
+    "context": 2455,
+    "position": 16
+   },
+   {
+    "kind": "random",
+    "context": 159,
+    "position": 61
+   },
+   {
+    "kind": "weak",
+    "context": 2651,
+    "position": 51
+   },
+   {
+    "kind": "random",
+    "context": 531,
+    "position": 49
+   },
+   {
+    "kind": "random",
+    "context": 93,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 527,
+    "position": 53
+   },
+   {
+    "kind": "same_token",
+    "context": 594,
+    "position": 16
+   },
+   {
+    "kind": "weak",
+    "context": 1486,
+    "position": 10
+   },
+   {
+    "kind": "weak",
+    "context": 2081,
+    "position": 4
+   },
+   {
+    "kind": "strong",
+    "context": 1139,
+    "position": 14
+   },
+   {
+    "kind": "same_token",
+    "context": 2221,
+    "position": 27
+   },
+   {
+    "kind": "random",
+    "context": 98,
+    "position": 11
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2635,
+   "output_tokens": 509
+  }
+ },
+ {
+  "feature": "18:33190",
+  "description_from": "own",
+  "label": "Major city names (capitals/large cities)",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    3,
+    5
+   ],
+   "weak": [
+    5,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    4,
+    5
+   ],
+   "balanced_accuracy": 0.7
+  },
+  "said": [
+   1,
+   3,
+   5,
+   6,
+   8,
+   9,
+   10,
+   13,
+   14,
+   17,
+   18,
+   20
+  ],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 2139,
+    "position": 24
+   },
+   {
+    "kind": "random",
+    "context": 2667,
+    "position": 60
+   },
+   {
+    "kind": "weak",
+    "context": 1287,
+    "position": 54
+   },
+   {
+    "kind": "random",
+    "context": 1313,
+    "position": 33
+   },
+   {
+    "kind": "same_token",
+    "context": 1451,
+    "position": 22
+   },
+   {
+    "kind": "same_token",
+    "context": 490,
+    "position": 51
+   },
+   {
+    "kind": "same_token",
+    "context": 2514,
+    "position": 21
+   },
+   {
+    "kind": "weak",
+    "context": 111,
+    "position": 38
+   },
+   {
+    "kind": "strong",
+    "context": 90,
+    "position": 36
+   },
+   {
+    "kind": "weak",
+    "context": 221,
+    "position": 62
+   },
+   {
+    "kind": "strong",
+    "context": 2298,
+    "position": 34
+   },
+   {
+    "kind": "random",
+    "context": 1079,
+    "position": 39
+   },
+   {
+    "kind": "strong",
+    "context": 80,
+    "position": 16
+   },
+   {
+    "kind": "strong",
+    "context": 1883,
+    "position": 56
+   },
+   {
+    "kind": "random",
+    "context": 387,
+    "position": 54
+   },
+   {
+    "kind": "strong",
+    "context": 2774,
+    "position": 55
+   },
+   {
+    "kind": "weak",
+    "context": 1203,
+    "position": 20
+   },
+   {
+    "kind": "weak",
+    "context": 2943,
+    "position": 8
+   },
+   {
+    "kind": "random",
+    "context": 2281,
+    "position": 29
+   },
+   {
+    "kind": "same_token",
+    "context": 1368,
+    "position": 15
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2671,
+   "output_tokens": 410
+  }
+ },
+ {
+  "feature": "17:109547",
+  "description_from": "other feature",
+  "label": "URL scheme token (http/https) starting links",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 1837,
+    "position": 46
+   },
+   {
+    "kind": "random",
+    "context": 1197,
+    "position": 39
+   },
+   {
+    "kind": "same_token",
+    "context": 367,
+    "position": 27
+   },
+   {
+    "kind": "random",
+    "context": 2600,
+    "position": 23
+   },
+   {
+    "kind": "weak",
+    "context": 568,
+    "position": 17
+   },
+   {
+    "kind": "strong",
+    "context": 1443,
+    "position": 60
+   },
+   {
+    "kind": "same_token",
+    "context": 1445,
+    "position": 7
+   },
+   {
+    "kind": "weak",
+    "context": 1322,
+    "position": 61
+   },
+   {
+    "kind": "strong",
+    "context": 1815,
+    "position": 23
+   },
+   {
+    "kind": "same_token",
+    "context": 1067,
+    "position": 34
+   },
+   {
+    "kind": "same_token",
+    "context": 1171,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 2580,
+    "position": 12
+   },
+   {
+    "kind": "random",
+    "context": 2432,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 1491,
+    "position": 46
+   },
+   {
+    "kind": "random",
+    "context": 216,
+    "position": 13
+   },
+   {
+    "kind": "strong",
+    "context": 2829,
+    "position": 18
+   },
+   {
+    "kind": "strong",
+    "context": 2454,
+    "position": 31
+   },
+   {
+    "kind": "random",
+    "context": 2043,
+    "position": 34
+   },
+   {
+    "kind": "weak",
+    "context": 506,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 2692,
+    "position": 12
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2603,
+   "output_tokens": 63
+  }
+ },
+ {
+  "feature": "20:60979",
+  "description_from": "other feature",
+  "label": "Subword tokens inside romanized Japanese words",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "strong",
+    "context": 2697,
+    "position": 40
+   },
+   {
+    "kind": "strong",
+    "context": 2500,
+    "position": 30
+   },
+   {
+    "kind": "random",
+    "context": 334,
+    "position": 59
+   },
+   {
+    "kind": "random",
+    "context": 1252,
+    "position": 36
+   },
+   {
+    "kind": "same_token",
+    "context": 1919,
+    "position": 46
+   },
+   {
+    "kind": "strong",
+    "context": 1906,
+    "position": 8
+   },
+   {
+    "kind": "same_token",
+    "context": 2558,
+    "position": 47
+   },
+   {
+    "kind": "weak",
+    "context": 2789,
+    "position": 26
+   },
+   {
+    "kind": "weak",
+    "context": 562,
+    "position": 15
+   },
+   {
+    "kind": "weak",
+    "context": 2358,
+    "position": 59
+   },
+   {
+    "kind": "weak",
+    "context": 2903,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 397,
+    "position": 54
+   },
+   {
+    "kind": "same_token",
+    "context": 2655,
+    "position": 61
+   },
+   {
+    "kind": "same_token",
+    "context": 1356,
+    "position": 15
+   },
+   {
+    "kind": "random",
+    "context": 378,
+    "position": 21
+   },
+   {
+    "kind": "random",
+    "context": 519,
+    "position": 32
+   },
+   {
+    "kind": "strong",
+    "context": 288,
+    "position": 11
+   },
+   {
+    "kind": "weak",
+    "context": 935,
+    "position": 42
+   },
+   {
+    "kind": "random",
+    "context": 1859,
+    "position": 42
+   },
+   {
+    "kind": "same_token",
+    "context": 2572,
+    "position": 54
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2691,
+   "output_tokens": 96
+  }
+ },
+ {
+  "feature": "23:102211",
+  "description_from": "other feature",
+  "label": "Major city names (capitals/large cities)",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "weak",
+    "context": 1452,
+    "position": 10
+   },
+   {
+    "kind": "strong",
+    "context": 634,
+    "position": 36
+   },
+   {
+    "kind": "random",
+    "context": 528,
+    "position": 49
+   },
+   {
+    "kind": "same_token",
+    "context": 455,
+    "position": 47
+   },
+   {
+    "kind": "random",
+    "context": 157,
+    "position": 61
+   },
+   {
+    "kind": "same_token",
+    "context": 1316,
+    "position": 30
+   },
+   {
+    "kind": "weak",
+    "context": 2433,
+    "position": 0
+   },
+   {
+    "kind": "strong",
+    "context": 43,
+    "position": 43
+   },
+   {
+    "kind": "random",
+    "context": 91,
+    "position": 12
+   },
+   {
+    "kind": "random",
+    "context": 261,
+    "position": 35
+   },
+   {
+    "kind": "same_token",
+    "context": 967,
+    "position": 47
+   },
+   {
+    "kind": "same_token",
+    "context": 2272,
+    "position": 28
+   },
+   {
+    "kind": "same_token",
+    "context": 2023,
+    "position": 4
+   },
+   {
+    "kind": "weak",
+    "context": 1317,
+    "position": 56
+   },
+   {
+    "kind": "strong",
+    "context": 48,
+    "position": 33
+   },
+   {
+    "kind": "strong",
+    "context": 2154,
+    "position": 10
+   },
+   {
+    "kind": "random",
+    "context": 97,
+    "position": 11
+   },
+   {
+    "kind": "weak",
+    "context": 1021,
+    "position": 14
+   },
+   {
+    "kind": "strong",
+    "context": 1546,
+    "position": 54
+   },
+   {
+    "kind": "weak",
+    "context": 1730,
+    "position": 39
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2574,
+   "output_tokens": 258
+  }
+ },
+ {
+  "feature": "24:148858",
+  "description_from": "other feature",
+  "label": "Japanese name/word continuation subword tokens",
+  "confidence": "high",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 203,
+    "position": 36
+   },
+   {
+    "kind": "random",
+    "context": 2778,
+    "position": 48
+   },
+   {
+    "kind": "strong",
+    "context": 643,
+    "position": 17
+   },
+   {
+    "kind": "weak",
+    "context": 2512,
+    "position": 11
+   },
+   {
+    "kind": "same_token",
+    "context": 748,
+    "position": 9
+   },
+   {
+    "kind": "random",
+    "context": 2853,
+    "position": 34
+   },
+   {
+    "kind": "same_token",
+    "context": 1237,
+    "position": 27
+   },
+   {
+    "kind": "strong",
+    "context": 1758,
+    "position": 45
+   },
+   {
+    "kind": "same_token",
+    "context": 1843,
+    "position": 41
+   },
+   {
+    "kind": "random",
+    "context": 2723,
+    "position": 36
+   },
+   {
+    "kind": "strong",
+    "context": 2828,
+    "position": 23
+   },
+   {
+    "kind": "random",
+    "context": 841,
+    "position": 44
+   },
+   {
+    "kind": "weak",
+    "context": 2451,
+    "position": 18
+   },
+   {
+    "kind": "weak",
+    "context": 1810,
+    "position": 17
+   },
+   {
+    "kind": "strong",
+    "context": 1007,
+    "position": 8
+   },
+   {
+    "kind": "weak",
+    "context": 1792,
+    "position": 21
+   },
+   {
+    "kind": "strong",
+    "context": 962,
+    "position": 58
+   },
+   {
+    "kind": "weak",
+    "context": 1309,
+    "position": 2
+   },
+   {
+    "kind": "same_token",
+    "context": 1638,
+    "position": 16
+   },
+   {
+    "kind": "random",
+    "context": 2585,
+    "position": 22
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2613,
+   "output_tokens": 200
+  }
+ },
+ {
+  "feature": "16:121007",
+  "description_from": "other feature",
+  "label": "currency and monetary instrument terms",
+  "confidence": "medium",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "weak",
+    "context": 1861,
+    "position": 26
+   },
+   {
+    "kind": "strong",
+    "context": 2081,
+    "position": 13
+   },
+   {
+    "kind": "weak",
+    "context": 333,
+    "position": 5
+   },
+   {
+    "kind": "random",
+    "context": 265,
+    "position": 35
+   },
+   {
+    "kind": "same_token",
+    "context": 2678,
+    "position": 15
+   },
+   {
+    "kind": "strong",
+    "context": 2227,
+    "position": 4
+   },
+   {
+    "kind": "same_token",
+    "context": 1270,
+    "position": 58
+   },
+   {
+    "kind": "same_token",
+    "context": 1721,
+    "position": 22
+   },
+   {
+    "kind": "strong",
+    "context": 2455,
+    "position": 16
+   },
+   {
+    "kind": "random",
+    "context": 159,
+    "position": 61
+   },
+   {
+    "kind": "weak",
+    "context": 2651,
+    "position": 51
+   },
+   {
+    "kind": "random",
+    "context": 531,
+    "position": 49
+   },
+   {
+    "kind": "random",
+    "context": 93,
+    "position": 12
+   },
+   {
+    "kind": "strong",
+    "context": 527,
+    "position": 53
+   },
+   {
+    "kind": "same_token",
+    "context": 594,
+    "position": 16
+   },
+   {
+    "kind": "weak",
+    "context": 1486,
+    "position": 10
+   },
+   {
+    "kind": "weak",
+    "context": 2081,
+    "position": 4
+   },
+   {
+    "kind": "strong",
+    "context": 1139,
+    "position": 14
+   },
+   {
+    "kind": "same_token",
+    "context": 2221,
+    "position": 27
+   },
+   {
+    "kind": "random",
+    "context": 98,
+    "position": 11
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2603,
+   "output_tokens": 88
+  }
+ },
+ {
+  "feature": "18:33190",
+  "description_from": "other feature",
+  "label": "tokens inside currency/money compound phrases",
+  "confidence": "medium",
+  "score": {
+   "strong": [
+    0,
+    5
+   ],
+   "weak": [
+    0,
+    5
+   ],
+   "random": [
+    0,
+    5
+   ],
+   "same_token": [
+    0,
+    5
+   ],
+   "balanced_accuracy": 0.5
+  },
+  "said": [],
+  "items": [
+   {
+    "kind": "same_token",
+    "context": 2139,
+    "position": 24
+   },
+   {
+    "kind": "random",
+    "context": 2667,
+    "position": 60
+   },
+   {
+    "kind": "weak",
+    "context": 1287,
+    "position": 54
+   },
+   {
+    "kind": "random",
+    "context": 1313,
+    "position": 33
+   },
+   {
+    "kind": "same_token",
+    "context": 1451,
+    "position": 22
+   },
+   {
+    "kind": "same_token",
+    "context": 490,
+    "position": 51
+   },
+   {
+    "kind": "same_token",
+    "context": 2514,
+    "position": 21
+   },
+   {
+    "kind": "weak",
+    "context": 111,
+    "position": 38
+   },
+   {
+    "kind": "strong",
+    "context": 90,
+    "position": 36
+   },
+   {
+    "kind": "weak",
+    "context": 221,
+    "position": 62
+   },
+   {
+    "kind": "strong",
+    "context": 2298,
+    "position": 34
+   },
+   {
+    "kind": "random",
+    "context": 1079,
+    "position": 39
+   },
+   {
+    "kind": "strong",
+    "context": 80,
+    "position": 16
+   },
+   {
+    "kind": "strong",
+    "context": 1883,
+    "position": 56
+   },
+   {
+    "kind": "random",
+    "context": 387,
+    "position": 54
+   },
+   {
+    "kind": "strong",
+    "context": 2774,
+    "position": 55
+   },
+   {
+    "kind": "weak",
+    "context": 1203,
+    "position": 20
+   },
+   {
+    "kind": "weak",
+    "context": 2943,
+    "position": 8
+   },
+   {
+    "kind": "random",
+    "context": 2281,
+    "position": 29
+   },
+   {
+    "kind": "same_token",
+    "context": 1368,
+    "position": 15
+   }
+  ],
+  "model": "claude-opus-5-5",
+  "usage": {
+   "input_tokens": 2703,
+   "output_tokens": 220
+  }
+ }
+]

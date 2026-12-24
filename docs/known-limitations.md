@@ -111,7 +111,7 @@ judgement, not a measured accuracy. Nothing checks a description against the fea
 - **What it means for you:** a description is a starting point. The example texts and numbers
   next to it are the evidence. The app warns about features that fire on more than 1% of tokens
   (likely to mean several things) or fewer than 5 times (too little evidence).
-- **What would lift it:** testing descriptions on unseen texts (PRD Phase 2.1, ADR-007 draft).
+- **What would lift it:** testing descriptions on unseen texts (PRD Phase 2.1, ADR-007, proposed).
 
 ### 1.7 All work so far is on Qwen3 0.6B; the Gemma 2 2B reference experiment has not been run
 
