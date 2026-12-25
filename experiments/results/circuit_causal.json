@@ -1,0 +1,360 @@
+[
+ {
+  "prompt": "Fact: Michael Jordan plays the sport of",
+  "target": " basketball",
+  "method": "influence",
+  "before": 0.8264684677124023,
+  "delta": -0.08259081840515137,
+  "kl": 0.10825634747743607,
+  "controls": [
+   0.09799283742904663,
+   0.006693482398986816,
+   0.004171907901763916,
+   -0.012264907360076904,
+   -0.0018622279167175293,
+   0.0041831135749816895
+  ],
+  "controls_kl": [
+   0.1112135797739029,
+   0.00901342649012804,
+   0.0005215572891756892,
+   0.0009178784675896168,
+   7.438915781676769e-05,
+   0.00038644939195364714
+  ],
+  "note": "Only 6 of the 10 requested controls ran: at layer 23 (any token of the prompt) only 8 other active features have an activation within ±50% of L23:90418's (76)."
+ },
+ {
+  "prompt": "Fact: Michael Jordan plays the sport of",
+  "target": " basketball",
+  "method": "throughput",
+  "before": 0.8264684677124023,
+  "delta": -0.5294192135334015,
+  "kl": 0.6797366738319397,
+  "controls": [
+   0.06766337156295776,
+   -0.02430260181427002,
+   -0.1023489236831665,
+   -0.0478634238243103,
+   0.011540472507476807,
+   -0.09869766235351562,
+   -0.04237818717956543
+  ],
+  "controls_kl": [
+   0.048714712262153625,
+   0.011334924958646297,
+   0.04108431562781334,
+   0.012432506307959557,
+   0.006360901985317469,
+   0.04797103628516197,
+   0.0520092211663723
+  ],
+  "note": "Only 7 of the 10 requested controls ran: at layer 0 (any token of the prompt) only 7 other active features have an activation within ±50% of L0:64843's (3)."
+ },
+ {
+  "prompt": "Fact: Michael Jordan plays the sport of",
+  "target": " basketball",
+  "method": "paths",
+  "before": 0.8264684677124023,
+  "delta": -0.6218684762716293,
+  "kl": 0.9708532094955444,
+  "controls": [
+   0.04116523265838623,
+   -0.10242694616317749,
+   -0.04864609241485596,
+   0.029304027557373047,
+   0.008616089820861816,
+   -0.01477748155593872
+  ],
+  "controls_kl": [
+   0.02292763628065586,
+   0.05919702351093292,
+   0.011431191116571426,
+   0.011410953477025032,
+   0.0470978245139122,
+   0.004887180402874947
+  ],
+  "note": "Only 6 of the 10 requested controls ran: at layer 0 (any token of the prompt) only 6 other active features have an activation within ±50% of L0:64843's (3)."
+ },
+ {
+  "prompt": "Fact: Michael Jordan plays the sport of",
+  "target": " basketball",
+  "method": "activation",
+  "before": 0.8264684677124023,
+  "delta": -0.542079895734787,
+  "kl": 0.758406937122345,
+  "controls": [],
+  "controls_kl": [],
+  "note": "No controls ran: at layer 27 (any token of the prompt) only 0 other active features have an activation within ±50% of L27:162211's (248)."
+ },
+ {
+  "prompt": "Fact: the capital of the state containing Dallas is",
+  "target": " the",
+  "method": "influence",
+  "before": 0.20600268244743347,
+  "delta": -0.13914445042610168,
+  "kl": 0.8205447196960449,
+  "controls": [
+   0.010034918785095215
+  ],
+  "controls_kl": [
+   0.00399236474186182
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 7 (any token of the prompt) only 1 other active features have an activation within ±50% of L7:70063's (24.1)."
+ },
+ {
+  "prompt": "Fact: the capital of the state containing Dallas is",
+  "target": " the",
+  "method": "throughput",
+  "before": 0.20600268244743347,
+  "delta": -0.11024270951747894,
+  "kl": 0.5270776748657227,
+  "controls": [
+   -0.00419221818447113
+  ],
+  "controls_kl": [
+   0.005513803102076054
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 7 (any token of the prompt) only 1 other active features have an activation within ±50% of L7:70063's (24.1)."
+ },
+ {
+  "prompt": "Fact: the capital of the state containing Dallas is",
+  "target": " the",
+  "method": "paths",
+  "before": 0.20600268244743347,
+  "delta": -0.06849884986877441,
+  "kl": 0.45256534218788147,
+  "controls": [
+   -0.03444628417491913,
+   -0.0004076957702636719,
+   -0.008680298924446106
+  ],
+  "controls_kl": [
+   0.01795201003551483,
+   0.004644797183573246,
+   0.00896745640784502
+  ],
+  "note": "Only 3 of the 10 requested controls ran: at layer 0 (any token of the prompt) only 7 other active features have an activation within ±50% of L0:64843's (3)."
+ },
+ {
+  "prompt": "Fact: the capital of the state containing Dallas is",
+  "target": " the",
+  "method": "activation",
+  "before": 0.20600268244743347,
+  "delta": -0.03620235621929169,
+  "kl": 0.2722051739692688,
+  "controls": [],
+  "controls_kl": [],
+  "note": "No controls ran: at layer 27 (any token of the prompt) only 0 other active features have an activation within ±50% of L27:112881's (296)."
+ },
+ {
+  "prompt": "Fact: the currency of the country containing Tokyo is the",
+  "target": " yen",
+  "method": "influence",
+  "before": 0.5055410861968994,
+  "delta": -0.5041181256528944,
+  "kl": 3.0780084133148193,
+  "controls": [
+   0.04136073589324951,
+   0.06378161907196045,
+   0.026278197765350342,
+   0.008186280727386475,
+   -0.011242151260375977,
+   -0.013430356979370117,
+   0.00994032621383667
+  ],
+  "controls_kl": [
+   0.09791076183319092,
+   0.040738269686698914,
+   0.010619888082146645,
+   0.0005130493082106113,
+   0.0004782918840646744,
+   0.0029052780009806156,
+   0.001497039571404457
+  ],
+  "note": "Only 7 of the 10 requested controls ran: at layer 23 (any token of the prompt) only 11 other active features have an activation within ±50% of L23:102211's (65.5)."
+ },
+ {
+  "prompt": "Fact: the currency of the country containing Tokyo is the",
+  "target": " yen",
+  "method": "throughput",
+  "before": 0.5055410861968994,
+  "delta": -0.5042215238790959,
+  "kl": 3.1140334606170654,
+  "controls": [
+   0.023419082164764404,
+   -0.029995381832122803,
+   0.0017200708389282227,
+   0.015863776206970215,
+   0.03244298696517944,
+   -0.011459112167358398
+  ],
+  "controls_kl": [
+   0.10122942179441452,
+   0.03022286668419838,
+   0.012534894049167633,
+   0.0011704610660672188,
+   0.004136216826736927,
+   0.002653089351952076
+  ],
+  "note": "Only 6 of the 10 requested controls ran: at layer 7 (any token of the prompt) only 6 other active features have an activation within ±50% of L7:49300's (6.02)."
+ },
+ {
+  "prompt": "Fact: the currency of the country containing Tokyo is the",
+  "target": " yen",
+  "method": "paths",
+  "before": 0.5055410861968994,
+  "delta": -0.48320165649056435,
+  "kl": 1.5208863019943237,
+  "controls": [
+   0.026850223541259766,
+   -0.030871212482452393,
+   -0.05571088194847107,
+   0.02661299705505371,
+   0.09523570537567139,
+   0.00261002779006958
+  ],
+  "controls_kl": [
+   0.08063961565494537,
+   0.013013413175940514,
+   0.013409354723989964,
+   0.016836250200867653,
+   0.0345182940363884,
+   0.001076224260032177
+  ],
+  "note": "Only 6 of the 10 requested controls ran: at layer 7 (any token of the prompt) only 6 other active features have an activation within ±50% of L7:49300's (6.02)."
+ },
+ {
+  "prompt": "Fact: the currency of the country containing Tokyo is the",
+  "target": " yen",
+  "method": "activation",
+  "before": 0.5055410861968994,
+  "delta": -0.4625156670808792,
+  "kl": 1.0862983465194702,
+  "controls": [],
+  "controls_kl": [],
+  "note": "No controls ran: at layer 27 (any token of the prompt) only 1 other active features have an activation within ±50% of L27:112881's (296)."
+ },
+ {
+  "prompt": "Fact: the language spoken in the country whose capital is Madrid is",
+  "target": " Spanish",
+  "method": "influence",
+  "before": 0.3839356601238251,
+  "delta": -0.3295985758304596,
+  "kl": 0.5872018337249756,
+  "controls": [
+   -0.10504534840583801,
+   -0.007650315761566162
+  ],
+  "controls_kl": [
+   0.14048326015472412,
+   0.017106488347053528
+  ],
+  "note": "Only 2 of the 10 requested controls ran: at layer 3 (any token of the prompt) only 2 other active features have an activation within ±50% of L3:116245's (6.81)."
+ },
+ {
+  "prompt": "Fact: the language spoken in the country whose capital is Madrid is",
+  "target": " Spanish",
+  "method": "throughput",
+  "before": 0.3839356601238251,
+  "delta": -0.3496739976108074,
+  "kl": 0.858210563659668,
+  "controls": [
+   -0.0768614113330841,
+   -0.05551448464393616
+  ],
+  "controls_kl": [
+   0.05121764540672302,
+   0.02482277899980545
+  ],
+  "note": "Only 2 of the 10 requested controls ran: at layer 3 (any token of the prompt) only 2 other active features have an activation within ±50% of L3:116245's (6.81)."
+ },
+ {
+  "prompt": "Fact: the language spoken in the country whose capital is Madrid is",
+  "target": " Spanish",
+  "method": "paths",
+  "before": 0.3839356601238251,
+  "delta": -0.30864082276821136,
+  "kl": 0.44103237986564636,
+  "controls": [
+   0.06474682688713074,
+   -0.21653124690055847
+  ],
+  "controls_kl": [
+   0.03317984193563461,
+   0.1585840880870819
+  ],
+  "note": "Only 2 of the 10 requested controls ran: at layer 3 (any token of the prompt) only 2 other active features have an activation within ±50% of L3:116245's (6.81)."
+ },
+ {
+  "prompt": "Fact: the language spoken in the country whose capital is Madrid is",
+  "target": " Spanish",
+  "method": "activation",
+  "before": 0.3839356601238251,
+  "delta": -0.3401653952896595,
+  "kl": 0.9020404815673828,
+  "controls": [
+   0.0
+  ],
+  "controls_kl": [
+   0.0
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 27 (any token of the prompt) only 2 other active features have an activation within ±50% of L27:112881's (296)."
+ },
+ {
+  "prompt": "The capital of France is",
+  "target": " Paris",
+  "method": "influence",
+  "before": 0.8874104022979736,
+  "delta": -0.818873755633831,
+  "kl": 2.215729236602783,
+  "controls": [
+   0.014936447143554688
+  ],
+  "controls_kl": [
+   0.023405542597174644
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 23 (any token of the prompt) only 1 other active features have an activation within ±50% of L23:123952's (86.6)."
+ },
+ {
+  "prompt": "The capital of France is",
+  "target": " Paris",
+  "method": "throughput",
+  "before": 0.8874104022979736,
+  "delta": -0.8335004821419716,
+  "kl": 2.4374301433563232,
+  "controls": [
+   0.014813005924224854
+  ],
+  "controls_kl": [
+   0.017969630658626556
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 23 (any token of the prompt) only 1 other active features have an activation within ±50% of L23:123952's (86.6)."
+ },
+ {
+  "prompt": "The capital of France is",
+  "target": " Paris",
+  "method": "paths",
+  "before": 0.8874104022979736,
+  "delta": -0.1468091607093811,
+  "kl": 0.17023137211799622,
+  "controls": [
+   -0.06991124153137207
+  ],
+  "controls_kl": [
+   0.02334786392748356
+  ],
+  "note": "Only 1 of the 10 requested controls ran: at layer 23 (any token of the prompt) only 1 other active features have an activation within ±50% of L23:123952's (86.6)."
+ },
+ {
+  "prompt": "The capital of France is",
+  "target": " Paris",
+  "method": "activation",
+  "before": 0.8874104022979736,
+  "delta": -0.8280398175120354,
+  "kl": 2.3497962951660156,
+  "controls": [],
+  "controls_kl": [],
+  "note": "No controls ran: at layer 27 (any token of the prompt) only 0 other active features have an activation within ±50% of L27:162211's (241)."
+ }
+]

@@ -1,6 +1,6 @@
 # ADR-008: Circuit Definition and Discovery
 
-**Status:** Proposed (draft, 2026-12-24). One measurement is outstanding: the real-model test below
+**Status:** Proposed (2026-12-24, real-model test added 2026-12-25)
 **Date:** 2026-12-24
 **Decision gate:** DG 2.2 (Circuit Definition and Discovery)
 **Owner:** Jack
@@ -62,12 +62,32 @@ feature sets are the ones with the highest throughput (decision 6).
 8. **It is repeatable and fast.** Eight saved graphs of the same prompt and output gave the same top
    20 in the same order. Each prompt took under 2 seconds on the CPU once the graph was read.
 
-### Outstanding: do these sets matter in the real model?
+### Do these sets matter in the real model? (2026-12-25)
 
-`experiments/circuit_causal.py` is written but has not run: this PC had 2.1 GB of memory free and
-loading the model needs about 3 GB. It switches off 10 features chosen by influence, throughput, best
-paths, or plain activation, and compares each with 10 runs on matched random features. If throughput
-does not beat activation, decision 6 below should change.
+`experiments/circuit_causal.py` and `circuit_causal_sizes.py` switch features off in the real model,
+with attention free. The table shows how much of the answer's probability is left (geometric mean of
+the five prompts). Lower means the set matters more.
+
+| Chosen by | 1 feature | 3 | 5 | 10 |
+|---|---|---|---|---|
+| Throughput | 81% | 53% | 33% | **8%** |
+| Influence | 82% | 54% | 21% | 10% |
+| Best paths | 101% | 72% | 42% | 26% |
+| Strongest activation (no graph) | 74% | 39% | 23% | 18% |
+| Random | 101% | 103% | 103% | 92% |
+
+9. **Sets chosen from the graph matter.** Switching off 10 of 2,500 to 3,800 features removes most of
+   the answer, and random ones do not.
+10. **Throughput and influence are about equal**, and both beat best paths. Five prompts are too few to
+    separate the first two.
+11. **Throughput does not clearly beat plain activation.** It does better with 10 features and worse
+    with 1 to 5. But activation picks general-purpose features: 48 of its 50 picks are broad, 46 are
+    in the last layer, and prompts share 2.1 of them on average, against 0.4 for throughput. Switching
+    those off shows that the output stage is needed, not what is specific to this answer.
+12. **Evidence level 2 is out of reach for a set of this size today.** It needs 10 matched control runs
+    (ADR-004). None of the 20 sets got more than 7, and most got 0 to 3, because there are too few
+    active features with a similar activation. The sets beat every control that ran, except the
+    influence set for " basketball" (5 of 6).
 
 ## Options Considered
 
@@ -103,8 +123,8 @@ does not beat activation, decision 6 below should change.
 1. **Definition:** a **candidate circuit** explains one output token on one prompt. It is a small set
    of features (20 by default, adjustable), the edges between them, the input words and the output.
    It becomes a **tested circuit** only when switching its features off in the real model reaches
-   evidence level 2: a larger effect than matched random features (ADR-004). It is never called "the"
-   circuit.
+   evidence level 2: a larger effect than all 10 control runs (ADR-004, with the change in decision 9).
+   It is never called "the" circuit.
 2. **What is always shown with it:** the share of the explained influence it carries, the share the
    features cannot explain, and the graph's replacement score.
 3. **Several pathways:** all are listed, ranked by share, including direct word-to-output ones and
@@ -117,13 +137,19 @@ does not beat activation, decision 6 below should change.
    model. Ties break by layer, word, then feature number, so the same graph gives the same circuit.
 6. **Importance:** **throughput**, a feature's influence on the output times the share of its own
    input that traces back to the words through features. It favours features the graph can actually
-   explain. Causal effect is reported separately, never blended in.
+   explain. It is kept over influence for that reason, not because it tested better (finding 10).
+   Causal effect is reported separately, never blended in.
 7. **Broad features** stay in but are marked, with a switch to leave them out. Switching changes the
    share, which stays visible.
 8. **Comparison:** by feature (same layer and number) across prompts, output tokens and layers.
    Features shared by several prompts are listed as repeated patterns. Comparing model versions or
    feature sets is left for later: feature numbers mean different things there, and only one
    feature set per model is supported today.
+9. **Controls for whole circuits (amends ADR-004 for sets of features only):** each of the 10 controls
+   swaps every circuit feature for a random active feature outside the circuit, in the same layer where
+   possible, preferring a similar activation but no longer requiring it to be within 50%. The result
+   shows how close the match was. Single-feature tests keep the stricter rule. The looser match is
+   weaker evidence, and this has not been tried yet.
 
 ## Consequences
 
@@ -135,12 +161,13 @@ does not beat activation, decision 6 below should change.
 
 ## Revisit If
 
-- The outstanding real-model test shows that another ranking picks features that matter more.
+- More prompts show that another ranking picks features that matter more.
+- Controls under decision 9 are too weakly matched to mean much.
 - Gemma 2 2B or cross-layer transcoders give clearly higher replacement scores.
 - The 0.5 grouping cut-off joins features whose descriptions disagree.
 
 ## References
 
 - **PRD sections:** Phase 2.2.
-- **Related ADRs:** ADR-003 (graphs), ADR-004 (evidence levels), ADR-006 (scores required before 2.2).
+- **Related ADRs:** ADR-003 (graphs), ADR-004 (evidence levels, amended by decision 9), ADR-006 (scores required before 2.2).
 - circuit-tracer 0.5.5, `graph.py`: `compute_graph_scores`, `compute_node_influence`, `prune_graph`.

@@ -24,7 +24,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
-| | 2.2 Automated circuit discovery | 🟨 | ⬜ | Started 2026-12-24. Done: graphs show replacement and completeness scores (required by ADR-006). [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) proposed; its real-model test has not run yet (needs about 3 GB of free memory) |
+| | 2.2 Automated circuit discovery | 🟨 | ⬜ | Started 2026-12-24. Done: graphs show replacement and completeness scores (required by ADR-006). [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) proposed, with its real-model test done 2026-12-25; waiting for Jack |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
@@ -626,7 +626,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] 6. How is circuit importance measured?
 - [ ] **Required outcome:** documented circuit definition and repeatable circuit discovery methodology
 
-**Decision:** _Proposed 2026-12-24; one measurement outstanding, then waiting for Jack_
+**Decision:** _Proposed 2026-12-24, real-model test added 2026-12-25; waiting for Jack_
 **ADR:** [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) (Proposed)
 
 ---
