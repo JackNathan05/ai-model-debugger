@@ -91,6 +91,7 @@ class JobType(str, Enum):
     attribute = "attribute"
     intervene = "intervene"
     collect_firings = "collect_firings"
+    circuit = "circuit"
 
 
 class MemoryBreakdown(BaseModel):
@@ -183,6 +184,7 @@ class AttributeParams(BaseModel):
 
 InterventionOp = Literal["suppress", "scale", "set", "patch"]
 InterventionMode = Literal["frozen", "free"]
+ControlMatch = Literal["close", "loose"]
 
 
 class PatchSource(BaseModel):
@@ -239,11 +241,32 @@ class InterveneParams(BaseModel):
     control_seed: int = 0
     capture_changes: bool = Field(default=True, description="Report the downstream features that changed most")
     reproduces_job_id: str | None = Field(default=None, description="Set by POST /api/jobs/{id}/reproduce")
+    circuit_job_id: str | None = Field(
+        default=None, description="The candidate circuit this tests (ADR-008): its features, all switched off")
+    control_match: ControlMatch = Field(
+        default="close", description="API -> worker only: 'loose' for whole circuits (ADR-008 decision 9)")
 
 
 class FeatureRef(BaseModel):
     layer: int = Field(ge=0)
     feature: int = Field(ge=0)
+
+
+class CircuitParams(BaseModel):
+    """Find a candidate circuit in a saved attribution graph (ADR-008). Does not load the model."""
+
+    kind: Literal["circuit"] = "circuit"
+    prompt: str
+    graph_job_id: str = Field(pattern=r"^[A-Za-z0-9_-]+$", description="The attribute job whose graph is searched")
+    target_token_id: int | None = Field(default=None, description="None = the graph's most likely output token")
+    size: int = Field(default=20, ge=1, le=64, description="Features in the circuit (one intervention job takes 64)")
+    exclude_broad: bool = Field(default=False, description="Leave out features that fire on over 1% of all text")
+    exclude: list[FeatureRef] = Field(
+        default_factory=list, max_length=1000,
+        description="Features to leave out at every word: those of the circuits already found, to get an alternative")
+    broad: list[FeatureRef] | None = Field(
+        default=None, description="API -> worker only: the feature set's broad features; None = not known")
+    input_tokens: list[str] | None = Field(default=None, description="API -> worker only: the graph's tokens as text")
 
 
 class CollectFiringsParams(BaseModel):
@@ -259,7 +282,7 @@ class CollectFiringsParams(BaseModel):
 
 JobParams = Annotated[
     Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams,
-          CollectFiringsParams],
+          CollectFiringsParams, CircuitParams],
     Field(discriminator="kind"),
 ]
 
@@ -439,6 +462,14 @@ class ControlRun(BaseModel):
     kl_divergence: float
 
 
+class ControlQuality(BaseModel):
+    """How alike the controls of a whole circuit are to it (ADR-008 decision 9)."""
+
+    within_half: float = Field(description="Share of control features with an activation within 50% of the one they replace")
+    same_layer: float = Field(description="Share of control features in the same layer as the one they replace")
+    total_activation: float = Field(description="Median over controls: summed activation, as a share of the circuit's")
+
+
 class Evidence(BaseModel):
     """ADR-004 decision 7. Filled in by the API (it has the graphs and the dictionary)."""
 
@@ -475,6 +506,9 @@ class InterveneResult(BaseModel):
     applied: list[AppliedIntervention] | None = None
     controls: list[ControlRun] | None = None
     controls_note: str | None = Field(default=None, description="Why fewer controls ran than asked, if so")
+    control_match: ControlMatch = "close"
+    control_quality: ControlQuality | None = Field(default=None, description="Only for control_match 'loose'")
+    circuit_job_id: str | None = Field(default=None, description="The candidate circuit this tested")
     out_of_range: bool = False
     evidence: Evidence | None = None
     reproduction: Reproduction | None = None
@@ -493,9 +527,67 @@ class CollectFiringsResult(BaseModel):
     features: list[FeatureFirings]
 
 
+class CircuitFeature(BaseModel):
+    id: str
+    layer: int
+    position: int
+    feature: int
+    activation: float
+    importance: float = Field(description="Throughput: share of the explained influence that passes through it")
+    influence: float = Field(description="Share of everything that drives the output that passes through it")
+    traceable: float = Field(description="Share of its own input that features trace back to the words")
+    net: float = Field(description="Influence with signs kept: above 0 it raises the output, below 0 it lowers it")
+    direct: float = Field(description="Edge weight straight to the output")
+    times_typical: float | None = Field(default=None, description="Influence / median influence in this graph")
+    broad: bool | None = Field(default=None, description="Fires on over 1% of all text; None = not known")
+
+
+class CircuitGroup(BaseModel):
+    """Circuit features at one word with similar connections. A single feature is a group of one."""
+
+    position: int
+    members: list[str] = Field(description="Feature ids, most important first")
+    importance: float = Field(description="Share of the explained influence that passes through any member")
+
+
+class CircuitPathway(BaseModel):
+    nodes: list[str] = Field(description="Node ids from the input word to the output")
+    weights: list[float] = Field(description="The weight of each connection along it")
+    share: float = Field(description="Of the explained influence")
+    sign: Literal[-1, 1] = Field(description="-1 = pushes the output down")
+    n_features: int = Field(description="0 = straight from a word to the output, 1 = a short cut through one feature")
+    in_circuit: bool
+
+
+class CircuitResult(BaseModel):
+    """A candidate circuit: an estimate from the graph, not evidence that it matters (ADR-008)."""
+
+    kind: Literal["circuit"] = "circuit"
+    graph_job_id: str
+    input_tokens: list[str]
+    target: TokenProb
+    size: int
+    exclude_broad: bool = False
+    excluded: list[FeatureRef] = Field(default_factory=list)
+    features: list[CircuitFeature] = Field(description="Most important first")
+    groups: list[CircuitGroup]
+    edges: list[GraphEdge] = Field(description="Among the circuit, the words and the output, strongest first")
+    n_edges: int
+    pathways: list[CircuitPathway] = Field(description="The strongest in the whole graph and inside the circuit")
+    share_carried: float = Field(description="Of the explained influence, including what goes straight from a word")
+    share_direct: float = Field(description="Of the explained influence: straight from a word to the output")
+    share_unexplained: float = Field(description="Of everything that drives the output: passes through error nodes")
+    replacement_score: float | None = None
+    completeness_score: float | None = None
+    n_graph_features: int
+    n_broad: int | None = None
+    method: str
+    group_similarity: float
+
+
 JobResult = Annotated[
     Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult,
-          CollectFiringsResult],
+          CollectFiringsResult, CircuitResult],
     Field(discriminator="kind"),
 ]
 

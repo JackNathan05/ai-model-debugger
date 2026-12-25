@@ -143,6 +143,20 @@ though "Japan" is never written in the prompt?
 - **Reproduce** re-runs a saved intervention with exactly the same settings and checks that
   the numbers match.
 
+### Circuits
+
+A **candidate circuit** is a small set of features that carries much of the influence on one output token.
+Build an attribution graph first, then use the **Circuits** panel below it:
+
+1. Choose the output token and click **Find circuit**. It takes a few seconds and does not use the GPU.
+2. Read the three numbers at the top. A circuit usually carries only 9% to 17% of what features can
+   explain, and features cannot explain about 60% of the output at all.
+3. Click a box to see it in the graph. **Show in graph** highlights the whole circuit.
+4. **Find an alternative** looks for another circuit that uses none of the same features.
+5. **Test this circuit** switches all its features off in the real model and compares the effect with 10 random
+   sets. Only evidence level 2 makes it a *tested* circuit, and even then it is not the only one.
+6. **Compare with other circuits** shows which features two circuits share, and which repeat across prompts.
+
 ## 5. Reports, export and deleting
 
 At the bottom of an open experiment:

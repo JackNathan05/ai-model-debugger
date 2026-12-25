@@ -5,7 +5,7 @@ export type DType = "float32" | "float16" | "bfloat16";
 export type ModelRole = "development" | "reference";
 export type OffloadMode = "none" | "cpu" | "disk";
 
-export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene";
+export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type ErrorCode =
@@ -211,9 +211,24 @@ export interface InterveneParams {
   capture_changes?: boolean;
   /** Set by POST /api/jobs/{id}/reproduce. */
   reproduces_job_id?: string | null;
+  /** The candidate circuit this tests: exactly its features, all suppressed (ADR-008). */
+  circuit_job_id?: string | null;
 }
 
-export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams;
+/** Find a candidate circuit in a saved graph (contracts.CircuitParams). Does not use the GPU. */
+export interface CircuitParams {
+  kind: "circuit";
+  prompt: string;
+  graph_job_id: string;
+  /** null = the graph's most likely output token. */
+  target_token_id?: number | null;
+  size?: number;
+  exclude_broad?: boolean;
+  /** Features to leave out at every word, to get an alternative circuit. */
+  exclude?: { layer: number; feature: number }[];
+}
+
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams | CircuitParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -322,7 +337,7 @@ export interface AttributeResult {
 
 /** Results of job kinds the UI does not render yet are kept opaque. */
 export interface OtherResult {
-  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene">;
+  kind: Exclude<JobType, "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit">;
   [key: string]: unknown;
 }
 
@@ -410,9 +425,107 @@ export interface InterveneResult {
   controls?: ControlRun[] | null;
   /** Why fewer controls ran than asked, if so. */
   controls_note?: string | null;
+  /** The circuit this tested, and how alike its random control sets are to it. */
+  circuit_job_id?: string | null;
+  control_quality?: { within_half: number; same_layer: number; total_activation: number } | null;
   out_of_range?: boolean;
   evidence?: Evidence | null;
   reproduction?: Reproduction | null;
+}
+
+export interface CircuitFeature {
+  id: string;
+  layer: number;
+  position: number;
+  feature: number;
+  activation: number;
+  /** Share of the explained influence that passes through it. */
+  importance: number;
+  influence: number;
+  traceable: number;
+  /** Above 0 it raises the output, below 0 it lowers it. */
+  net: number;
+  direct: number;
+  times_typical?: number | null;
+  /** Fires on over 1% of all text; null = not known. */
+  broad?: boolean | null;
+}
+
+/** Circuit features at one word with similar connections. A single feature is a group of one. */
+export interface CircuitGroup {
+  position: number;
+  members: string[];
+  importance: number;
+}
+
+export interface CircuitPathway {
+  /** From the input word to the output. */
+  nodes: string[];
+  /** Weight of each connection along it. */
+  weights: number[];
+  share: number;
+  /** -1 = pushes the output down. */
+  sign: number;
+  n_features: number;
+  in_circuit: boolean;
+}
+
+/** A candidate circuit (contracts.CircuitResult): an estimate from the graph, not evidence that it matters. */
+export interface CircuitResult {
+  kind: "circuit";
+  graph_job_id: string;
+  input_tokens: string[];
+  target: TokenProb;
+  size: number;
+  exclude_broad: boolean;
+  excluded: { layer: number; feature: number }[];
+  features: CircuitFeature[];
+  groups: CircuitGroup[];
+  edges: GraphEdge[];
+  n_edges: number;
+  pathways: CircuitPathway[];
+  share_carried: number;
+  share_direct: number;
+  share_unexplained: number;
+  replacement_score?: number | null;
+  completeness_score?: number | null;
+  n_graph_features: number;
+  n_broad?: number | null;
+  method: string;
+  group_similarity: number;
+}
+
+/** One saved circuit, as listed by GET /api/experiments/{id}/circuits. */
+export interface CircuitSummary {
+  job_id: string;
+  experiment_id: string;
+  prompt: string;
+  created_at: string;
+  /** Best evidence level a test of it reached; null = not tested. */
+  evidence_level: number | null;
+  graph_job_id: string;
+  target: TokenProb;
+  size: number;
+  n_features: number;
+  share_carried: number;
+  exclude_broad: boolean;
+  is_alternative: boolean;
+}
+
+/** A feature in the circuits of two or more prompts. */
+export interface CircuitPattern {
+  layer: number;
+  feature: number;
+  broad?: boolean | null;
+  n_prompts: number;
+  uses: { job_id: string; prompt: string; target: string; words: (string | null)[]; importance: number }[];
+}
+
+export interface CircuitList {
+  circuits: CircuitSummary[];
+  n_prompts: number;
+  /** Only filled when circuits of all prompts were asked for. */
+  patterns: CircuitPattern[];
 }
 
 export type JobResult =
@@ -421,6 +534,7 @@ export type JobResult =
   | ExtractFeaturesResult
   | AttributeResult
   | InterveneResult
+  | CircuitResult
   | OtherResult;
 
 // ---- Activation inspector (GET /api/jobs/{id}/activations) ---------------

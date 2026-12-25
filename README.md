@@ -24,6 +24,8 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   fires, and an optional plain-language description written by Claude.
 - **Attribution graphs:** which features and tokens drive a chosen output token, with pruning,
   filtering and on-demand loading of hidden connections.
+- **Circuits:** find the small set of features that carries the most influence on an output, look for
+  alternatives, test it, and compare it across prompts.
 - **Interventions:** suppress, scale, set or patch features, alone or in groups, and compare
   the output with the original, with matched random controls and an evidence level.
 - **Research record:** write down a hypothesis and what the evidence showed.

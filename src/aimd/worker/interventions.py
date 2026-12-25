@@ -7,7 +7,9 @@ matched control features.
 
 from __future__ import annotations
 
+import math
 import random
+import statistics
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Iterable, Sequence
@@ -15,6 +17,7 @@ from typing import Callable, Iterable, Sequence
 from aimd.contracts import (
     ActivationChange,
     AppliedIntervention,
+    ControlQuality,
     ErrorCode,
     FeatureIntervention,
     InterveneParams,
@@ -24,6 +27,7 @@ from aimd.worker import JobFailure
 
 MAX_CHANGED_FEATURES = 20
 CONTROL_WINDOW = 0.5  # controls have a clean activation within ±50% of the target's
+NEAREST = 8  # loose controls pick at random among this many of the closest activations
 
 # (layer, position, feature) -> clean activation on this prompt
 CleanFn = Callable[[int, int, int], float]
@@ -205,6 +209,73 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
     if len(plans) < n:
         note = _controls_note(applied, pools, len(plans), n, bool(positions))
     return plans, note
+
+
+def pick_circuit_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: int, seed: int,
+                          positions: Sequence[int], layers: Sequence[int],
+                          ) -> tuple[list[ControlPlan], ControlQuality | None, str | None]:
+    """Loosely matched controls for a whole circuit (ADR-008 decision 9).
+
+    Each control swaps every circuit feature for a random active feature that is not in the circuit,
+    in the same layer, or the nearest of ``layers`` that has one left. The pick is at random among the
+    NEAREST closest activations, so similar ones are preferred but not required. Each control is a
+    different set of features, though two controls may share some.
+    """
+    if n <= 0:
+        return [], None, None
+    rng = random.Random(seed)
+    circuit = {(a.intervention.layer, a.intervention.position, a.intervention.feature) for a in applied}
+    pools = {layer: [(layer, pos, f, v) for pos in positions for f, v in sorted(active(layer, pos).items())
+                     if v > 0 and (layer, pos, f) not in circuit] for layer in sorted(set(layers))}
+    # The strongest features choose first: they have the fewest look-alikes.
+    order = sorted(range(len(applied)), key=lambda i: -applied[i].original_activation)
+
+    def distance(v: float, original: float) -> float:
+        return abs(math.log(v / original)) if original > 0 else v
+
+    plans: list[ControlPlan] = []
+    seen: set[frozenset] = set()
+    close = same = 0
+    totals: list[float] = []
+    for _ in range(n * 5):  # a repeat of an earlier set is thrown away and drawn again
+        if len(plans) == n:
+            break
+        picks: list[tuple[int, int, int, float] | None] = [None] * len(applied)
+        taken: set[tuple[int, int, int]] = set()
+        for i in order:
+            iv, original = applied[i].intervention, applied[i].original_activation
+            for layer in sorted(pools, key=lambda x: (abs(x - iv.layer), x)):
+                free = [c for c in pools[layer] if c[:3] not in taken]
+                if free:
+                    nearest = sorted(free, key=lambda c: (distance(c[3], original), c[:3]))[:NEAREST]
+                    picks[i] = rng.choice(nearest)
+                    taken.add(picks[i][:3])
+                    break
+        chosen = [p for p in picks if p is not None]
+        if len(chosen) < len(applied):
+            break  # not enough other active features for even one control
+        if frozenset(taken) in seen:
+            continue
+        seen.add(frozenset(taken))
+        ivs = []
+        for a, (layer, pos, f, v) in zip(applied, chosen):
+            value = v * a.intervention.value / a.original_activation if a.original_activation > 0 else 0.0
+            ivs.append(FeatureIntervention(layer=layer, position=pos, feature=f, value=value, op=a.intervention.op))
+            same += layer == a.intervention.layer
+            close += abs(v - a.original_activation) <= CONTROL_WINDOW * a.original_activation
+        origs = [v for *_, v in chosen]
+        totals.append(sum(origs) / max(sum(a.original_activation for a in applied), 1e-12))
+        plans.append(ControlPlan(ivs, origs))
+
+    note = None
+    if len(plans) < n:
+        head = "No controls ran" if not plans else f"Only {len(plans)} of the {n} requested controls ran"
+        note = f"{head}: this prompt has too few other active features to build more sets of {len(applied)}."
+    if not plans:
+        return [], None, note
+    count = len(plans) * len(applied)
+    return plans, ControlQuality(within_half=round(close / count, 4), same_layer=round(same / count, 4),
+                                 total_activation=round(statistics.median(totals), 4)), note
 
 
 def _controls_note(applied, pools, ran: int, wanted: int, all_tokens: bool) -> str:

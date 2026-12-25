@@ -62,6 +62,7 @@ Behavior:
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
 | GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
 | GET | `/api/jobs/{job_id}/graph/neighbours` | `?node&direction=in\|out&limit=1..200 (25)&offset` | `{total, offset, limit, edges, nodes}`: connections of `node` that the displayed graph left out, strongest first, from the graph's saved reserve. 404 for graphs built before reserves were saved; 409 if the job's result hasn't been fetched yet |
+| GET | `/api/experiments/{id}/circuits` | `?all_prompts=false` | `{circuits, n_prompts, patterns}`: saved circuits, newest first, each with the best evidence level a test of it reached. With `all_prompts=true`, also those of other experiments on the same model and feature set, and `patterns`: features in the circuits of two or more prompts (see Circuits) |
 | DELETE | `/api/experiments/{id}` | | `{"deleted": true, "experiment_id", "jobs_deleted", "worker_files_deleted"}`. Removes the experiment, its jobs and their stored files. 409 while any of its jobs is queued or running, 404 for unknown experiments (see "Experiment data") |
 | GET | `/api/experiments/{id}/report` | `?format=html\|md` (`html`) | The experiment report as a download (`Content-Disposition: attachment`), built from saved results only |
 | GET | `/api/experiments/{id}/export` | `?activations=true\|false` (`false`) | A zip of the experiment, its jobs, saved results and the report in both formats |
@@ -139,6 +140,16 @@ ReLU and JumpReLU transcoders are supported. Routes: [feature-dictionary.md](fea
 `AttributeParams` takes `target_tokens` (strings, each must be exactly one token, usually with a leading space) and/or `target_token_ids`; together at most 10. With neither, the worker explains the most likely next tokens (up to 95% of the probability, at most 10). A string that splits into several tokens fails with 400 `invalid_request` before any GPU work.
 
 The worker returns the displayed graph (at most 200 feature nodes and 3,000 edges) plus a **reserve**: every edge that survived `prune_graph` but was cut by those caps, and each surviving node's 10 strongest incoming and outgoing edges from the full adjacency matrix, capped at 50,000 edges. The API stores the reserve separately (`<job_id>.graph-reserve`) on the first result fetch and strips it from `/api/jobs/{job_id}/result`; the `pruning` dict records the rule and counts. Semantics: [ADR-003](../PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md).
+
+### Circuits
+
+Semantics: [ADR-008](../PRD_and_Documentation/ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md). A `circuit` job reads the full graph the worker saved for an attribute job and picks the features that carry the most influence on one output token. It runs on the CPU and never loads the model. The same graph and settings always give the same circuit.
+
+**Request** (`CircuitParams`): `graph_job_id` (an attribute job of the same experiment), `target_token_id` (`null` = the graph's most likely output), `size` (1 to 64, default 20), `exclude_broad` (400 if the feature set has no example texts, since broad features are then unknown), and `exclude[]` of `{layer, feature}`, used to find an alternative. The API fills `broad` and `input_tokens`. If the worker no longer has the graph file, build the graph again.
+
+**Result** (`CircuitResult`): `features[]` (`importance` = throughput, `influence`, `traceable`, `net`, `direct`, `broad`), `groups[]` (same word, connection cosine at least 0.5), `edges[]`, `pathways[]` (`share`, `sign`, `n_features`, `in_circuit`), `share_carried` and `share_direct` (of the influence features can explain), `share_unexplained` (of everything), and the graph's scores.
+
+**Testing one:** an intervene job with `circuit_job_id` set, suppressing exactly that circuit's features; anything else is a 400. The API sets the target token and `control_match: "loose"` (ADR-004 Amendment 2), and ignores any `control_match` a client sends. The result carries `control_quality` (`within_half`, `same_layer`, `total_activation`).
 
 ### Interventions
 

@@ -327,6 +327,21 @@ at the same layer, but in a different place. The results show which token each c
 Revisit this if Gemma Scope, which has more active features per token, makes same-token
 controls routinely available.
 
+## Amendment 2 (2026-12-25, accepted by Jack with ADR-008): looser controls for whole circuits
+
+**Change.** When an intervention switches off exactly the features of a saved circuit, each of its
+10 controls swaps every feature for a random active feature outside the circuit: in the same layer
+where possible, picked among the 8 closest activations, without requiring ±50%. The result
+reports how close the match was. Every other intervention keeps the rule above, and the other
+conditions for level 2 are unchanged.
+
+**Why.** Ten close matches for 10 or more features at once do not exist on these prompts: no set
+got more than 7 (ADR-008, finding 12), so level 2 was out of reach whatever the effect.
+
+**Cost.** The controls add up to 78% to 92% of the circuit's total activation, so they are
+slightly weaker than what they are compared with. Level 2 for a circuit is weaker evidence than level 2 for
+one feature.
+
 ## Revisit If
 
 - The thresholds misclassify known effects when checked on Gemma 2 2B and the published

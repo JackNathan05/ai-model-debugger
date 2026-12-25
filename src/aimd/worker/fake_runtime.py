@@ -28,6 +28,7 @@ from aimd.contracts import (
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
+    CircuitParams,
     CollectFiringsParams,
     CollectFiringsResult,
     ControlRun,
@@ -53,6 +54,7 @@ from aimd.contracts import (
 from aimd.registry import Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker import interventions as ivx
+from aimd.worker.circuits import CircuitGraph, find_circuit
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 BOS_ID = 0
@@ -95,6 +97,7 @@ class FakeRuntime:
         self.delay_s = delay_s
         self.loaded: LoadConfig | None = None
         self.load_count = 0
+        self.graphs: dict[str, tuple[list[int], AttributeResult]] = {}  # by job id, for circuit jobs
         self.last_tokens: list[int] | None = None  # for tests: ids the last job actually ran on
         self._hooks: list[float] = []  # logit shifts of interventions in progress (see _hooked)
 
@@ -157,6 +160,10 @@ class FakeRuntime:
     # ------------------------------------------------------------------ run
     def run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
         model, tc = resolve_load(self.registry, request.load)
+        if isinstance(request.params, CircuitParams):  # like the real one: never loads the model
+            result, ids = self._circuit(request.params)
+            progress(1.0, "done")
+            return RunOutcome(result, self._repro(request, ids, 0, None), "dry run (fake results)")
         progress(0.05, "loading model")
         self._ensure_loaded(request)
         if isinstance(request.params, CollectFiringsParams):
@@ -193,6 +200,7 @@ class FakeRuntime:
             result = self._extract(ids, strs, p, model, tc)
         elif isinstance(p, AttributeParams):
             result = self._attribute(ids, strs, p, model, tc)
+            self.graphs[job_id] = (ids, result)
         elif isinstance(p, InterveneParams):
             if p.generation is not None:
                 seed, generation = p.generation.seed, p.generation
@@ -212,6 +220,34 @@ class FakeRuntime:
                 (c, pos, 0.5 + _h("fire", r.layer, r.feature, c, pos) % 100 / 10)
                 for c, toks in enumerate(p.contexts) for pos in range(1, len(toks))
                 if _h("on", r.layer, r.feature, c, pos) % 20 == 0]) for r in p.features])
+
+    def _circuit(self, p: CircuitParams):
+        """The real circuit engine on the fake graph (shown and hidden nodes)."""
+        if p.graph_job_id not in self.graphs:
+            raise JobFailure(ErrorCode.not_found, "This worker no longer has the saved graph file.", "Build the graph again.")
+        ids, r = self.graphs[p.graph_job_id]
+        hidden = r.reserve or {"nodes": [], "edges": []}
+        nodes = {n.id: n for n in [*r.nodes, *(GraphNode(**n) for n in hidden["nodes"])]}
+        feats = [n for n in nodes.values() if n.kind == "feature"]
+        n_layers = 1 + max(n.layer for n in feats)
+        n_err, n_out = n_layers * len(ids), len(r.logit_targets)
+        n = len(feats) + n_err + len(ids) + n_out
+        at = {f.id: i for i, f in enumerate(feats)}
+        at |= {f"e:L{i // len(ids)}:P{i % len(ids)}": len(feats) + i for i in range(n_err)}
+        at |= {f"t:P{i}": len(feats) + n_err + i for i in range(len(ids))}
+        at |= {f"l:{t.token_id}": n - n_out + i for i, t in enumerate(r.logit_targets)}
+        a = np.zeros((n, n), dtype=np.float32)
+        names = [x["id"] for x in hidden["nodes"]]
+        for s, t, w in [*((e.source, e.target, e.weight) for e in r.edges),
+                        *((names[s], names[t], w) for s, t, w in hidden["edges"])]:
+            # The made-up hidden edges ignore layer order; a real graph only has edges to later layers.
+            if nodes[s].kind != "feature" or nodes[t].kind != "feature" or nodes[s].layer < nodes[t].layer:
+                a[at[t], at[s]] = w
+        g = CircuitGraph(adjacency=a, features=np.array([(f.layer, f.position, f.feature) for f in feats]),
+                         activations=np.array([f.activation for f in feats]), n_errors=n_err, n_pos=len(ids),
+                         targets=r.logit_targets, replacement_score=r.pruning["replacement_score"],
+                         completeness_score=r.pruning["completeness_score"])
+        return find_circuit(g, p), ids
 
     def _repro(self, request: JobRequest, ids: list[int], seed: int, generation) -> ReproMetadata:
         model, tc = resolve_load(self.registry, request.load)
@@ -461,10 +497,17 @@ class FakeRuntime:
                 changed_features=self._changes(ids, ivs, width, n_layers, effect) if p.capture_changes else [],
                 seconds=round(time.perf_counter() - t0, 4)))
 
-        controls, note = None, None
+        controls, note, quality = None, None, None
         if p.controls > 0:
-            plans, note = ivx.pick_controls(applied, lambda l, pos: self._active(ids, l, pos, width),
-                                            p.controls, p.control_seed, positions=range(1, len(ids)))
+            def active(layer: int, pos: int) -> dict[int, float]:
+                return self._active(ids, layer, pos, width)
+
+            if p.control_match == "loose":
+                plans, quality, note = ivx.pick_circuit_controls(
+                    applied, active, p.controls, p.control_seed, positions=range(1, len(ids)), layers=range(n_layers))
+            else:
+                plans, note = ivx.pick_controls(applied, active, p.controls, p.control_seed,
+                                                positions=range(1, len(ids)))
             controls = []
             for plan in plans:
                 with self._hooked(self._effect(ids, plan.tuples(), width, False)):
@@ -478,7 +521,8 @@ class FakeRuntime:
             freeze_attention=first.mode == "frozen", baseline_top_k=first.baseline_top_k,
             modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
             generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
-            target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note)
+            target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note,
+            control_match=p.control_match, control_quality=quality, circuit_job_id=p.circuit_job_id)
 
 
 def fake_weight(layer: int, feature: int) -> float:

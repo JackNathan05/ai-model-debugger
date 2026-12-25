@@ -20,6 +20,7 @@
 //   top token one way, scaling it up moves it the other (which way depends on the feature number).
 
 import { summarizeVector } from "./activations";
+import { mockCircuit } from "./circuitMock";
 import { applyTargets, attachReserve, bigGraphFor, mockGraphSummary, mockNeighbours } from "./graphMock";
 import { SAFETY_MARGIN, breakdownTotal, estimateMemory, transcodersFor } from "./logic";
 import type {
@@ -32,6 +33,10 @@ import type {
   Reproduction,
   AttributeParams,
   AttributeResult,
+  CircuitList,
+  CircuitPattern,
+  CircuitResult,
+  CircuitSummary,
   GraphEdge,
   GraphNode,
   DictionaryFeature,
@@ -435,12 +440,13 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
       ? `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(3)} (thresholds: 5 points or KL 0.01).`
       : `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(4)}: below both thresholds (5 points, KL 0.01).`,
   ];
+  const kind = params.circuit_job_id ? "random sets of similar features" : "matched controls";
   const beaten = controls.filter((c) => Math.abs(main.delta_target_prob) > Math.abs(c.delta_target_prob)).length;
   if (controls.length > 0) {
     reasons.push(
       beaten === controls.length
-        ? `Larger than all ${controls.length} matched controls.`
-        : `Larger than only ${beaten} of ${controls.length} matched controls, so a similar edit to other features here can do as much.`,
+        ? `Larger than all ${controls.length} ${kind}.`
+        : `Larger than only ${beaten} of ${controls.length} ${kind}, so a similar edit to other features here can do as much.`,
     );
   } else {
     reasons.push("No matched controls were run, so specificity was not checked.");
@@ -460,7 +466,7 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
     level = 1;
     reasons.push("A value is outside the feature's usual range, so the evidence counts as level 1 at most.");
   }
-  const labels = ["No measurable effect on this prompt", "Changes the output on this prompt", "Specific effect on this prompt: larger than 10 matched controls"];
+  const labels = ["No measurable effect on this prompt", "Changes the output on this prompt", `Specific effect on this prompt: larger than 10 ${kind}`];
   const evidence: Evidence = {
     level,
     label: labels[level]!,
@@ -495,6 +501,8 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
     out_of_range: outOfRange,
     evidence,
     reproduction,
+    circuit_job_id: params.circuit_job_id ?? null,
+    control_quality: params.circuit_job_id ? { within_half: 0.9, same_layer: 1, total_activation: 0.85 } : null,
   };
   return { result, tokenIds: ids };
 }
@@ -708,6 +716,13 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
     outcome = fakeIntervene(params, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId), exp.id);
   } else if (params.kind === "attribute") {
     outcome = mockAttributeExtras(fakeGraph(params.prompt, r.model.n_layers, exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId)), params);
+  } else if (params.kind === "circuit") {
+    const from = jobs.get(params.graph_job_id);
+    const graph = from && "result" in from.outcome && from.outcome.result.kind === "attribute" ? (from.outcome.result as AttributeResult) : null;
+    const found = graph ? mockCircuit(graph, params, (l, f) => (mockDictionaryFeature(l, f)?.frequency ?? 0) >= 0.01) : "The graph was not found.";
+    outcome = typeof found === "string"
+      ? { error: { code: "invalid_request", message: found, hint: null } }
+      : { result: found, tokenIds: exp.input_token_ids ?? [] };
   } else if (params.kind === "extract_features") {
     const ids = exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId);
     outcome = fakeFeatures(params.prompt, r.model.n_layers, params.prompt.includes("#retokenize") ? [1, ...ids] : ids);
@@ -981,8 +996,8 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     const exp = experiments.get(decodeURIComponent(m[1]!));
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
     const body = await readBody<{ params: JobParams }>(init);
-    if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute", "intervene"].includes(body.params.kind)) {
-      return apiError(400, "invalid_request", "The mock backend only implements generate, capture_activations, extract_features, attribute and intervene jobs.");
+    if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute", "intervene", "circuit"].includes(body.params.kind)) {
+      return apiError(400, "invalid_request", "The mock backend does not implement this kind of job.");
     }
     if (body.params.kind === "intervene" && !(body.params.interventions?.length > 0)) {
       return json(422, { detail: [{ loc: ["body", "params", "intervene", "interventions"], msg: "List should have at least 1 item" }] });
@@ -1131,6 +1146,41 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       .filter(({ info }) => info.status === "succeeded")
       .sort((a, b) => Date.parse(b.info.created_at) - Date.parse(a.info.created_at))
       .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
+    return json(200, list);
+  }
+  if (method === "GET" && (m = path.match(/^\/api\/experiments\/([^/]+)\/circuits$/))) {
+    const id = decodeURIComponent(m[1]!);
+    const exp = experiments.get(id);
+    if (!exp) return apiError(404, "not_found", "Experiment not found.");
+    const all = url.searchParams.get("all_prompts") === "true";
+    const done = [...jobs.values()].filter((j) => refresh(j, now).status === "succeeded" && "result" in j.outcome);
+    const result = (j: MockJob) => (j.outcome as { result: JobResult }).result;
+    const found = done.filter((j) => {
+      const e = experiments.get(j.info.experiment_id);
+      return j.params.kind === "circuit" && (all ? e?.load.transcoder_set_id === exp.load.transcoder_set_id : e?.id === id);
+    }).reverse();
+    const circuits: CircuitSummary[] = found.map((j) => {
+      const r = result(j) as CircuitResult;
+      const levels = done.map(result).flatMap((t) => (t.kind === "intervene" && t.circuit_job_id === j.info.job_id && t.evidence ? [t.evidence.level] : []));
+      return {
+        job_id: j.info.job_id, experiment_id: j.info.experiment_id, prompt: j.params.prompt, created_at: j.info.created_at,
+        evidence_level: levels.length ? Math.max(...levels) : null, graph_job_id: r.graph_job_id, target: r.target, size: r.size,
+        n_features: r.features.length, share_carried: r.share_carried, exclude_broad: r.exclude_broad, is_alternative: r.excluded.length > 0,
+      };
+    });
+    const uses = new Map<string, CircuitPattern>();
+    for (const j of all ? found : []) {
+      const r = result(j) as CircuitResult;
+      for (const f of r.features) {
+        const p = uses.get(`${f.layer}:${f.feature}`) ?? { layer: f.layer, feature: f.feature, broad: f.broad, n_prompts: 0, uses: [] };
+        if (!p.uses.some((u) => u.prompt === j.params.prompt)) {
+          p.uses.push({ job_id: j.info.job_id, prompt: j.params.prompt, target: r.target.token, words: [r.input_tokens[f.position] ?? null], importance: f.importance });
+        }
+        p.n_prompts = p.uses.length;
+        uses.set(`${f.layer}:${f.feature}`, p);
+      }
+    }
+    const list: CircuitList = { circuits, n_prompts: new Set(circuits.map((c) => c.prompt)).size, patterns: [...uses.values()].filter((p) => p.n_prompts > 1) };
     return json(200, list);
   }
   if (method === "POST" && (m = path.match(/^\/api\/jobs\/([^/]+)\/reproduce$/))) {

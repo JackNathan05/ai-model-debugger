@@ -28,6 +28,8 @@ from aimd.contracts import (
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
+    CircuitParams,
+    CircuitResult,
     CollectFiringsParams,
     CollectFiringsResult,
     ErrorCode,
@@ -51,6 +53,7 @@ from aimd.contracts import (
 )
 from aimd.registry import DType, Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
+from aimd.worker.circuits import CircuitGraph, find_circuit
 
 log = logging.getLogger("aimd.worker.runtime")
 
@@ -209,6 +212,21 @@ def build_reserve(A: torch.Tensor, prune_nodes: torch.Tensor, prune_edges: torch
         top = torch.argsort(score, descending=True)[:max_edges]
         tgt, src, w = tgt[top], src[top], w[top]
     return tgt, src, w
+
+
+def circuit_graph(graph) -> CircuitGraph:
+    """A saved circuit-tracer graph in the form circuit discovery reads."""
+    from circuit_tracer.graph import compute_graph_scores
+
+    replacement, completeness = compute_graph_scores(graph)
+    return CircuitGraph(
+        adjacency=graph.adjacency_matrix.float().cpu().numpy(),
+        features=graph.active_features[graph.selected_features].cpu().numpy(),
+        activations=graph.activation_values[graph.selected_features].float().cpu().numpy(),
+        n_errors=int(graph.cfg.n_layers) * int(graph.n_pos), n_pos=int(graph.n_pos),
+        targets=[TokenProb(token=t.token_str, token_id=int(t.vocab_idx), prob=float(q))
+                 for t, q in zip(graph.logit_targets, graph.logit_probabilities.tolist())],
+        replacement_score=round(replacement, 4), completeness_score=round(completeness, 4))
 
 
 class TorchRuntime:
@@ -394,7 +412,11 @@ class TorchRuntime:
     def _run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
         p = request.params
         job_type = JobType(p.kind)
-        model_spec, tc = resolve_load(self.registry, request.load)
+        if isinstance(p, CircuitParams):  # reads a saved graph on the CPU; the model stays as it is
+            result, ids = self._circuit(p, request.input_token_ids, progress)
+            progress(1.0, "done")
+            return RunOutcome(result, self._repro(request, ids))
+        _, tc = resolve_load(self.registry, request.load)
         model = self._ensure_loaded(request.load, job_type, progress)
         if isinstance(p, CollectFiringsParams):
             tokens = torch.empty(0, dtype=torch.long)  # no prompt: it runs on the texts in the request
@@ -410,14 +432,7 @@ class TorchRuntime:
             seed, generation = p.generation.seed, p.generation
         torch.manual_seed(seed)
 
-        repro = ReproMetadata(
-            model_id=model_spec.id, model_revision=model_spec.revision,
-            transcoder_set_id=tc.id, transcoder_revision=tc.revision,
-            dtype=request.load.dtype, lazy_encoder=request.load.lazy_encoder,
-            lazy_decoder=request.load.lazy_decoder, offload=request.load.offload,
-            seed=seed, generation=generation, input_token_ids=ids, tokenizer_repo=model_spec.hf_repo,
-            software=self.software(), worker_id=self.worker_id, device_name=self.device_name(),
-        )
+        repro = self._repro(request, ids, seed, generation)
         progress(0.1, f"running {job_type.value}")
         if isinstance(p, GenerateParams):
             result = self._generate(model, tokens, strs, p)
@@ -435,6 +450,17 @@ class TorchRuntime:
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
         progress(1.0, "done")
         return RunOutcome(result, repro)
+
+    def _repro(self, request: JobRequest, ids: list[int], seed: int = 0, generation=None) -> ReproMetadata:
+        model_spec, tc = resolve_load(self.registry, request.load)
+        return ReproMetadata(
+            model_id=model_spec.id, model_revision=model_spec.revision,
+            transcoder_set_id=tc.id, transcoder_revision=tc.revision,
+            dtype=request.load.dtype, lazy_encoder=request.load.lazy_encoder,
+            lazy_decoder=request.load.lazy_decoder, offload=request.load.offload,
+            seed=seed, generation=generation, input_token_ids=ids, tokenizer_repo=model_spec.hf_repo,
+            software=self.software(), worker_id=self.worker_id, device_name=self.device_name(),
+        )
 
     # ------------------------------------------------------------------ helpers
     def _top_k(self, model, probs: torch.Tensor, k: int = TOP_K) -> list[TokenProb]:
@@ -596,6 +622,23 @@ class TorchRuntime:
         result = self._graph_to_result(graph, strs, storage_ref, prune_graph)
         result.pruning["target_mode"] = "chosen" if target_ids else "auto"
         return result
+
+    def _circuit(self, p: CircuitParams, token_ids: list[int] | None,
+                 progress: ProgressFn) -> tuple[CircuitResult, list[int]]:
+        path = self.data_dir / "graphs" / f"{p.graph_job_id}.pt"
+        if not path.is_file():
+            raise JobFailure(ErrorCode.not_found, "This worker does not have the saved graph file.",
+                             "Build the graph again, then look for its circuit.")
+        from circuit_tracer.graph import Graph
+
+        progress(0.1, "reading the saved graph")
+        graph = Graph.from_pt(str(path))
+        ids = [int(t) for t in graph.input_tokens.tolist()]
+        if token_ids is not None and ids != list(token_ids):
+            raise JobFailure(ErrorCode.invalid_request, "The saved graph was built from different tokens than this experiment.",
+                             "Build the graph again, then look for its circuit.")
+        progress(0.5, "looking for the circuit")
+        return find_circuit(circuit_graph(graph), p), ids
 
     @staticmethod
     def _graph_to_result(graph, strs, storage_ref, prune_graph) -> AttributeResult:

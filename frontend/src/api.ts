@@ -3,6 +3,9 @@
 import {
   type AttributeParams,
   type AttributeResult,
+  type CircuitList,
+  type CircuitParams,
+  type CircuitResult,
   TERMINAL_STATUSES,
   type ActivationQuery,
   type ActivationView,
@@ -316,6 +319,29 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
         throw new ApiError("internal", `Expected an attribute result but got "${result.kind}".`);
       }
       return result as AttributeResult;
+    },
+
+    /** Saved circuits, newest first; allPrompts adds those of other experiments and the repeated features. */
+    listCircuits: (experimentId: string, allPrompts = false, signal?: AbortSignal) =>
+      request<CircuitList>("GET", `/experiments/${encodeURIComponent(experimentId)}/circuits${allPrompts ? "?all_prompts=true" : ""}`, undefined, signal),
+
+    async getCircuit(jobId: string, signal?: AbortSignal): Promise<CircuitResult> {
+      const result = await api.getJobResult(jobId, signal);
+      if (result.kind !== "circuit") throw new ApiError("internal", `Expected a circuit result but got "${result.kind}".`);
+      return result as CircuitResult;
+    },
+
+    /** Look for a circuit in a saved graph (runs on the worker's CPU, about 2 seconds). */
+    async runCircuit(
+      experimentId: string,
+      params: Omit<CircuitParams, "kind">,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
+    ): Promise<{ job: JobInfo; result: CircuitResult }> {
+      const submitted = await api.submitJob(experimentId, { ...params, kind: "circuit" }, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return { job, result: await api.getCircuit(job.job_id, cb.signal) };
     },
 
     /**

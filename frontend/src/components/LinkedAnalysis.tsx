@@ -1,8 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { featureSource, type InspectorSelection } from "../linking";
-import type { ExtractFeaturesResult, JobInfo } from "../types";
+import type { AttributeResult, ExtractFeaturesResult, JobInfo } from "../types";
 import { featureKey } from "../features";
 import { ActivationInspector } from "./ActivationInspector";
+import type { GraphHighlight } from "../circuits";
+import { CircuitPanel } from "./CircuitPanel";
 import { FeatureExplorer } from "./FeatureExplorer";
 import { useReportProgress } from "./modeContext";
 
@@ -38,6 +40,9 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
   const featuresRef = useRef<HTMLDivElement>(null);
   const graphRef = useRef<HTMLDivElement>(null);
   const [graphFocus, setGraphFocus] = useState<{ layer: number; feature: number; nonce: number } | null>(null);
+
+  const [graph, setGraph] = useState<{ job: JobInfo; result: AttributeResult } | null>(null);
+  const [highlight, setHighlight] = useState<(GraphHighlight & { nonce: number }) | null>(null);
 
   const scrollTo = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -111,6 +116,8 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
             initialJob={attributeJob}
             transcoderSetId={transcoderSetId ?? null}
             focusFeature={graphFocus}
+            onGraphShown={(job, result) => setGraph({ job, result })}
+            highlight={highlight}
             onOpenFeature={(layer, feature) => {
               setSelectedFeature(featureKey(layer, feature));
               scrollTo(featuresRef.current);
@@ -118,6 +125,20 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
           />
         </Suspense>
       </div>
+      <CircuitPanel
+        experimentId={experimentId}
+        prompt={prompt}
+        graph={graph}
+        transcoderSetId={transcoderSetId ?? null}
+        onShowInGraph={(h) => {
+          setHighlight((old) => ({ ...h, nonce: (old?.nonce ?? 0) + 1 }));
+          scrollTo(graphRef.current);
+        }}
+        onOpenFeature={(layer, feature) => {
+          setSelectedFeature(featureKey(layer, feature));
+          scrollTo(featuresRef.current);
+        }}
+      />
     </>
   );
 }

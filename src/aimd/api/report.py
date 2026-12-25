@@ -67,6 +67,7 @@ MAX_TOP_TOKENS = 10
 MAX_GRAPH_TARGETS = 3
 MAX_NODES = 5
 MAX_PATHS = 5
+MAX_CIRCUIT_PATHWAYS = 8
 MAX_APPLIED = 10
 MAX_CHANGED = 5
 MAX_REASONS = 12
@@ -259,6 +260,7 @@ class _Builder:
             self.output(),
             self.features(),
             self.graphs(),
+            self.circuits(),
             self.interventions(),
             self.record(),
             self.job_list(),
@@ -444,6 +446,66 @@ class _Builder:
                 out += f" ({signed(w)}) → "
         return out
 
+    # -- circuits ---------------------------------------------------------------------------
+    def circuits(self) -> Section:
+        s = Section("Candidate circuits", tag=ESTIMATED)
+        runs = self.finished(JobType.circuit)
+        if not runs:
+            s.add("note", "No circuit has a saved result.")
+            return s
+        s.add("p", "A candidate circuit is a small set of features that carries more of the graph's influence on one "
+                   "output token than others do. It is an estimate read off the attribution graph, not proof that the "
+                   "model works this way, and other sets of features can carry influence too. It counts as tested only "
+                   "when switching it off reaches evidence level 2.")
+        levels: dict[str, int] = {}
+        for _, r in self.finished(JobType.intervene):
+            if r.get("circuit_job_id") and r.get("evidence"):
+                key = r["circuit_job_id"]
+                levels[key] = max(int(r["evidence"].get("level", 0)), levels.get(key, 0))
+        self.labels_used = False
+        for i, (job, r) in enumerate(runs, 1):
+            s.children.append(self.circuit(i, job, r, levels.get(job.job_id)))
+        if self.labels_used:
+            s.add("note", "Feature descriptions in [brackets] are Claude-written, not verified, unless a person wrote or corrected them.", tag=GENERATED)
+        return s
+
+    def circuit(self, i: int, job: JobInfo, r: dict, level: int | None) -> Section:
+        target = tok(r["target"]["token"])
+        c = Section(f"Circuit {i}: explains {target}" + (" (alternative)" if r.get("excluded") else ""), tag=ESTIMATED)
+        feats = {f["id"]: f for f in r["features"]}
+        tested = ("not tested" if level is None else f"tested: evidence level {level}"
+                  + ("" if level >= 2 else ", so it is still only a candidate"))
+        c.add("kv", [
+            ("Job", f"{job.job_id}, finished {stamp(job.finished_at)}, from graph {r['graph_job_id']}"),
+            ("Status", tested),
+            ("Carries", f"{pct(r['share_carried'])} of the influence features can explain, including "
+                        f"{pct(r['share_direct'])} that goes straight from the words to the output"),
+            ("Features cannot explain", f"{pct(r['share_unexplained'])} of everything that drives the output"),
+            ("Replacement score of the graph", pct(r.get("replacement_score"))),
+            ("Settings", f"{len(feats)} features; broad features {'left out' if r.get('exclude_broad') else 'included'}"
+                         + (f"; {len(r['excluded'])} features of earlier circuits left out" if r.get("excluded") else "")),
+        ])
+        c.add("table", [[self.feature_name(f["layer"], f["feature"], f["position"]) + (" (broad)" if f.get("broad") else ""),
+                         pct(f["importance"]), "raises" if f["net"] >= 0 else "lowers"] for f in feats.values()],
+              headers=["Feature (token)", "Share of explained influence through it", f"Net effect on {target}"])
+        shared = [g for g in r.get("groups") or [] if len(g["members"]) > 1]
+        if shared:
+            c.add("p", "Features at one word with similar connections:")
+            c.add("list", [f"{_token_at(r['input_tokens'], g['position'])}: "
+                           + ", ".join(f"L{feats[m]['layer']}:{feats[m]['feature']}" for m in g["members"])
+                           + f" (together {pct(g['importance'])})" for g in shared])
+
+        def step(node_id: str) -> str:
+            if node_id.startswith("t:"):
+                return f"input {_token_at(r['input_tokens'], node_id[3:])} (token {node_id[3:]})"
+            return target if node_id.startswith("l:") else self.node_name({}, node_id)
+
+        c.add("table", [[" → ".join(step(n) for n in p["nodes"]), pct(p["share"]),
+                         "raises" if p["sign"] > 0 else "lowers", "yes" if p["in_circuit"] else "no"]
+                        for p in (r.get("pathways") or [])[:MAX_CIRCUIT_PATHWAYS]],
+              headers=["Strongest pathways", "Share", "Effect", "Through circuit features"])
+        return c
+
     # -- interventions ----------------------------------------------------------------------
     def interventions(self) -> Section:
         s = Section("Interventions", tag=OBSERVED)
@@ -469,6 +531,8 @@ class _Builder:
             what.append(f"{iv.get('op') or 'set'} L{iv.get('layer')}:{iv.get('feature')}")
         n_iv = len(applied or echo)
         title = f"Intervention {i}: " + ", ".join(what) + (f" and {n_iv - 3} more" if n_iv > 3 else "")
+        if r.get("circuit_job_id"):
+            title = f"Intervention {i}: a whole circuit switched off ({n_iv} features)"
         sec = Section(title, tag=OBSERVED)
         sec.add("kv", [("Job", f"{job.job_id}, finished {stamp(job.finished_at)}")]
                 + ([("Measured token", f"{tok(target_tok)} (baseline {pct(r['target_token'].get('prob'))})")]
@@ -547,7 +611,12 @@ class _Builder:
                 beaten = ev.get("controls_beaten")
                 ran = (f"{len(controls)} ran" + (f"; the change was larger than {beaten} of them"
                                                   if beaten is not None else "")) if controls else "none ran"
-                sec.add("kv", [("Matched controls", ran)]
+                q = r.get("control_quality")
+                if q:
+                    ran += (f". Each control switched off {n_iv} random other active features: "
+                            f"{pct(q['within_half'])} have an activation within 50% of the one they replace, "
+                            f"{pct(q['same_layer'])} are in the same layer")
+                sec.add("kv", [("Random sets" if r.get("circuit_job_id") else "Matched controls", ran)]
                         + ([("Controls note", str(r["controls_note"]))] if r.get("controls_note") else []))
             direction = {"agrees": "agrees with the attribution graph's prediction",
                          "disagrees": "is opposite to the attribution graph's prediction",

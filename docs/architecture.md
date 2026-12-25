@@ -65,6 +65,7 @@ flowchart TD
 | `api/app.py` | `create_app`: health, models, worker, fit check, experiments, job submit/status/result, activations proxy; tokenize-once; result caching |
 | `api/graph_routes.py` | Saved graphs of an experiment; the hidden-edge reserve and `GET /api/jobs/{id}/graph/neighbours` |
 | `api/intervention_routes.py` | Intervention enrichment (out-of-range, graph direction, evidence level), patch sources, Reproduce, research-record gating |
+| `api/circuit_routes.py` | Circuits: broad features, test validation, saved circuits and features that repeat across prompts |
 | `api/experiment_routes.py` | Delete, report and export |
 | `api/report.py` | Builds the HTML and Markdown report from saved results |
 | `api/dictionary_routes.py` | Feature dictionary lookups and "Describe with Claude" |
@@ -77,6 +78,7 @@ flowchart TD
 | `worker/runtime.py` | `TorchRuntime`: circuit-tracer `ReplacementModel` on TransformerLens; load with pinned revisions, generate, capture, extract, attribute (prune, caps, reserve), intervene |
 | `worker/torch_intervene.py` | Real intervention passes (attention fixed / free, controls, changed features) |
 | `worker/interventions.py` | Intervention logic shared by both runtimes (validation, targets, controls). No torch |
+| `worker/circuits.py` | Finds a circuit in a saved graph (ADR-008). NumPy only, no model |
 | `worker/fake_runtime.py` | `FakeRuntime`: deterministic, well-formed results with no torch (tests and `--dry-run`) |
 | `dictionary/build_examples.py` | Offline GPU build of each feature's top corpus examples and stats |
 | `dictionary/store.py` | Read side of the dictionary (pyarrow only) |
@@ -92,10 +94,11 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | `api.ts` | Typed client for `/api/*`, `pollJob` and the run-and-fetch flows; switches to `mock.ts` when `VITE_MOCK=1` |
 | `types.ts` | TypeScript mirrors of `contracts.py` and `registry.py` |
 | `mock.ts`, `graphMock.ts`, `graphSynth.ts` | In-browser fake backend for `npm run dev:mock`, and synthetic graphs for performance tests |
-| `logic.ts`, `activations.ts`, `features.ts`, `linking.ts`, `graph.ts`, `intervention.ts`, `lab.ts`, `modes.ts`, `categories.ts` | Pure logic for each area: fit-check display, inspector, explorer, feature↔activation links, graph view and export, interventions, evidence, modes, §10.5 category names |
+| `logic.ts`, `activations.ts`, `features.ts`, `linking.ts`, `graph.ts`, `intervention.ts`, `lab.ts`, `modes.ts`, `categories.ts`, `circuits.ts` | Pure logic for each area: fit-check display, inspector, explorer, feature↔activation links, graph view and export, interventions, evidence, modes, §10.5 category names |
 | `components/Sidebar.tsx`, `WorkerStatus.tsx`, `FitCheckView.tsx`, `OutputView.tsx` | Experiment list, worker dot, memory check, prompt output |
 | `components/LinkedAnalysis.tsx`, `ActivationInspector.tsx`, `FeatureExplorer.tsx`, `FeatureDictionary.tsx` | Activations and features, linked by selection |
 | `components/AttributionGraph.tsx` | Cytoscape graph view |
+| `components/CircuitPanel.tsx` | Finding, showing, testing and comparing circuits |
 | `components/InterventionControls.tsx`, `InterventionLab.tsx`, `labContext.ts` | Intervention laboratory |
 | `components/ResearchRecord.tsx`, `ExperimentActions.tsx` | Research record; report, export and delete |
 | `components/ModeControls.tsx`, `modeContext.ts`, `CategoryTag.tsx`, `Help.tsx`, `ErrorBox.tsx` | Mode switch and its building blocks, §10.5 tags, "?" help, errors |

@@ -35,6 +35,14 @@ export const GLOSSARY = {
     "Write down what you expect before you test it, then what actually happened. The status records whether the evidence supported the hypothesis. Saved with the experiment.",
   attribution:
     "An attribution graph traces which features led to the model's next-token prediction. The transcoders stand in for the MLPs, so each feature's direct effect on later features and on the outputs can be computed. Edge weights are estimates from that replacement model: a strong edge suggests a causal link but does not prove one. The graph is pruned to the nodes and edges with the most influence on the outputs; on screen it then shows at most 200 features, ranked by influence, and the 3,000 edges with the largest weights. Expanding a node can load connections that were left out.",
+  circuit:
+    "A small set of features that, in this graph, carries more of the influence on one output token than others do. It is a candidate: an estimate from the graph, one of several possible sets, and never the only explanation. It counts as tested only when switching all its features off reaches evidence level 2.",
+  circuitShare:
+    "Of all the influence that can be followed from the input words to this output through features, the share that stays inside this circuit, counting what goes straight from a word to the output. Features outside the circuit carry the rest.",
+  circuitTest:
+    "Switches off every feature of the circuit at once and runs the model again. For comparison, 10 other runs each switch off the same number of random active features, in the same layers where possible and with similar strength where possible. The circuit must change the output more than all 10.",
+  broadFeature:
+    "Fires on over 1% of all text, so it often says little about this prompt in particular.",
   errorNodes:
     "Error nodes stand for what a layer's transcoder fails to reconstruct at that token: computation no feature explains. Large error contributions mean the features tell only part of the story.",
   intervention:

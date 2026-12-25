@@ -152,3 +152,43 @@ def test_feature_activation_read_through_selected_features():
     for n in feats:
         # feature column of active_features is the active-feature index in this synthetic graph
         assert n.activation == pytest.approx(float(graph.activation_values[n.feature]))
+
+
+def test_circuit_is_read_from_the_saved_graph_without_loading_the_model(tmp_path, monkeypatch):
+    """The real runtime reads the graph file it saved; the model is never loaded."""
+    from circuit_tracer.attribution.targets import LogitTarget
+    from transformer_lens import HookedTransformerConfig
+
+    from aimd.contracts import CircuitParams
+    from aimd.worker.circuits import find_circuit
+
+    cfg = HookedTransformerConfig(n_layers=2, d_model=4, n_ctx=8, d_head=2, n_heads=2, d_vocab=10, act_fn="relu")
+    # 2 layers, 2 words, 2 features, 1 output: node order is features, errors, tokens, outputs.
+    a = torch.zeros(9, 9)
+    a[8, 0], a[8, 1], a[8, 6], a[0, 7], a[1, 7] = 3.0, -1.0, 1.0, 2.0, 1.0
+    g = ct_graph.Graph(
+        input_string="ab", input_tokens=torch.tensor([3, 4]), active_features=torch.tensor([[0, 1, 5], [1, 1, 6], [1, 1, 7]]),
+        adjacency_matrix=a, cfg=cfg, selected_features=torch.tensor([0, 2]),
+        activation_values=torch.tensor([1.0, 9.0, 2.0]), logit_targets=[LogitTarget(" x", 8)],
+        logit_probabilities=torch.tensor([0.9]), vocab_size=10)
+    cg = rt.circuit_graph(g)
+    r = find_circuit(cg, CircuitParams(prompt="ab", graph_job_id="g"))
+    assert [f.id for f in r.features] == ["f:L0:P1:5", "f:L1:P1:7"]  # the selected features, not the active ones
+    assert [f.activation for f in r.features] == [1.0, 2.0]
+    assert r.target.token == " x" and r.target.token_id == 8
+    assert r.features[1].net < 0
+    want = ct_graph.compute_graph_scores(g)
+    assert (r.replacement_score, r.completeness_score) == pytest.approx(want, abs=1e-4)
+    assert r.share_unexplained == pytest.approx(1 - want[0], abs=1e-4)
+
+    (tmp_path / "graphs").mkdir()
+    (tmp_path / "graphs" / "g.pt").write_bytes(b"")
+    monkeypatch.setattr(ct_graph.Graph, "from_pt", staticmethod(lambda *_a, **_k: g))
+    runtime = object.__new__(rt.TorchRuntime)
+    runtime.data_dir = tmp_path
+    result, ids = runtime._circuit(CircuitParams(prompt="ab", graph_job_id="g"), [3, 4], lambda *_: None)
+    assert ids == [3, 4] and result == r
+    with pytest.raises(JobFailure, match="different tokens"):
+        runtime._circuit(CircuitParams(prompt="ab", graph_job_id="g"), [3, 5], lambda *_: None)
+    with pytest.raises(JobFailure, match="does not have the saved graph"):
+        runtime._circuit(CircuitParams(prompt="ab", graph_job_id="gone"), None, lambda *_: None)

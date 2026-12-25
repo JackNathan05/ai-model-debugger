@@ -201,6 +201,8 @@ class InterventionSupport:
         delta, kl = float(run["delta_target_prob"]), float(run["kl_divergence"])
         target = payload.get("target_token") or {}
         token = target.get("token", "the target token")
+        circuit = payload.get("circuit_job_id")
+        kind = "random sets of similar features" if circuit else "matched controls"
         controls = payload.get("controls")
         n_controls = len(controls or [])
         beaten = None if controls is None else sum(1 for c in controls if abs(delta) > abs(c["delta_target_prob"]))
@@ -218,13 +220,13 @@ class InterventionSupport:
         if direction == "disagrees":
             missing.append("the change is opposite to the graph's prediction")
         if n_controls < CONTROLS_REQUIRED:
-            reasons.append(f"{n_controls} matched controls ran; level 2 needs {CONTROLS_REQUIRED}."
+            reasons.append(f"{n_controls} {kind} ran; level 2 needs {CONTROLS_REQUIRED}."
                            + (f" {payload['controls_note']}" if payload.get("controls_note") else ""))
-            missing.append(f"fewer than {CONTROLS_REQUIRED} matched controls ran")
+            missing.append(f"fewer than {CONTROLS_REQUIRED} {kind} ran")
         elif beaten == n_controls:
-            reasons.append(f"The change is larger than all {n_controls} matched controls.")
+            reasons.append(f"The change is larger than all {n_controls} {kind}.")
         else:
-            reasons.append(f"The change is larger than {beaten} of {n_controls} matched controls; "
+            reasons.append(f"The change is larger than {beaten} of {n_controls} {kind}; "
                            "level 2 needs all of them.")
             missing.append("some controls changed the output as much")
         if payload.get("out_of_range"):
@@ -235,8 +237,10 @@ class InterventionSupport:
             reasons.append("Not level 2: " + "; ".join(missing) + ".")
             return Evidence(level=1, label=LABELS[1], reasons=reasons, graph_direction=direction,
                             controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
+        label = "Specific effect of the whole circuit on this prompt: larger than {n} random sets of similar features" \
+            if circuit else LABELS[2]
         reasons.append("Level 3 (robust across a prompt set) is not assessed by a single run.")
-        return Evidence(level=2, label=LABELS[2].format(n=n_controls), reasons=reasons, graph_direction=direction,
+        return Evidence(level=2, label=label.format(n=n_controls), reasons=reasons, graph_direction=direction,
                         controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
 
     # Graph direction --------------------------------------------------------------------------
@@ -249,6 +253,8 @@ class InterventionSupport:
         Edge weights are activation-scaled attributions, so this is their linear estimate of the
         logit change (a feature with original activation 0 is never a graph node and adds nothing).
         """
+        if payload.get("circuit_job_id"):
+            return self._circuit_direction(payload["circuit_job_id"], token_id, delta)
         if token_id is None:
             return "no_graph", "No target token was recorded, so the graph direction was not checked."
         graph = None
@@ -292,6 +298,20 @@ class InterventionSupport:
                               f"(graph job {job_id}).")
         return "disagrees", ("The change is not in the direction the attribution graph predicts "
                              f"(graph job {job_id}).")
+
+    def _circuit_direction(self, circuit_job_id: str, token_id: int | None, delta: float) -> tuple[str, str]:
+        """The same prediction for a circuit switched off, from the full graph's edges saved with the circuit."""
+        circuit = self._load(circuit_job_id)
+        if circuit is None or circuit["target"]["token_id"] != token_id:
+            return "no_graph", "The circuit is for another output token, so the graph direction was not checked."
+        direct = [float(f["direct"]) for f in circuit["features"]]
+        if not any(direct) or abs(sum(direct)) < 1e-9 or abs(delta) < 1e-6:
+            return "not_in_graph", ("There is no direction to compare: the circuit has no direct effect on the "
+                                    "output in the graph, or the output did not move.")
+        same = _sign(-sum(direct)) * _sign(delta) > 0
+        return ("agrees" if same else "disagrees",
+                f"The change is {'' if same else 'not '}in the direction the attribution graph predicts from the "
+                "circuit's direct connections to the output.")
 
     def _reserve_weights(self, job_id: str, logit: str) -> dict[str, float]:
         try:

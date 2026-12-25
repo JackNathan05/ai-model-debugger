@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 build/
 dist/
+*.tsbuildinfo
 
 # Secrets and local config
 .env

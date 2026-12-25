@@ -37,6 +37,7 @@ WORKSPACE_GB = {
     # One layer's full encoder is read to take the chosen rows (0.67 GB for Qwen3 0.6B in float32).
     # Measured 2026-12-24: 3.76 GB peak in all with 7 features.
     JobType.collect_firings: 1.25,
+    JobType.circuit: 0.0,  # reads a saved graph on the CPU
 }
 SAFETY_MARGIN = 0.10  # keep 10% of free memory in reserve
 
@@ -47,6 +48,8 @@ def _gb(n_bytes: float) -> float:
 
 def estimate(registry: Registry, load: LoadConfig, job_type: JobType) -> MemoryBreakdown:
     model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
+    if job_type is JobType.circuit:
+        return MemoryBreakdown(cuda_context_gb=0, model_weights_gb=0, transcoder_resident_gb=0, workspace_gb=0)
     b = load.dtype.nbytes
 
     resident_tc_params = tc.small_params

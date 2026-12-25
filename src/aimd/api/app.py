@@ -40,6 +40,7 @@ from aimd.contracts import (
     JobResult,
     JobStatus,
     JobType,
+    CircuitParams,
     InterveneParams,
     WorkerCapabilities,
 )
@@ -51,6 +52,7 @@ from aimd.ports import (
     WorkerRequestError,
     WorkerUnavailableError,
 )
+from aimd.api.circuit_routes import CircuitSupport, install_circuit_routes
 from aimd.api.dictionary_routes import Checker, Labeler, install_dictionary_routes
 from aimd.dictionary.search import DescriptionSearch
 from aimd.api.experiment_routes import install_experiment_routes
@@ -161,6 +163,8 @@ def create_app(
     install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker, search)
     install_graph_routes(app, store)
     interventions = InterventionSupport(store, reg, dictionary_root, lambda job_id: _load_result(job_id))
+    circuits = CircuitSupport(store, lambda job_id: _load_result(job_id), interventions._dictionary)
+    install_circuit_routes(app, store, circuits)
 
     # -- helpers -----------------------------------------------------------------------
 
@@ -328,7 +332,9 @@ def create_app(
         # Re-check in case the registry changed since the experiment was created.
         _resolve(experiment.load.model_id, experiment.load.transcoder_set_id)
         if isinstance(params, InterveneParams):
-            params = interventions.prepare(experiment, params)
+            params = circuits.prepare_test(experiment, interventions.prepare(experiment, params))
+        elif isinstance(params, CircuitParams):
+            params = circuits.prepare(experiment, params)
         request = JobRequest(
             experiment_id=experiment.id,
             load=experiment.load,

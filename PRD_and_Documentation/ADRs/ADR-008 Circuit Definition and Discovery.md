@@ -1,6 +1,6 @@
 # ADR-008: Circuit Definition and Discovery
 
-**Status:** Proposed (2026-12-24, real-model test added 2026-12-25)
+**Status:** Accepted (2026-12-25, by Jack)
 **Date:** 2026-12-24
 **Decision gate:** DG 2.2 (Circuit Definition and Discovery)
 **Owner:** Jack
@@ -89,6 +89,28 @@ the five prompts). Lower means the set matters more.
     active features with a similar activation. The sets beat every control that ran, except the
     influence set for " basketball" (5 of 6).
 
+### What the finished build gives (2026-12-25)
+
+On the newest saved graphs of the Paris, basketball, Spanish and yen prompts, through the real API and worker:
+
+| Output | 20 features carry | An alternative carries | Without broad features | Features cannot explain | Boxes after grouping |
+|---|---|---|---|---|---|
+| " Paris" | 17.3% | 8.8% | 17.4% | 62% | 12 |
+| " basketball" | 9.3% | 5.7% | 6.6% | 62% | 13 |
+| " Spanish" | 12.2% | 8.9% | 12.6% | 60% | 13 |
+| " yen" | 12.1% | 8.5% | 12.1% | 59% | 15 |
+
+13. **It repeats exactly.** Searching the same graph twice gave identical results on all four prompts, and no
+    alternative shared a feature with the first circuit.
+14. **Leaving broad features out can raise the share** (" Paris", " Spanish"). Features are ranked one by one,
+    so the top 20 is not the best possible set of 20.
+15. **Four features repeat across these prompts' circuits**, and two of the four are broad.
+16. **Ten control sets can now be built** (decision 9). On five saved graphs every control feature was in
+    the same layer as the one it stood in for, 86% to 97% were within 50% of its activation, and a set added up to 78%
+    to 92% of the circuit's total activation. So the controls are slightly weaker than the circuit.
+17. **Not measured yet: whether these circuits beat their controls in the real model.** No whole circuit has
+    been tested under decision 9, so none can be called a tested circuit.
+
 ## Options Considered
 
 ### Q1 and Q2: What a circuit is
@@ -118,7 +140,7 @@ the five prompts). Lower means the set matters more.
 - **Advantages:** Fewer boxes without pretending they are the whole story.
 - **Disadvantages:** Groups depend on a similarity cut-off.
 
-## Decision (proposed)
+## Decision
 
 1. **Definition:** a **candidate circuit** explains one output token on one prompt. It is a small set
    of features (20 by default, adjustable), the edges between them, the input words and the output.
@@ -149,7 +171,7 @@ the five prompts). Lower means the set matters more.
    swaps every circuit feature for a random active feature outside the circuit, in the same layer where
    possible, preferring a similar activation but no longer requiring it to be within 50%. The result
    shows how close the match was. Single-feature tests keep the stricter rule. The looser match is
-   weaker evidence, and this has not been tried yet.
+   weaker evidence. How close it gets is in finding 16; it has not been run in the real model yet.
 
 ## Consequences
 

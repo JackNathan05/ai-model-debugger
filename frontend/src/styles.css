@@ -390,4 +390,28 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .graph-explain ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .iv-settings-summary { margin: 2px 0; }
 /* Panels the guide scrolls to clear the sticky strip. */
-.mode-exploration #panel-prompt, .mode-exploration #panel-features, .mode-exploration #panel-graph, .mode-exploration #panel-lab, .mode-exploration #panel-record { scroll-margin-top: 110px; }
+.mode-exploration #panel-prompt, .mode-exploration #panel-features, .mode-exploration #panel-graph, .mode-exploration #panel-circuit, .mode-exploration #panel-lab, .mode-exploration #panel-record { scroll-margin-top: 110px; }
+
+/* ---- Circuits (ADR-008) ---- */
+.circuit h4 { margin: 12px 0 4px; }
+.circuit-controls { align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.circuit-controls input[type="number"] { width: 80px; }
+.circuit-saved select { max-width: 100%; }
+.circuit-view > p { margin: 6px 0; }
+.circuit-diagram { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fbfcfd; padding: 10px; }
+.circuit-diagram svg { display: block; margin: 0 auto; }
+.circuit-line { fill: none; stroke: #2563eb; opacity: 0.45; }
+.circuit-line.neg { stroke: var(--bad); }
+.circuit-box rect { fill: var(--panel); stroke: #ea580c; }
+.circuit-box.word rect { stroke: #1d2330; }
+.circuit-box.output rect { stroke: #1f8a4c; }
+.circuit-box.group { cursor: pointer; }
+.circuit-box.group:hover rect, .circuit-box.group:focus rect { fill: var(--accent-soft); }
+.circuit-box:focus { outline: none; }
+.circuit-box text { font-size: 11px; text-anchor: middle; fill: var(--text); }
+.circuit-box text.sub { font-size: 10px; fill: var(--muted); }
+.circuit-groups { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.circuit-path { text-align: left; }
+.circuit-test { border-top: 1px solid var(--border); margin-top: 10px; }
+.circuit-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; }
+.circuit-compare ul { margin: 4px 0 0; padding-left: 18px; }

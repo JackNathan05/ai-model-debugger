@@ -241,10 +241,13 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
         del new_p
 
     controls: list[ControlRun] | None = None
-    note = None
+    note = quality = None
     if p.controls > 0:
-        plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed,
-                                       positions=range(1, int(tokens.shape[0])))
+        if p.control_match == "loose":
+            plans, quality, note = ivx.pick_circuit_controls(applied, active.at, p.controls, p.control_seed,
+                                                             positions=range(1, n_pos), layers=sorted(clean))
+        else:
+            plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed, positions=range(1, n_pos))
         controls = []
         for plan in plans:
             logits, _ = model.feature_intervention(tokens, plan.tuples(), constrained_layers=constrained,
@@ -260,4 +263,5 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
         modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
         generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
         target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note,
+        control_match=p.control_match, control_quality=quality, circuit_job_id=p.circuit_job_id,
     )

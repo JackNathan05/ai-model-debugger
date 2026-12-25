@@ -30,6 +30,7 @@ import {
   type TargetChoice,
   type Visible,
 } from "../graph";
+import type { GraphHighlight } from "../circuits";
 import { displayToken, latestGenerateJob, statusLabel } from "../logic";
 import type { AttributeResult, FeatureLabel, GraphEdge, GraphNode, JobInfo, TokenProb } from "../types";
 import { ErrorBox } from "./ErrorBox";
@@ -52,6 +53,10 @@ interface Props {
   focusFeature?: { layer: number; feature: number; nonce: number } | null;
   /** Open a feature in the Feature explorer. */
   onOpenFeature?: (layer: number, feature: number) => void;
+  /** Told which graph is on screen (built or opened). */
+  onGraphShown?: (job: JobInfo, result: AttributeResult) => void;
+  /** Show and highlight these nodes and edges, opening their graph if needed. The nonce re-triggers it. */
+  highlight?: (GraphHighlight & { nonce: number }) | null;
 }
 
 type Selection = { type: "node"; id: string } | { type: "edge"; id: string } | null;
@@ -197,7 +202,7 @@ function shortName(n: GraphNode, desc: string | null, tokens: readonly string[])
   return desc.length > 26 ? `${desc.slice(0, 25)}…` : desc;
 }
 
-export function AttributionGraph({ experimentId, prompt, initialJob, transcoderSetId, focusFeature, onOpenFeature }: Props) {
+export function AttributionGraph({ experimentId, prompt, initialJob, transcoderSetId, focusFeature, onOpenFeature, onGraphShown, highlight }: Props) {
   const { mode } = useMode();
   const exploration = mode === "exploration";
   const modeRef = useRef(mode);
@@ -247,6 +252,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
     setSelection(null);
     setPath(null);
     setPathStart(null);
+    onGraphShown?.(j, r);
   }
 
   /** Load a saved graph of this experiment. */
@@ -334,6 +340,30 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
   };
   const describeRef = useRef(describe);
   describeRef.current = describe;
+
+  // Show a circuit (or part of it). Pieces the pruned graph left out are added, as "Load more" does.
+  const shownNonce = useRef(0);
+  const openedNonce = useRef(0);
+  useEffect(() => {
+    if (!highlight || highlight.nonce === shownNonce.current) return;
+    if (job?.job_id !== highlight.jobId || !result) {
+      if (openedNonce.current !== highlight.nonce) openGraph(highlight.jobId); // once: a failure is shown, not retried
+      openedNonce.current = highlight.nonce;
+      return;
+    }
+    shownNonce.current = highlight.nonce;
+    const keys = highlight.edges.map(edgeKey);
+    const ids = new Set([...highlight.nodes.map((n) => n.id), ...highlight.edges.flatMap((e) => [e.source, e.target])]);
+    setExtra((x) => addNeighbours(mergeGraph(result, x), x, highlight));
+    setView((v) => ({
+      ...v, layers: null, focus: null, hideIsolated: highlight.edges.length > 0 && v.hideIsolated,
+      hidden: new Set([...v.hidden].filter((id) => !ids.has(id))), revealed: new Set([...v.revealed, ...keys]),
+    }));
+    setSelection(null);
+    setPathStart(null);
+    setPath({ nodes: ids, edges: new Set(keys) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlight, job, result]);
 
   /** Cytoscape elements; those not visible start hidden, so a big graph is not styled twice on load. */
   function elementsFor(r: AttributeResult, nodes: readonly GraphNode[], edges: readonly GraphEdge[], pos: Map<string, { x: number; y: number }>, max: number, cls = ""): ElementDefinition[] {

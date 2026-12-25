@@ -154,6 +154,18 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 ---
 
+### 1.9 Circuits carry a small share, and none has been tested in the real model yet
+
+**Source:** ADR-008; ADR-004 Amendment 2.
+
+- **Small share:** 20 features carry 9% to 17% of the influence features can explain, on graphs where
+  features cannot explain about 60% of the output.
+- **Not the best possible set:** features are ranked one by one, so another set of 20 can carry slightly more.
+- **Weaker controls:** a whole circuit is compared with random sets that match it only loosely. The result shows how closely.
+- **What it means for you:** treat a circuit as a list of candidates to test, not as an explanation.
+- **What would lift it:** testing whole circuits in the real model, which has not been done yet, and models or
+  feature sets with higher replacement scores.
+
 ## 2. Models and hardware
 
 ### 2.1 Only the predefined models in the registry can be used

@@ -38,6 +38,7 @@ class DictionaryStore:
         self.dir = Path(directory)
         self._lock = threading.Lock()
         self._cache: _Records | None = None
+        self._broad: list[tuple[int, int]] | None = None
 
     # -- discovery ---------------------------------------------------------------------------
     @classmethod
@@ -67,6 +68,16 @@ class DictionaryStore:
             return None
         row = t.to_pylist()[0]
         return {"max_activation": float(row["max_activation"]), "frequency": float(row["frequency"])}
+
+    def broad_features(self) -> list[tuple[int, int]] | None:
+        """(layer, feature) of every broad feature, or None when there are no statistics to tell."""
+        if self._broad is None:
+            paths = sorted(self.dir.glob("stats_*.parquet"))
+            if not paths:
+                return None
+            self._broad = [(int(p.stem.split("_")[1]), f) for p in paths for f in pq.read_table(
+                p, columns=["feature"], filters=[("frequency", ">=", BROAD_FREQUENCY)])["feature"].to_pylist()]
+        return self._broad
 
     def examples(self, layer: int, feature: int, limit: int = 10) -> list[dict[str, Any]]:
         path = self.dir / f"layer_{layer}.parquet"

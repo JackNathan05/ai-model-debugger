@@ -237,6 +237,7 @@ export function controlsBeaten(result: InterveneResult): { beaten: number; run: 
 export function controlsSummary(result: InterveneResult): string | null {
   const c = controlsBeaten(result);
   if (!c) return null;
+  if (result.circuit_job_id) return `The change is larger than ${c.beaten} of ${c.run} random sets of ${result.interventions?.length ?? "as many"} other features.`;
   if (c.beaten === c.run) return `The change is larger than ${c.run > 1 ? `all ${c.run}` : "the"} matched control${c.run === 1 ? "" : "s"}.`;
   return `The change is larger than ${c.beaten} of ${c.run} matched control${c.run === 1 ? "" : "s"}.`;
 }
