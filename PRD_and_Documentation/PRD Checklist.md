@@ -25,7 +25,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
-| | 2.3 Automated experiment generation | ⬜ | ⬜ | |
+| | 2.3 Automated experiment generation | 🟨 | ⬜ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) drafted 2026-12-26, waiting for Jack's review. Nothing built yet |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
@@ -685,7 +685,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] Initial implementation requires user approval before any experiment that modifies model activity
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Proposed, not accepted)
 
 ---
 
