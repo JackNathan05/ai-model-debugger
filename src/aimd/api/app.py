@@ -42,12 +42,14 @@ from aimd.contracts import (
     JobType,
     CircuitParams,
     InterveneParams,
+    SuggestParams,
     WorkerCapabilities,
 )
 from aimd.fitcheck import check as fit_check
 from aimd.ports import (
     ExperimentStore,
     NotFoundError,
+    PlanStore,
     WorkerClient,
     WorkerRequestError,
     WorkerUnavailableError,
@@ -58,6 +60,7 @@ from aimd.dictionary.search import DescriptionSearch
 from aimd.api.experiment_routes import install_experiment_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
+from aimd.api.plan_routes import PlanSupport, install_plan_routes
 from aimd.api.ui import install_ui
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
@@ -335,6 +338,10 @@ def create_app(
             params = circuits.prepare_test(experiment, interventions.prepare(experiment, params))
         elif isinstance(params, CircuitParams):
             params = circuits.prepare(experiment, params)
+        elif isinstance(params, SuggestParams):
+            if plans is None:
+                raise ApiError(400, ErrorCode.invalid_request, "This installation cannot store planned experiments.")
+            params = plans.prepare(experiment, params)
         request = JobRequest(
             experiment_id=experiment.id,
             load=experiment.load,
@@ -353,9 +360,14 @@ def create_app(
         _remember_token_ids(info)
         return info
 
+    plans: PlanSupport | None = None
+    if isinstance(store, PlanStore):
+        plans = PlanSupport(store, lambda job_id: _load_result(job_id), interventions._dictionary,
+                            interventions.params_of, _refresh, _submit)
+        install_plan_routes(app, plans)
     install_intervention_routes(app, store, interventions, _submit)
     install_experiment_routes(app, store, reg, _refresh, data_dir, interventions.root,
-                              lambda job_id: _load_result(job_id))
+                              lambda job_id: _load_result(job_id), plans.listing if plans else None)
 
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:

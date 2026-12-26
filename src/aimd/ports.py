@@ -15,12 +15,14 @@ from typing import Protocol, runtime_checkable
 from aimd.contracts import (
     Experiment,
     ExperimentCreate,
+    ExperimentPlan,
     ExperimentUpdate,
     FitCheckRequest,
     FitCheckResponse,
     JobError,
     JobInfo,
     JobRequest,
+    PlanSpec,
     WorkerCapabilities,
 )
 
@@ -65,6 +67,26 @@ class ExperimentStore(Protocol):
 
     def save_result(self, job_id: str, result: dict) -> str: ...  # returns a result_ref
     def get_result(self, job_id: str) -> dict: ...  # raises NotFoundError
+
+
+class PlanConflict(RuntimeError):
+    """The plan is not in the state the change needs, or it was changed since it was read."""
+
+
+@runtime_checkable
+class PlanStore(Protocol):
+    """Planned experiments (ADR-009). An approved specification can never be changed."""
+
+    def save_plans(self, experiment_id: str, plans: list[ExperimentPlan], replace_suggested: bool = False) -> list[ExperimentPlan]: ...
+    # Adds them in one step; with replace_suggested, suggestions nobody decided on are removed first.
+    def get_plan(self, plan_id: str) -> ExperimentPlan: ...  # raises NotFoundError
+    def list_plans(self, experiment_id: str) -> list[ExperimentPlan]: ...  # oldest first
+    def edit_plan(self, plan_id: str, spec: PlanSpec, fingerprint: str, test_key: str) -> ExperimentPlan: ...
+    # Only while suggested; raises PlanConflict.
+    def move_plan(self, plan_id: str, frm: str, to: str, fingerprint: str | None = None) -> ExperimentPlan: ...
+    # Atomic change of status; raises PlanConflict when it is not ``frm`` or the fingerprint differs. Approving
+    # stamps approved_at; going back to suggested (nothing could be started) clears it.
+    def set_plan_jobs(self, plan_id: str, job_ids: list[str]) -> ExperimentPlan: ...
 
 
 @runtime_checkable

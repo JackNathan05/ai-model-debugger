@@ -169,6 +169,20 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **What would lift it:** tests on many more prompts (PRD Phase 2.4), and models or feature sets with higher
   replacement scores.
 
+### 1.10 Suggested experiments are guesses, and few have been run
+
+**Source:** ADR-009.
+
+- **Guesses:** suggestions come from the attribution graph, which is an estimate. A test of a single feature will
+  probably fail.
+- **Passing by chance:** the more ideas you test, the more pass by luck. The panel counts failures with passes, but
+  does not correct the evidence levels for it.
+- **Few runs:** "Does A affect B?" and "Direct or through others?" have each been run once on Qwen3 0.6B, on one prompt.
+  The first came true and the second did not. How often suggestions come true is unknown.
+- **"Direct" has a gap:** at most 19 later features are held at their normal values. Routes the graph does not show stay open.
+- **Not suggested:** tests of whether a feature is enough on its own (sufficiency), activation patching and replacement.
+- **What would lift it:** automated validation on many prompts (PRD Phase 2.4).
+
 ## 2. Models and hardware
 
 ### 2.1 Only the predefined models in the registry can be used

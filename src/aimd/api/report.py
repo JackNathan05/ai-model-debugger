@@ -198,7 +198,8 @@ def _token_at(tokens: list[str], pos: Any) -> str:
 
 class _Builder:
     def __init__(self, exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
-                 params_of: SavedResult):
+                 params_of: SavedResult, plans: dict | None = None):
+        self.plans = plans
         self.exp = exp
         self.jobs = jobs
         self.saved = saved
@@ -261,6 +262,7 @@ class _Builder:
             self.features(),
             self.graphs(),
             self.circuits(),
+            self.planned(),
             self.interventions(),
             self.record(),
             self.job_list(),
@@ -506,6 +508,48 @@ class _Builder:
               headers=["Strongest pathways", "Share", "Effect", "Through circuit features"])
         return c
 
+    # -- planned experiments ------------------------------------------------------------------
+    def planned(self) -> Section:
+        s = Section("Planned experiments", tag=OBSERVED)
+        rows = [p for p in (self.plans or {}).get("plans", []) if p["status"] in ("approved", "known")]
+        if not rows:
+            s.add("note", "No suggested experiment was approved.")
+            return s
+        t = self.plans["tally"]
+        if not t["approved"]:
+            s.add("p", "No suggested experiment was approved. The tests below had already been run by hand.")
+        else:
+            s.add("p", f"{t['approved']} suggested experiments were approved and {t['finished']} have finished. In {t['all_met']} of "
+                       f"those, every part of the prediction came true. {t['level_2']} of the {t['about_output']} about the output "
+                       "reached evidence level 2. Every approved experiment is listed, whatever its result. When many ideas are "
+                       "tested, some pass by chance.")
+        for i, p in enumerate(rows, 1):
+            s.children.append(self.plan(i, p))
+        return s
+
+    def plan(self, i: int, p: dict) -> Section:
+        spec, out = p["spec"], p["outcome"]
+        known = p["status"] == "known"
+        s = Section(f"Experiment {i}: {spec['hypothesis']}", tag=OBSERVED)
+        when = ("the test had already been run before this prediction was written, so it does not count" if known
+                else f"locked {p['approved_at'][:16].replace('T', ' ')} UTC, before the test ran")
+        s.add("kv", [
+            ("Prediction", f"{spec['prediction']['text']} ({when})"),
+            ("If it fails", spec["if_not"]),
+            ("Other explanation", f"{spec['rival']} Ruled out? {spec['rival_ruled_out']}"),
+            ("Tests", "; ".join(x["name"] for x in spec["tests"])),
+            ("Why it was suggested (an estimate, not evidence)", spec["why_suggested"]["text"]),
+            ("Jobs", ", ".join(p["job_ids"]) or "none started"),
+        ])
+        if out is None:
+            s.add("note", f"Status: {p['state']}." + (f" {p['message']}" if p.get("message") else ""))
+            return s
+        said = {True: "yes", False: "no", None: "could not be checked"}
+        s.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
+              headers=["Predicted", "Measured", "Came true"])
+        s.add("p", f"Evidence for an effect on the output: level {out['evidence_level']} ({out['evidence_label']}).")
+        return s
+
     # -- interventions ----------------------------------------------------------------------
     def interventions(self) -> Section:
         s = Section("Interventions", tag=OBSERVED)
@@ -734,8 +778,8 @@ def top_paths(incoming: dict[str, list[tuple[str, float]]], target: str, nodes: 
 
 
 def build_report(exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
-                 params_of: SavedResult, generated_at: datetime) -> Report:
-    return _Builder(exp, jobs, saved, label_of, params_of).build(generated_at)
+                 params_of: SavedResult, generated_at: datetime, plans: dict | None = None) -> Report:
+    return _Builder(exp, jobs, saved, label_of, params_of, plans).build(generated_at)
 
 
 # ---------------------------------------------------------------------------

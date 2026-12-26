@@ -65,6 +65,8 @@ flowchart TD
 | `api/app.py` | `create_app`: health, models, worker, fit check, experiments, job submit/status/result, activations proxy; tokenize-once; result caching |
 | `api/graph_routes.py` | Saved graphs of an experiment; the hidden-edge reserve and `GET /api/jobs/{id}/graph/neighbours` |
 | `api/intervention_routes.py` | Intervention enrichment (out-of-range, graph direction, evidence level), patch sources, Reproduce, research-record gating |
+| `api/plans.py` | Experiment templates, checks, comparing results with the locked prediction. No I/O |
+| `api/plan_routes.py` | Suggested experiments: saving, editing, approving and running them (ADR-009) |
 | `api/circuit_routes.py` | Circuits: broad features, test validation, saved circuits and features that repeat across prompts |
 | `api/experiment_routes.py` | Delete, report and export |
 | `api/report.py` | Builds the HTML and Markdown report from saved results |
@@ -79,6 +81,7 @@ flowchart TD
 | `worker/lean_load.py` | Loads Qwen3 and Llama without extra full copies in main memory (same weights, bit for bit). Other models use circuit-tracer's own loading |
 | `worker/torch_intervene.py` | Real intervention passes (attention fixed / free, controls, changed features) |
 | `worker/interventions.py` | Intervention logic shared by both runtimes (validation, targets, controls). No torch |
+| `worker/suggest.py` | Reads a saved graph for testable features: influence, what feeds what, available controls (ADR-009). No model |
 | `worker/circuits.py` | Finds a circuit in a saved graph (ADR-008). NumPy only, no model |
 | `worker/fake_runtime.py` | `FakeRuntime`: deterministic, well-formed results with no torch (tests and `--dry-run`) |
 | `dictionary/build_examples.py` | Offline GPU build of each feature's top corpus examples and stats |
@@ -99,6 +102,7 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | `components/Sidebar.tsx`, `WorkerStatus.tsx`, `FitCheckView.tsx`, `OutputView.tsx` | Experiment list, worker dot, memory check, prompt output |
 | `components/LinkedAnalysis.tsx`, `ActivationInspector.tsx`, `FeatureExplorer.tsx`, `FeatureDictionary.tsx` | Activations and features, linked by selection |
 | `components/AttributionGraph.tsx` | Cytoscape graph view |
+| `components/PlanPanel.tsx`, `plans.ts` | Suggested experiments: review, approve, results next to the prediction |
 | `components/CircuitPanel.tsx` | Finding, showing, testing and comparing circuits |
 | `components/InterventionControls.tsx`, `InterventionLab.tsx`, `labContext.ts` | Intervention laboratory |
 | `components/ResearchRecord.tsx`, `ExperimentActions.tsx` | Research record; report, export and delete |
@@ -162,7 +166,7 @@ Default paths when the API and worker are started from the repository folder on 
 
 ```
 data/                                  (gitignored)
-  aimd.db                              SQLite: tables experiments, jobs (AIMD_DB_URL)
+  aimd.db                              SQLite: tables experiments, jobs, experiment_plans (AIMD_DB_URL)
   results/
     <job_id>.json                      saved job result (immutable once saved; intervene results include enrichment)
     <job_id>.graph-reserve.json        attribute: edges hidden by pruning and the display caps

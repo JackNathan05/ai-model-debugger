@@ -25,7 +25,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
-| | 2.3 Automated experiment generation | 🟨 | ⬜ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) drafted 2026-12-26, waiting for Jack's review. Nothing built yet |
+| | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
@@ -637,55 +637,56 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 2.3: Automated Experiment Generation
 
 ### Functional Requirements: Hypothesis Generation
-- [ ] "Feature A appears to contribute to Feature B"
-- [ ] "Feature B may be necessary for the model to produce Output C"
-- [ ] "Feature A may be a direct association rather than an intermediate computation"
-- [ ] "Two prompts may use different internal pathways to produce the same answer"
-- [ ] "A specific feature may contribute to an unexpected model behavior"
+- [x] "Feature A appears to contribute to Feature B"
+- [x] "Feature B may be necessary for the model to produce Output C"
+- [x] "Feature A may be a direct association rather than an intermediate computation"
+- [x] "Two prompts may use different internal pathways to produce the same answer"
+- [x] "A specific feature may contribute to an unexpected model behavior"
 
 ### Functional Requirements: Experiment Planning (per hypothesis)
-- [ ] The hypothesis being tested
-- [ ] Relevant features
-- [ ] Intended intervention
-- [ ] Expected results
-- [ ] Alternative possible results
-- [ ] Reasoning behind the experiment
+- [x] The hypothesis being tested
+- [x] Relevant features
+- [x] Intended intervention
+- [x] Expected results
+- [x] Alternative possible results
+- [x] Reasoning behind the experiment
 
 ### Functional Requirements: Experiment Types
-- [ ] Feature ablation
-- [ ] Feature amplification
-- [ ] Feature replacement
-- [ ] Activation patching
-- [ ] Prompt comparison
-- [ ] Token position comparison
-- [ ] Feature necessity testing
-- [ ] Feature sufficiency testing, where methodologically appropriate
+- [x] Feature ablation
+- [x] Feature amplification
+- [ ] Feature replacement (by hand with Set value; not suggested)
+- [ ] Activation patching (by hand with Patch; not suggested)
+- [x] Prompt comparison
+- [x] Token position comparison
+- [x] Feature necessity testing
+- [ ] Feature sufficiency testing, where methodologically appropriate (not built: ADR-009 treats it as exploratory only)
 
 ### Deliverables
-- [ ] Hypothesis generation engine
-- [ ] Experiment planning system
-- [ ] Experiment configuration interface
-- [ ] Experiment queue
+- [x] Hypothesis generation engine
+- [x] Experiment planning system
+- [x] Experiment configuration interface
+- [x] Experiment queue (approved tests run one at a time; the queue does not survive an API restart until 2.5)
 
 ### Acceptance Criteria
-- [ ] Experiments can be proposed from an existing attribution graph
-- [ ] Every experiment has an explicit hypothesis
-- [ ] Expected outcomes are documented before execution
-- [ ] Users can review and approve experiments
-- [ ] Experiments can be executed individually
+- [x] Experiments can be proposed from an existing attribution graph
+- [x] Every experiment has an explicit hypothesis
+- [x] Expected outcomes are documented before execution
+- [x] Users can review and approve experiments
+- [x] Experiments can be executed individually
+- [x] _Added by ADR-009:_ run "A affects B" and "direct or not" once on the real model _2026-12-26, results in ADR-009_
 
 ### 🚦 Decision Gate 2.3: AI Research Assistant Autonomy
-- [ ] 1. Should the AI only recommend experiments, or also execute them automatically?
-- [ ] 2. Which experiments require explicit user approval?
-- [ ] 3. How is experiment complexity limited?
-- [ ] 4. How are invalid or redundant experiments prevented?
-- [ ] 5. Predefined templates or LLM-generated plans?
-- [ ] 6. How is an interesting hypothesis distinguished from a well-supported one?
-- [ ] **Required outcome:** defined autonomy model, approval process and experiment specification format
-- [ ] Initial implementation requires user approval before any experiment that modifies model activity
+- [x] 1. Should the AI only recommend experiments, or also execute them automatically?
+- [x] 2. Which experiments require explicit user approval?
+- [x] 3. How is experiment complexity limited?
+- [x] 4. How are invalid or redundant experiments prevented?
+- [x] 5. Predefined templates or LLM-generated plans?
+- [x] 6. How is an interesting hypothesis distinguished from a well-supported one?
+- [x] **Required outcome:** defined autonomy model, approval process and experiment specification format
+- [x] Initial implementation requires user approval before any experiment that modifies model activity
 
-**Decision:** _<fill in>_
-**ADR:** [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Proposed, not accepted)
+**Decision:** The app suggests, the user approves each experiment. Seven fixed templates, no LLM. The prediction is locked at approval, repeats and oversized tests are refused, and failures are always counted. Accepted by Jack 2026-12-26.
+**ADR:** [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted)
 
 ---
 
@@ -1355,6 +1356,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Application architecture | 1.5 | [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) | Jack | 2026-12-15 |
 | ✅ | Feature interpretation approach | 2.1 | [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Accepted) | Jack | 2026-12-24 |
 | ✅ | Circuit definition | 2.2 | [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) (Accepted) | Jack | 2026-12-25 |
+| ✅ | Experiment generation and approval | 2.3 | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted) | Jack | 2026-12-26 |
 | ⬜ | Causal evidence standards | 2.4 | | | |
 | ⬜ | Agent autonomy | 2.5 | | | |
 | ⬜ | Model abstraction architecture | 3.1 | | | |

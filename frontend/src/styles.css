@@ -390,10 +390,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .graph-explain ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .iv-settings-summary { margin: 2px 0; }
 /* Panels the guide scrolls to clear the sticky strip. */
-.mode-exploration #panel-prompt, .mode-exploration #panel-features, .mode-exploration #panel-graph, .mode-exploration #panel-circuit, .mode-exploration #panel-lab, .mode-exploration #panel-record { scroll-margin-top: 110px; }
+.mode-exploration #panel-prompt, .mode-exploration #panel-features, .mode-exploration #panel-graph, .mode-exploration #panel-circuit, .mode-exploration #panel-plans, .mode-exploration #panel-lab, .mode-exploration #panel-record { scroll-margin-top: 110px; }
 
 /* ---- Circuits (ADR-008) ---- */
-.circuit h4 { margin: 12px 0 4px; }
+.plans h4, .circuit h4 { margin: 12px 0 4px; }
 .circuit-controls { align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .circuit-controls input[type="number"] { width: 80px; }
 .circuit-saved select { max-width: 100%; }
@@ -415,3 +415,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .circuit-test { border-top: 1px solid var(--border); margin-top: 10px; }
 .circuit-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; }
 .circuit-compare ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Suggested experiments */
+.plan { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.plan p, .plan h4 { margin: 0; }
+.plan ul, .plan ol { margin: 0; padding-left: 18px; }
+.plan .graph-node-actions { align-items: center; }

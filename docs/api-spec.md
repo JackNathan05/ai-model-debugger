@@ -63,6 +63,12 @@ Behavior:
 | GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
 | GET | `/api/jobs/{job_id}/graph/neighbours` | `?node&direction=in\|out&limit=1..200 (25)&offset` | `{total, offset, limit, edges, nodes}`: connections of `node` that the displayed graph left out, strongest first, from the graph's saved reserve. 404 for graphs built before reserves were saved; 409 if the job's result hasn't been fetched yet |
 | GET | `/api/experiments/{id}/circuits` | `?all_prompts=false` | `{circuits, n_prompts, patterns}`: saved circuits, newest first, each with the best evidence level a test of it reached. With `all_prompts=true`, also those of other experiments on the same model and feature set, and `patterns`: features in the circuits of two or more prompts (see Circuits) |
+| GET | `/api/experiments/{id}/plans` | | `{plans, tally, notes, max_open}`: suggested experiments, each with its state and, once finished, its results next to its prediction (see Suggested experiments) |
+| POST | `/api/experiments/{id}/plans` | `{suggest_job_id}` | Same as above, 201: saves what a finished `suggest` job found as suggestions. Runs nothing |
+| PATCH | `/api/plans/{id}` | `{min_change?, control_seed?}` | The changed plan. 409 once it is no longer waiting |
+| POST | `/api/plans/{id}/approve` | `{fingerprint}` | The plan, 202: locks it and starts its tests. 409 if it changed since that fingerprint, or was already approved |
+| POST | `/api/plans/{id}/dismiss`, `/api/plans/{id}/restore` | | The plan |
+| POST | `/api/plans/{id}/variants` | `{kind: "amplify" \| "other_words"}` | The list, 201: more tests of the same feature |
 | DELETE | `/api/experiments/{id}` | | `{"deleted": true, "experiment_id", "jobs_deleted", "worker_files_deleted"}`. Removes the experiment, its jobs and their stored files. 409 while any of its jobs is queued or running, 404 for unknown experiments (see "Experiment data") |
 | GET | `/api/experiments/{id}/report` | `?format=html\|md` (`html`) | The experiment report as a download (`Content-Disposition: attachment`), built from saved results only |
 | GET | `/api/experiments/{id}/export` | `?activations=true\|false` (`false`) | A zip of the experiment, its jobs, saved results and the report in both formats |
@@ -151,6 +157,18 @@ Semantics: [ADR-008](../PRD_and_Documentation/ADRs/ADR-008%20Circuit%20Definitio
 
 **Testing one:** an intervene job with `circuit_job_id` set, suppressing exactly that circuit's features; anything else is a 400. The API sets the target token and `control_match: "loose"` (ADR-004 Amendment 2), and ignores any `control_match` a client sends. The result carries `control_quality` (`within_half`, `same_layer`, `total_activation`).
 
+### Suggested experiments
+
+Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md). A `suggest` job (`graph_job_id`, `target_token_id`) reads a saved graph on the CPU, without the model, and returns up to 20 candidate features with their influence, the features each one feeds, and how many similar features exist as controls. The API turns that into plans from fixed templates: `needed`, `circuit`, `contributes`, `direct`, `two_prompts`, `unexpected`, and on request `amplify`.
+
+**A plan's `spec`** holds the hypothesis, features, exact intervene jobs (`tests[]`, at most 2), `watch`, `prediction` (`direction`, `min_change`, `beats_controls`, `text`), `if_not`, `rival`, `rival_ruled_out`, `why_suggested` and `checks`. `fingerprint` is a hash of the spec. After approval nothing in it can change.
+
+**Status:** `suggested`, `approved`, `dismissed`, or `known` (the same test had already been run by hand). `state` adds `queued`, `running`, `done` and `failed`. A failed plan can be approved again.
+
+**`outcome`** compares results with the prediction: `parts[]` of `{text, met, measured}` (`met: null` = this test could not check it), `all_met`, `evidence_level`, `evidence_label`. `tally` counts all approved plans, including those that failed their prediction.
+
+**Limits:** 10 waiting, 8 per search, 2 per feature, 20 features per test. There is no way to approve several plans in one call.
+
 ### Interventions
 
 Semantics: [ADR-004](../PRD_and_Documentation/ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md). An intervention sets one transcoder feature at one layer and prompt token to an absolute target value, by adding `(target − current) × decoder vector` to that layer's MLP output (circuit-tracer `feature_intervention`); the rest of the pass is the real model. Weights are never written; hooks are scoped to the job and a failed job leaves none behind.
@@ -167,6 +185,7 @@ Semantics: [ADR-004](../PRD_and_Documentation/ADRs/ADR-004%20Intervention%20Sema
 | `target_token_id` | baseline top-1 | Token whose probability change is measured (read from the full distribution) |
 | `controls`, `control_seed` | `0`, `0` | Matched random controls (attention free): each replicate swaps every intervened feature for a different feature active at the same layer and token with clean activation within ±50% of the target's, and applies the same relative change. If fewer can be matched, as many as possible run and `controls_note` says why |
 | `capture_changes` | `true` | Report the 20 non-intervened features whose activation changed most (later-or-equal layers, positions ≥ the earliest intervened one) |
+| `watch[]` | `[]` | Up to 20 `{layer, position, feature}` whose activation is recorded in every run and every control, as `watched[]` of `{layer, position, feature, before, after}`. They cannot also be intervened on |
 | `reproduces_job_id` | `null` | Set by `POST /api/jobs/{id}/reproduce` |
 
 Out-of-range layer/token/feature, a patch source token past the end of its prompt, or a target token outside the vocabulary fail with `invalid_request`.

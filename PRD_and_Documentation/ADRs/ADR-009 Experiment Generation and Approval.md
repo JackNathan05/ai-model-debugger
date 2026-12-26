@@ -1,6 +1,6 @@
 # ADR-009: Experiment Generation and Approval
 
-**Status:** Proposed (draft for Jack's review, 2026-12-26)
+**Status:** Accepted (Jack, 2026-12-26)
 **Date:** 2026-12-26
 **Decision gate:** DG 2.3 (AI Research Assistant Autonomy)
 **Owner:** Jack
@@ -184,6 +184,29 @@ It gets its own table in SQLite, linked to the experiment. The existing free-tex
 
 **Suggested build order:** format and storage; the four templates that work today; review and approval; then
 "A contributes to B" and "direct or not", each after a check on the real model.
+
+## Implementation Notes (2026-12-26)
+
+Choices made while building, inside the decision above:
+
+- **Eight per search:** one search adds at most 8 suggestions, so there is room for variants within the limit of 10 waiting.
+- **One first test per feature:** "needed" and "direct or not" both start by switching the same feature off, so a feature
+  gets only one of them per search.
+- **The tally shows two numbers:** how often every part of the prediction came true, and how often evidence level 2 was
+  reached. Level 2 is about the output, so "A contributes to B" is left out of the second number.
+- **"A contributes to B"** predicts that B falls by at least 10% of its normal value and moves more than with any
+  control. The 10% is provisional.
+- **Tests you had already run by hand** are listed with their result, but do not count in the tally: no prediction
+  was locked before them.
+- **Checked on the real model:** Qwen3 0.6B, "The capital of France is", one test each.
+  - *A contributes to B* came true. Switching off L21:24464 lowered L23:123952 by 52%. The largest of 10 controls moved it 6%.
+    The output reached only level 1. It took 63 seconds, including loading the model.
+  - *Direct or not* did not come true. Switching off L17:65679 raised " Paris" by 1.4 points instead of lowering it, so there
+    was no effect to split. It took 52 seconds.
+  - Holding the 19 later features while changing nothing else left the output exactly the same.
+  - Watching and holding features also match an independent calculation on a small random model.
+- **Not built:** suggested tests of sufficiency, activation patching and feature replacement. Patch and Set value
+  are still available by hand in the Intervention laboratory.
 
 ## Revisit If
 

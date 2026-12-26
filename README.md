@@ -28,6 +28,8 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   alternatives, test it, and compare it across prompts.
 - **Interventions:** suppress, scale, set or patch features, alone or in groups, and compare
   the output with the original, with matched random controls and an evidence level.
+- **Suggested experiments:** the app proposes tests from a graph, each with a prediction. You approve every one
+  before it runs, and the prediction is locked before the result is known.
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
 

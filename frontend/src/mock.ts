@@ -997,7 +997,9 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     if (!exp) return apiError(404, "invalid_request", "Experiment not found.");
     const body = await readBody<{ params: JobParams }>(init);
     if (!body?.params || !["generate", "capture_activations", "extract_features", "attribute", "intervene", "circuit"].includes(body.params.kind)) {
-      return apiError(400, "invalid_request", "The mock backend does not implement this kind of job.");
+      return apiError(400, "invalid_request", (body?.params?.kind as string) === "suggest"
+        ? "The mock backend does not suggest experiments. Run the API with a dry-run worker to try it."
+        : "The mock backend does not implement this kind of job.");
     }
     if (body.params.kind === "intervene" && !(body.params.interventions?.length > 0)) {
       return json(422, { detail: [{ loc: ["body", "params", "intervene", "interventions"], msg: "List should have at least 1 item" }] });
@@ -1147,6 +1149,9 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       .sort((a, b) => Date.parse(b.info.created_at) - Date.parse(a.info.created_at))
       .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
     return json(200, list);
+  }
+  if (method === "GET" && /^\/api\/experiments\/[^/]+\/plans$/.test(path)) {
+    return json(200, { plans: [], tally: { approved: 0, finished: 0, all_met: 0, about_output: 0, level_2: 0 }, notes: [], max_open: 10 });
   }
   if (method === "GET" && (m = path.match(/^\/api\/experiments\/([^/]+)\/circuits$/))) {
     const id = decodeURIComponent(m[1]!);

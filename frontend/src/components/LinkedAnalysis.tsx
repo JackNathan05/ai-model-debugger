@@ -5,6 +5,7 @@ import { featureKey } from "../features";
 import { ActivationInspector } from "./ActivationInspector";
 import type { GraphHighlight } from "../circuits";
 import { CircuitPanel } from "./CircuitPanel";
+import { PlanPanel } from "./PlanPanel";
 import { FeatureExplorer } from "./FeatureExplorer";
 import { useReportProgress } from "./modeContext";
 
@@ -134,6 +135,15 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
           setHighlight((old) => ({ ...h, nonce: (old?.nonce ?? 0) + 1 }));
           scrollTo(graphRef.current);
         }}
+        onOpenFeature={(layer, feature) => {
+          setSelectedFeature(featureKey(layer, feature));
+          scrollTo(featuresRef.current);
+        }}
+      />
+      <PlanPanel
+        experimentId={experimentId}
+        prompt={prompt}
+        graph={graph}
         onOpenFeature={(layer, feature) => {
           setSelectedFeature(featureKey(layer, feature));
           scrollTo(featuresRef.current);

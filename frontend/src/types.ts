@@ -5,7 +5,7 @@ export type DType = "float32" | "float16" | "bfloat16";
 export type ModelRole = "development" | "reference";
 export type OffloadMode = "none" | "cpu" | "disk";
 
-export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit";
+export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit" | "suggest";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type ErrorCode =
@@ -228,7 +228,15 @@ export interface CircuitParams {
   exclude?: { layer: number; feature: number }[];
 }
 
-export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams | CircuitParams;
+/** Read what a saved graph offers for testing (contracts.SuggestParams). Does not use the GPU and changes nothing. */
+export interface SuggestParams {
+  kind: "suggest";
+  prompt: string;
+  graph_job_id: string;
+  target_token_id?: number | null;
+}
+
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams | CircuitParams | SuggestParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -526,6 +534,79 @@ export interface CircuitList {
   n_prompts: number;
   /** Only filled when circuits of all prompts were asked for. */
   patterns: CircuitPattern[];
+}
+
+// ---- Suggested experiments (ADR-009, GET /api/experiments/{id}/plans) -------
+
+export type PlanTemplate = "needed" | "circuit" | "contributes" | "direct" | "two_prompts" | "unexpected" | "amplify";
+
+export interface PlanFeature {
+  layer: number;
+  position: number;
+  feature: number;
+  word: string;
+  label?: string | null;
+  /** How far the label can be trusted. */
+  label_status?: string | null;
+  broad?: boolean | null;
+}
+
+/** What an experiment tests, fixed before it runs. Locked once approved. */
+export interface PlanSpec {
+  graph_job_id: string;
+  suggest_job_id: string;
+  template: PlanTemplate;
+  hypothesis: string;
+  features: PlanFeature[];
+  tests: { name: string; experiment_id: string; params: InterveneParams }[];
+  target: TokenProb;
+  watch: PlanFeature[];
+  prediction: { direction: "up" | "down"; min_change: number; beats_controls: boolean; text: string };
+  if_not: string;
+  rival: string;
+  rival_ruled_out: string;
+  /** An estimate from the graph: it orders the list and is never evidence. */
+  why_suggested: { share: number; rank?: number | null; text: string };
+  checks: {
+    close_controls: number | null;
+    can_reach_level_2: boolean;
+    broad: number | null;
+    in_range: boolean | null;
+    estimated_seconds: number;
+    notes: string[];
+  };
+}
+
+export interface PlanOutcome {
+  /** met null: this test could not check that part. */
+  parts: { text: string; met: boolean | null; measured: string }[];
+  all_met: boolean | null;
+  evidence_level: number | null;
+  evidence_label: string | null;
+}
+
+export interface ExperimentPlan {
+  id: string;
+  experiment_id: string;
+  created_at: string;
+  /** known: the same test had already been run by hand. */
+  status: "suggested" | "approved" | "dismissed" | "known";
+  spec: PlanSpec;
+  /** Approving names the version that was read. */
+  fingerprint: string;
+  test_key: string;
+  approved_at: string | null;
+  job_ids: string[];
+  state: "suggested" | "dismissed" | "queued" | "running" | "done" | "failed";
+  message: string | null;
+  outcome: PlanOutcome | null;
+}
+
+export interface PlanList {
+  plans: ExperimentPlan[];
+  tally: { approved: number; finished: number; all_met: number; about_output: number; level_2: number };
+  notes: string[];
+  max_open: number;
 }
 
 export type JobResult =

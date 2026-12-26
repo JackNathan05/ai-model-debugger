@@ -4,6 +4,9 @@ import {
   type AttributeParams,
   type AttributeResult,
   type CircuitList,
+  type ExperimentPlan,
+  type PlanList,
+  type SuggestParams,
   type CircuitParams,
   type CircuitResult,
   TERMINAL_STATUSES,
@@ -343,6 +346,33 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       if (job.status !== "succeeded") throw jobFailure(job);
       return { job, result: await api.getCircuit(job.job_id, cb.signal) };
     },
+
+    /** Suggested, approved, dismissed and already-run experiments (ADR-009). */
+    listPlans: (experimentId: string, signal?: AbortSignal) =>
+      request<PlanList>("GET", `/experiments/${encodeURIComponent(experimentId)}/plans`, undefined, signal),
+
+    /** Read a saved graph and save what it suggests testing. Runs nothing on the model. */
+    async suggestExperiments(
+      experimentId: string,
+      params: Omit<SuggestParams, "kind">,
+      cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
+    ): Promise<PlanList> {
+      const submitted = await api.submitJob(experimentId, { ...params, kind: "suggest" }, cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      return request<PlanList>("POST", `/experiments/${encodeURIComponent(experimentId)}/plans`, { suggest_job_id: job.job_id }, cb.signal);
+    },
+
+    /** Lock this version of the plan and run it. One plan per call; there is no way to approve several. */
+    approvePlan: (p: Pick<ExperimentPlan, "id" | "fingerprint">) =>
+      request<ExperimentPlan>("POST", `/plans/${encodeURIComponent(p.id)}/approve`, { fingerprint: p.fingerprint }),
+    editPlan: (id: string, change: { min_change?: number; control_seed?: number }) =>
+      request<ExperimentPlan>("PATCH", `/plans/${encodeURIComponent(id)}`, change),
+    dismissPlan: (id: string) => request<ExperimentPlan>("POST", `/plans/${encodeURIComponent(id)}/dismiss`),
+    restorePlan: (id: string) => request<ExperimentPlan>("POST", `/plans/${encodeURIComponent(id)}/restore`),
+    varyPlan: (id: string, kind: "amplify" | "other_words") =>
+      request<PlanList>("POST", `/plans/${encodeURIComponent(id)}/variants`, { kind }),
 
     /**
      * Submit an intervene job (the experiment's prompt, unchanged), poll it, and fetch the comparison of

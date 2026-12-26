@@ -29,6 +29,8 @@ from aimd.contracts import (
     CaptureActivationsParams,
     CaptureActivationsResult,
     CircuitParams,
+    SuggestParams,
+    ActivationChange,
     CollectFiringsParams,
     CollectFiringsResult,
     ControlRun,
@@ -55,6 +57,7 @@ from aimd.registry import Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker import interventions as ivx
 from aimd.worker.circuits import CircuitGraph, find_circuit
+from aimd.worker.suggest import ActiveFeatures, suggest
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 BOS_ID = 0
@@ -160,8 +163,9 @@ class FakeRuntime:
     # ------------------------------------------------------------------ run
     def run(self, job_id: str, request: JobRequest, progress: ProgressFn) -> RunOutcome:
         model, tc = resolve_load(self.registry, request.load)
-        if isinstance(request.params, CircuitParams):  # like the real one: never loads the model
-            result, ids = self._circuit(request.params)
+        if isinstance(request.params, (CircuitParams, SuggestParams)):  # like the real one: never loads the model
+            p = request.params
+            result, ids = self._circuit(p) if isinstance(p, CircuitParams) else self._suggest(p, tc.width)
             progress(1.0, "done")
             return RunOutcome(result, self._repro(request, ids, 0, None), "dry run (fake results)")
         progress(0.05, "loading model")
@@ -222,7 +226,26 @@ class FakeRuntime:
                 if _h("on", r.layer, r.feature, c, pos) % 20 == 0]) for r in p.features])
 
     def _circuit(self, p: CircuitParams):
-        """The real circuit engine on the fake graph (shown and hidden nodes)."""
+        g, ids = self._circuit_graph(p)
+        return find_circuit(g, p), ids
+
+    def _suggest(self, p: SuggestParams, width: int):
+        g, ids = self._circuit_graph(p)
+
+        def active(tokens: list[int], extra: list[tuple[tuple[int, int, int], float]]) -> ActiveFeatures:
+            sites = [((layer, pos, f), v) for layer in range(1 + int(g.features[:, 0].max())) for pos in range(1, len(tokens))
+                     for f, v in self._active(tokens, layer, pos, width).items()] + extra
+            return ActiveFeatures(np.array([s for s, _ in sites]), np.array([v for _, v in sites]))
+
+        other = self.graphs.get(p.other_graph_job_id or "")
+        # The fake graph's features are made up apart from the fake model's active ones, so they are added here.
+        # In the other prompt, every second feature of the circuit fires at the last word.
+        mine = [((int(a), int(b), int(c)), float(v)) for (a, b, c), v in zip(g.features, g.activations)]
+        theirs = [((r.layer, len(other[0]) - 1, r.feature), 1.0) for r in (p.circuit or [])[::2]] if other else []
+        return suggest(g, active(ids, mine), p, active(other[0], theirs) if other else None), ids
+
+    def _circuit_graph(self, p: CircuitParams | SuggestParams) -> tuple[CircuitGraph, list[int]]:
+        """The fake graph (shown and hidden nodes) in the form the real engines read."""
         if p.graph_job_id not in self.graphs:
             raise JobFailure(ErrorCode.not_found, "This worker no longer has the saved graph file.", "Build the graph again.")
         ids, r = self.graphs[p.graph_job_id]
@@ -243,11 +266,10 @@ class FakeRuntime:
             # The made-up hidden edges ignore layer order; a real graph only has edges to later layers.
             if nodes[s].kind != "feature" or nodes[t].kind != "feature" or nodes[s].layer < nodes[t].layer:
                 a[at[t], at[s]] = w
-        g = CircuitGraph(adjacency=a, features=np.array([(f.layer, f.position, f.feature) for f in feats]),
+        return CircuitGraph(adjacency=a, features=np.array([(f.layer, f.position, f.feature) for f in feats]),
                          activations=np.array([f.activation for f in feats]), n_errors=n_err, n_pos=len(ids),
                          targets=r.logit_targets, replacement_score=r.pruning["replacement_score"],
-                         completeness_score=r.pruning["completeness_score"])
-        return find_circuit(g, p), ids
+                         completeness_score=r.pruning["completeness_score"]), ids
 
     def _repro(self, request: JobRequest, ids: list[int], seed: int, generation) -> ReproMetadata:
         model, tc = resolve_load(self.registry, request.load)
@@ -478,6 +500,12 @@ class FakeRuntime:
         before = base.get(tid, 0.0)
         target = TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=round(before, 6))
 
+        def watched(effect: float) -> list[ActivationChange]:
+            """A made-up reaction: each watched feature moves with the output."""
+            now = [(w, self._act(ids, w.layer, w.position, w.feature, width)) for w in p.watch]
+            return [ActivationChange(layer=w.layer, position=w.position, feature=w.feature, before=v,
+                                     after=max(v * (1 + effect), 0.0)) for w, v in now]
+
         runs = []
         for mr in ivx.modes_to_run(p):
             t0 = time.perf_counter()
@@ -495,6 +523,7 @@ class FakeRuntime:
                 kl_divergence=round(self._kl(base, mod), 6), target_prob_before=round(before, 6),
                 target_prob_after=round(after, 6), delta_target_prob=round(after - before, 6), generated_text=text,
                 changed_features=self._changes(ids, ivs, width, n_layers, effect) if p.capture_changes else [],
+                watched=watched(effect),
                 seconds=round(time.perf_counter() - t0, 4)))
 
         controls, note, quality = None, None, None
@@ -510,10 +539,12 @@ class FakeRuntime:
                                                 positions=range(1, len(ids)))
             controls = []
             for plan in plans:
-                with self._hooked(self._effect(ids, plan.tuples(), width, False)):
+                effect = self._effect(ids, plan.tuples(), width, False)
+                with self._hooked(effect):
                     cd = self._dist(ids, vocab)
                 controls.append(ControlRun(interventions=plan.interventions,
                                            original_activations=plan.original_activations,
+                                           watched=watched(effect),
                                            delta_target_prob=round(cd.get(tid, 0.0) - before, 6),
                                            kl_divergence=round(self._kl(base, cd), 6)))
         first = runs[0]

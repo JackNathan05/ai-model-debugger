@@ -41,6 +41,10 @@ export const GLOSSARY = {
     "Of all the influence that can be followed from the input words to this output through features, the share that stays inside this circuit, counting what goes straight from a word to the output. Features outside the circuit carry the rest.",
   circuitTest:
     "Switches off every feature of the circuit at once and runs the model again. For comparison, 10 other runs each switch off the same number of random active features, in the same layers where possible and with similar strength where possible. The circuit must change the output more than all 10.",
+  suggestedExperiment:
+    "Each suggestion comes from a fixed template filled in from the graph, not from an AI model. It says what it expects, what else could explain the result, and what would run. How strongly the graph suggests it only sets the order: it is never evidence.",
+  lockedPrediction:
+    "You can change these until you approve. Then the prediction and settings are locked, so a result can only be compared with what was predicted before it was known. The seed decides which similar features are picked as controls.",
   broadFeature:
     "Fires on over 1% of all text, so it often says little about this prompt in particular.",
   errorNodes:

@@ -108,6 +108,7 @@ const WORKSPACE_GB: Record<JobType, number> = {
   attribute: 1.5,
   intervene: 0.5,
   circuit: 0,
+  suggest: 0,
 };
 export const SAFETY_MARGIN = 0.1;
 

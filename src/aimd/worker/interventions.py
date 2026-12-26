@@ -73,6 +73,15 @@ def validate(p: InterveneParams, n_pos: int, n_layers: int, width: int, vocab_si
                     f"{where} has only {n_src} tokens (0 to {n_src - 1}).",
                     "Pick a source token inside the source prompt.",
                 )
+    changed = {(iv.layer, iv.position, iv.feature) for iv in p.interventions}
+    for w in p.watch:
+        if w.layer >= n_layers or w.position >= n_pos or w.feature >= width:
+            raise JobFailure(ErrorCode.invalid_request,
+                             f"The watched feature {feature_name(w.layer, w.feature)} at token {w.position} is out of "
+                             f"range for {n_pos} tokens, {n_layers} layers, {width} features.")
+        if (w.layer, w.position, w.feature) in changed:
+            raise JobFailure(ErrorCode.invalid_request,
+                             f"{feature_name(w.layer, w.feature)} cannot be watched: this test sets its value.")
     if p.target_token_id is not None and not 0 <= p.target_token_id < vocab_size:
         raise JobFailure(ErrorCode.invalid_request,
                          f"The measured token id {p.target_token_id} is outside this model's vocabulary "

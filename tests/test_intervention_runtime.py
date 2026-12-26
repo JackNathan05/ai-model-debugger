@@ -186,3 +186,77 @@ def test_failed_intervention_leaves_no_hooks_and_clean_baseline(model, tokens, m
     tid = int(base_p.argmax())
     assert r.target_token.prob == pytest.approx(float(base_p[tid]), abs=1e-7)
     assert [t.prob for t in r.baseline_top_k] == pytest.approx(base_p.topk(10).values.tolist(), abs=1e-7)
+
+
+# --- watching and holding features (ADR-009) ---------------------------------------------------
+
+
+def _edit_params(ivs, **kw):
+    return InterveneParams(prompt="x", interventions=ivs, modes=["frozen", "free"], **kw)
+
+
+def test_watched_features_are_read_in_every_run_and_change_nothing(model, tokens):
+    f, _ = _top_feature(model, tokens, 0, 2)
+    _, clean = _clean(model, tokens)
+    watch = [{"layer": 2, "position": 4, "feature": int(clean[2, 4].argmax())},
+             {"layer": 1, "position": 3, "feature": int(clean[1, 3].argmax())}]
+    off = [{"layer": 0, "position": 2, "feature": f, "op": "suppress"}]
+    r = ti.intervene(model, tokens, _edit_params(off, controls=3, watch=watch), D_TC)
+    plain = ti.intervene(model, tokens, _edit_params(off, controls=3), D_TC)
+    light = ti.intervene(model, tokens, _edit_params(off, controls=3, watch=watch, capture_changes=False), D_TC)
+    assert [c.delta_target_prob for c in r.controls] == [c.delta_target_prob for c in plain.controls]
+    assert [x.delta_target_prob for x in r.runs] == [x.delta_target_prob for x in plain.runs]
+    assert r.runs[0].changed_features == plain.runs[0].changed_features and plain.runs[0].watched == []
+    assert [x.watched for x in light.runs] == [x.watched for x in r.runs] and light.runs[0].changed_features == []
+
+    def direct(ivs, freeze):
+        _, acts = model.feature_intervention(tokens, ivs, freeze_attention=freeze, return_activations=True)
+        return [float(acts[w["layer"], w["position"], w["feature"]]) for w in watch]
+
+    for run, freeze in zip(r.runs, (True, False)):
+        assert [x.after for x in run.watched] == pytest.approx(direct([(0, 2, f, 0.0)], freeze), abs=1e-6)
+        assert [x.before for x in run.watched] == pytest.approx(
+            [float(clean[w["layer"], w["position"], w["feature"]]) for w in watch], abs=1e-6)
+    assert any(abs(x.after - x.before) > 1e-4 for x in r.runs[1].watched)
+    for c in r.controls:
+        iv = c.interventions[0]
+        assert [x.after for x in c.watched] == pytest.approx(direct([(iv.layer, iv.position, iv.feature, iv.value)], False), abs=1e-6)
+    assert _n_temp_hooks(model) == 0
+
+
+def test_holding_a_later_feature_cancels_exactly_its_own_reaction(model, tokens):
+    """'Set to its normal value' with attention free must undo the change the first edit causes in it, no more."""
+    f, value = _top_feature(model, tokens, 0, 2)
+    base, clean = _clean(model, tokens)
+    held = [(layer, pos, int(b)) for layer in (1, 2) for pos in (2, 4, 5) for b in clean[layer, pos].topk(2).indices]
+    ivs = [{"layer": 0, "position": 2, "feature": f, "op": "suppress"}] + [
+        {"layer": a, "position": p, "feature": b, "op": "set", "value": float(clean[a, p, b])} for a, p, b in held]
+    r = ti.intervene(model, tokens, _edit_params(ivs), D_TC)
+
+    # The same by hand: encode each layer's input, and add (normal - current) x decoder to that layer's output.
+    now = {}
+
+    def read(x, hook, layer):
+        now[layer] = model.transcoders[layer].encode(x[0])
+
+    def write(x, hook, layer):
+        t = model.transcoders[layer]
+        for a, p, b in held:
+            if a == layer:
+                x[0, p] += (clean[a, p, b] - now[layer][p, b]) * t.W_dec[b]
+        if layer == 0:
+            x[0, 2] -= value * t.W_dec[f]
+        return x
+
+    hooks = [(f"blocks.{i}.ln2.hook_normalized", lambda x, hook, i=i: read(x, hook, i)) for i in range(N_LAYERS)]
+    hooks += [(f"blocks.{i}.hook_mlp_out", lambda x, hook, i=i: write(x, hook, i)) for i in range(N_LAYERS)]
+    with torch.no_grad(), model.hooks(hooks):
+        want = ti.last_probs(model(tokens))
+    free = next(x for x in r.runs if x.mode == "free")
+    got = {t.token_id: t.prob for t in free.modified_top_k}
+    assert all(got[i] == pytest.approx(float(want[i]), abs=1e-5) for i in got)
+    alone = ti.intervene(model, tokens, _edit_params(ivs[:1]), D_TC)
+    assert abs(next(x for x in alone.runs if x.mode == "free").kl_divergence - free.kl_divergence) > 1e-5
+    # Holding everything at its normal value while nothing else changes does nothing.
+    still = ti.intervene(model, tokens, _edit_params(ivs[1:]), D_TC)
+    assert all(x.kl_divergence < 1e-6 for x in still.runs)

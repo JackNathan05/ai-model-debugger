@@ -36,9 +36,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from aimd.contracts import Experiment, ExperimentCreate, ExperimentUpdate, JobInfo
-from aimd.ports import NotFoundError
-from aimd.storage.models import Base, ExperimentRow, JobRow
+from aimd.contracts import Experiment, ExperimentCreate, ExperimentPlan, ExperimentUpdate, JobInfo, PlanSpec
+from aimd.ports import NotFoundError, PlanConflict
+from aimd.storage.models import Base, ExperimentRow, JobRow, PlanRow
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 
@@ -367,6 +367,68 @@ class SqlExperimentStore:
         )
         with self._tx() as session:  # unknown experiment -> [] (callers check via get_experiment)
             return [self._to_job(r) for r in session.scalars(stmt)]
+
+    # ------------------------------------------------------------------ planned experiments
+
+    @staticmethod
+    def _to_plan(row: PlanRow) -> ExperimentPlan:
+        return ExperimentPlan.model_validate({c.name: getattr(row, c.name) for c in PlanRow.__table__.columns})
+
+    @staticmethod
+    def _plan_row(session: Session, plan_id: str) -> PlanRow:
+        row = session.get(PlanRow, plan_id)
+        if row is None:
+            raise NotFoundError(f"planned experiment {plan_id!r} not found")
+        return row
+
+    def save_plans(self, experiment_id: str, plans: list[ExperimentPlan],
+                   replace_suggested: bool = False) -> list[ExperimentPlan]:
+        with self._tx() as session:
+            self._get_experiment_row(session, experiment_id)
+            if replace_suggested:
+                for row in session.scalars(select(PlanRow).where(
+                        PlanRow.experiment_id == experiment_id, PlanRow.status == "suggested")):
+                    session.delete(row)
+            for p in plans:
+                session.add(PlanRow(id=p.id, experiment_id=experiment_id, created_at=self._next_created_at(), status=p.status,
+                                    spec=p.spec.model_dump(mode="json"), fingerprint=p.fingerprint, test_key=p.test_key,
+                                    approved_at=p.approved_at, job_ids=list(p.job_ids)))
+        return self.list_plans(experiment_id)
+
+    def get_plan(self, plan_id: str) -> ExperimentPlan:
+        with self._tx() as session:
+            return self._to_plan(self._plan_row(session, plan_id))
+
+    def list_plans(self, experiment_id: str) -> list[ExperimentPlan]:
+        with self._tx() as session:
+            return [self._to_plan(r) for r in session.scalars(
+                select(PlanRow).where(PlanRow.experiment_id == experiment_id).order_by(PlanRow.created_at, PlanRow.id))]
+
+    def edit_plan(self, plan_id: str, spec: PlanSpec, fingerprint: str, test_key: str) -> ExperimentPlan:
+        with self._tx() as session:
+            row = self._plan_row(session, plan_id)
+            if row.status != "suggested":
+                raise PlanConflict(f"plan is {row.status}")
+            row.spec, row.fingerprint, row.test_key = spec.model_dump(mode="json"), fingerprint, test_key
+            session.flush()
+            return self._to_plan(row)
+
+    def move_plan(self, plan_id: str, frm: str, to: str, fingerprint: str | None = None) -> ExperimentPlan:
+        with self._tx() as session:
+            row = self._plan_row(session, plan_id)
+            if row.status != frm or (fingerprint is not None and row.fingerprint != fingerprint):
+                raise PlanConflict(f"plan is {row.status}")
+            row.status = to
+            row.approved_at = _utcnow() if to == "approved" else None
+            session.flush()
+            return self._to_plan(row)
+
+    def set_plan_jobs(self, plan_id: str, job_ids: list[str]) -> ExperimentPlan:
+        with self._tx() as session:
+            row = self._plan_row(session, plan_id)
+            row.job_ids = list(job_ids)
+            session.flush()
+            return self._to_plan(row)
 
     # ------------------------------------------------------------------ results
 

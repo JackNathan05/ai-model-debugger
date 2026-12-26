@@ -92,6 +92,7 @@ class JobType(str, Enum):
     intervene = "intervene"
     collect_firings = "collect_firings"
     circuit = "circuit"
+    suggest = "suggest"
 
 
 class MemoryBreakdown(BaseModel):
@@ -222,6 +223,14 @@ class FeatureIntervention(BaseModel):
         return self
 
 
+class FeatureSite(BaseModel):
+    """One feature at one word."""
+
+    layer: int = Field(ge=0)
+    position: int = Field(ge=0)
+    feature: int = Field(ge=0)
+
+
 class InterveneParams(BaseModel):
     kind: Literal["intervene"] = "intervene"
     prompt: str
@@ -245,6 +254,9 @@ class InterveneParams(BaseModel):
         default=None, description="The candidate circuit this tests (ADR-008): its features, all switched off")
     control_match: ControlMatch = Field(
         default="close", description="API -> worker only: 'loose' for whole circuits (ADR-008 decision 9)")
+    watch: list[FeatureSite] = Field(
+        default_factory=list, max_length=20,
+        description="Features whose activation is recorded in every run, the controls included (ADR-009)")
 
 
 class FeatureRef(BaseModel):
@@ -269,6 +281,22 @@ class CircuitParams(BaseModel):
     input_tokens: list[str] | None = Field(default=None, description="API -> worker only: the graph's tokens as text")
 
 
+class SuggestParams(BaseModel):
+    """Read from a saved graph what experiments could test (ADR-009). Does not load the model or change anything."""
+
+    kind: Literal["suggest"] = "suggest"
+    prompt: str
+    graph_job_id: str = Field(pattern=r"^[A-Za-z0-9_-]+$", description="The attribute job whose graph is read")
+    target_token_id: int | None = Field(default=None, description="None = the graph's most likely output token")
+    input_tokens: list[str] | None = Field(default=None, description="API -> worker only: the graph's tokens as text")
+    circuit_job_id: str | None = Field(default=None, description="API -> worker only: the saved circuit to suggest a test of")
+    circuit: list[FeatureRef] | None = Field(default=None, description="API -> worker only: that circuit's features")
+    other_experiment_id: str | None = Field(
+        default=None, description="API -> worker only: another prompt with the same output token")
+    other_graph_job_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+$",
+                                           description="API -> worker only: that prompt's graph")
+
+
 class CollectFiringsParams(BaseModel):
     """Find every place chosen features fire on the dictionary's texts (ADR-007). It has no prompt:
     the API sends the texts' token ids, because the worker may be on a machine without them."""
@@ -282,7 +310,7 @@ class CollectFiringsParams(BaseModel):
 
 JobParams = Annotated[
     Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams,
-          CollectFiringsParams, CircuitParams],
+          CollectFiringsParams, CircuitParams, SuggestParams],
     Field(discriminator="kind"),
 ]
 
@@ -450,6 +478,7 @@ class InterventionRun(BaseModel):
     generated_text: str | None = None
     changed_features: list[ActivationChange] = Field(
         default_factory=list, description="Up to 20 non-intervened features whose activation changed most")
+    watched: list[ActivationChange] = Field(default_factory=list, description="The features asked for in params.watch")
     seconds: float | None = None
 
 
@@ -460,6 +489,7 @@ class ControlRun(BaseModel):
     original_activations: list[float]
     delta_target_prob: float
     kl_divergence: float
+    watched: list[ActivationChange] = Field(default_factory=list, description="The same features as in the runs")
 
 
 class ControlQuality(BaseModel):
@@ -585,9 +615,50 @@ class CircuitResult(BaseModel):
     group_similarity: float
 
 
+class SuggestedSite(FeatureSite):
+    activation: float
+    close_controls: int = Field(description="Other active features a control run could use instead (ADR-004)")
+
+
+class SuggestLink(FeatureSite):
+    """A later feature B that a candidate A feeds."""
+
+    activation: float
+    weight: float = Field(description="Signed: positive means A pushes B up")
+    input_share: float = Field(description="A's share of B's whole input")
+
+
+class SuggestCandidate(SuggestedSite):
+    rank: int = Field(description="1 = carries the most of the graph's influence on this output")
+    share: float = Field(description="Of the explained influence: passes through this feature (as in ADR-008)")
+    net: float
+    direct: float = Field(description="The graph's edge straight to the output")
+    direct_share: float = Field(description="Of its influence on the output: goes there directly")
+    feeds: list[SuggestLink] = Field(description="Later features that carry most of its indirect influence")
+    feeds_share: float = Field(description="Of its indirect influence: passes through ``feeds``")
+    supplies: list[SuggestLink] = Field(description="Other candidates it supplies at least 5% of the input of")
+    other_words: list[SuggestedSite] = Field(description="The same feature at other words")
+
+
+class SuggestResult(BaseModel):
+    """What a graph offers for testing: estimates used to order suggestions, never evidence (ADR-009)."""
+
+    kind: Literal["suggest"] = "suggest"
+    graph_job_id: str
+    input_tokens: list[str]
+    target: TokenProb
+    is_top: bool = Field(description="Whether the target is the graph's most likely output")
+    candidates: list[SuggestCandidate]
+    n_graph_features: int
+    circuit_job_id: str | None = None
+    other_experiment_id: str | None = None
+    other_matches: list[ActiveFeature] | None = Field(
+        default=None, description="The circuit's features where they are active in the other prompt; None = not checked")
+
+
 JobResult = Annotated[
     Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult,
-          CollectFiringsResult, CircuitResult],
+          CollectFiringsResult, CircuitResult, SuggestResult],
     Field(discriminator="kind"),
 ]
 
@@ -669,3 +740,82 @@ class JobInfo(BaseModel):
     error: JobError | None = None
     result_ref: str | None = Field(default=None, description="Storage reference for the result payload")
     repro: ReproMetadata | None = None
+
+
+# ---------------------------------------------------------------------------
+# Planned experiments (ADR-009; owned by the API backend)
+# ---------------------------------------------------------------------------
+
+PlanTemplate = Literal["needed", "circuit", "contributes", "direct", "two_prompts", "unexpected", "amplify"]
+PlanStatus = Literal["suggested", "approved", "dismissed", "known"]
+
+
+class PlanFeature(FeatureSite):
+    word: str
+    label: str | None = None
+    label_status: str | None = Field(default=None, description="How far the label can be trusted (ADR-007)")
+    broad: bool | None = Field(default=None, description="Fires on over 1% of all text; None = not known")
+
+
+class PlanTest(BaseModel):
+    """One intervention job, exactly as it will run."""
+
+    name: str
+    experiment_id: str
+    params: InterveneParams
+
+
+class PlanPrediction(BaseModel):
+    direction: Literal["up", "down"]
+    min_change: float = Field(gt=0, le=1, description="Of the probability, or of B's normal value for 'contributes'")
+    beats_controls: bool = True
+    text: str
+
+
+class PlanChecks(BaseModel):
+    close_controls: int | None = Field(description="Available controls, None for a whole circuit (loosely matched)")
+    can_reach_level_2: bool
+    broad: int | None = Field(description="How many of the switched-off features are broad; None = not known")
+    in_range: bool | None = Field(description="Whether the values used occur on real text; None = not known")
+    estimated_seconds: int
+    notes: list[str] = Field(default_factory=list)
+
+
+class PlanReason(BaseModel):
+    """Why it was suggested: an estimate from the graph. It only orders the list and is never evidence."""
+
+    share: float
+    rank: int | None = None
+    text: str
+
+
+class PlanSpec(BaseModel):
+    """What an experiment tests, fixed before it runs (ADR-009). Locked once approved."""
+
+    graph_job_id: str
+    suggest_job_id: str
+    template: PlanTemplate
+    template_version: int = 1
+    hypothesis: str
+    features: list[PlanFeature]
+    tests: list[PlanTest] = Field(min_length=1, max_length=2)
+    target: TokenProb
+    watch: list[PlanFeature] = Field(default_factory=list)
+    prediction: PlanPrediction
+    if_not: str
+    rival: str
+    rival_ruled_out: str = Field(description="Whether this test can rule the rival explanation out")
+    why_suggested: PlanReason
+    checks: PlanChecks
+
+
+class ExperimentPlan(BaseModel):
+    id: str
+    experiment_id: str
+    created_at: datetime
+    status: PlanStatus
+    spec: PlanSpec
+    fingerprint: str = Field(description="Of the whole specification: approving names the version that was read")
+    test_key: str = Field(description="The same for plans that would run the same test")
+    approved_at: datetime | None = None
+    job_ids: list[str] = Field(default_factory=list)

@@ -157,6 +157,22 @@ Build an attribution graph first, then use the **Circuits** panel below it:
    sets. Only evidence level 2 makes it a *tested* circuit, and even then it is not the only one.
 6. **Compare with other circuits** shows which features two circuits share, and which repeat across prompts.
 
+### Suggested experiments
+
+The **Suggested experiments** panel, below Circuits, reads the attribution graph and proposes tests. Suggesting
+does not use the GPU, and nothing runs until you approve it.
+
+1. Choose the output token and click **Suggest experiments**. Find a circuit first if you want one tested as a whole.
+2. Read a card: what it claims, what it predicts, and the other explanation. **Details and settings** shows why it was
+   suggested, what will run, and the smallest change that counts. You can change that before you approve.
+3. Click **Approve and run**, one experiment at a time. The prediction is locked from then on. Or **Dismiss** it.
+4. When it finishes, the card shows each part of the prediction next to what was measured.
+
+**Expect most tests of a single feature to fail.** That is a result too: it means the graph's guess did not hold up.
+The panel counts failures along with passes, because the more ideas you test, the more pass by chance.
+
+**Suggest raising it** and **Suggest its other words** add more tests of the same feature.
+
 ## 5. Reports, export and deleting
 
 At the bottom of an open experiment:

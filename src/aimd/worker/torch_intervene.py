@@ -21,6 +21,7 @@ import time
 import torch
 
 from aimd.contracts import (
+    ActivationChange,
     ControlRun,
     GenerationSettings,
     InterveneParams,
@@ -105,23 +106,32 @@ class ActiveIndex:
         return self.at(layer, position).get(feature, 0.0)
 
 
-def intervened_pass(model, tokens, ivs, constrained, freeze: bool, capture_from: int | None):
-    """Logits of one intervened pass and, if capture_from is set, the sparse activations of
-    layers >= capture_from in that pass (list indexed by layer, None for skipped layers)."""
-    if capture_from is None:
+def intervened_pass(model, tokens, ivs, constrained, freeze: bool, capture: set[int]):
+    """Logits of one intervened pass and, if ``capture`` names any layers, their sparse
+    activations in that pass (list indexed by layer, None for skipped layers)."""
+    if not capture:
         logits, _ = model.feature_intervention(tokens, ivs, constrained_layers=constrained,
                                                freeze_attention=freeze, return_activations=False)
         return logits, None
-    # feature_intervention(return_activations=True) would encode every layer; earlier layers
-    # cannot change, so their caching hooks are dropped (the layers being intervened on keep
-    # theirs: circuit-tracer reads the current activation from them).
+    # feature_intervention(return_activations=True) would encode every layer; the caching hooks of
+    # the others are dropped (the layers being intervened on keep theirs: circuit-tracer reads
+    # the current activation from them).
+    keep = capture | {layer for layer, *_ in ivs}
     hooks, _, cache = model._get_feature_intervention_hooks(
         tokens, ivs, constrained_layers=constrained, freeze_attention=freeze, sparse=True,
         return_activations=True)
-    hooks = [h for h in hooks if (_hook_layer(h) is None or _hook_layer(h) >= capture_from)]
+    hooks = [h for h in hooks if (_hook_layer(h) is None or _hook_layer(h) in keep)]
     with model.hooks(hooks):
         logits = model(tokens)
     return logits, cache
+
+
+def read_watched(watch, clean: "ActiveIndex", after: list | None) -> list[ActivationChange]:
+    """Each watched feature before and after an intervened pass that captured its layer."""
+    dense = {w.layer: after[w.layer].to_dense() for w in watch} if after is not None else {}
+    return [ActivationChange(layer=w.layer, position=w.position, feature=w.feature,
+                             before=clean.get(w.layer, w.position, w.feature),
+                             after=float(dense[w.layer][w.position, w.feature])) for w in watch if w.layer in dense]
 
 
 def changed_features(clean: dict[int, torch.Tensor], after: list, n_layers: int, min_layer: int, min_pos: int,
@@ -191,7 +201,8 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
     # transcoders each layer's encoder is read from disk).
     first_layer = min(iv.layer for iv in p.interventions)
     needed = set(range(first_layer, n_layers)) if p.capture_changes else {iv.layer for iv in p.interventions}
-    base_logits, clean = clean_activations(model, tokens, needed)
+    watched_layers = {w.layer for w in p.watch}
+    base_logits, clean = clean_activations(model, tokens, needed | watched_layers)
     base_p = last_probs(base_logits)
     del base_logits
     active = ActiveIndex(clean)
@@ -221,14 +232,15 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
     runs: list[InterventionRun] = []
     for mr in ivx.modes_to_run(p):
         t0 = time.perf_counter()
-        logits, after_acts = intervened_pass(model, tokens, ivs, constrained, mr.freeze_attention,
-                                             min_layer if p.capture_changes else None)
+        capture = watched_layers | (set(range(min_layer, n_layers)) if p.capture_changes else set())
+        logits, after_acts = intervened_pass(model, tokens, ivs, constrained, mr.freeze_attention, capture)
         new_p = last_probs(logits)
         del logits
         changes = []
-        if after_acts is not None:
+        watched = read_watched(p.watch, active, after_acts)
+        if p.capture_changes:
             changes = changed_features(clean, after_acts, n_layers, min_layer, min_pos, intervened)
-            del after_acts
+        del after_acts
         text = None
         if mr.generate and p.generation is not None:
             text = generate_with(model, tokens, ivs, constrained, mr.freeze_attention, p.generation, new_p)
@@ -237,6 +249,7 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
             mode=mr.mode, baseline_top_k=baseline_top, modified_top_k=top_k(model, new_p),
             kl_divergence=kl(base_p, new_p), target_prob_before=before, target_prob_after=after,
             delta_target_prob=after - before, generated_text=text, changed_features=changes,
+            watched=watched,
             seconds=round(time.perf_counter() - t0, 3)))
         del new_p
 
@@ -250,12 +263,12 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
             plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed, positions=range(1, n_pos))
         controls = []
         for plan in plans:
-            logits, _ = model.feature_intervention(tokens, plan.tuples(), constrained_layers=constrained,
-                                                   freeze_attention=False, return_activations=False)
+            logits, after_acts = intervened_pass(model, tokens, plan.tuples(), constrained, False, watched_layers)
             cp = last_probs(logits)
             controls.append(ControlRun(interventions=plan.interventions,
                                        original_activations=plan.original_activations,
-                                       delta_target_prob=float(cp[tid]) - before, kl_divergence=kl(base_p, cp)))
+                                       delta_target_prob=float(cp[tid]) - before, kl_divergence=kl(base_p, cp),
+                                       watched=read_watched(p.watch, active, after_acts)))
 
     first = runs[0]
     return InterveneResult(

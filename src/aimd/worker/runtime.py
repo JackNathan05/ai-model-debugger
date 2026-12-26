@@ -29,6 +29,8 @@ from aimd.contracts import (
     CaptureActivationsParams,
     CaptureActivationsResult,
     CircuitParams,
+    SuggestParams,
+    SuggestResult,
     CircuitResult,
     CollectFiringsParams,
     CollectFiringsResult,
@@ -54,6 +56,7 @@ from aimd.contracts import (
 from aimd.registry import DType, Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker.circuits import CircuitGraph, find_circuit
+from aimd.worker.suggest import ActiveFeatures, suggest
 from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
 
 log = logging.getLogger("aimd.worker.runtime")
@@ -424,6 +427,10 @@ class TorchRuntime:
             result, ids = self._circuit(p, request.input_token_ids, progress)
             progress(1.0, "done")
             return RunOutcome(result, self._repro(request, ids))
+        if isinstance(p, SuggestParams):  # the same
+            result, ids = self._suggest(p, request.input_token_ids, progress)
+            progress(1.0, "done")
+            return RunOutcome(result, self._repro(request, ids))
         _, tc = resolve_load(self.registry, request.load)
         model = self._ensure_loaded(request.load, job_type, progress)
         if isinstance(p, CollectFiringsParams):
@@ -631,12 +638,12 @@ class TorchRuntime:
         result.pruning["target_mode"] = "chosen" if target_ids else "auto"
         return result
 
-    def _circuit(self, p: CircuitParams, token_ids: list[int] | None,
-                 progress: ProgressFn) -> tuple[CircuitResult, list[int]]:
+    def _saved_graph(self, p: CircuitParams | SuggestParams, token_ids: list[int] | None, progress: ProgressFn):
+        """The full graph of an attribute job and its token ids."""
         path = self.data_dir / "graphs" / f"{p.graph_job_id}.pt"
         if not path.is_file():
             raise JobFailure(ErrorCode.not_found, "This worker does not have the saved graph file.",
-                             "Build the graph again, then look for its circuit.")
+                             "Build the graph again, then retry.")
         from circuit_tracer.graph import Graph
 
         progress(0.1, "reading the saved graph")
@@ -644,9 +651,29 @@ class TorchRuntime:
         ids = [int(t) for t in graph.input_tokens.tolist()]
         if token_ids is not None and ids != list(token_ids):
             raise JobFailure(ErrorCode.invalid_request, "The saved graph was built from different tokens than this experiment.",
-                             "Build the graph again, then look for its circuit.")
+                             "Build the graph again, then retry.")
+        return graph, ids
+
+    def _circuit(self, p: CircuitParams, token_ids: list[int] | None,
+                 progress: ProgressFn) -> tuple[CircuitResult, list[int]]:
+        graph, ids = self._saved_graph(p, token_ids, progress)
         progress(0.5, "looking for the circuit")
         return find_circuit(circuit_graph(graph), p), ids
+
+    def _suggest(self, p: SuggestParams, token_ids: list[int] | None,
+                 progress: ProgressFn) -> tuple[SuggestResult, list[int]]:
+        def active(graph) -> ActiveFeatures:
+            return ActiveFeatures(graph.active_features.cpu().numpy(), graph.activation_values.float().cpu().numpy())
+
+        other = None
+        if p.other_graph_job_id and (path := self.data_dir / "graphs" / f"{p.other_graph_job_id}.pt").is_file():
+            from circuit_tracer.graph import Graph
+
+            progress(0.05, "reading the other prompt's graph")
+            other = active(Graph.from_pt(str(path)))  # its large matrix is dropped before the next graph is read
+        graph, ids = self._saved_graph(p, token_ids, progress)
+        progress(0.5, "looking for experiments to suggest")
+        return suggest(circuit_graph(graph), active(graph), p, other), ids
 
     @staticmethod
     def _graph_to_result(graph, strs, storage_ref, prune_graph) -> AttributeResult:

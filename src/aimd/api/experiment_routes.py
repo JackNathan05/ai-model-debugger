@@ -53,7 +53,8 @@ def _inside(path: Path, root: Path) -> bool:
 
 def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registry, refresh: Refresh,
                               data_dir: Path | None, dictionary_root: Path,
-                              fetch_result: Callable[[str], dict] | None = None) -> None:
+                              fetch_result: Callable[[str], dict] | None = None,
+                              plans: Callable[[str], dict] | None = None) -> None:
 
     def get_experiment(experiment_id: str) -> Experiment:
         try:
@@ -120,7 +121,7 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
     def make_report(exp: Experiment, jobs: list[JobInfo]) -> Report:
         fetch_missing(jobs)
         return build_report(exp, jobs, saved, labels_for(exp), lambda job_id: saved(f"{job_id}{PARAMS_SUFFIX}"),
-                            datetime.now(timezone.utc))
+                            datetime.now(timezone.utc), plans(exp.id) if plans else None)
 
     # -- delete --------------------------------------------------------------------------------
     @app.delete("/api/experiments/{experiment_id}")
@@ -216,6 +217,8 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
                         else:
                             skipped.append(f"{job.job_id}: the activation capture is not in this machine's data "
                                            "folder (the worker may run elsewhere, or the file was deleted)")
+                if plans is not None and (planned := plans(exp.id))["plans"]:
+                    put("plans.json", json.dumps(planned, indent=2, ensure_ascii=False))
                 put("report.html", render_html(report))
                 put("report.md", render_markdown(report))
                 manifest = {

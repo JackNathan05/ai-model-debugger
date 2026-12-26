@@ -91,3 +91,21 @@ class JobRow(Base):
     repro: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
 
     __table_args__ = (Index("ix_jobs_experiment_created", "experiment_id", "created_at"),)
+
+
+class PlanRow(Base):
+    """A suggested, approved or dismissed experiment (ADR-009)."""
+
+    __tablename__ = "experiment_plans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    experiment_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("experiments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    spec: Mapped[dict] = mapped_column(JSON, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    test_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    job_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
