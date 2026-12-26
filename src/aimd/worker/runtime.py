@@ -54,6 +54,7 @@ from aimd.contracts import (
 from aimd.registry import DType, Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker.circuits import CircuitGraph, find_circuit
+from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
 
 log = logging.getLogger("aimd.worker.runtime")
 
@@ -351,13 +352,20 @@ class TorchRuntime:
         try:
             # Pin every download to the registry's immutable commit (PRD 10.4): model config and
             # weights via `revision`, tokenizer loaded at the same revision, transcoders via repo@rev.
-            model = ReplacementModel.from_pretrained(
-                model_spec.hf_repo, pinned_transcoder_ref(tc), backend="transformerlens",
-                device=self.device, dtype=TORCH_DTYPES[load.dtype],
-                lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
-                tokenizer=load_pinned_tokenizer(model_spec),
-                **pinned_model_kwargs(model_spec),
-            )
+            if model_spec.architecture.lower() in LEAN_ARCHITECTURES:
+                model = load_replacement_model(
+                    model_spec.hf_repo, model_spec.revision, pinned_transcoder_ref(tc),
+                    tokenizer=load_pinned_tokenizer(model_spec), device=self.device, dtype=TORCH_DTYPES[load.dtype],
+                    lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+                )
+            else:
+                model = ReplacementModel.from_pretrained(
+                    model_spec.hf_repo, pinned_transcoder_ref(tc), backend="transformerlens",
+                    device=self.device, dtype=TORCH_DTYPES[load.dtype],
+                    lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+                    tokenizer=load_pinned_tokenizer(model_spec),
+                    **pinned_model_kwargs(model_spec),
+                )
         except torch.cuda.OutOfMemoryError:
             raise
         except Exception as e:

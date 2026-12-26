@@ -76,6 +76,7 @@ flowchart TD
 | `worker/server.py` | The worker's FastAPI app |
 | `worker/service.py` | `JobManager`: in-memory job table, one background thread, one job at a time |
 | `worker/runtime.py` | `TorchRuntime`: circuit-tracer `ReplacementModel` on TransformerLens; load with pinned revisions, generate, capture, extract, attribute (prune, caps, reserve), intervene |
+| `worker/lean_load.py` | Loads Qwen3 and Llama without extra full copies in main memory (same weights, bit for bit). Other models use circuit-tracer's own loading |
 | `worker/torch_intervene.py` | Real intervention passes (attention fixed / free, controls, changed features) |
 | `worker/interventions.py` | Intervention logic shared by both runtimes (validation, targets, controls). No torch |
 | `worker/circuits.py` | Finds a circuit in a saved graph (ADR-008). NumPy only, no model |

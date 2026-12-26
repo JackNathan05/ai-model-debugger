@@ -108,8 +108,22 @@ On the newest saved graphs of the Paris, basketball, Spanish and yen prompts, th
 16. **Ten control sets can now be built** (decision 9). On five saved graphs every control feature was in
     the same layer as the one it stood in for, 86% to 97% were within 50% of its activation, and a set added up to 78%
     to 92% of the circuit's total activation. So the controls are slightly weaker than the circuit.
-17. **Not measured yet: whether these circuits beat their controls in the real model.** No whole circuit has
-    been tested under decision 9, so none can be called a tested circuit.
+17. **All four circuits beat all 10 of their controls in the real model** (2026-12-26), so all four are tested
+    circuits (evidence level 2). Each test switched off the circuit's 20 features:
+
+| Output | Probability before | After, attention free | After, attention fixed | Largest change from a control | KL: circuit / largest control |
+|---|---|---|---|---|---|
+| " Paris" | 89% | 4.0% | 0.5% | 50 points | 2.71 / 0.58 |
+| " basketball" | 83% | 7.4% | 6.8% | 27 points | 1.84 / 0.20 |
+| " Spanish" | 38% | 2.9% | 0.2% | 13 points | 0.94 / 0.05 |
+| " yen" | 51% | 0.1% | 0.04% | 13 points | 3.13 / 0.36 |
+
+18. **What that does and does not show.** The circuit's effect was 1.7 (" Paris") to 4 (" yen") times that of
+    the strongest control, more than the controls' 8% to 22% lower total activation would suggest. But it is
+    four prompts, one model and one test each, and random features can matter too: one control took 50 points
+    off " Paris". The circuits were chosen for their influence on the output, so a large effect is
+    expected. It shows that these features are needed here, not that they are the whole mechanism, and
+    not that an alternative circuit would fail the same test. No alternative was tested.
 
 ## Options Considered
 
@@ -171,7 +185,7 @@ On the newest saved graphs of the Paris, basketball, Spanish and yen prompts, th
    swaps every circuit feature for a random active feature outside the circuit, in the same layer where
    possible, preferring a similar activation but no longer requiring it to be within 50%. The result
    shows how close the match was. Single-feature tests keep the stricter rule. The looser match is
-   weaker evidence. How close it gets is in finding 16; it has not been run in the real model yet.
+   weaker evidence. How close it gets is in finding 16, and the results in the real model are in findings 17 and 18.
 
 ## Consequences
 

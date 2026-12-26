@@ -24,7 +24,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
 | | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
-| | 2.2 Automated circuit discovery | 🟨 | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Left: testing whole circuits in the real model, which needs free memory |
+| | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ⬜ | ⬜ | |
 | | 2.4 Automated causal validation | ⬜ | ⬜ | |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
@@ -618,7 +618,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] Results are reproducible
 
 ### Still open
-- [ ] Test whole circuits against the new controls in the real model _Waiting for 3 to 4 GB of free memory on the PC (1.5 GB on 2026-12-25). Until then no circuit is a tested circuit_
+- [x] Test whole circuits against the new controls in the real model _2026-12-26: Paris, basketball, Spanish and yen each beat all 10 controls (ADR-008, findings 17 and 18). Loading first had to be changed to use less memory: `worker/lean_load.py`_
 
 ### 🚦 Decision Gate 2.2: Circuit Definition and Discovery
 - [x] 1. What qualifies as a circuit?

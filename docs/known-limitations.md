@@ -154,7 +154,7 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 ---
 
-### 1.9 Circuits carry a small share, and none has been tested in the real model yet
+### 1.9 Circuits carry a small share, and few have been tested
 
 **Source:** ADR-008; ADR-004 Amendment 2.
 
@@ -162,9 +162,12 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   features cannot explain about 60% of the output.
 - **Not the best possible set:** features are ranked one by one, so another set of 20 can carry slightly more.
 - **Weaker controls:** a whole circuit is compared with random sets that match it only loosely. The result shows how closely.
-- **What it means for you:** treat a circuit as a list of candidates to test, not as an explanation.
-- **What would lift it:** testing whole circuits in the real model, which has not been done yet, and models or
-  feature sets with higher replacement scores.
+- **Few tests:** four circuits have been tested in the real model, on four prompts with Qwen3 0.6B. All four beat their
+  10 control sets. No alternative circuit has been tested, so another set might pass too.
+- **What it means for you:** treat a circuit as a list of candidates to test, not as an explanation. Passing the test
+  shows its features are needed for that answer, not that they are the whole mechanism.
+- **What would lift it:** tests on many more prompts (PRD Phase 2.4), and models or feature sets with higher
+  replacement scores.
 
 ## 2. Models and hardware
 
@@ -193,6 +196,8 @@ Hugging Face is about 20 GB ([user-guide.md](user-guide.md)).
   "attention fixed" intervention pass (about 25 s) and the first load. An SSD helps. On Windows
   the NVIDIA driver can spill GPU memory into system RAM, which makes a run very slow instead of
   failing (ADR-001 observation 2).
+- **Main memory:** loading the model takes about 2 GB of free RAM at its peak on top of the worker's own 1 GB. With
+  less, Windows starts swapping. Testing a circuit of 20 features takes 2 to 5 minutes.
 - **What would lift it:** a GPU with more memory; ADR-001 also suggests an SSD-resident transcoder
   cache.
 

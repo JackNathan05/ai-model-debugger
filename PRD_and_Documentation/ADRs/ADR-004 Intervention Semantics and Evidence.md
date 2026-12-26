@@ -342,6 +342,8 @@ got more than 7 (ADR-008, finding 12), so level 2 was out of reach whatever the 
 slightly weaker than what they are compared with. Level 2 for a circuit is weaker evidence than level 2 for
 one feature.
 
+**Result (2026-12-26).** All four circuits tested in the real model beat all 10 controls (ADR-008, findings 17 and 18).
+
 ## Revisit If
 
 - The thresholds misclassify known effects when checked on Gemma 2 2B and the published
