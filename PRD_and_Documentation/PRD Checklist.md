@@ -26,7 +26,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
-| | 2.4 Automated causal validation | 🟨 | ⬜ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. **Still open:** the check on the real model (not enough free memory) |
+| | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
@@ -693,12 +693,12 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 2.4: Automated Causal Validation
 
 ### Functional Requirements
-- [ ] Automatically execute proposed interventions (built, not yet run on the real model)
+- [ ] Automatically execute proposed interventions
 - [x] Compare intervention results with baseline behavior
 - [x] Measure changes in token probabilities
 - [x] Measure changes in feature activations
 - [x] Test whether proposed pathways are necessary for a behavior
-- [ ] Test whether selected features can reproduce aspects of a behavior (built, not yet run on the real model)
+- [ ] Test whether selected features can reproduce aspects of a behavior
 - [x] Identify interventions with unexpected results
 - [x] Flag inconsistencies between attribution predictions and observed behavior
 
@@ -721,13 +721,13 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] Conclusion
 
 ### Deliverables
-- [ ] Automated intervention execution (built, not yet run on the real model)
+- [ ] Automated intervention execution
 - [x] Validation scoring system
 - [x] Experiment comparison engine
 - [x] Causal validation reports
 
 ### Acceptance Criteria
-- [ ] Experiments generated in Phase 2.3 can be executed (built, not yet run on the real model)
+- [ ] Experiments generated in Phase 2.3 can be executed
 - [x] Observed outcomes are compared against predicted outcomes
 - [x] Results are recorded against the original hypothesis
 - [x] Unsupported hypotheses are explicitly identified

@@ -21,7 +21,7 @@ from aimd.worker.client import HttpWorkerClient
 from aimd.worker.fake_runtime import FakeRuntime
 from aimd.worker.server import create_app as create_worker
 
-from test_api import FakeWorker, MemoryStore, _assert_error, _create, _submit
+from test_api import FakeWorker, MemoryStore, _assert_error, _create, _finished_but_not_saved, _submit
 from test_api import client, registry, store, worker  # noqa: F401  (fixtures)
 from test_intervention import LOAD, PROMPT, AppTransport, _run, _wait
 
@@ -300,8 +300,7 @@ def test_report_and_export_never_run_anything(client, worker, store):  # noqa: F
     store.save_result(legacy["job_id"], old)
     pending = _submit(client, exp["id"])  # still queued: no result
     finished_unfetched = _submit(client, exp["id"])
-    worker.finish(finished_unfetched["job_id"])
-    assert client.get(f"/api/jobs/{finished_unfetched['job_id']}").json()["status"] == "succeeded"
+    _finished_but_not_saved(store, worker, finished_unfetched["job_id"])
 
     submitted, result_calls = len(worker.submitted), worker.result_calls
     page = client.get(f"/api/experiments/{exp['id']}/report").text

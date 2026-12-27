@@ -66,6 +66,8 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   result depends on whether they really ask the same kind of question. Circuits and pairs cannot be repeated this way.
 - **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely. So does the test
   that swaps in another prompt's circuit, because nothing comparable exists for it.
+- **"Supported on several prompts" is hard to reach:** each prompt needs 10 similar features to compare with, and most had fewer. In
+  four checks on Qwen3 0.6B the effect appeared on every prompt, and the verdict was still "partially supported".
 - **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.
@@ -180,8 +182,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   probably fail.
 - **Passing by chance:** the more ideas you test, the more pass by luck. The panel counts failures with passes, but
   does not correct the evidence levels for it.
-- **Few runs:** "Does A affect B?" and "Direct or through others?" have each been run once on Qwen3 0.6B, on one prompt.
-  The first came true and the second did not. How often suggestions come true is unknown.
+- **How often they come true:** on 10 prompts with Qwen3 0.6B, 8 of 22 single features, 5 of 14 "direct" tests and 21 of 22
+  "A affects B" tests were supported (ADR-010). Other models have not been measured.
 - **"Direct" has a gap:** at most 19 later features are held at their normal values. Routes the graph does not show stay open.
 - **Few sufficiency tests:** whether features are enough to cause an answer is only tested by swapping a whole circuit between
   two prompts of the same shape.

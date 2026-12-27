@@ -248,6 +248,18 @@ def create_app(
         _remember_token_ids(updated)
         return updated
 
+    def _refresh_and_keep(job: JobInfo) -> JobInfo:
+        """Update a job, and save its result the moment it is seen to have finished: until then the only copy is on
+        the worker, which may be a rented machine that is deleted after the run."""
+        fresh = _refresh(job)
+        if job.status in FINISHED or fresh.status is not JobStatus.succeeded:
+            return fresh
+        try:
+            _load_result(fresh.job_id)
+        except ApiError:
+            return fresh  # asking for the result gives the reason
+        return _get_job(fresh.job_id)
+
     # -- endpoints ---------------------------------------------------------------------
 
     @app.get("/api/health", response_model=HealthResponse)
@@ -300,7 +312,7 @@ def create_app(
             # Jobs that finished while nobody was watching would otherwise still say queued/running.
             if job.status not in FINISHED:
                 try:
-                    job = _refresh(job)
+                    job = _refresh_and_keep(job)
                 except ApiError:
                     pass  # worker unreachable: show the last known status
             jobs.append(job)
@@ -371,7 +383,7 @@ def create_app(
 
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:
-        return _refresh(_get_job(job_id))
+        return _refresh_and_keep(_get_job(job_id))
 
     @app.post("/api/jobs/{job_id}/cancel", response_model=JobInfo)
     def cancel_job(job_id: str) -> JobInfo:

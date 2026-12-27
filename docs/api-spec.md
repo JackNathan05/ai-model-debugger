@@ -56,7 +56,7 @@ Behavior:
 | PATCH | `/api/experiments/{id}` | `ExperimentUpdate` (see below) | `Experiment` |
 | POST | `/api/experiments/{id}/jobs` | `{"params": JobParams}` | `JobInfo`, 202. The API builds the `JobRequest` (load from the experiment, token ids if known) |
 | GET | `/api/jobs/{job_id}` | | `JobInfo`. Refreshes from the worker while not finished, persists, and stores token ids on the experiment when first returned |
-| GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Cached in storage after the first fetch. Intervene results are enriched once (evidence, out-of-range, reproduction; see Interventions) |
+| GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Saved as soon as a status read sees that the job finished, so it outlives the worker; else on the first fetch. Intervene results are enriched once (evidence, out-of-range, reproduction; see Interventions) |
 | POST | `/api/jobs/{job_id}/cancel` | | `JobInfo`: cancels a job that has not started. A finished job is returned unchanged. 409 while it is running on the GPU (it cannot be interrupted) |
 | POST | `/api/jobs/{job_id}/reproduce` | | `JobInfo`, 202: re-runs an intervene job with the same params, experiment, load and token ids, with `reproduces_job_id` set. 400 for other job types, 404 for unknown jobs |
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |

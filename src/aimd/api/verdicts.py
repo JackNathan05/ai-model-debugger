@@ -114,12 +114,16 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
                               f"At least a quarter of the full effect was needed."))
 
     applied = [a for r in results for a in r.get("applied") or []]
-    if any(a.get("out_of_range") for a in applied):
+    # The corpus sample misses rare high values, so a value the model reached on one of the prompts counts as seen too:
+    # up to the feature's own value here, and in a swap (which copies the other prompt's values) every value.
+    raised = [a for a in applied if spec.template != "swap"
+              and float(a["intervention"]["value"]) > 1.01 * max(a["original_activation"], 0) + 1e-6]
+    if any(a.get("out_of_range") for a in raised) or any(float(a["intervention"]["value"]) < 0 for a in applied):
         out.append(_check("range", "Values seen on real text", "failed", "At least one value is outside the feature's normal range."))
-    elif any(float(a["intervention"]["value"]) > 1.01 * max(a["original_activation"], 0) + 1e-6 and a.get("reference_max") is None for a in applied):
+    elif any(a.get("reference_max") is None for a in raised):
         out.append(_check("range", "Values seen on real text", "not_possible", "The normal range of a raised feature is not known."))
     else:
-        out.append(_check("range", "Values seen on real text", "passed", "Every value is within the feature's normal range."))
+        out.append(_check("range", "Values seen on real text", "passed", "Every value is one the feature has on real text."))
 
     if spec.template == "together":
         both, a, b = (abs(float(free_run(r)["delta_target_prob"])) for r in results[:3])

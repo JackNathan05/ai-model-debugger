@@ -227,7 +227,34 @@ swap, after a check on the real model; several prompts.
 - **Swap** is only offered between prompts with as many tokens and at least half of them the same, when both have a saved circuit.
 - **Several prompts:** the 5 or more prompts are in addition to the one that gave the idea. A prompt whose graph lacks the
   feature counts as "not supported". The app does not show which prompts lack it while you pick.
-- **Not yet checked on the real model:** the second run, pairs, swap, and several prompts.
+- **Values seen on real text (corrected).** A value the model reached on one of the prompts now counts as seen. Before, holding a
+  feature at its own normal value could fail this check, because the corpus sample misses rare high values.
+
+## Check on the real model (2026-12-26, Qwen3 0.6B on a rented L4)
+
+87 experiments on 10 prompts: the four Level 1 prompts and seven of the form "The capital of X is" (France is in both). They are
+not independent, and one small model is not many. Data: `experiments/results/verdicts_qwen3-0.6b.json`.
+
+| Test | Run | Supported | Partial | Not supported | Inconclusive |
+|---|---|---|---|---|---|
+| Is one feature needed? | 22 | 8 | 1 | 12 | 1 |
+| Two together | 11 | 2 | 7 | 1 | 1 |
+| Does A affect B? | 22 | 21 | 1 | 0 | 0 |
+| Direct or through others? | 14 | 5 | 2 | 7 | 0 |
+| Whole circuit | 7 | 0 | 7 | 0 | 0 |
+| Swap in another circuit | 7 | 0 | 6 | 1 | 0 |
+| Several prompts | 4 | 0 | 4 | 0 | 0 |
+
+1. **No experiment was invalid.** The unchanged run matched the graph every time, also for graphs built on another GPU.
+2. **Swap works.** Another prompt's circuit raised that prompt's answer by 14 to 87 points on six of seven prompts, and by 4.6 on Egypt.
+3. **The pair rule was needed.** In 8 of 11 pairs one feature changed almost nothing.
+4. **Half strength suits single features, not swaps.** 40 of 50 second runs passed. The 10 failures are all 6 swaps, 3 of the 7
+   circuits and 1 "A affects B". Swapped circuits act more like a switch: half of one does little.
+5. **"Robust across prompts" was out of reach.** In all four checks the answer fell by at least 5 points on all six other prompts, but
+   most of those prompts had fewer than 10 similar features to compare with. Three of the four checks are the same feature.
+6. **The graph was often wrong about direction:** 15 of 87 results went at least 1 point against it.
+
+Findings 4 and 5 suggest changing the rules for swaps and for several prompts. Neither is changed here.
 
 ## Revisit If
 

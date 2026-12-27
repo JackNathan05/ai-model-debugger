@@ -14,6 +14,9 @@ on demand in us-central1; check the
 [Compute Engine GPU pricing page](https://cloud.google.com/compute/gpus-pricing) for current
 rates. The 100 GB boot disk adds a few cents a day while the VM exists.
 
+**Smaller model:** the same machine also runs Qwen3 0.6B, which needs no Hugging Face token. The Phase 2.4 check on it took 40
+minutes (about $0.57), 12 of them for setup.
+
 **Run on 2026-12-26:** it took 24 minutes from creating the VM to deleting it, about $0.35 at the rate above.
 Google's credit pages don't name GPUs as included or excluded, so open Billing → Reports a day after your
 first run and check that the credit paid.
@@ -104,7 +107,9 @@ starting." Copy something else afterwards to clear the clipboard.
 - The scripts use one exact image version, so results can be traced back to it. Set `AIMD_TAG` for another.
 - The worker has no authentication. The script binds it to `127.0.0.1`, which keeps it off the internet; never
   open port 8001 in the firewall.
-- These scripts are tidied copies of the commands used on 2026-12-26. The setup script has not been run in this form.
+- The setup script was run in this form on 2026-12-26. If the connection drops during a run, the VM was still restarting: run it again.
+- **"Host key has changed":** Google can give a new VM the address of a deleted one. Compare the fingerprint with the one in
+  `gcloud compute instances get-serial-port-output`, then remove the old line with `ssh-keygen -R VM_IP`.
 
 ### 4. On your PC: start an API connected to the remote worker
 

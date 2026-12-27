@@ -47,6 +47,8 @@ def spec_of(g, template="needed"):  # noqa: F811
     (res(-0.2, controls=[-0.01] * 4), res(-0.1), "partial", "Only 4"),
     (res(-0.2, applied=[off(9.5, op="scale", out=True)]), res(-0.1), "partial", "outside"),
     (res(-0.2, applied=[off(4, op="scale", ref=None)]), res(-0.1), "partial", "not known"),
+    (res(-0.2, applied=[off(14.6, original=14.6, op="set", ref=14.2, out=True)]), res(-0.1), "supported", "every safeguard"),  # held
+    (res(-0.2, applied=[off(-1, op="set", out=True)]), res(-0.1), "partial", "outside"),
     (res(-0.04), None, "not_supported", "Did not come true"),
     (res(0.2), None, "not_supported", "Did not come true"),
     (res(-0.2, frozen=-0.02), None, "inconclusive", "only one attention mode"),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from aimd.contracts import AttributeParams, ErrorCode, JobRequest, LoadConfig
+from aimd.contracts import JobStatus, AttributeParams, ErrorCode, JobRequest, LoadConfig
 from aimd.worker import JobFailure
 from aimd.worker.fake_runtime import FakeRuntime, VOCAB, _vocab_id
 
@@ -87,7 +87,7 @@ def test_neighbours_errors(client, worker, store):
     assert r.status_code in (400, 422)
 
 
-def test_list_graphs_shows_targets(client, worker):
+def test_list_graphs_shows_targets(client, worker, store):  # noqa: F811
     exp = _create(client)
     auto = _finished_graph(client, worker, exp["id"], _fake_attr())
     chosen_raw = _fake_attr(AttributeParams(prompt=PROMPT, target_tokens=[" Austin"]))
@@ -95,8 +95,8 @@ def test_list_graphs_shows_targets(client, worker):
     unloaded = _finished_graph(client, worker, exp["id"], _fake_attr())
     for j in (auto, chosen):
         client.get(f"/api/jobs/{j}/result")
-    # Refresh the third job's status without fetching its result.
-    client.get(f"/api/jobs/{unloaded}")
+    # The third job finished, but its result was not saved (the worker went away in between).
+    store.save_job(store.get_job(unloaded).model_copy(update={"status": JobStatus.succeeded}))
     graphs = client.get(f"/api/experiments/{exp['id']}/graphs").json()
     by_id = {g["job_id"]: g for g in graphs}
     assert set(by_id) == {auto, chosen, unloaded}

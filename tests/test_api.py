@@ -734,20 +734,37 @@ def test_result_of_failed_job(client, worker):
     assert "Too big" in err["message"]
 
 
-def test_result_worker_unavailable(client, worker):
+@pytest.mark.parametrize("path", ["/api/jobs/{job}", "/api/experiments/{exp}"])
+def test_result_is_saved_when_the_job_is_seen_to_finish(client, store, worker, path):
     exp = _create(client)
     job = _submit(client, exp["id"])
+    client.get(f"/api/jobs/{job['job_id']}")
+    assert worker.result_calls == 0
     worker.finish(job["job_id"])
-    client.get(f"/api/jobs/{job['job_id']}")  # job is now succeeded in storage
+    assert client.get(path.format(job=job["job_id"], exp=exp["id"])).status_code == 200
+    worker.forget_all()  # e.g. a rented machine that was deleted
+    worker.available = False
+    assert client.get(f"/api/jobs/{job['job_id']}/result").status_code == 200
+    assert store.jobs[job["job_id"]].result_ref and worker.result_calls == 1
+
+
+def _finished_but_not_saved(store, worker, job_id) -> None:
+    worker.finish(job_id)
+    store.save_job(store.get_job(job_id).model_copy(update={"status": JobStatus.succeeded}))
+
+
+def test_result_worker_unavailable(client, store, worker):
+    exp = _create(client)
+    job = _submit(client, exp["id"])
+    _finished_but_not_saved(store, worker, job["job_id"])
     worker.available = False
     _assert_error(client.get(f"/api/jobs/{job['job_id']}/result"), 503, ErrorCode.worker_unavailable)
 
 
-def test_result_lost_by_worker(client, worker):
+def test_result_lost_by_worker(client, store, worker):
     exp = _create(client)
     job = _submit(client, exp["id"])
-    worker.finish(job["job_id"])
-    client.get(f"/api/jobs/{job['job_id']}")
+    _finished_but_not_saved(store, worker, job["job_id"])
     worker.forget_all()
     err = _assert_error(client.get(f"/api/jobs/{job['job_id']}/result"), 404, ErrorCode.worker_lost_job)
     assert err["hint"]
