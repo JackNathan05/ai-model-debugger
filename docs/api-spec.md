@@ -68,6 +68,9 @@ Behavior:
 | PATCH | `/api/plans/{id}` | `{min_change?, control_seed?}` | The changed plan. 409 once it is no longer waiting |
 | POST | `/api/plans/{id}/approve` | `{fingerprint}` | The plan, 202: locks it and starts its tests. 409 if it changed since that fingerprint, or was already approved |
 | POST | `/api/plans/{id}/dismiss`, `/api/plans/{id}/restore` | | The plan |
+| GET | `/api/plans/{id}/report` | `?format=html\|md` | The validation report of one experiment that was run |
+| GET | `/api/plans/{id}/prompts` | | `{prompts, min, max}`: other prompts with a graph, for checking a supported result. 409 if it is not supported |
+| POST | `/api/plans/{id}/across` | `{experiment_ids}` | The list, 201: one new suggestion that repeats the test on 5 to 10 prompts. Runs nothing |
 | POST | `/api/plans/{id}/variants` | `{kind: "amplify" \| "other_words"}` | The list, 201: more tests of the same feature |
 | DELETE | `/api/experiments/{id}` | | `{"deleted": true, "experiment_id", "jobs_deleted", "worker_files_deleted"}`. Removes the experiment, its jobs and their stored files. 409 while any of its jobs is queued or running, 404 for unknown experiments (see "Experiment data") |
 | GET | `/api/experiments/{id}/report` | `?format=html\|md` (`html`) | The experiment report as a download (`Content-Disposition: attachment`), built from saved results only |
@@ -159,13 +162,17 @@ Semantics: [ADR-008](../PRD_and_Documentation/ADRs/ADR-008%20Circuit%20Definitio
 
 ### Suggested experiments
 
-Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md). A `suggest` job (`graph_job_id`, `target_token_id`) reads a saved graph on the CPU, without the model, and returns up to 20 candidate features with their influence, the features each one feeds, and how many similar features exist as controls. The API turns that into plans from fixed templates: `needed`, `circuit`, `contributes`, `direct`, `two_prompts`, `unexpected`, and on request `amplify`.
+Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md). A `suggest` job (`graph_job_id`, `target_token_id`) reads a saved graph on the CPU, without the model, and returns up to 20 candidate features with their influence, the features each one feeds, and how many similar features exist as controls. The API turns that into plans from fixed templates: `needed`, `circuit`, `contributes`, `direct`, `two_prompts`, `unexpected`, `together`, `swap`, and on request `amplify` and `across`. `swap` needs another prompt of the same shape (as many tokens, at least half of them the same) with another answer and a saved circuit.
 
-**A plan's `spec`** holds the hypothesis, features, exact intervene jobs (`tests[]`, at most 2), `watch`, `prediction` (`direction`, `min_change`, `beats_controls`, `text`), `if_not`, `rival`, `rival_ruled_out`, `why_suggested` and `checks`. `fingerprint` is a hash of the spec. After approval nothing in it can change.
+**A plan's `spec`** holds the hypothesis, features, exact intervene jobs (`tests[]`, at most 10; `confirm[]`, the same at half strength), `watch`, `prediction` (`direction`, `min_change`, `beats_controls`, `text`), `if_not`, `rival`, `rival_ruled_out`, `why_suggested` and `checks`. `fingerprint` is a hash of the spec. After approval nothing in it can change.
 
 **Status:** `suggested`, `approved`, `dismissed`, or `known` (the same test had already been run by hand). `state` adds `queued`, `running`, `done` and `failed`. A failed plan can be approved again.
 
 **`outcome`** compares results with the prediction: `parts[]` of `{text, met, measured}` (`met: null` = this test could not check it), `all_met`, `evidence_level`, `evidence_label`. `tally` counts all approved plans, including those that failed their prediction.
+
+**Second run ([ADR-010](../PRD_and_Documentation/ADRs/ADR-010%20Causal%20Evidence%20Standards.md)):** when a first test passes and no safeguard failed, the API starts its `confirm` job by itself the next time the plan is read (the app reads it every 2 seconds while something runs). It is part of what was approved. `confirm_job_ids` lines up with `confirm`; `""` means not started. If the worker cannot be reached, the plan stays `queued` and the next read tries again.
+
+**`verdict`** (`null` for `known` plans): `{id, label, reasons, conclusion, checks, rival, against_graph}`. `id` is `supported`, `partial`, `not_supported`, `inconclusive` or `invalid`. `checks[].status` is `passed`, `failed`, `partly`, `warning`, `skipped` or `not_possible`. The rules are in `src/aimd/api/verdicts.py`. There is no score, and no request can change a verdict. `tally.verdicts` counts them. `outcome.interaction` compares two features switched off together with the sum of each alone.
 
 **Limits:** 10 waiting, 8 per search, 2 per feature, 20 features per test. There is no way to approve several plans in one call.
 
@@ -201,8 +208,8 @@ Out-of-range layer/token/feature, a patch source token past the end of its promp
 |---|---|---|
 | 0 | \|Δp\| < 0.05 and KL < 0.01 | No measurable effect on this prompt |
 | 1 | otherwise | Changes the output on this prompt |
-| 2 | level 1, graph direction not `disagrees`, at least 10 controls ran, \|Δp\| larger than every control's, no target out of range | Specific effect on this prompt: larger than N matched controls |
-| 3 | not assigned (needs a prompt set, Phase 2.4) | |
+| 2 | level 1, \|Δp\| ≥ 0.05 (since 2026-12-26; older results keep the level they were saved with), graph direction not `disagrees`, at least 10 controls ran, \|Δp\| larger than every control's, no target out of range | Specific effect on this prompt: larger than N matched controls |
+| 3 | never by a single job; an `across` plan reports it when at least 4 of 5 prompts are supported | |
 
   `reasons` explains each check (and why a result is not level 2); also `controls_beaten`, `controls_run`, `thresholds` (`delta_target_prob` 0.05, `kl` 0.01, `controls_required` 10).
 - `reproduction` (when `reproduces_job_id` is set): `max_abs_diff` over every run matched by mode, of `target_prob_before/after` and the probabilities of tokens in both top-k lists; `matches` = `max_abs_diff` ≤ 1e-4.

@@ -216,6 +216,8 @@ class InterventionSupport:
                             controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
 
         missing = []
+        if abs(delta) < DELTA_THRESHOLD:  # ADR-010 decision 3: a change in the rest of the output is not enough
+            missing.append(f"the answer itself moved by less than {DELTA_THRESHOLD * 100:.0f} points")
         reasons.append(direction_reason)
         if direction == "disagrees":
             missing.append("the change is opposite to the graph's prediction")

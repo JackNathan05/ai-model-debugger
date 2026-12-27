@@ -64,6 +64,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("experiments", "expected_result", "TEXT"),
     ("experiments", "observed_result", "TEXT"),
     ("experiments", "validation_status", "VARCHAR(16) NOT NULL DEFAULT 'untested'"),
+    ("experiment_plans", "confirm_job_ids", "JSON"),
 ]
 
 
@@ -423,10 +424,12 @@ class SqlExperimentStore:
             session.flush()
             return self._to_plan(row)
 
-    def set_plan_jobs(self, plan_id: str, job_ids: list[str]) -> ExperimentPlan:
+    def set_plan_jobs(self, plan_id: str, job_ids: list[str], confirm_job_ids: list[str] | None = None) -> ExperimentPlan:
         with self._tx() as session:
             row = self._plan_row(session, plan_id)
             row.job_ids = list(job_ids)
+            if confirm_job_ids is not None:
+                row.confirm_job_ids = list(confirm_job_ids)
             session.flush()
             return self._to_plan(row)
 

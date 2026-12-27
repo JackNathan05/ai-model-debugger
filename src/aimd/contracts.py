@@ -11,7 +11,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from aimd.registry import DType
 
@@ -746,7 +746,8 @@ class JobInfo(BaseModel):
 # Planned experiments (ADR-009; owned by the API backend)
 # ---------------------------------------------------------------------------
 
-PlanTemplate = Literal["needed", "circuit", "contributes", "direct", "two_prompts", "unexpected", "amplify"]
+PlanTemplate = Literal["needed", "circuit", "contributes", "direct", "two_prompts", "unexpected", "amplify",
+                       "together", "swap", "across"]
 PlanStatus = Literal["suggested", "approved", "dismissed", "known"]
 
 
@@ -763,6 +764,7 @@ class PlanTest(BaseModel):
     name: str
     experiment_id: str
     params: InterveneParams
+    target: TokenProb | None = Field(default=None, description="When it differs from the plan's: that prompt's own answer")
 
 
 class PlanPrediction(BaseModel):
@@ -795,11 +797,15 @@ class PlanSpec(BaseModel):
     graph_job_id: str
     suggest_job_id: str
     template: PlanTemplate
-    template_version: int = 1
+    template_version: int = 1  # 2: has a verdict (ADR-010)
     hypothesis: str
     features: list[PlanFeature]
-    tests: list[PlanTest] = Field(min_length=1, max_length=2)
+    tests: list[PlanTest] = Field(min_length=1, max_length=10)
+    confirm: list[PlanTest] = Field(default_factory=list, description=(
+        "The same changes at half strength, one for each of the first tests. Each runs only if its test passed (ADR-010)"))
     target: TokenProb
+    baseline: TokenProb | None = Field(default=None, description="The graph's own answer, when the target is another token")
+    absent: list[str] = Field(default_factory=list, description="'across': prompts whose graph does not contain the feature")
     watch: list[PlanFeature] = Field(default_factory=list)
     prediction: PlanPrediction
     if_not: str
@@ -819,3 +825,9 @@ class ExperimentPlan(BaseModel):
     test_key: str = Field(description="The same for plans that would run the same test")
     approved_at: datetime | None = None
     job_ids: list[str] = Field(default_factory=list)
+    confirm_job_ids: list[str] = Field(default_factory=list, description="By place in spec.confirm; '' = not started")
+
+    @field_validator("confirm_job_ids", mode="before")
+    @classmethod
+    def _saved_before_verdicts(cls, v: object) -> object:
+        return [] if v is None else v

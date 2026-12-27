@@ -1151,7 +1151,7 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     return json(200, list);
   }
   if (method === "GET" && /^\/api\/experiments\/[^/]+\/plans$/.test(path)) {
-    return json(200, { plans: [], tally: { approved: 0, finished: 0, all_met: 0, about_output: 0, level_2: 0 }, notes: [], max_open: 10 });
+    return json(200, { plans: [], tally: { approved: 0, finished: 0, all_met: 0, about_output: 0, level_2: 0, verdicts: {} }, notes: [], max_open: 10 });
   }
   if (method === "GET" && (m = path.match(/^\/api\/experiments\/([^/]+)\/circuits$/))) {
     const id = decodeURIComponent(m[1]!);

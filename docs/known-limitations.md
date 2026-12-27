@@ -56,18 +56,20 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   intervention (section 1.3). ADR-003 says to revisit the method if interventions regularly
   contradict strong edges.
 
-### 1.3 Evidence level 3 ("robust across prompts") is not assessed
+### 1.3 Most verdicts are about one prompt only
 
-**Source:** ADR-004 decision 7 (level 3 is "Level 2 (Phase 2.4)"); `src/aimd/api/intervention_routes.py`
-(levels 0–2 only); `LIMITATIONS` in `src/aimd/api/report.py`.
+**Source:** ADR-010; `src/aimd/api/verdicts.py`.
 
-Intervention results are classified at evidence level 0, 1 or 2. Level 3 needs the same effect on
-most prompts of a prompt set, and the app has no prompt-set runner yet.
-
-- **What it means for you:** the strongest claim the app can support is "specific effect **on
-  this prompt**". It never says a feature *is* the cause, or the only route (ADR-004, "Overlapping
-  pathways").
-- **What would lift it:** Level 2 automated causal validation (PRD Phase 2.4).
+- **What it means for you:** "Supported" means "on this prompt". It never says a feature *is* the cause, or the only
+  route (ADR-004, "Overlapping pathways").
+- **Several prompts:** a supported test of one feature can be repeated on 5 to 10 prompts you pick. You choose them, so the
+  result depends on whether they really ask the same kind of question. Circuits and pairs cannot be repeated this way.
+- **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely. So does the test
+  that swaps in another prompt's circuit, because nothing comparable exists for it.
+- **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
+  prompt" and 4 of 5 prompts are first guesses, not measured.
+- **Older results** have no verdict, and keep the evidence level they were saved with.
+- **What would lift it:** many more tested examples, and better comparison sets for circuits.
 
 ### 1.4 Evidence thresholds were set on one small model and checked on one published example
 
@@ -181,8 +183,9 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **Few runs:** "Does A affect B?" and "Direct or through others?" have each been run once on Qwen3 0.6B, on one prompt.
   The first came true and the second did not. How often suggestions come true is unknown.
 - **"Direct" has a gap:** at most 19 later features are held at their normal values. Routes the graph does not show stay open.
-- **Not suggested:** tests of whether a feature is enough on its own (sufficiency), activation patching and replacement.
-- **What would lift it:** automated validation on many prompts (PRD Phase 2.4).
+- **Few sufficiency tests:** whether features are enough to cause an answer is only tested by swapping a whole circuit between
+  two prompts of the same shape.
+- **What would lift it:** many more finished experiments.
 
 ## 2. Models and hardware
 

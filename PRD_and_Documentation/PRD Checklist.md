@@ -26,7 +26,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
-| | 2.4 Automated causal validation | 🟨 | ⬜ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) drafted 2026-12-26, not accepted yet. Nothing built |
+| | 2.4 Automated causal validation | 🟨 | ⬜ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. **Still open:** the check on the real model (not enough free memory) |
 | | 2.5 Automated research agent | ⬜ | ⬜ | |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
@@ -693,59 +693,59 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 2.4: Automated Causal Validation
 
 ### Functional Requirements
-- [ ] Automatically execute proposed interventions
-- [ ] Compare intervention results with baseline behavior
-- [ ] Measure changes in token probabilities
-- [ ] Measure changes in feature activations
-- [ ] Test whether proposed pathways are necessary for a behavior
-- [ ] Test whether selected features can reproduce aspects of a behavior
-- [ ] Identify interventions with unexpected results
-- [ ] Flag inconsistencies between attribution predictions and observed behavior
+- [ ] Automatically execute proposed interventions (built, not yet run on the real model)
+- [x] Compare intervention results with baseline behavior
+- [x] Measure changes in token probabilities
+- [x] Measure changes in feature activations
+- [x] Test whether proposed pathways are necessary for a behavior
+- [ ] Test whether selected features can reproduce aspects of a behavior (built, not yet run on the real model)
+- [x] Identify interventions with unexpected results
+- [x] Flag inconsistencies between attribution predictions and observed behavior
 
 ### Functional Requirements: Validation Categories (based on documented criteria)
-- [ ] Supported by intervention
-- [ ] Partially supported
-- [ ] Not supported
-- [ ] Inconclusive
-- [ ] Invalid experiment
-- [ ] Classification criteria documented
+- [x] Supported by intervention
+- [x] Partially supported
+- [x] Not supported
+- [x] Inconclusive
+- [x] Invalid experiment
+- [x] Classification criteria documented
 
 ### Functional Requirements: Validation Report Contents
-- [ ] Original hypothesis
-- [ ] Original graph
-- [ ] Intervention details
-- [ ] Expected result
-- [ ] Observed result
-- [ ] Quantitative comparison
-- [ ] Limitations
-- [ ] Conclusion
+- [x] Original hypothesis
+- [x] Original graph
+- [x] Intervention details
+- [x] Expected result
+- [x] Observed result
+- [x] Quantitative comparison
+- [x] Limitations
+- [x] Conclusion
 
 ### Deliverables
-- [ ] Automated intervention execution
-- [ ] Validation scoring system
-- [ ] Experiment comparison engine
-- [ ] Causal validation reports
+- [ ] Automated intervention execution (built, not yet run on the real model)
+- [x] Validation scoring system
+- [x] Experiment comparison engine
+- [x] Causal validation reports
 
 ### Acceptance Criteria
-- [ ] Experiments generated in Phase 2.3 can be executed
-- [ ] Observed outcomes are compared against predicted outcomes
-- [ ] Results are recorded against the original hypothesis
-- [ ] Unsupported hypotheses are explicitly identified
-- [ ] Users can inspect validation evidence
+- [ ] Experiments generated in Phase 2.3 can be executed (built, not yet run on the real model)
+- [x] Observed outcomes are compared against predicted outcomes
+- [x] Results are recorded against the original hypothesis
+- [x] Unsupported hypotheses are explicitly identified
+- [x] Users can inspect validation evidence
 
 ### 🚦 Decision Gate 2.4: Causal Evidence Standards (critical scientific decision)
-- [ ] 1. What evidence is sufficient to classify a hypothesis as supported?
-- [ ] 2. Which metrics are used?
-- [ ] 3. How are interactions between features tested?
-- [ ] 4. How are confounding effects identified?
-- [ ] 5. How are intervention artifacts detected?
-- [ ] 6. When does the system report inconclusive results?
-- [ ] 7. Are multiple independent interventions required before assigning confidence?
-- [ ] **Required outcome:** documented causal validation framework
-- [ ] Automated confidence scores never imply stronger evidence than the experiments provide
+- [x] 1. What evidence is sufficient to classify a hypothesis as supported?
+- [x] 2. Which metrics are used?
+- [x] 3. How are interactions between features tested?
+- [x] 4. How are confounding effects identified?
+- [x] 5. How are intervention artifacts detected?
+- [x] 6. When does the system report inconclusive results?
+- [x] 7. Are multiple independent interventions required before assigning confidence?
+- [x] **Required outcome:** documented causal validation framework
+- [x] Automated confidence scores never imply stronger evidence than the experiments provide
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** Five verdicts from fixed rules, no score. "Supported" needs every part of a locked prediction, 10 matched controls, both attention modes and a second run at half strength.
+**ADR:** [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (accepted 2026-12-26)
 
 ---
 
@@ -1357,7 +1357,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Feature interpretation approach | 2.1 | [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) (Accepted) | Jack | 2026-12-24 |
 | ✅ | Circuit definition | 2.2 | [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) (Accepted) | Jack | 2026-12-25 |
 | ✅ | Experiment generation and approval | 2.3 | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted) | Jack | 2026-12-26 |
-| ⬜ | Causal evidence standards | 2.4 | | | |
+| ✅ | Causal evidence standards | 2.4 | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (Accepted) | Jack | 2026-12-26 |
 | ⬜ | Agent autonomy | 2.5 | | | |
 | ⬜ | Model abstraction architecture | 3.1 | | | |
 | ⬜ | Feature discovery methodology | 3.2 | | | |

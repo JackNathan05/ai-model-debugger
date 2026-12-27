@@ -6,6 +6,7 @@ import {
   type CircuitList,
   type ExperimentPlan,
   type PlanList,
+  type PlanPrompt,
   type SuggestParams,
   type CircuitParams,
   type CircuitResult,
@@ -371,6 +372,13 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       request<ExperimentPlan>("PATCH", `/plans/${encodeURIComponent(id)}`, change),
     dismissPlan: (id: string) => request<ExperimentPlan>("POST", `/plans/${encodeURIComponent(id)}/dismiss`),
     restorePlan: (id: string) => request<ExperimentPlan>("POST", `/plans/${encodeURIComponent(id)}/restore`),
+    planReportUrl: (id: string, format: "html" | "md") => `${base}/plans/${encodeURIComponent(id)}/report?format=${format}`,
+    /** Prompts a supported result can be checked on. */
+    planPrompts: (id: string, signal?: AbortSignal) =>
+      request<{ prompts: PlanPrompt[]; min: number; max: number }>("GET", `/plans/${encodeURIComponent(id)}/prompts`, undefined, signal),
+    /** Suggests one test over all of these prompts. It runs only after approval. */
+    checkAcross: (id: string, experiment_ids: string[]) =>
+      request<PlanList>("POST", `/plans/${encodeURIComponent(id)}/across`, { experiment_ids }),
     varyPlan: (id: string, kind: "amplify" | "other_words") =>
       request<PlanList>("POST", `/plans/${encodeURIComponent(id)}/variants`, { kind }),
 

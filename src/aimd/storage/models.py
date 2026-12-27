@@ -109,3 +109,4 @@ class PlanRow(Base):
     test_key: Mapped[str] = mapped_column(String(64), nullable=False)
     approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     job_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    confirm_job_ids: Mapped[list[str] | None] = mapped_column(NullableJSON, nullable=True)

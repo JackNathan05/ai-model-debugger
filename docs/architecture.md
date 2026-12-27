@@ -66,6 +66,7 @@ flowchart TD
 | `api/graph_routes.py` | Saved graphs of an experiment; the hidden-edge reserve and `GET /api/jobs/{id}/graph/neighbours` |
 | `api/intervention_routes.py` | Intervention enrichment (out-of-range, graph direction, evidence level), patch sources, Reproduce, research-record gating |
 | `api/plans.py` | Experiment templates, checks, comparing results with the locked prediction. No I/O |
+| `api/verdicts.py` | What a finished experiment means for its hypothesis: fixed rules (ADR-010). No I/O |
 | `api/plan_routes.py` | Suggested experiments: saving, editing, approving and running them (ADR-009) |
 | `api/circuit_routes.py` | Circuits: broad features, test validation, saved circuits and features that repeat across prompts |
 | `api/experiment_routes.py` | Delete, report and export |

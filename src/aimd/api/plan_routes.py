@@ -10,20 +10,24 @@ import logging
 import threading
 import uuid
 from datetime import datetime, timezone
-from typing import Callable, Iterator
+from typing import Callable, Iterator, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel, Field
 
 from aimd.api import plans as tpl
+from aimd.api import verdicts
 from aimd.api.errors import ApiError, not_found
+from aimd.api.intervention_routes import reserve_key
 from aimd.api.plans import FeatureFacts
+from aimd.api.report import build_plan_report, render_html, render_markdown
 from aimd.contracts import (
     CircuitResult,
     ErrorCode,
     Experiment,
     ExperimentPlan,
     FeatureRef,
+    FeatureSite,
     InterveneParams,
     JobInfo,
     JobStatus,
@@ -31,6 +35,7 @@ from aimd.contracts import (
     PlanSpec,
     SuggestParams,
     SuggestResult,
+    TokenProb,
 )
 from aimd.dictionary.store import DictionaryStore
 from aimd.ports import ExperimentStore, NotFoundError, PlanConflict
@@ -38,6 +43,7 @@ from aimd.ports import ExperimentStore, NotFoundError, PlanConflict
 log = logging.getLogger("aimd.api.plans")
 
 PAGE = 200
+MAX_LISTED = 50  # prompts offered for a check on several prompts
 WAITING = (JobStatus.queued, JobStatus.running)
 
 
@@ -62,6 +68,10 @@ class PlanEdit(BaseModel):
 
 class Variant(BaseModel):
     kind: str = Field(pattern="^(amplify|other_words)$")
+
+
+class Across(BaseModel):
+    experiment_ids: list[str] = Field(description="Prompts of the same kind, chosen before anything is run on them")
 
 
 def label_status(record: dict) -> str:
@@ -166,6 +176,34 @@ class PlanSupport:
                     return e.id, newest[0].job_id
         return None
 
+    def _like_prompt(self, experiment: Experiment, here: dict[int, float]) -> tuple[Experiment, CircuitResult, float] | None:
+        """The newest prompt of the same shape with another answer and a saved circuit for that answer (the "swap" test).
+
+        Same shape: as many tokens, and at least half of them the same at the same place."""
+        ids = experiment.input_token_ids or []
+        for e in self._same_model(experiment):
+            theirs = e.input_token_ids or []
+            if len(theirs) != len(ids) or 2 * sum(a == b for a, b in zip(ids, theirs)) < len(ids):
+                continue
+            circuit = next((r for _, r in self._finished(e.id, JobType.circuit) if not r["excluded"]), None)
+            graph = self._load(circuit["graph_job_id"]) if circuit else None
+            if not graph or not graph.get("logit_targets") or not here:
+                continue
+            token = max(graph["logit_targets"], key=lambda t: t["prob"])["token_id"]
+            if token == circuit["target"]["token_id"] and token != max(here, key=here.get) and sum(f["net"] for f in circuit["features"]) > 0:
+                return e, CircuitResult.model_validate(circuit), here.get(token, 0.0)
+        return None
+
+    def _same_model(self, experiment: Experiment) -> Iterator[Experiment]:
+        """Other prompts on the same model and feature set, newest first, each prompt once."""
+        key, offset, seen = (experiment.load.model_id, experiment.load.transcoder_set_id), 0, {experiment.prompt}
+        while page := self.store.list_experiments(limit=PAGE, offset=offset):
+            offset += len(page)
+            for e in page:
+                if (e.load.model_id, e.load.transcoder_set_id) == key and e.input_token_ids and e.prompt not in seen:
+                    seen.add(e.prompt)
+                    yield e
+
     # -- suggestions -----------------------------------------------------------------------------
     def _builder(self, experiment: Experiment, suggest_job_id: str) -> tpl.Builder:
         try:
@@ -205,6 +243,8 @@ class PlanSupport:
     def save(self, experiment: Experiment, suggest_job_id: str) -> list[str]:
         """Turn a finished search into suggestions. Replaces the ones nobody decided on. Returns notes."""
         builder = self._builder(experiment, suggest_job_id)
+        if builder.circuit is not None and (graph := self._load(builder.found.graph_job_id)):
+            builder.swap = self._like_prompt(experiment, {t["token_id"]: t["prob"] for t in graph.get("logit_targets") or []})
         specs = builder.build()
         history = self._history(experiment)
         with self.lock:
@@ -261,6 +301,66 @@ class PlanSupport:
         left = len(wanted) - max(room, 0)
         return [f"{left} more words were left out: at most {tpl.MAX_OPEN} suggestions can wait at a time."] if left > 0 else []
 
+    # -- several prompts (level 3) -----------------------------------------------------------------
+    def _across_base(self, plan: ExperimentPlan) -> None:
+        if plan.spec.template not in ("needed", "unexpected") or (self.view(plan)["verdict"] or {}).get("id") != "supported":
+            raise _bad("Only a supported test that switches one feature off can be checked on other prompts.", status=409)
+
+    def prompts(self, plan: ExperimentPlan) -> list[dict]:
+        """Prompts that can be picked. Whether the feature is in their graph is left out on purpose: the user should
+        choose them for being the same kind of question."""
+        self._across_base(plan)
+        out = []
+        for e in self._same_model(self.experiment(plan.experiment_id)):
+            if (found := self._answer(e)) is not None:
+                out.append({"experiment_id": e.id, "prompt": e.prompt, "answer": found[0].token, "prob": found[0].prob})
+            if len(out) >= MAX_LISTED:
+                break
+        return out
+
+    def _answer(self, experiment: Experiment) -> tuple[TokenProb, str, dict] | None:
+        """The most likely output of the prompt's newest graph, with that graph."""
+        job, graph = next(iter(self._finished(experiment.id, JobType.attribute)), (None, None))
+        if job is None or not graph.get("logit_targets"):
+            return None
+        return TokenProb.model_validate(max(graph["logit_targets"], key=lambda t: t["prob"])), job.job_id, graph
+
+    def _places(self, job_id: str, graph: dict, layer: int, feature: int) -> list[FeatureSite]:
+        """Where a feature is in a graph, the nodes that are not shown included."""
+        try:
+            hidden = self.store.get_result(reserve_key(job_id)).get("nodes", [])
+        except NotFoundError:
+            hidden = []
+        found = {n["position"] for n in [*(graph.get("nodes") or []), *hidden]
+                 if n.get("kind") == "feature" and (n.get("layer"), n.get("feature")) == (layer, feature) and n["position"] >= 1}
+        return [FeatureSite(layer=layer, position=p, feature=feature) for p in sorted(found)][:64]
+
+    def across(self, plan: ExperimentPlan, ids: list[str]) -> None:
+        self._across_base(plan)
+        base = self.experiment(plan.experiment_id)
+        if not verdicts.MIN_PROMPTS <= len(set(ids)) <= tpl.MAX_PROMPTS or len(set(ids)) != len(ids):
+            raise _bad(f"Pick {verdicts.MIN_PROMPTS} to {tpl.MAX_PROMPTS} different prompts.")
+        f, rows, seen = plan.spec.features[0], [], {base.prompt}
+        for e in map(self.experiment, ids):
+            if (e.load.model_id, e.load.transcoder_set_id) != (base.load.model_id, base.load.transcoder_set_id) or e.prompt in seen:
+                raise _bad("Every prompt must be a different one, on the same model and feature set.")
+            seen.add(e.prompt)
+            found = self._answer(e)
+            if found is None:
+                raise _bad(f"{e.prompt!r} has no attribution graph yet.", "Build its graph first.")
+            rows.append((e, found[0], self._places(found[1], found[2], f.layer, f.feature)))
+        if not any(places for _, _, places in rows):
+            raise _bad("None of these prompts has this feature in its graph, so there is nothing to switch off. The result does "
+                       "not carry over to them.")
+        spec = tpl.across(plan.spec, rows)
+        with self.lock:
+            existing = self.store.list_plans(base.id)
+            if tpl.test_key(spec) in {p.test_key for p in existing}:
+                raise _bad("That check is already in the list.", status=409)
+            if sum(p.status == "suggested" for p in existing) >= tpl.MAX_OPEN:
+                raise _bad(f"There are already {tpl.MAX_OPEN} suggestions waiting.", "Approve or dismiss one first.", 409)
+            self.store.save_plans(base.id, [self._new(base.id, spec)])
+
     # -- approval --------------------------------------------------------------------------------
     def approve(self, plan: ExperimentPlan, fingerprint: str) -> ExperimentPlan:
         """Lock the specification, then start its tests. Approving a plan whose tests failed starts those again."""
@@ -270,9 +370,13 @@ class PlanSupport:
             raise _bad("This experiment has already been approved.", status=409)
         with self.lock:
             if again:
-                jobs = self.store.get_plan(plan.id).job_ids
-                if jobs != plan.job_ids:
+                now = self.store.get_plan(plan.id)
+                if (now.job_ids, now.confirm_job_ids) != (plan.job_ids, plan.confirm_job_ids):
                     raise _bad("This experiment has already been started again.", status=409)
+                # Forget second runs that did not finish: ``view`` starts them again when they are due.
+                keep = [j if j and (job := self._job(j)) and job.status not in (JobStatus.failed, JobStatus.cancelled) else ""
+                        for j in plan.confirm_job_ids]
+                plan = self.store.set_plan_jobs(plan.id, plan.job_ids, keep)
             else:
                 try:
                     plan = self.store.move_plan(plan.id, "suggested", "approved", fingerprint)
@@ -312,26 +416,86 @@ class PlanSupport:
         except ApiError:
             return job  # worker unreachable: the last known status
 
-    def view(self, plan: ExperimentPlan) -> dict:
-        """The plan with its state (from its jobs) and, when finished, the prediction next to the result."""
-        out = {**plan.model_dump(mode="json"), "state": plan.status, "message": None, "outcome": None}
-        if plan.status not in ("approved", "known"):
-            return out
-        jobs = [self._job(j) for j in plan.job_ids]
-        lost = [j for j in jobs if j is None or j.status in (JobStatus.failed, JobStatus.cancelled)]
+    def _confirm(self, plan: ExperimentPlan, due: list[int]) -> ExperimentPlan:
+        """Start the second runs that are due. They are part of what the user approved (ADR-010 decision 2).
+
+        Called whenever the plan is read, so it needs no background process and survives a restart."""
+        with self.lock:
+            plan = self.store.get_plan(plan.id)
+            ids = plan.confirm_job_ids or [""] * len(plan.spec.confirm)
+            for i in due:
+                if not ids[i]:
+                    test = plan.spec.confirm[i]
+                    ids[i] = self.submit(self.experiment(test.experiment_id), test.params).job_id
+                    plan = self.store.set_plan_jobs(plan.id, plan.job_ids, ids)
+        return plan
+
+    def _finish(self, plan: ExperimentPlan, results: list[dict], out: dict) -> None:
+        """All first tests are in: run the confirmations that are due, then fill in the outcome and the verdict."""
+        spec, many = plan.spec, plan.spec.template == "across"
+        out["state"] = "done"
+        if plan.status != "approved" or not spec.confirm:  # run or approved before there were verdicts
+            out["outcome"] = tpl.outcome(spec, results)
+            return
+        singles = [(verdicts.one_prompt(spec, t), [r]) for t, r in zip(spec.tests, results)] if many else [(spec, results)]
+        due = [i for i, (s, r) in enumerate(singles) if verdicts.wants_confirmation(s, r)]
+        halves: list[dict | None] = [None] * len(singles)
+        if due:
+            try:
+                plan = self._confirm(plan, due)
+            except ApiError as exc:
+                waiting = exc.error.code is ErrorCode.worker_unavailable
+                out["state"] = "queued" if waiting else "failed"
+                out["message"] = f"The second run could not start{' yet' if waiting else ''}: {exc.error.message}"
+                return
+            out["confirm_job_ids"] = plan.confirm_job_ids
+            jobs = [self._job(plan.confirm_job_ids[i]) for i in due]
+            if self._unfinished(jobs, out):
+                return
+            for i, j in zip(due, jobs):
+                halves[i] = self._load(j.job_id)
+                if halves[i] is None:
+                    out["state"], out["message"] = "failed", "A result of this experiment could not be read."
+                    return
+        if many:
+            out["verdict"] = verdicts.assess_across(spec, results, halves)
+            each = [verdicts.assess(s, r, h)["id"] for (s, r), h in zip(singles, halves)]
+            out["outcome"] = tpl.outcome_across(spec, results, each)
+            if out["verdict"]["id"] == "supported":
+                out["outcome"] |= {"evidence_level": 3, "evidence_label": out["verdict"]["conclusion"]}
+        else:
+            out["outcome"] = tpl.outcome(spec, results)
+            out["verdict"] = verdicts.assess(spec, results, halves[0])
+
+    @staticmethod
+    def _unfinished(jobs: list[JobInfo | None], out: dict) -> bool:
+        """Whether any of these jobs is waiting, running, failed or gone. Writes the state and why."""
         if any(j is not None and j.status in WAITING for j in jobs):
             out["state"] = "running" if any(j is not None and j.status is JobStatus.running for j in jobs) else "queued"
-        elif lost or len(jobs) < len(plan.spec.tests):
+            return True
+        lost = [j for j in jobs if j is None or j.status in (JobStatus.failed, JobStatus.cancelled)]
+        if lost:
             first = next((j for j in lost if j is not None), None)
             out["state"] = "failed"
             out["message"] = (first.error.message if first is not None and first.error else
                               "A test of this experiment was deleted, cancelled or never started.")
-        else:
+        return bool(lost)
+
+    def view(self, plan: ExperimentPlan) -> dict:
+        """The plan with its state (from its jobs) and, when finished, the prediction next to the result and the verdict."""
+        out = {**plan.model_dump(mode="json"), "state": plan.status, "message": None, "outcome": None, "verdict": None}
+        if plan.status not in ("approved", "known"):
+            return out
+        jobs = [self._job(j) for j in plan.job_ids]
+        jobs += [None] * (len(plan.spec.tests) - len(jobs))  # never started
+        if not self._unfinished(jobs, out):
             results = [self._load(j.job_id) for j in jobs]
             if any(r is None for r in results):
                 out["state"], out["message"] = "failed", "A result of this experiment could not be read."
             else:
-                out["state"], out["outcome"] = "done", tpl.outcome(plan.spec, results)
+                self._finish(plan, results, out)
+        if out["state"] == "failed" and plan.status == "approved" and plan.spec.confirm:
+            out["verdict"] = verdicts.failed_run(out["message"])
         return out
 
     def listing(self, experiment_id: str, notes: list[str] | None = None) -> dict:
@@ -387,3 +551,26 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
         """More tests of the same feature, on request: a higher value, or its other words."""
         plan = support.plan(plan_id)
         return support.listing(plan.experiment_id, support.variants(plan, body.kind))
+
+    @app.get("/api/plans/{plan_id}/prompts")
+    def prompts(plan_id: str) -> dict:
+        """Prompts a supported result can be checked on (level 3)."""
+        return {"prompts": support.prompts(support.plan(plan_id)), "min": verdicts.MIN_PROMPTS, "max": tpl.MAX_PROMPTS}
+
+    @app.post("/api/plans/{plan_id}/across", status_code=201)
+    def across(plan_id: str, body: Across) -> dict:
+        """Suggest the same test on prompts the user picked. It runs only after approval, like any other."""
+        plan = support.plan(plan_id)
+        support.across(plan, body.experiment_ids)
+        return support.listing(plan.experiment_id)
+
+    @app.get("/api/plans/{plan_id}/report")
+    def plan_report(plan_id: str, fmt: Literal["html", "md"] = Query("html", alias="format")) -> Response:
+        """The validation report of one approved experiment (PRD Phase 2.4)."""
+        plan = support.plan(plan_id)
+        if plan.status not in ("approved", "known"):
+            raise _bad("Only an experiment that was run has a report.")
+        report = build_plan_report(support.experiment(plan.experiment_id), support.view(plan), datetime.now(timezone.utc))
+        body, media = (render_markdown(report), "text/markdown") if fmt == "md" else (render_html(report), "text/html")
+        return Response(content=body.encode("utf-8"), media_type=f"{media}; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="{report.filename_stem}.{fmt}"'})

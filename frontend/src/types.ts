@@ -538,7 +538,7 @@ export interface CircuitList {
 
 // ---- Suggested experiments (ADR-009, GET /api/experiments/{id}/plans) -------
 
-export type PlanTemplate = "needed" | "circuit" | "contributes" | "direct" | "two_prompts" | "unexpected" | "amplify";
+export type PlanTemplate = "needed" | "circuit" | "contributes" | "direct" | "two_prompts" | "unexpected" | "amplify" | "together" | "swap" | "across";
 
 export interface PlanFeature {
   layer: number;
@@ -551,6 +551,12 @@ export interface PlanFeature {
   broad?: boolean | null;
 }
 
+export interface PlanTest {
+  name: string;
+  experiment_id: string;
+  params: InterveneParams;
+}
+
 /** What an experiment tests, fixed before it runs. Locked once approved. */
 export interface PlanSpec {
   graph_job_id: string;
@@ -558,8 +564,12 @@ export interface PlanSpec {
   template: PlanTemplate;
   hypothesis: string;
   features: PlanFeature[];
-  tests: { name: string; experiment_id: string; params: InterveneParams }[];
+  tests: PlanTest[];
+  /** The same changes at half strength. Each runs only if its first test passed. Empty before 2026-12-26. */
+  confirm?: PlanTest[];
   target: TokenProb;
+  /** "across": prompts whose graph does not contain the feature. They count against the hypothesis. */
+  absent?: string[];
   watch: PlanFeature[];
   prediction: { direction: "up" | "down"; min_change: number; beats_controls: boolean; text: string };
   if_not: string;
@@ -583,6 +593,21 @@ export interface PlanOutcome {
   all_met: boolean | null;
   evidence_level: number | null;
   evidence_label: string | null;
+  /** Two features switched off together, against each alone. */
+  interaction?: { label: string; text: string } | null;
+}
+
+export type VerdictId = "supported" | "partial" | "not_supported" | "inconclusive" | "invalid";
+
+/** What the experiment means for its hypothesis (ADR-010): fixed rules, never a score. */
+export interface PlanVerdict {
+  id: VerdictId;
+  label: string;
+  reasons: string[];
+  conclusion: string;
+  checks: { key: string; name: string; status: "passed" | "failed" | "partly" | "warning" | "skipped" | "not_possible"; text: string }[];
+  rival: string;
+  against_graph: string | null;
 }
 
 export interface ExperimentPlan {
@@ -597,14 +622,24 @@ export interface ExperimentPlan {
   test_key: string;
   approved_at: string | null;
   job_ids: string[];
+  /** By place in spec.confirm; "" = not started. */
+  confirm_job_ids?: string[];
   state: "suggested" | "dismissed" | "queued" | "running" | "done" | "failed";
   message: string | null;
   outcome: PlanOutcome | null;
+  verdict?: PlanVerdict | null;
+}
+
+export interface PlanPrompt {
+  experiment_id: string;
+  prompt: string;
+  answer: string;
+  prob: number;
 }
 
 export interface PlanList {
   plans: ExperimentPlan[];
-  tally: { approved: number; finished: number; all_met: number; about_output: number; level_2: number };
+  tally: { approved: number; finished: number; all_met: number; about_output: number; level_2: number; verdicts?: Partial<Record<VerdictId, number>> };
   notes: string[];
   max_open: number;
 }

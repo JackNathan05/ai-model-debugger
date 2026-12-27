@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Proposed (draft for Jack, 2026-12-26)
+**Status:** Accepted (Jack, 2026-12-26)
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -212,6 +212,22 @@ No data sets them yet.
 
 **Suggested build order:** verdict rules checked against the Dallas results; confirmation; report and tally; interactions;
 swap, after a check on the real model; several prompts.
+
+## Details settled during the build (2026-12-26)
+
+- **Pairs need both features (new rule).** Trying the pair test showed that "A and B together" could be supported when A did
+  all the work. Now, if one of them changes less than 3 points alone and on top of the other, the verdict is at most
+  "partially supported".
+- **The second run is skipped when a safeguard has already failed,** because it can no longer change the verdict. It starts
+  when the app next reads the experiment, so if the app is closed, it waits.
+- **"Direct" and "two prompts":** when the main effect is there but the extra part fails, the verdict is "not supported",
+  because the extra part is what the hypothesis claims.
+- **Raised features:** when the normal range of a raised feature is not known, the verdict is at most "partially supported".
+- **Half strength** means halfway from the normal value to the tested one, also for raised and swapped features.
+- **Swap** is only offered between prompts with as many tokens and at least half of them the same, when both have a saved circuit.
+- **Several prompts:** the 5 or more prompts are in addition to the one that gave the idea. A prompt whose graph lacks the
+  feature counts as "not supported". The app does not show which prompts lack it while you pick.
+- **Not yet checked on the real model:** the second run, pairs, swap, and several prompts.
 
 ## Revisit If
 

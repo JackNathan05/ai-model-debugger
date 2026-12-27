@@ -523,31 +523,24 @@ class _Builder:
                        f"those, every part of the prediction came true. {t['level_2']} of the {t['about_output']} about the output "
                        "reached evidence level 2. Every approved experiment is listed, whatever its result. When many ideas are "
                        "tested, some pass by chance.")
+        names = {**VERDICT_LABELS}
+        if t.get("verdicts"):
+            s.add("p", "Verdicts: " + ", ".join(f"{n} {names[k].lower()}" for k, n in t["verdicts"].items()) + f". {LUCK}")
+        against = [f"{p['spec']['hypothesis']} {p['verdict']['against_graph']}" for p in rows
+                   if (p.get("verdict") or {}).get("against_graph")]
+        if against:
+            s.add("p", "Results that go against the graph:")
+            s.add("list", against)
         for i, p in enumerate(rows, 1):
             s.children.append(self.plan(i, p))
         return s
 
     def plan(self, i: int, p: dict) -> Section:
-        spec, out = p["spec"], p["outcome"]
-        known = p["status"] == "known"
-        s = Section(f"Experiment {i}: {spec['hypothesis']}", tag=OBSERVED)
-        when = ("the test had already been run before this prediction was written, so it does not count" if known
-                else f"locked {p['approved_at'][:16].replace('T', ' ')} UTC, before the test ran")
-        s.add("kv", [
-            ("Prediction", f"{spec['prediction']['text']} ({when})"),
-            ("If it fails", spec["if_not"]),
-            ("Other explanation", f"{spec['rival']} Ruled out? {spec['rival_ruled_out']}"),
-            ("Tests", "; ".join(x["name"] for x in spec["tests"])),
-            ("Why it was suggested (an estimate, not evidence)", spec["why_suggested"]["text"]),
-            ("Jobs", ", ".join(p["job_ids"]) or "none started"),
-        ])
-        if out is None:
-            s.add("note", f"Status: {p['state']}." + (f" {p['message']}" if p.get("message") else ""))
-            return s
-        said = {True: "yes", False: "no", None: "could not be checked"}
-        s.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
-              headers=["Predicted", "Measured", "Came true"])
-        s.add("p", f"Evidence for an effect on the output: level {out['evidence_level']} ({out['evidence_label']}).")
+        v = p.get("verdict")
+        s = Section(f"Experiment {i}: {p['spec']['hypothesis']}", tag=OBSERVED)
+        s.add("p", f"Verdict: {v['label']}." if v else "No verdict.")
+        for part in plan_sections(p):
+            s.blocks += [Block("p", f"{part.title}:"), *part.blocks]
         return s
 
     # -- interventions ----------------------------------------------------------------------
@@ -726,6 +719,75 @@ class _Builder:
             s.add("note", "Results marked \"not fetched\" have not been opened in the app yet, so they are not in "
                           "this report. Open them, then download the report again.")
         return s
+
+
+VERDICT_LABELS = {"supported": "Supported by intervention", "partial": "Partially supported", "not_supported": "Not supported",
+                  "inconclusive": "Inconclusive", "invalid": "Invalid experiment"}
+LUCK = "In our saved data, about 1 in 40 random features passed the first test by luck, before the second run was added."
+CHECK_WORDS = {"passed": "passed", "failed": "failed", "partly": "partly", "warning": "warning", "skipped": "skipped", "not_possible": "not possible"}
+
+
+def plan_sections(p: dict) -> list[Section]:
+    """One planned experiment in the order the PRD asks for: hypothesis, graph, settings, expected and observed result,
+    comparison, limitations, conclusion."""
+    spec, out, v = p["spec"], p["outcome"], p.get("verdict")
+    known = p["status"] == "known"
+    when = ("The test had already been run before this prediction was written, so it does not count." if known
+            else f"Locked {p['approved_at'][:16].replace('T', ' ')} UTC, before the test ran.")
+
+    def names(features: list[dict]) -> str:
+        return ", ".join(f"L{f['layer']}:{f['feature']} at {tok(f['word'])}" + (f" ({f['label']}; {f['label_status']})" if f.get("label") else "")
+                         for f in features)
+
+    hypothesis = Section("Hypothesis", tag=OBSERVED).add("p", spec["hypothesis"])
+    graph = Section("Original graph", tag=ESTIMATED).add("kv", [
+        ("Graph job", spec["graph_job_id"]),
+        ("Why it was suggested (an estimate, not evidence)", spec["why_suggested"]["text"])], tag=ESTIMATED)
+    runs = [[t["name"], str(t["params"]["controls"]) if t["params"]["controls"] else "none", j or "not started"]
+            for t, j in zip(spec["tests"], [*p["job_ids"], *[""] * len(spec["tests"])])]
+    runs += [[t["name"], "none", j or "not needed"]
+             for t, j in zip(spec.get("confirm") or [], [*(p.get("confirm_job_ids") or []), *[""] * len(spec.get("confirm") or [])])]
+    settings = Section("Intervention details", tag=OBSERVED).add("kv", [("Features", names(spec["features"]))] + (
+        [("Watched", names(spec["watch"]))] if spec["watch"] else []))
+    settings.add("table", runs, headers=["Run", "Controls", "Job"])
+    expected = Section("Expected result", tag=OBSERVED).add("kv", [
+        ("Prediction", f"{spec['prediction']['text']} {when}"), ("If it fails", spec["if_not"]), ("Other explanation", spec["rival"])])
+
+    observed = Section("Observed result", tag=OBSERVED)
+    comparison = Section("Comparison", tag=OBSERVED)
+    if out is None:
+        observed.add("note", f"Status: {p['state']}." + (f" {p['message']}" if p.get("message") else ""))
+    else:
+        said = {True: "yes", False: "no", None: "could not be checked"}
+        observed.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
+                     headers=["Predicted", "Measured", "Came true"])
+        if out.get("interaction"):
+            observed.add("p", f"{out['interaction']['label']}. {out['interaction']['text']}")
+        if out["evidence_level"] is not None:
+            observed.add("p", f"Evidence for an effect on the output: level {out['evidence_level']} ({out['evidence_label']}).")
+    if v and v["against_graph"]:
+        comparison.add("note", v["against_graph"])
+    if v and v["checks"]:
+        comparison.add("table", [[c["name"], CHECK_WORDS[c["status"]], c["text"]] for c in v["checks"]], headers=["Check", "Result", "Details"])
+    comparison.add("kv", [("Other explanation ruled out?", v["rival"] if v else spec["rival_ruled_out"])])
+    limits = Section("Limitations", tag=OBSERVED).add("list", [
+        *spec["checks"]["notes"], "The cut-offs behind the verdict are provisional (ADR-010).",
+        "Only the listed prompts were tested." if spec["template"] == "across" else "Only this prompt was tested."])
+    end = Section("Conclusion", tag=OBSERVED)
+    if v:
+        end.add("p", f"{v['label']}. {v['conclusion']}").add("list", v["reasons"])
+    else:
+        end.add("p", "No verdict: " + ("the prediction was written after the test." if known else "the experiment has not finished, or it "
+                                       "was approved before verdicts existed."))
+    return [hypothesis, graph, settings, expected, observed, comparison, limits, end]
+
+
+def build_plan_report(exp: Experiment, plan: dict, generated_at: datetime) -> Report:
+    """The validation report of one experiment (ADR-010 decision 10)."""
+    return Report(title=f"Validation: {plan['spec']['hypothesis']}", meta=[
+        ("Report generated", stamp(generated_at)), ("Prompt", exp.prompt), ("Model", exp.load.model_id),
+        ("Features", exp.load.transcoder_set_id), ("Experiment id", exp.id)],
+        sections=plan_sections(plan), filename_stem=f"{filename_stem(exp)}-validation-{plan['id'][:8]}")
 
 
 def _is_error(node_id: str, nodes: dict[str, dict]) -> bool:

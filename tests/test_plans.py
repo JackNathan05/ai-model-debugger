@@ -175,7 +175,7 @@ def test_the_tally_counts_failures_and_leaves_out_tests_run_before_their_predict
         return {"status": status, "spec": {"template": template}, "outcome": {"all_met": all_met, "evidence_level": level} if done else None}
     t = tpl.tally([p("approved"), p("approved", all_met=False, level=1), p("approved", all_met=None, level=1), p("known"),
                    p("approved", "contributes", level=2), p("approved", done=False), p("suggested", done=False)])
-    assert t == {"approved": 5, "finished": 4, "all_met": 2, "about_output": 3, "level_2": 1}
+    assert t == {"approved": 5, "finished": 4, "all_met": 2, "about_output": 3, "level_2": 1, "verdicts": {}}
 
 
 def test_a_watched_feature_must_exist_and_not_be_changed():

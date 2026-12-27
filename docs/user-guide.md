@@ -166,12 +166,27 @@ does not use the GPU, and nothing runs until you approve it.
 2. Read a card: what it claims, what it predicts, and the other explanation. **Details and settings** shows why it was
    suggested, what will run, and the smallest change that counts. You can change that before you approve.
 3. Click **Approve and run**, one experiment at a time. The prediction is locked from then on. Or **Dismiss** it.
-4. When it finishes, the card shows each part of the prediction next to what was measured.
+4. If the first test passes, the app repeats it at half strength by itself. That second run is part of what you approved.
+5. When it finishes, the card shows a verdict, the reasons for it, and each part of the prediction next to what was measured.
+   **Checks** shows every safeguard. **Report** downloads one page about this experiment.
+
+| Verdict | What it means |
+|---|---|
+| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed |
+| Partially supported | The effect is there, but a safeguard did not hold. Whole circuits cannot get further than this yet |
+| Not supported | The effect was too small or went the other way |
+| Inconclusive | The test cannot settle it |
+| Invalid experiment | The test itself did not work |
+
+Verdicts come from fixed rules. None of them is proof, and each is only about the prompts that were tested.
 
 **Expect most tests of a single feature to fail.** That is a result too: it means the graph's guess did not hold up.
 The panel counts failures along with passes, because the more ideas you test, the more pass by chance.
 
 **Suggest raising it** and **Suggest its other words** add more tests of the same feature.
+
+**Check on other prompts** appears on a supported test of one feature. Pick 5 to 10 other prompts that ask the same kind of
+question. Each needs an attribution graph on the same model. The result counts as robust when at least 4 of 5 support it.
 
 ## 5. Reports, export and deleting
 

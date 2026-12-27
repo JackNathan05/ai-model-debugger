@@ -344,6 +344,11 @@ one feature.
 
 **Result (2026-12-26).** All four circuits tested in the real model beat all 10 controls (ADR-008, findings 17 and 18).
 
+## Amendment 3 (2026-12-26, accepted by Jack with ADR-010): level 2 needs the answer itself to move
+
+Level 2 also requires the measured token to change by at least 5 points. Before, a change in the rest of the output (KL) was
+enough, and one Gemma feature reached level 2 while the answer moved 1 point. Results saved earlier keep their level.
+
 ## Threshold check on Gemma 2 2B (2026-12-26)
 
 The published Dallas → Austin groups were each switched off on Gemma 2 2B. The thresholds (0.05 and 0.01)

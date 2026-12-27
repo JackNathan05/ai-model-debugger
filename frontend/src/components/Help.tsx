@@ -45,6 +45,8 @@ export const GLOSSARY = {
     "Each suggestion comes from a fixed template filled in from the graph, not from an AI model. It says what it expects, what else could explain the result, and what would run. How strongly the graph suggests it only sets the order: it is never evidence.",
   lockedPrediction:
     "You can change these until you approve. Then the prediction and settings are locked, so a result can only be compared with what was predicted before it was known. The seed decides which similar features are picked as controls.",
+  verdict:
+    "A verdict comes from fixed, written rules, not from an AI model or a score, and it cannot be edited. Supported: everything predicted came true, against 10 similar features, and a second run at half strength agreed. Partially supported: the effect is there, but a safeguard did not hold. Not supported: the effect was too small or went the other way. Inconclusive: the test cannot settle it. Invalid: the test itself did not work. No verdict is proof, and each one is only about the prompts that were tested.",
   broadFeature:
     "Fires on over 1% of all text, so it often says little about this prompt in particular.",
   errorNodes:
@@ -56,7 +58,7 @@ export const GLOSSARY = {
   attentionModes:
     "Attention fixed: every attention pattern is held at its value from the original run; LayerNorms and MLPs still run. This is how the attribution graph sees the model. Attention free: the model runs normally, so attention can react to the change, as in real use. Running both shows how much the rest of the model makes up for (or adds to) the change. Fixed takes about 25 s on the dev GPU, free about 1 s.",
   evidence:
-    "How much a result shows, on this one prompt. 0: no measurable effect (the measured token moves less than 5 points and KL is below 0.01). 1: it changes the output. 2: a specific effect: it changes the output in the direction the attribution graph predicts, more than the same change applied to 10 matched control features. 3: the same across a set of prompts (Level 2 of the project). Values outside the feature's usual range count as level 1 at most.",
+    "How much a result shows, on this one prompt. 0: no measurable effect (the measured token moves less than 5 points and KL is below 0.01). 1: it changes the output. 2: a specific effect: the measured token moves at least 5 points in the direction the attribution graph predicts, more than the same change applied to 10 matched control features. 3: supported on at least 4 of 5 other prompts you picked. Values outside the feature's usual range count as level 1 at most.",
   matchedControls:
     "The same kind of change applied to 10 other features picked at random: active at the same layer and tokens, with activation within ±50% of this one's. If this feature moves the output more than all of them, the effect is specific to it, not something any large edit at that spot would do. Controls run with attention free and a recorded seed.",
   targetToken:
