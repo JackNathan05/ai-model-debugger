@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26)
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 is proposed, not accepted
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -369,6 +369,88 @@ Over all saved tests (105 tests, 1,036 controls) 4.4% of random features pass th
 
 **What this means.** The number 4 stays as accepted, but this check does not confirm it: its own limit was missed. The swap rule works as
 written, but needs a harder comparison before "supported" means much for a swap.
+
+## Amendment 2 (PROPOSED 2026-12-26, not accepted): fairer comparisons
+
+**Nothing here is built.** The check of Amendment 1 showed two weak comparisons: the one for swaps is too easy, and the one for single
+features sometimes compares with features that matter themselves. The figures below come from saved results and graphs
+(`experiments/control_choice.py`).
+
+### A. Single features: leave the graph's own top 10 out of the comparison
+
+**Problem.** The comparison asks "would any similar feature do this?". Some of the similar features are ones the graph also rates as
+important for this answer. Losing to one of those does not show that the tested feature does nothing.
+
+**Evidence.** 82 tests with a saved graph, 800 comparisons:
+
+- 41 comparisons lowered the answer by 5 points or more. 20 of them are in the graph's top 10, which holds only 32 of the 800.
+- 48 tested features lowered the answer by 5 points or more. 10 of them lost to a comparison, 7 of those only to features in the top 10.
+
+| Left out | Comparisons left | Random features that pass against 4 | Effects of 5 points that beat all comparisons |
+|---|---|---|---|
+| Nothing (today) | 800 | 5.0% | 38 of 48 |
+| **Top 10** | 768 | 2.6% | 45 of 48 |
+| Top 20 | 743 | 2.4% | 45 of 48 |
+| Top 50 | 693 | 2.2% | 45 of 48 |
+| Top 100 | 624 | 1.3% | 48 of 48 |
+
+| Option | For | Against |
+|---|---|---|
+| 1. Keep them all | Strictest | Real effects fail because of other real effects |
+| **2. Leave out the top 10 (recommended)** | Halves the luck rate and removes few comparisons. Decided by the graph before the test, never by results | Leans on the graph, which is an estimate |
+| 3. Leave out the top 100 | Lowest luck rate | Nothing ever fails the comparison, so it stops being a test |
+| 4. Allow one comparison to win | Simple | Also forgives a random feature that wins |
+
+**Proposed rule.** Features among the 10 with the most influence on this answer in this prompt's graph are not used as comparisons. Others
+take their place where they exist. The numbers needed stay 10, and 4 on each further prompt. The check says how many were left out. It applies to
+tests of one feature, pairs and "direct", not to "does A affect B" (its effect is not on the answer) or whole circuits.
+
+**Weak points.**
+- It makes "supported" easier to reach: 7 more of these 48 would beat their comparisons.
+- The question becomes narrower: "does it do more than similar features the graph does not rate highly?" It no longer shows that the
+  feature matters more than its strongest neighbours. The verdict text has to say so.
+- I chose 10 after seeing this table. Top 10, 20 and 50 give nearly the same result, so the exact number matters little here.
+- All of this is one small model.
+
+### B. Swaps: compare with other features from the same source prompt
+
+**Problem.** Today a "Portuguese" circuit is compared with circuits for Korean, Greek and so on. Those have no reason to raise "Portuguese".
+None of 120 moved it by more than 0.3 points, so passing is almost certain.
+
+**The better question:** is it this circuit, or would any features taken from the Portugal prompt bring out "Portuguese"?
+
+| Option | For | Against |
+|---|---|---|
+| 1. Keep other prompts' circuits | Built | Too easy. Needs 12 prompts |
+| **2. Sets of other active features from the source prompt (recommended)** | Features that really occur with "Portugal", put in the same way. Needs only one other prompt | Matches the circuit only loosely |
+| 3. The circuit with parts left out | Shows which parts matter | Answers another question |
+
+**Proposed rule.** Instead of other prompts' circuits, put in 10 random sets of other active features from the source prompt. Each set has as many features as the
+circuit, in the same layers and with similar values, and may include features the graph rates highly. The circuit must raise the answer more
+than every set. This prompt's own circuit is switched off each time, as in the swap itself.
+
+**Can it be done?** Yes. For all 19 prompts with a saved circuit, 10 sets could be built from the saved graph. In each, 78% to 88% of the values
+are within half of the one they replace, and all are in the same layer. Together the sets add up to 60% to 127% of the circuit's activation. The sets are chosen
+before approval, so they are locked with the prediction. Time stays about 1 minute per swap.
+
+**Highest verdict: "partially supported".** Whole circuits already have this limit, because their comparison sets match only loosely. These sets are made the
+same way, so the same limit should hold. This takes back the "supported" that Amendment 1 allowed for new swaps.
+
+**Weak point.** How often such a set raises the answer is not known. If none ever does, this comparison is too easy as well.
+
+### C. Smaller change: vary the source prompt
+
+The app always takes the newest prompt, so 11 of 12 swaps used the same circuit. It would take the prompt that has been used least as a source.
+
+### How it would be introduced
+
+- **Only new experiments use the new rules.** Finished ones keep their verdict, including the 12 supported swaps.
+- **Check before relying on it,** on a third kind of question, with the limits fixed now:
+  - single features: at most 4% of the comparisons left may pass the first test against 4 others;
+  - swaps: if no set raises the answer by 5 points in any of 12 swaps, the comparison counts as too easy;
+  - if a set beats the circuit in half or more of the swaps, a swap says nothing about the circuit, and the test should be dropped.
+- **The luck note** keeps today's figure (1 in 23) until that check gives a new one.
+- **Cost:** a check of about the same size as the last one. It needs the real model, so a rented GPU or enough free memory on the PC.
 
 ## Revisit If
 
