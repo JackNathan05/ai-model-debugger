@@ -64,10 +64,11 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   route (ADR-004, "Overlapping pathways").
 - **Several prompts:** a supported test of one feature can be repeated on 5 to 10 prompts you pick. You choose them, so the
   result depends on whether they really ask the same kind of question. Circuits and pairs cannot be repeated this way.
-- **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely. So does the test
-  that swaps in another prompt's circuit, because nothing comparable exists for it.
-- **"Supported on several prompts" is hard to reach:** each prompt needs 10 similar features to compare with, and most had fewer. In
-  four checks on Qwen3 0.6B the effect appeared on every prompt, and the verdict was still "partially supported".
+- **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely.
+- **Swapping in another prompt's circuit** is compared with the circuits of other prompts of the same shape. "Supported" needs 10
+  of them, so 12 prompts in all, each with a saved circuit. With fewer it is "partially supported" at most.
+- **The rules for swaps and for several prompts are new and unchecked** (ADR-010 Amendment 1). Each extra prompt now needs 4
+  similar features instead of 10. The number 4 was chosen after seeing results on Qwen3 0.6B, so those results do not confirm it.
 - **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.

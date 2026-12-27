@@ -723,7 +723,7 @@ class _Builder:
 
 VERDICT_LABELS = {"supported": "Supported by intervention", "partial": "Partially supported", "not_supported": "Not supported",
                   "inconclusive": "Inconclusive", "invalid": "Invalid experiment"}
-LUCK = "In our saved data, about 1 in 40 random features passed the first test by luck, before the second run was added."
+LUCK = "In our saved data, about 1 in 27 random features passed the first test by luck, before the second run was added."
 CHECK_WORDS = {"passed": "passed", "failed": "failed", "partly": "partly", "warning": "warning", "skipped": "skipped", "not_possible": "not possible"}
 
 

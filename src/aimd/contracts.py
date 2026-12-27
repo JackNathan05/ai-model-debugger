@@ -797,12 +797,14 @@ class PlanSpec(BaseModel):
     graph_job_id: str
     suggest_job_id: str
     template: PlanTemplate
-    template_version: int = 1  # 2: has a verdict (ADR-010)
+    template_version: int = 1  # 2: has a verdict (ADR-010). 3: judged by its Amendment 1
     hypothesis: str
     features: list[PlanFeature]
     tests: list[PlanTest] = Field(min_length=1, max_length=10)
     confirm: list[PlanTest] = Field(default_factory=list, description=(
-        "The same changes at half strength, one for each of the first tests. Each runs only if its test passed (ADR-010)"))
+        "The same changes at half strength, one for each of the first tests. Each runs only if its test passed (ADR-010). "
+        "'swap' adds the circuits of other prompts, put in the same way, to compare with"))
+    min_controls: int = Field(default=10, ge=1, description="Similar features each test must be compared with ('across': fewer)")
     target: TokenProb
     baseline: TokenProb | None = Field(default=None, description="The graph's own answer, when the target is another token")
     absent: list[str] = Field(default_factory=list, description="'across': prompts whose graph does not contain the feature")

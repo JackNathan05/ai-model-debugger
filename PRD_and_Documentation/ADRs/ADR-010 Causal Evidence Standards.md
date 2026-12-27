@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 is proposed, not accepted
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26)
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -256,9 +256,9 @@ not independent, and one small model is not many. Data: `experiments/results/ver
 
 Findings 4 and 5 suggest changing the rules for swaps and for several prompts. Neither is changed here.
 
-## Amendment 1 (PROPOSED 2026-12-26, not accepted): rules for several prompts and for swaps
+## Amendment 1 (accepted by Jack, 2026-12-26): rules for several prompts and for swaps
 
-**Nothing here is built.** The check above showed two rules that good results cannot pass. This changes only those two.
+**Built, but not yet checked on the real model.** The check above showed two rules that good results cannot pass. This changes only those two.
 
 ### A. Several prompts: fewer comparisons on each prompt
 
@@ -325,6 +325,17 @@ The app says about 1 in 40 random features pass by luck. With the larger sample 
 - **Check before relying on it:** repeat both tests on a new kind of question, for example "The language spoken in X is", with the
   rules fixed beforehand. For swaps this includes one example with 10 other circuits, so 12 prompts.
 - **Revisit** the number 4 if a feature with no real role passes on several prompts.
+
+### Details settled during the build
+
+- **Old verdicts:** all 87 finished experiments were read again with the new code, and every verdict is the same.
+- **When the comparisons run:** after the first test passes, together with the half-strength run. A swap that already failed costs nothing extra.
+- **Which circuits:** the newest prompts of the same shape with a saved circuit. Each needs an answer of its own, so two prompts
+  that both say "Paris" count once.
+- **Only a rise counts:** another circuit that lowers the answer does not count against the swap.
+- **A circuit that does as much** makes the verdict "partially supported", as for single features.
+- **One broken comparison** (its unchanged run does not match the graph) makes the experiment invalid.
+- **Evidence levels (ADR-004) are unchanged:** they look at one run only, so a supported swap can still show level 1.
 
 ## Revisit If
 

@@ -176,11 +176,12 @@ class PlanSupport:
                     return e.id, newest[0].job_id
         return None
 
-    def _like_prompt(self, experiment: Experiment, here: dict[int, float]) -> tuple[Experiment, CircuitResult, float] | None:
-        """The newest prompt of the same shape with another answer and a saved circuit for that answer (the "swap" test).
+    def _like_prompts(self, experiment: Experiment, here: dict[int, float]) -> list[tuple[Experiment, CircuitResult, float]]:
+        """Prompts of the same shape with a saved circuit for their answer, newest first, each with an answer of its own.
+        The first is for the "swap" test and the others are what it is compared with.
 
         Same shape: as many tokens, and at least half of them the same at the same place."""
-        ids = experiment.input_token_ids or []
+        ids, out, answers = experiment.input_token_ids or [], [], {max(here, key=here.get)} if here else set()
         for e in self._same_model(experiment):
             theirs = e.input_token_ids or []
             if len(theirs) != len(ids) or 2 * sum(a == b for a, b in zip(ids, theirs)) < len(ids):
@@ -190,9 +191,12 @@ class PlanSupport:
             if not graph or not graph.get("logit_targets") or not here:
                 continue
             token = max(graph["logit_targets"], key=lambda t: t["prob"])["token_id"]
-            if token == circuit["target"]["token_id"] and token != max(here, key=here.get) and sum(f["net"] for f in circuit["features"]) > 0:
-                return e, CircuitResult.model_validate(circuit), here.get(token, 0.0)
-        return None
+            if token == circuit["target"]["token_id"] and token not in answers and sum(f["net"] for f in circuit["features"]) > 0:
+                answers.add(token)
+                out.append((e, CircuitResult.model_validate(circuit), here.get(token, 0.0)))
+                if len(out) > tpl.CONTROLS:
+                    break
+        return out
 
     def _same_model(self, experiment: Experiment) -> Iterator[Experiment]:
         """Other prompts on the same model and feature set, newest first, each prompt once."""
@@ -244,7 +248,9 @@ class PlanSupport:
         """Turn a finished search into suggestions. Replaces the ones nobody decided on. Returns notes."""
         builder = self._builder(experiment, suggest_job_id)
         if builder.circuit is not None and (graph := self._load(builder.found.graph_job_id)):
-            builder.swap = self._like_prompt(experiment, {t["token_id"]: t["prob"] for t in graph.get("logit_targets") or []})
+            like = self._like_prompts(experiment, {t["token_id"]: t["prob"] for t in graph.get("logit_targets") or []})
+            if like:
+                builder.swap, builder.rivals = like[0], [(e, c) for e, c, _ in like[1:]]
         specs = builder.build()
         history = self._history(experiment)
         with self.lock:
@@ -439,7 +445,9 @@ class PlanSupport:
             return
         singles = [(verdicts.one_prompt(spec, t), [r]) for t, r in zip(spec.tests, results)] if many else [(spec, results)]
         due = [i for i, (s, r) in enumerate(singles) if verdicts.wants_confirmation(s, r)]
-        halves: list[dict | None] = [None] * len(singles)
+        if due and spec.template == "swap":
+            due = list(range(len(spec.confirm)))  # half strength, then the circuits of other prompts
+        halves: list[dict | None] = [None] * len(spec.confirm)
         if due:
             try:
                 plan = self._confirm(plan, due)
@@ -464,8 +472,9 @@ class PlanSupport:
             if out["verdict"]["id"] == "supported":
                 out["outcome"] |= {"evidence_level": 3, "evidence_label": out["verdict"]["conclusion"]}
         else:
-            out["outcome"] = tpl.outcome(spec, results)
-            out["verdict"] = verdicts.assess(spec, results, halves[0])
+            others = [r for r in halves[1:] if r is not None]
+            out["outcome"] = tpl.outcome(spec, results, others)
+            out["verdict"] = verdicts.assess(spec, results, halves[0], others)
 
     @staticmethod
     def _unfinished(jobs: list[JobInfo | None], out: dict) -> bool:

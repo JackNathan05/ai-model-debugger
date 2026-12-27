@@ -162,8 +162,81 @@ def test_swap_puts_in_the_other_circuit_at_its_normal_values(g):  # noqa: F811
     top = [{"token_id": s.baseline.token_id, "token": "x", "prob": s.baseline.prob}]
     ok = res(0.3, (), before=0.01, top=top)
     v = vd.assess(s, [ok], res(0.1, (), before=0.01, top=top))
-    assert v["id"] == "partial" and "no tested way" in v["reasons"][0]  # never more than this
+    assert v["id"] == "partial" and "0 other prompts" in v["reasons"][0] and v["rival"].startswith("Not ruled out")
+    old = s.model_copy(update={"template_version": 2})  # approved before Amendment 1: the rules it was locked under
+    v = vd.assess(old, [ok], res(0.0, (), before=0.01, top=top))
+    assert v["id"] == "partial" and "no tested way" in v["reasons"][0] and "Half strength" in v["reasons"][1]
     assert vd.assess(s, [res(0.3, (), before=0.01)])["id"] == "invalid"  # the graph's own answer is missing
+
+
+def _swap(g, n):  # noqa: F811
+    b = builder(g, circuit_job_id="c")
+    b.circuit = circuit(b.found.target, (0, 1, 10, 1.0), (1, 1, 11, 2.0))
+    def like(i):
+        return (Experiment(id=f"e{i}", prompt=f"p{i}", load=LOAD, created_at="2026-12-26T00:00:00Z"),
+                circuit(TokenProb(token=f" t{i}", token_id=90 + i, prob=0.9), (1, 1, 11, 1.0 + i), (1, 1, 60 + i, 4.0)))
+    b.swap, b.rivals = (*like(0), 0.01), [like(i) for i in range(1, n + 1)]
+    s = b.swap_test()
+    return s, [{"token_id": s.baseline.token_id, "token": "x", "prob": s.baseline.prob}]
+
+
+@pytest.mark.parametrize("n, others, verdict, says", [
+    (10, [0.29] * 10, "supported", "every safeguard"),
+    (10, [0.29] * 9 + [0.3], "partial", "1 of 10 other circuits raised it as much"),
+    (10, [-0.5] * 10, "supported", "every safeguard"),  # only a rise counts against it
+    (9, [0.1] * 9, "partial", "10 are needed"),
+    (3, [0.1] * 3, "partial", "10 are needed"),
+    (2, [0.1] * 2, "partial", "at least 3 are needed"),
+])
+def test_a_swap_is_compared_with_the_circuits_of_other_prompts(g, n, others, verdict, says):  # noqa: F811
+    s, top = _swap(g, n)
+    run = lambda d: res(d, (), before=0.01, top=top)  # noqa: E731
+    assert len(s.confirm) == 1 + n and all(t.params.target_token_id == 90 and t.params.modes == ["free"] for t in s.confirm[1:])
+    assert [(i.feature, i.op, i.scale, i.value) for i in s.confirm[1].params.interventions] == [
+        (10, "suppress", None, 0), (11, "scale", 1.0, 0), (61, "set", None, 4.0)]
+    assert (f"any of {n} other prompts" in s.prediction.text) == (n >= 3)
+    assert vd.wants_confirmation(s, [run(0.3)]) and not vd.wants_confirmation(s, [run(0.01)])
+    v = vd.assess(s, [run(0.3)], run(0.0), [run(x) for x in others])
+    assert v["id"] == verdict and says in v["reasons"][0] and len(v["reasons"]) == 1  # half strength is shown but does not count
+    assert next(c for c in v["checks"] if c["key"] == "half")["status"] == "warning"
+    if verdict == "supported":
+        assert "similar features" not in v["conclusion"] and "Ruled out" in v["rival"]
+    parts = tpl.outcome(s, [run(0.3)], [run(x) for x in others])["parts"]
+    assert len(parts) == (2 if n >= 3 else 1) and parts[-1]["met"] is ("raised it as much" not in says)
+    assert vd.assess(s, [run(0.3)], run(0.1), [res(0.1, (), before=0.01)] * n)["id"] == "invalid"  # a comparison on another setup
+
+
+def test_like_prompts_have_the_same_shape_and_answers_of_their_own():
+    from aimd.api.plan_routes import PlanSupport
+
+    def exp(i, ids):
+        return Experiment(id=f"e{i}", prompt=f"p{i}", load=LOAD, created_at="2026-12-26T00:00:00Z", input_token_ids=ids)
+    # answer 1 is this prompt's own, and 2 comes up twice
+    rows = [(exp(i, ids), t) for i, (ids, t) in enumerate([([1, 5, 3], 1), ([1, 6, 3], 2), ([1, 7, 3], 2), ([1, 8, 3, 4], 3), ([7, 8, 9], 4),
+                                                           *[([1, 20 + k, 3], 10 + k) for k in range(12)]])]
+    s = PlanSupport.__new__(PlanSupport)
+    s._same_model = lambda e: iter([e for e, _ in rows])
+    s._finished = lambda i, kind: [(None, circuit(TokenProb(token="t", token_id=dict((e.id, t) for e, t in rows)[i], prob=0.9),
+                                                  (1, 1, 11, 6.0)).model_dump(mode="json") | {"graph_job_id": i, "excluded": []})]
+    s._load = lambda i: {"logit_targets": [{"token_id": dict((e.id, t) for e, t in rows)[i], "prob": 0.9}]}
+    found = s._like_prompts(exp("x", [1, 2, 3]), {1: 0.8, 2: 0.1})
+    assert [c.target.token_id for _, c, _ in found] == [2, *range(10, 20)] and found[0][2] == 0.1
+
+
+def test_further_prompts_need_four_comparisons_each(g):  # noqa: F811
+    rows = [(Experiment(id=f"e{i}", prompt=f"p{i}", load=LOAD, created_at="2026-12-26T00:00:00Z"), TokenProb(token=" x", token_id=5, prob=0.5),
+             [FeatureSite(layer=0, position=1, feature=10)]) for i in range(5)]
+    s, h = tpl.across(spec_of(g), rows), res(-0.1)
+    few, less = res(-0.2, controls=(-0.01,) * 4), res(-0.2, controls=(-0.01,) * 3)
+    good = vd.assess_across(s, [few] * 5, [h] * 5)
+    assert good["id"] == "supported" and "compared with 4 similar features" in good["reasons"][0]
+    assert vd.assess_across(s, [few] * 3 + [less] * 2, [h] * 5)["id"] == "partial"
+    beaten = res(-0.2, controls=(-0.01, -0.01, -0.01, -0.3))
+    assert vd.assess_across(s, [few] * 3 + [beaten] * 2, [h] * 5)["id"] == "partial"
+    old = s.model_copy(update={"template_version": 2, "min_controls": 10})
+    assert vd.assess_across(old, [few] * 5, [h] * 5)["id"] == "partial"  # approved before Amendment 1
+    assert vd.assess(spec_of(g), [few], h)["id"] == "partial"  # the first prompt still needs 10
+    assert "at least 4" in s.prediction.text
 
 
 def test_several_prompts(g):  # noqa: F811
@@ -223,7 +296,7 @@ def passes(monkeypatch):
     """Every first test passes, so the second run is due; the verdict is then "supported"."""
     monkeypatch.setattr(vd, "wants_confirmation", lambda spec, results: True)
     real = vd.assess
-    monkeypatch.setattr(vd, "assess", lambda s, r, h=None: real(s, r, h) | {"id": "supported" if h else "partial"})
+    monkeypatch.setattr(vd, "assess", lambda s, r, h=None, others=(): real(s, r, h, others) | {"id": "supported" if h else "partial"})
 
 
 def test_the_second_run_starts_by_itself_once_and_survives_a_worker_that_is_down(ready, passes, monkeypatch):  # noqa: F811
@@ -250,6 +323,35 @@ def test_the_second_run_starts_by_itself_once_and_survives_a_worker_that_is_down
     _plans(api, exp)
     jobs = [j for j in api.get(f"/api/experiments/{exp}").json()["jobs"] if j["job_type"] == "intervene"]
     assert len(jobs) == 2  # reading it again starts nothing
+
+
+def test_a_swap_runs_its_comparisons_only_after_it_passed(ready, monkeypatch):  # noqa: F811
+    from aimd.api.plan_routes import PlanSupport
+    from aimd.contracts import JobType
+
+    api, exp, graph_id, _ = ready  # noqa: F811
+    _run(api, exp, {"kind": "circuit", "prompt": PROMPT, "graph_job_id": graph_id, "size": 5})
+    real = PlanSupport._like_prompts
+
+    def like(self, e, here):
+        mine = CircuitResult.model_validate(next(r for _, r in self._finished(e.id, JobType.circuit)))
+        assert real(self, e, here) == []
+        return [(e.model_copy(update={"prompt": f"like {i}"}), mine.model_copy(update={
+            "target": TokenProb(token=f" t{i}", token_id=500 + i, prob=0.9), "features": mine.features[:2]}), 0.0) for i in range(5)]
+    monkeypatch.setattr(PlanSupport, "_like_prompts", like)
+    passed = []
+    monkeypatch.setattr(vd, "wants_confirmation", lambda spec, results: bool(passed))
+    p = next(p for p in _suggest(api, exp, graph_id)["plans"] if p["spec"]["template"] == "swap")
+    assert len(p["spec"]["confirm"]) == 5 and "partially supported" in p["spec"]["checks"]["notes"][0]
+    api.post(f"/api/plans/{p['id']}/approve", json={"fingerprint": p["fingerprint"]})
+    done = _settle(api, exp, p["id"])
+    assert done["state"] == "done" and not any(done["confirm_job_ids"])
+    passed.append(True)
+    done = _settle(api, exp, p["id"])
+    assert done["state"] == "done" and len(set(done["confirm_job_ids"])) == 5 and all(done["confirm_job_ids"])
+    assert "of 4" in done["outcome"]["parts"][-1]["measured"]
+    md = api.get(f"/api/plans/{p['id']}/report?format=md").text
+    assert "like 4" in md and "other circuits" in md
 
 
 def test_a_failed_second_run_can_be_started_again(ready, passes, monkeypatch):  # noqa: F811

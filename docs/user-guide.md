@@ -167,13 +167,14 @@ does not use the GPU, and nothing runs until you approve it.
    suggested, what will run, and the smallest change that counts. You can change that before you approve.
 3. Click **Approve and run**, one experiment at a time. The prediction is locked from then on. Or **Dismiss** it.
 4. If the first test passes, the app repeats it at half strength by itself. That second run is part of what you approved.
+   When a whole circuit is swapped in, the app also tries the circuits of up to 10 other prompts, to compare.
 5. When it finishes, the card shows a verdict, the reasons for it, and each part of the prediction next to what was measured.
    **Checks** shows every safeguard. **Report** downloads one page about this experiment.
 
 | Verdict | What it means |
 |---|---|
-| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed |
-| Partially supported | The effect is there, but a safeguard did not hold. Whole circuits cannot get further than this yet |
+| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed. A swapped-in circuit is compared with 10 other circuits instead |
+| Partially supported | The effect is there, but a safeguard did not hold. Switching off a whole circuit cannot get further than this yet |
 | Not supported | The effect was too small or went the other way |
 | Inconclusive | The test cannot settle it |
 | Invalid experiment | The test itself did not work |
@@ -187,6 +188,7 @@ The panel counts failures along with passes, because the more ideas you test, th
 
 **Check on other prompts** appears on a supported test of one feature. Pick 5 to 10 other prompts that ask the same kind of
 question. Each needs an attribution graph on the same model. The result counts as robust when at least 4 of 5 support it.
+Each of those prompts needs at least 4 similar features to compare with.
 
 ## 5. Reports, export and deleting
 

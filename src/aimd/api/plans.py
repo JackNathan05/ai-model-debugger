@@ -39,6 +39,8 @@ MAX_NEW = 8  # one search leaves room for variants the user asks for
 MAX_PER_FEATURE = 2
 MAX_FEATURES = 20  # in one test
 MAX_PROMPTS = 10  # in one check on several prompts
+ACROSS_CONTROLS = 4  # comparisons on each further prompt; the first one had all of CONTROLS (ADR-010 Amendment 1, provisional)
+MIN_CIRCUITS = 3  # other circuits a swap needs for any comparison; CONTROLS of them for "supported" (provisional)
 ADDS_UP = 0.03  # two features act separately when their joint effect is this close to the sum (provisional)
 QUOTA = {"circuit": 1, "two_prompts": 1, "swap": 1, "together": 1, "unexpected": 2, "needed": 2, "contributes": 2, "direct": 2}
 SAME_FIRST_TEST = ("needed", "unexpected", "direct")
@@ -138,6 +140,7 @@ class Builder:
         self.circuit = circuit
         self.other = other
         self.swap = swap  # a like prompt with another answer, its circuit, and that answer's probability here
+        self.rivals: list[tuple[Experiment, CircuitResult]] = []  # more like prompts, each with another answer, to compare with
         self.token = show(found.target.token)
         self.notes: list[str] = []
 
@@ -181,7 +184,7 @@ class Builder:
              target: TokenProb | None = None) -> PlanSpec:
         checks = checks.model_copy(update={"estimated_seconds": checks.estimated_seconds + SECONDS_SHORT})
         spec = PlanSpec(
-            template_version=2, confirm=[half(tests[0])], baseline=self.found.target if target else None,
+            template_version=3, confirm=[half(tests[0])], baseline=self.found.target if target else None,
             graph_job_id=graph_job_id or self.found.graph_job_id, suggest_job_id=self.job_id, template=template,
             hypothesis=hypothesis, features=off, tests=tests, target=target or self.found.target, watch=list(watch),
             prediction=PlanPrediction(direction=direction, min_change=min_change, beats_controls=tests[0].params.controls > 0, text="-"),
@@ -327,29 +330,43 @@ class Builder:
             return None
         own = {site(f): f for f in mine.features}
         new = {site(f): f for f in theirs.features}
-        changes = [self.off(f) for k, f in own.items() if k not in new]
-        for k, f in new.items():
-            at = {"layer": f.layer, "position": f.position, "feature": f.feature}
-            changes.append(FeatureIntervention(**at, op="scale", scale=f.activation / own[k].activation) if k in own
-                           else FeatureIntervention(**at, op="set", value=f.activation))
+
+        def put_in(circuit: CircuitResult) -> list[FeatureIntervention]:
+            theirs = {site(f): f for f in circuit.features}
+            changes = [self.off(f) for k, f in own.items() if k not in theirs]
+            for k, f in theirs.items():
+                at = {"layer": f.layer, "position": f.position, "feature": f.feature}
+                changes.append(FeatureIntervention(**at, op="scale", scale=f.activation / own[k].activation) if k in own
+                               else FeatureIntervention(**at, op="set", value=f.activation))
+            return changes
+
         tops = [(f.activation, self.facts(f.layer, f.feature).max_activation) for f in new.values()]
         in_range = False if any(m is not None and v > m for v, m in tops) else None if any(m is None for _, m in tops) else True
         features = [self.feature(f) for f in (*[f for k, f in own.items() if k not in new], *new.values())]
         token = show(theirs.target.token)
-        checks = self.checks(features, None, 2 * SECONDS_SHORT, in_range=in_range, notes=[
-            "There is no tested way to choose comparable features here, so the verdict is at most \"partially supported\"."])
-        return self.spec(
+        rivals = [(e, c) for e, c in self.rivals if len(c.features) <= MAX_FEATURES][:CONTROLS]
+        n = len(rivals)
+        checks = self.checks(features, None, (2 + n) * SECONDS_SHORT, in_range=in_range, notes=[] if n >= CONTROLS else [
+            f"{n} other {'prompt has' if n == 1 else 'prompts have'} a circuit to compare with. The verdict is at most \"partially supported\" "
+            f"with fewer than {CONTROLS}" + (f", and there is no comparison with fewer than {MIN_CIRCUITS}." if n < MIN_CIRCUITS else ".")])
+        spec = self.spec(
             "swap", f"On this prompt, the circuit found for {show(other.prompt)} is enough to bring out its answer {token}.",
             features, [PlanTest(name=f"Switch this circuit off and put in the {len(new)} features of the other, at their normal values there",
-                                experiment_id=self.exp.id, params=self.params(changes, controls=0).model_copy(
+                                experiment_id=self.exp.id, params=self.params(put_in(theirs), controls=0).model_copy(
                                     update={"target_token_id": theirs.target.token_id}))],
             PlanReason(share=theirs.share_carried, text=(
                 f"In the other prompt's graph, that circuit carries {theirs.share_carried * 100:.1f}% of the explained influence on {token}.")),
             checks.model_copy(update={"can_reach_level_2": False, "close_controls": 0}), direction="up",
             target=TokenProb(token=theirs.target.token, token_id=theirs.target.token_id, prob=here), graph_job_id=mine.graph_job_id,
             if_not="The circuit is not enough by itself: other features, or attention to other words, are needed too.",
-            rival=f"Other features put in at this strength would also raise {token}.",
-            ruled_out="No: nothing comparable was put in.")
+            rival=f"Putting in any other circuit would also raise {token}.",
+            ruled_out=f"Yes, if none of the circuits of {n} other prompts raises it as much." if n >= MIN_CIRCUITS else
+            "No: too few other prompts have a circuit to compare with.")
+        others = [PlanTest(
+            name=f"Compare: put in the circuit of {show(e.prompt)} instead", experiment_id=self.exp.id, params=self.params(
+                put_in(c), controls=0, both_modes=False).model_copy(update={"target_token_id": theirs.target.token_id, "capture_changes": False}))
+            for e, c in rivals]
+        return with_text(spec.model_copy(update={"confirm": [*spec.confirm, *others]}))
 
     def pairs(self, push: list[SuggestCandidate]) -> list[PlanSpec]:
         found = []
@@ -421,7 +438,7 @@ def across(base: PlanSpec, prompts: list[tuple[Experiment, TokenProb, list[Featu
                     FeatureIntervention(layer=p.layer, position=p.position, feature=p.feature, op="suppress") for p in places]})))
     n = len(prompts)
     return with_text(base.model_copy(update={
-        "template": "across", "template_version": 2, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
+        "template": "across", "template_version": 3, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
         "hypothesis": f"{name(f)} is needed for the answer to prompts of this kind, not only to the first one.",
         "prediction": base.prediction.model_copy(update={"text": str(n)}),
         "if_not": "What was found on the first prompt does not carry over to these prompts.",
@@ -470,9 +487,12 @@ def with_text(spec: PlanSpec) -> PlanSpec:
     if spec.template == "together":
         text = text.replace("similar features", "similar pairs")
     if spec.template == "swap":
-        text = f"{token} rises by at least {points(p.min_change)}."
+        n = len(spec.confirm) - 1
+        text = f"{token} rises by at least {points(p.min_change)}" + (
+            f", and by more than with the circuit of any of {n} other prompts." if n >= MIN_CIRCUITS else ".")
     elif spec.template == "across":
         n = len(spec.tests) + len(spec.absent)
+        rivals = f"the similar features there (at least {spec.min_controls})" if spec.template_version >= 3 else rivals
         text = (f"The hypothesis is supported on at least {-(-4 * n // 5)} of {n} prompts. On each, that prompt's own answer falls by "
                 f"at least {points(p.min_change)}, by more than with any of {rivals}, and again at half strength.")
     elif spec.template == "contributes":
@@ -515,8 +535,10 @@ def signed(x: float) -> str:
     return f"{x * 100:+.1f} points"
 
 
-def outcome(spec: PlanSpec, results: list[dict]) -> dict:
-    """The prediction next to what was measured, part by part. met None = this test could not check it."""
+def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dict:
+    """The prediction next to what was measured, part by part. met None = this test could not check it.
+
+    ``others``: a swap's runs with the circuits of other prompts."""
     p, token = spec.prediction, show(spec.target.token)
     sign = -1 if p.direction == "down" else 1
     falls = "falls" if sign < 0 else "rises"
@@ -553,6 +575,12 @@ def outcome(spec: PlanSpec, results: list[dict]) -> dict:
         parts += [_part(f"{token} {falls} by at least {points(p.min_change)}", sign * delta >= p.min_change, signed(delta), "effect")]
         if p.beats_controls:
             parts.append(compared(delta, [float(c["delta_target_prob"]) for c in controls], f"{token} moves", signed))
+    if spec.template == "swap" and len(spec.confirm) > MIN_CIRCUITS:
+        rises = [float(free_run(r)["delta_target_prob"]) for r in others]
+        parts.append(_part(f"{token} rises more than with the circuit of any of {len(spec.confirm) - 1} other prompts",
+                           all(delta > x for x in rises) if rises else None,
+                           f"larger than {sum(delta > x for x in rises)} of {len(rises)}; the largest other one moved it {signed(max(rises))}"
+                           if rises else "not run", "controls"))
     if spec.template == "direct":
         held = float(free_run(results[1])["delta_target_prob"])
         parts.append(_part("At least half of the effect stays when the later features are held",

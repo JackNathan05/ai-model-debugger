@@ -52,7 +52,7 @@ export const CHECK_WORDS: Record<PlanVerdict["checks"][number]["status"], string
 export function tallyText({ tally: t }: Pick<PlanList, "tally">): string | null {
   const verdicts = (Object.keys(VERDICT_WORDS) as VerdictId[]).filter((k) => t.verdicts?.[k]).map((k) => `${t.verdicts![k]} ${VERDICT_WORDS[k]}`);
   if (verdicts.length > 0) {
-    return `Verdicts so far: ${verdicts.join(", ")}. In our saved data, about 1 in 40 random features passed the first test by luck, so the more ideas you test, the more pass by chance.`;
+    return `Verdicts so far: ${verdicts.join(", ")}. In our saved data, about 1 in 27 random features passed the first test by luck, so the more ideas you test, the more pass by chance.`;
   }
   if (t.finished === 0) return null;
   const met = `Every part of the prediction came true in ${t.all_met} of ${t.finished} finished ${t.finished === 1 ? "experiment" : "experiments"}.`;

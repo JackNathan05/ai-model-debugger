@@ -46,7 +46,7 @@ export const GLOSSARY = {
   lockedPrediction:
     "You can change these until you approve. Then the prediction and settings are locked, so a result can only be compared with what was predicted before it was known. The seed decides which similar features are picked as controls.",
   verdict:
-    "A verdict comes from fixed, written rules, not from an AI model or a score, and it cannot be edited. Supported: everything predicted came true, against 10 similar features, and a second run at half strength agreed. Partially supported: the effect is there, but a safeguard did not hold. Not supported: the effect was too small or went the other way. Inconclusive: the test cannot settle it. Invalid: the test itself did not work. No verdict is proof, and each one is only about the prompts that were tested.",
+    "A verdict comes from fixed, written rules, not from an AI model or a score, and it cannot be edited. Supported: everything predicted came true, against 10 similar features, and a second run at half strength agreed (a swapped circuit is compared with other circuits instead). Partially supported: the effect is there, but a safeguard did not hold. Not supported: the effect was too small or went the other way. Inconclusive: the test cannot settle it. Invalid: the test itself did not work. No verdict is proof, and each one is only about the prompts that were tested.",
   broadFeature:
     "Fires on over 1% of all text, so it often says little about this prompt in particular.",
   errorNodes:
