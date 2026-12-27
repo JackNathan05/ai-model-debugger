@@ -1,0 +1,227 @@
+# ADR-010: Causal Evidence Standards
+
+**Status:** Proposed (draft for Jack, 2026-12-26)
+**Date:** 2026-12-26
+**Decision gate:** DG 2.4 (Causal Evidence Standards)
+**Owner:** Jack
+
+---
+
+## Problem
+
+PRD Decision Gate 2.4 asks:
+
+1. What evidence is enough to call a hypothesis supported?
+2. Which metrics are used?
+3. How are interactions between features tested?
+4. How are confounding effects identified?
+5. How are intervention artifacts detected?
+6. When does the system report inconclusive results?
+7. Are several independent interventions needed before assigning confidence?
+
+Required outcome: a documented validation framework. The PRD adds that automated scores must never imply
+stronger evidence than the experiments provide.
+
+## Context
+
+**What exists:** suggested experiments with a prediction locked before the run, 10 matched controls, both
+attention modes, evidence levels 0 to 3, and a part-by-part comparison of prediction and result (ADR-004, ADR-009).
+
+**What is missing:** a verdict. The app shows which parts came true, but never says what that means for the
+hypothesis. It also runs one test per idea and has no test of interactions.
+
+**The condition in ADR-006 is met:** the Gemma 2 2B run is done and the thresholds held (ADR-004).
+
+## Evidence (2026-12-26)
+
+From `experiments/validation_spike.py`, on saved results only. No model was run. There are 51 distinct tests: 36 on
+Gemma 2 2B and 15 on Qwen3 0.6B. They were picked by hand, so the rates are not what suggested tests will show.
+
+1. **The draft rules give the right answer where one is published.** On the Dallas example:
+
+   | Group switched off | Change in " Austin" | First test | Published |
+   |---|---|---|---|
+   | Say a capital | -29 points | passes | strong effect |
+   | Texas | -21 points | passes | strong effect |
+   | Say Austin | -8 points | passes | promotes Austin |
+   | capital | -9 points | falls, but no controls exist | strong effect |
+   | state | -1 point | does not fall | "largely ineffective" |
+
+2. **Luck is a small but real problem.** Treating each control as if it were the tested feature, 6 of 260
+   (about 1 in 40) would have passed the first test. At that rate, 10 useless ideas give about a 1 in 5 chance of at
+   least one pass. Some controls are shared between tests, so this is a rough figure.
+3. **A second set of 10 controls is often impossible.** Of the 20 most influential features in each of nine graphs,
+   147 of 180 have 10 close controls, but only 91 have 20.
+4. **Features do not simply add up.**
+
+   | Group | Switched off together | Sum of its features switched off alone |
+   |---|---|---|
+   | Say a capital | -29 points | -38 points: they overlap |
+   | Texas | -21 points | -20 points: they add |
+   | capital | -9 points | -10 points: they add |
+
+   No single Texas feature moved the answer more than 6 points. "This feature alone does little" does not mean "its
+   group does little".
+5. **The attention mode can change the answer.** Of 20 tests that reached 5 points in either mode, 2 reached it in only one.
+   None moved in opposite directions. In a separate Dallas test ("capital" set to -2 times its value), the top answer
+   changed only with attention fixed.
+6. **An evidence level can mislead about a prediction.** L7:691 reached level 2 while " Austin" fell by only 1 point,
+   because level 2 also accepts a change in the rest of the output (KL).
+7. **The graph can point the wrong way.** On Gemma, the strongest input moved the answer opposite to the graph on 2 of 5
+   prompts, both times by about 3 points or less.
+
+## Options Considered
+
+### Q1 and Q7: What "supported" needs
+
+#### Option A: One passed test (today's level 2)
+- **Advantages:** Fast. Nothing new to run.
+- **Disadvantages:** About 1 in 40 random features would pass. One setting of one edit decides everything.
+
+#### Option B: One passed test, then a confirmation at half strength (recommended)
+- **Advantages:** Works for every feature, including those with few controls. Shows whether the effect grows with the size of
+  the edit, or appears only when a feature is switched off completely. The second run is short.
+- **Disadvantages:** Not fully independent: same prompt, same feature. A true effect with a sharp threshold could fail it.
+
+#### Option C: Several different prompts
+- **Advantages:** The strongest evidence, and the only kind that says anything beyond one prompt.
+- **Disadvantages:** Needs prompts that ask the same thing, written by the user. A feature may sit at another word there. Too
+  slow to require for every idea.
+
+### Confidence: how the verdict is shown
+
+#### Option A: A percentage
+- **Disadvantages:** Nothing we have can justify "87% confident". This is what the PRD warns about.
+
+#### Option B: Five fixed verdicts, each with its reasons (recommended)
+- **Advantages:** Every verdict can be traced to written rules. The same results always give the same verdict.
+- **Disadvantages:** Less nuanced. Near a cut-off, a small difference changes the word.
+
+#### Option C: Claude judges the result
+- **Disadvantages:** Can read weak evidence as strong (PRD Risk 6), varies between runs, and would send the prompt out.
+
+## Decision
+
+### 1. Five verdicts
+
+They answer the locked hypothesis, always "on this prompt". Rules are checked from top to bottom, and the first match wins.
+
+| Verdict | When |
+|---|---|
+| **Invalid experiment** | A run failed; the feature was not active, so nothing was switched off; or the unchanged run does not match the graph's (answer probability differs by over 1 point) |
+| **Inconclusive** | The effect reaches the predicted size in only one attention mode; or the answer starts too low to fall that far; or a main part of the prediction could not be measured |
+| **Not supported** | The effect is smaller than predicted, or goes the other way |
+| **Partially supported** | The effect has the predicted size and direction, but at least one safeguard fails: a control did as much, fewer than 10 controls exist, a value is out of range, the controls match only loosely, or the confirmation failed |
+| **Supported by intervention** | Every part of the prediction came true, against all 10 controls, and the confirmation passed |
+
+- **"Supported" is never "proven".** The app always adds what was tested: "on this prompt, against 10 similar features,
+  confirmed at half strength".
+- **"Not supported" for one feature** always adds "alone. Its group may still matter" (finding 4).
+- **Whole circuits:** their controls match only loosely (ADR-004 Amendment 2), so today a circuit can reach at most
+  "partially supported". That is stricter than the current level 2.
+- **The verdict belongs to the app and cannot be edited.** The user can add a note that disagrees. The research record's own
+  status stays the user's.
+
+### 2. Confirmation
+
+After a first test passes, the same features are set to half their normal value. It passes if the answer moves the
+predicted way by at least a quarter of the full effect. Both runs are part of the plan the user approves, so there is still
+one click and nothing unapproved runs. If the first test fails, the confirmation is skipped.
+
+### 3. Metrics
+
+- **Decides the verdict:** the change in the answer's probability with attention free, in points. For "A contributes to B",
+  the change in B.
+- **Shown next to it:** the change with attention fixed, the largest control, the change in the rest of the output (KL), and the
+  new top answers.
+- **Amends ADR-004:** level 2 will require the 5-point change. A KL change alone gives level 1 at most (finding 6).
+
+### 4. Interactions
+
+A new template, "A and B together": switch off A, B, and both, then compare "both" with the sum.
+
+| Result | Reported as |
+|---|---|
+| Within 3 points of the sum | They act separately |
+| Smaller than the sum | They overlap |
+| Larger than the sum | Together they do more than apart, for example because each covers for the other |
+
+Pairs only. It is suggested when both features feed the same later feature or answer.
+
+### 5. Confounds and artifacts
+
+Each check appears in the report as passed, failed or not possible.
+
+| Check | Catches |
+|---|---|
+| 10 matched controls | "Any edit this strong would do it" |
+| Both attention modes | Effects that exist only with part of the model held still |
+| Half strength | Effects that appear only at an extreme setting |
+| Value inside the feature's normal range | States the model never reaches |
+| 3 or more controls also reach 5 points | A fragile prompt, where many edits change the answer. A warning, not a failure |
+| Feature fires on over 1% of text | A general effect rather than one about this prompt. A warning |
+| Unchanged run matches the graph | A different model, setting or prompt |
+
+The rival explanation written before the run is shown with whether these checks ruled it out.
+
+### 6. Can the features reproduce the behaviour?
+
+A second new template, "swap": switch off a circuit and put in the matching features from another prompt, at their normal
+value there. Prediction: the other prompt's answer rises by at least 5 points. In the Dallas example, swapping Texas for
+California gave Sacramento (28% with attention free, 36% fixed), but with values doubled and one group reversed. **Whether it works at normal values is not
+known** and is checked first. At most "partially supported", because we have no tested way to choose its controls.
+
+### 7. Results that contradict the graph
+
+When the answer moves 1 point or more against the graph, the result is flagged "goes against the graph", whatever the
+verdict. The report lists these first.
+
+### 8. Many tests at once
+
+The tally shows every verdict, for example "2 supported, 1 partial, 6 not supported, 1 inconclusive". Next to it: "in
+our saved data, about 1 in 40 random features passed the first test by luck".
+
+### 9. Beyond one prompt
+
+"Robust" (level 3) needs the user to supply at least 5 prompts that ask the same kind of question, with the same
+hypothesis supported in at least 4. It is built last, and nothing else in this phase depends on it.
+
+### 10. The validation report
+
+One per experiment, in the PRD's order: hypothesis, graph, settings, expected result, observed result, comparison,
+limitations and conclusion. The conclusion is a fixed sentence for each verdict, not written by Claude.
+
+**These numbers are provisional:** a quarter of the effect, 3 points for interactions, 3 controls for "fragile", and 4 of 5 prompts.
+No data sets them yet.
+
+## Reasoning
+
+- **Half strength over more controls:** more controls would guard better against luck, but half of the
+  important features do not have them. A rule that most ideas can never meet would teach users to ignore it.
+- **Fixed rules over a score:** the PRD's main worry is confidence the evidence does not earn. A word with its reasons can be
+  checked. A percentage cannot.
+- **Strict on circuits:** they passed every first test so far, which may mean the loose comparison is too easy.
+
+## Consequences
+
+- Fewer results will be called "supported" than reach level 2 today. All four circuits tested on Qwen would be "partially
+  supported".
+- Tests that pass take longer because of the confirmation. How much has not been measured.
+- Saved tests from before this decision get no verdict, because no confirmation was run.
+- New: verdict rules, two templates, and a report page per experiment. No new kind of GPU job is expected.
+
+**Suggested build order:** verdict rules checked against the Dallas results; confirmation; report and tally; interactions;
+swap, after a check on the real model; several prompts.
+
+## Revisit If
+
+- The confirmation rejects effects known to be real, or never rejects anything.
+- Better controls for whole circuits are found.
+- "Inconclusive" and "partially supported" cover nearly everything, so the verdicts stop being useful.
+- Phase 2.5 lets an agent run many tests. Then the correction for luck must become a rule, not a note.
+
+## References
+
+- **PRD sections:** Phase 2.4, Risk 6, §9.5.
+- **Related ADRs:** ADR-004 (thresholds, levels), ADR-006 (gates), ADR-008 (circuits), ADR-009 (locked predictions).
+- **Measurements:** `experiments/validation_spike.py`, [Level 1 Validation](../Research/Level%201%20Validation.md).
