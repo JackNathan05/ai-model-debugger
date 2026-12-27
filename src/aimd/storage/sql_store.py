@@ -559,8 +559,13 @@ class SqlExperimentStore:
             path = self._result_path(job_id)
         except ValueError:
             raise NotFoundError(f"result for job {job_id!r} not found") from None
-        try:
-            with open(path, "rb") as fh:
-                return json.loads(fh.read().decode("utf-8"))
-        except FileNotFoundError:
-            raise NotFoundError(f"result for job {job_id!r} not found") from None
+        for attempt in range(10):
+            try:
+                return json.loads(path.read_bytes().decode("utf-8"))
+            except FileNotFoundError:
+                raise NotFoundError(f"result for job {job_id!r} not found") from None
+            except PermissionError:  # on Windows, while another thread is just replacing it
+                if attempt == 9:
+                    raise
+                time.sleep(0.05)
+        raise AssertionError("unreachable")

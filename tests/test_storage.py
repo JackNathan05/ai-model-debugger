@@ -459,3 +459,20 @@ def test_concurrent_set_token_ids_only_one_wins(store):
     for th in threads:
         th.join()
     assert outcomes.count("ok") == 1 and outcomes.count("conflict") == 5
+
+
+def test_a_result_that_is_just_being_replaced_is_read_again(tmp_path, monkeypatch):
+    """Windows refuses to open a file for a moment while another thread replaces it."""
+    from pathlib import Path
+
+    store = SqlExperimentStore(f"sqlite:///{(tmp_path / 'a.db').as_posix()}", tmp_path / "results")
+    store.save_result("j1", {"x": 1})
+    read, refused = Path.read_bytes, []
+
+    def busy(self):
+        if len(refused) < 2:
+            refused.append(1)
+            raise PermissionError(13, "Permission denied")
+        return read(self)
+    monkeypatch.setattr(Path, "read_bytes", busy)
+    assert store.get_result("j1") == {"x": 1} and len(refused) == 2

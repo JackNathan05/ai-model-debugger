@@ -321,6 +321,16 @@ Qwen3 0.6B on a rented GPU. The app's own ranking chose the tests, and Claude wa
   conclusions from before that change: with the new rule these two become leads, and the other six stay the same.
 - **Fixed:** the conclusion said "not repeated on other prompts" even when a check on other prompts had been run and failed. It now says which check did not confirm it.
 
+## Planned: the same 8 with Claude
+
+`experiments/check_agent.py` holds the plan, fixed before Claude is asked anything. The rule and Claude each start with an empty database and get the same questions, prompts,
+criterion and limits. Only the choice of tests differs.
+
+- **Claude is better** only if it answers more of the 6 questions that have an answer. A lead of one can be chance.
+- **The 2 questions without a good answer** must stay unanswered. The refusal question now goes on with the answer the model gives, so it reaches the tests.
+- Numbers, links and double jobs are checked again, and every sentence Claude writes is read against its results.
+- One run of 8 questions is a small check: it can show that Claude is not clearly better, but not how much better it is.
+
 ## Revisit If
 
 - Claude's reasons often ask for something that is not on the list. Then add actions, or try Option B.
