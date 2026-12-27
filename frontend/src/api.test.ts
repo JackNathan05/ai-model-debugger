@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, createApi, errorFromResponse, type FetchLike } from "./api";
+import { ApiError, STOP_JOB, createApi, errorFromResponse, type FetchLike } from "./api";
 import { mockFetch, resetMock } from "./mock";
 import type { JobInfo, LoadConfig } from "./types";
 
@@ -121,6 +121,26 @@ describe("pollJob / runGenerate", () => {
     const p = api.pollJob("j1", { intervalMs: 50, signal: ctl.signal });
     ctl.abort();
     await expect(p).rejects.toMatchObject({ code: "aborted" });
+  });
+
+  it("stops the job on the worker only when asked to, also while it is being sent", async () => {
+    for (const [reason, cancelled] of [[STOP_JOB, true], [undefined, false]] as const) {
+      for (const at of ["sending", "waiting"]) {
+        const ctl = new AbortController();
+        const calls: string[] = [];
+        const api = createApi(async (input, init) => {
+          calls.push(`${init?.method} ${String(input)}`);
+          if (init?.method === "POST" && String(input).endsWith("/jobs")) {
+            if (at === "sending") ctl.abort(reason);
+            return json(202, job("queued"));
+          }
+          if (at === "waiting") ctl.abort(reason);
+          return json(200, job("running"));
+        });
+        await expect(api.runCapture("e1", "p", { intervalMs: 0, signal: ctl.signal })).rejects.toMatchObject({ code: "aborted" });
+        expect(calls.includes("POST /api/jobs/j1/cancel")).toBe(cancelled);
+      }
+    }
   });
 
   it("surfaces a failed job's own error", async () => {

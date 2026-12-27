@@ -69,7 +69,7 @@ before the phase that relies on it:
 | **Finishing 2.1** | A warning on features that fire on a large share of tokens | These often mean several things, and 2.1 must flag them anyway |
 | **Phase 2.2** (circuit discovery) | Show circuit-tracer's replacement and completeness scores | A circuit from a graph that explains little of the model should not be trusted |
 | **Phase 2.4** (causal validation) | The Gemma 2 2B reference run, and a check of the ADR-004 thresholds against it | 2.4 classifies findings automatically using those thresholds |
-| **Phase 2.5** (research agent) | A way to stop a running job, a limit on jobs per investigation, and a queue that survives a worker restart | An agent runs unattended. Today a running job can't be stopped and queued jobs are lost on restart |
+| **Phase 2.5** (research agent) | A way to stop a running job, a limit on jobs per investigation, and a queue that survives a worker restart | An agent runs unattended. **Done 2026-12-27** (ADR-005 Amendment 1); a stop on a real GPU is still to be checked |
 | **Any claim that others can use it** | One person other than Jack completes the user-guide walkthrough unaided | Question 3 has no evidence yet |
 
 **Release:** publish Level 1 as **v0.1.0**, described as validated on Qwen3 0.6B only, with the

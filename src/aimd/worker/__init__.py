@@ -3,7 +3,7 @@
 Layout:
 - runtime.TorchRuntime   real runtime: circuit-tracer ReplacementModel on the TransformerLens backend
 - fake_runtime.FakeRuntime  no torch; deterministic well-formed results (WORKER_DRY_RUN=1, tests)
-- service.JobManager     in-memory job table + one background thread, jobs run one at a time
+- service.JobManager     job table (kept on disk) + one background thread, jobs run one at a time
 - server.create_app      FastAPI app implementing the Worker API
 - client.HttpWorkerClient  aimd.ports.WorkerClient over HTTP
 
@@ -24,7 +24,7 @@ from aimd.contracts import (
 )
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec
 
-ProgressFn = Callable[[float, str | None], None]
+ProgressFn = Callable[[float, str | None], None]  # a ``Progress`` when the job can be stopped
 
 
 class JobFailure(Exception):
@@ -33,6 +33,26 @@ class JobFailure(Exception):
     def __init__(self, code: ErrorCode, message: str, hint: str | None = None):
         super().__init__(message)
         self.error = JobError(code=code, message=message, hint=hint)
+
+
+class JobStopped(Exception):
+    """The user asked to stop the running job. Raised from ``Progress``, between two steps of the work."""
+
+
+class Progress:
+    """Reports how far a job is. Every report, and every ``check()``, is a place where the job can be stopped."""
+
+    def __init__(self, update: Callable[[float, str | None], None], stopped: Callable[[], bool] = lambda: False):
+        self._update, self._stopped = update, stopped
+
+    def check(self) -> None:
+        if self._stopped():
+            raise JobStopped
+
+    def __call__(self, progress: float, message: str | None = None) -> None:
+        if progress < 1.0:  # finished work is kept
+            self.check()
+        self._update(progress, message)
 
 
 class RunOutcome:
@@ -67,4 +87,4 @@ def resolve_load(registry: Registry, load: LoadConfig) -> tuple[ModelSpec, Trans
                          "Pick a transcoder set trained for this model.") from e
 
 
-__all__ = ["JobFailure", "RunOutcome", "Runtime", "ProgressFn", "resolve_load"]
+__all__ = ["JobFailure", "JobStopped", "Progress", "RunOutcome", "Runtime", "ProgressFn", "resolve_load"]

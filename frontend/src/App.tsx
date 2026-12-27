@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, MOCK_MODE, api, jobFailure } from "./api";
+import { ApiError, MOCK_MODE, STOP_JOB, api, jobFailure } from "./api";
 import { latestCaptureJob } from "./activations";
 import { InterventionLab } from "./components/InterventionLab";
 import { LabContext, type LabContextValue } from "./components/labContext";
@@ -313,10 +313,8 @@ export default function App() {
     }
   }
 
-  function stopWaiting() {
-    // A job that has not started yet is cancelled on the worker; a running one finishes there.
-    if (job && job.status === "queued") void api.cancelJob(job.job_id).catch(() => undefined);
-    runAbort.current?.abort();
+  function stop() {
+    runAbort.current?.abort(STOP_JOB);
   }
 
   async function openExperiment(id: string) {
@@ -555,8 +553,8 @@ export default function App() {
                 {running ? "Running..." : "Run"}
               </button>
               {running && (
-                <button type="button" className="btn btn-secondary" onClick={stopWaiting} title={job?.status === "queued" ? "Cancel the job before it starts." : "Stop waiting in the UI. A job that is already running on the GPU still finishes and is saved."}>
-                  {job?.status === "queued" ? "Cancel" : "Stop waiting"}
+                <button type="button" className="btn btn-secondary" onClick={stop} title="Stop this job, also when it is already running.">
+                  Stop
                 </button>
               )}
               {block && !running && <span className="block-reason small">{block}</span>}

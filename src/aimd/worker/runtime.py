@@ -16,6 +16,7 @@ import platform
 import socket
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -54,7 +55,7 @@ from aimd.contracts import (
     WorkerCapabilities,
 )
 from aimd.registry import DType, Registry, load_registry
-from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
+from aimd.worker import JobFailure, JobStopped, ProgressFn, RunOutcome, resolve_load
 from aimd.worker.circuits import CircuitGraph, find_circuit
 from aimd.worker.suggest import ActiveFeatures, rated_highest, suggest
 from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
@@ -233,6 +234,31 @@ def circuit_graph(graph) -> CircuitGraph:
         replacement_score=round(replacement, 4), completeness_score=round(completeness, 4))
 
 
+@contextmanager
+def stoppable(progress: ProgressFn):
+    """Check for a stop request before every module of the model, and before every batch of an attribution graph (which
+    runs backwards through the model, without calling its modules). Only between operations, never in the middle of one."""
+    check = getattr(progress, "check", None)
+    if check is None:
+        yield
+        return
+    from circuit_tracer.attribution.context_transformerlens import AttributionContext
+
+    batch = AttributionContext.compute_batch
+
+    def compute_batch(self, *args, **kwargs):
+        check()
+        return batch(self, *args, **kwargs)
+
+    hook = torch.nn.modules.module.register_module_forward_pre_hook(lambda *_: check())
+    AttributionContext.compute_batch = compute_batch
+    try:
+        yield
+    finally:
+        AttributionContext.compute_batch = batch
+        hook.remove()
+
+
 class TorchRuntime:
     def __init__(
         self,
@@ -393,8 +419,12 @@ class TorchRuntime:
             if self.device.type == "cuda":
                 torch.cuda.reset_peak_memory_stats()
             t0 = time.perf_counter()
+            stopped = False
             try:
-                outcome = self._run(job_id, request, progress)
+                with stoppable(progress):
+                    outcome = self._run(job_id, request, progress)
+            except JobStopped:
+                stopped = True  # left first, so that the tensors of the stopped work are freed
             except torch.cuda.OutOfMemoryError as e:
                 self.unload()
                 raise JobFailure(
@@ -403,10 +433,21 @@ class TorchRuntime:
                     "Use float16, enable lazy_encoder/lazy_decoder, lower the attribution batch_size or "
                     "max_feature_nodes, use a shorter prompt, or run on a larger GPU.",
                 ) from e
+            if stopped:
+                self._after_stop()
+                raise JobStopped
             secs = time.perf_counter() - t0
             peak = torch.cuda.max_memory_allocated() / GB if self.device.type == "cuda" else 0.0
             outcome.message = f"{secs:.1f}s, peak GPU {peak:.2f} GB"
             return outcome
+
+    def _after_stop(self) -> None:
+        """The model stays loaded, without anything the stopped job had attached to it."""
+        if self._model is not None:
+            self._model.reset_hooks()
+        gc.collect()
+        if self.device.type == "cuda":
+            torch.cuda.empty_cache()
 
     def _tokens(self, model, request: JobRequest, vocab_size: int) -> torch.Tensor:
         if request.input_token_ids is not None:

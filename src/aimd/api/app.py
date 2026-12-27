@@ -9,6 +9,8 @@ It depends only on the Protocols in aimd.ports, never on aimd.storage or aimd.wo
 
 from __future__ import annotations
 
+import os
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -65,6 +67,7 @@ from aimd.api.ui import install_ui
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+MAX_JOBS = 200  # per experiment, over its whole life; AIMD_MAX_JOBS_PER_EXPERIMENT changes it
 FINISHED = {JobStatus.succeeded, JobStatus.failed, JobStatus.cancelled}
 
 _job_result_adapter: TypeAdapter = TypeAdapter(JobResult)
@@ -136,10 +139,15 @@ def create_app(
     data_dir: Path | None = None,
     checker: Checker | None = None,
     search: DescriptionSearch | None = None,
+    max_jobs: int | None = None,
 ) -> FastAPI:
     """``ui_dir``: the built UI (default frontend/dist in the repository; see aimd.api.ui).
     ``data_dir``: the data folder, the only place experiment deletion removes worker files from
-    (default: the parent of the store's results directory, when it has one)."""
+    (default: the parent of the store's results directory, when it has one).
+    ``max_jobs``: the most jobs one experiment can start (default: AIMD_MAX_JOBS_PER_EXPERIMENT, else 200)."""
+    if max_jobs is None:
+        max_jobs = int(os.environ.get("AIMD_MAX_JOBS_PER_EXPERIMENT") or MAX_JOBS)
+    submitting = threading.Lock()  # jobs are counted, then added
     reg = registry if registry is not None else load_registry()
     if data_dir is None and getattr(store, "results_dir", None) is not None:
         data_dir = Path(store.results_dir).parent
@@ -225,8 +233,8 @@ def create_app(
                 "error": JobError(
                     code=ErrorCode.worker_lost_job,
                     message=(
-                        "The worker no longer has a record of this job, most likely because it was "
-                        "restarted while the job was queued or running. The job did not finish."
+                        "The worker no longer has a record of this job. It may have been restarted without "
+                        "its saved jobs, or be another worker."
                     ),
                     hint="Run the job again from the experiment page.",
                 ),
@@ -343,6 +351,15 @@ def create_app(
             )
         return _submit(experiment, body.params)
 
+    def _check_room(experiment_id: str, more: int = 1) -> None:
+        """Stops a runaway loop: whatever starts jobs, one experiment cannot start more than ``max_jobs`` of them."""
+        used = len(store.list_jobs(experiment_id))
+        if used + more > max_jobs:
+            raise ApiError(
+                409, ErrorCode.limit_reached,
+                f"This experiment has started {used} jobs. {more} more would pass its limit of {max_jobs}.",
+                "Continue in a new experiment, or restart the API with a higher AIMD_MAX_JOBS_PER_EXPERIMENT.")
+
     def _submit(experiment: Experiment, params) -> JobInfo:
         # Re-check in case the registry changed since the experiment was created.
         _resolve(experiment.load.model_id, experiment.load.transcoder_set_id)
@@ -360,13 +377,17 @@ def create_app(
             params=params,
             input_token_ids=experiment.input_token_ids,
         )
-        try:
-            info = worker.submit(request)
-        except WorkerUnavailableError as exc:
-            raise worker_unavailable(str(exc) or None) from None
-        if info.experiment_id != experiment.id:
-            info = info.model_copy(update={"experiment_id": experiment.id})
-        store.save_job(info)
+        with submitting:
+            _check_room(experiment.id)
+            try:
+                info = worker.submit(request)
+            except WorkerUnavailableError as exc:
+                raise worker_unavailable(str(exc) or None) from None
+            except WorkerRequestError as exc:
+                raise ApiError(exc.status_code, exc.error.code, exc.error.message, exc.error.hint) from None
+            if info.experiment_id != experiment.id:
+                info = info.model_copy(update={"experiment_id": experiment.id})
+            store.save_job(info)
         if isinstance(params, InterveneParams):
             interventions.remember(info.job_id, params)
         _remember_token_ids(info)
@@ -375,7 +396,7 @@ def create_app(
     plans: PlanSupport | None = None
     if isinstance(store, PlanStore):
         plans = PlanSupport(store, lambda job_id: _load_result(job_id), interventions._dictionary,
-                            interventions.params_of, _refresh, _submit)
+                            interventions.params_of, _refresh, _submit, _check_room)
         install_plan_routes(app, plans)
     install_intervention_routes(app, store, interventions, _submit)
     install_experiment_routes(app, store, reg, _refresh, data_dir, interventions.root,
@@ -387,7 +408,8 @@ def create_app(
 
     @app.post("/api/jobs/{job_id}/cancel", response_model=JobInfo)
     def cancel_job(job_id: str) -> JobInfo:
-        """Cancel a job that has not started. A running GPU job cannot be interrupted (ADR-005)."""
+        """Cancel a waiting job, or ask a running one to stop. The answer can still say "running": the job is
+        cancelled at its next check, and keeps its result if it finishes first (ADR-005 Amendment 1)."""
         job = _refresh(_get_job(job_id))
         if job.status in FINISHED:
             return job
@@ -400,8 +422,8 @@ def create_app(
         except WorkerRequestError as exc:
             if exc.status_code == 409:
                 raise ApiError(409, ErrorCode.invalid_request,
-                               "This job is already running on the GPU and cannot be stopped.",
-                               "Wait for it to finish; it usually takes under two minutes.") from None
+                               "This worker is an older version that cannot stop a running job.",
+                               "Wait for the job to finish, then update the worker.") from None
             raise
         else:
             updated = _merge(job, fresh)

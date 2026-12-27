@@ -297,9 +297,7 @@ def test_lifecycle_queue_cancel_and_409(tmp_path):
     # result of an unfinished job: 409
     r = http.get(f"/jobs/{first}/result")
     assert r.status_code == 409 and r.json()["error"]["code"] == "invalid_request"
-    # running job cannot be cancelled
-    assert http.post(f"/jobs/{first}/cancel").status_code == 409
-    # queued job can
+    # a queued job is cancelled at once (stopping a running one: test_jobs.py)
     c = http.post(f"/jobs/{second}/cancel")
     assert c.status_code == 200 and c.json()["status"] == "cancelled"
 

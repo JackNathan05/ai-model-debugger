@@ -3,7 +3,7 @@
 // both mount it. "Add to group" stages the change for a combined run in the laboratory panel instead.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, api } from "../api";
+import { ApiError, STOP_JOB, api } from "../api";
 import { formatActivation } from "../activations";
 import {
   MAX_GENERATE_TOKENS,
@@ -720,8 +720,8 @@ export function InterventionControls({ experimentId, prompt, inputTokens, target
           </button>
         )}
         {running && (
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => abort.current?.abort()}>
-            Stop waiting
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => abort.current?.abort(STOP_JOB)}>
+            Stop
           </button>
         )}
         {running && (
@@ -1168,8 +1168,8 @@ export function InterventionComparison({ result, jobId, baselineText, baselineGe
             <span className="progress small" aria-live="polite">
               <span className="spinner" aria-hidden="true" />
               {repro.job ? statusLabel(repro.job) : "Submitting..."}
-              <button type="button" className="link-btn" onClick={() => reproAbort.current?.abort()}>
-                Stop waiting
+              <button type="button" className="link-btn" onClick={() => reproAbort.current?.abort(STOP_JOB)}>
+                Stop
               </button>
             </span>
           )}
@@ -1458,8 +1458,8 @@ export function InterventionComparison({ result, jobId, baselineText, baselineGe
             <span className="progress small" aria-live="polite">
               <span className="spinner" aria-hidden="true" />
               {repro.job ? statusLabel(repro.job) : "Submitting..."}
-              <button type="button" className="link-btn" onClick={() => reproAbort.current?.abort()}>
-                Stop waiting
+              <button type="button" className="link-btn" onClick={() => reproAbort.current?.abort(STOP_JOB)}>
+                Stop
               </button>
             </span>
           )}

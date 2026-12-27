@@ -176,6 +176,10 @@ function FeatureName({ f, onOpen }: { f: PlanFeature; onOpen: (layer: number, fe
   );
 }
 
+/** Stops the tests of a plan that are waiting or running. Those that already finished keep their results. */
+const stopPlan = (p: ExperimentPlan) =>
+  Promise.all([...p.job_ids, ...(p.confirm_job_ids ?? [])].filter(Boolean).map((id) => api.cancelJob(id)));
+
 function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps) {
   const { spec } = p;
   const waiting = p.status === "suggested";
@@ -223,6 +227,11 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
         </>
       )}
       {isActive(p) && <p className="small muted">{p.state === "queued" ? "Waiting for its turn..." : "Running..."} This takes {minutes(spec.checks.estimated_seconds)}, plus loading the model if it is not loaded.{p.message && ` ${p.message}`}</p>}
+      {isActive(p) && (
+        <button type="button" className="btn btn-secondary btn-small" onClick={() => void act(p, "stop", () => stopPlan(p))} disabled={busy !== null}>
+          {doing("stop") ? "Stopping..." : "Stop"}
+        </button>
+      )}
       {p.state === "failed" && <p className="small note">It did not finish: {p.message}</p>}
 
       <div className="graph-node-actions">

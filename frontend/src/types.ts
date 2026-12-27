@@ -16,7 +16,7 @@ export type ErrorCode =
   | "gated_model_no_access"
   | "invalid_request"
   | "not_found"
-  | "worker_lost_job"
+  | "worker_lost_job" | "limit_reached"
   | "worker_unavailable"
   | "labeler_unavailable"
   | "search_unavailable"

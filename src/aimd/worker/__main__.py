@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+from pathlib import Path
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -24,7 +25,8 @@ def main(argv: list[str] | None = None) -> None:
     runtime = default_runtime(dry_run=dry)
     if hasattr(runtime, "address"):
         runtime.address = f"{args.host}:{args.port}"
-    app = create_app(runtime)
+    # Fake results must never end up among the real worker's jobs, so a dry run has its own folder.
+    app = create_app(runtime, job_folder=Path(runtime.data_dir) / ("worker_jobs_dry_run" if dry else "worker_jobs"))
     logging.getLogger("aimd.worker").info("worker starting on %s:%s (dry_run=%s)", args.host, args.port, dry)
     uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
 

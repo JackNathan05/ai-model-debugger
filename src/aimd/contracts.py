@@ -366,6 +366,7 @@ class ErrorCode(str, Enum):
     worker_unavailable = "worker_unavailable"
     labeler_unavailable = "labeler_unavailable"
     search_unavailable = "search_unavailable"
+    limit_reached = "limit_reached"
     internal = "internal"
 
 

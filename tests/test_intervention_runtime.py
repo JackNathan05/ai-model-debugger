@@ -28,9 +28,11 @@ TOKENS = [1, 5, 7, 9, 3, 11]
 class Tok:
     eos_token_id = None
     padding_side = "right"
+    all_special_ids = (TOKENS[0],)
+    vocab_size = VOCAB
 
     def decode(self, ids):
-        return "".join(f"<{i}>" for i in ids)
+        return "".join(f"<{i}>" for i in ([ids] if isinstance(ids, int) else ids))
 
 
 @pytest.fixture(scope="module")
@@ -269,3 +271,53 @@ def test_holding_a_later_feature_cancels_exactly_its_own_reaction(model, tokens)
     # Holding everything at its normal value while nothing else changes does nothing.
     still = ti.intervene(model, tokens, _edit_params(ivs[1:]), D_TC)
     assert all(x.kl_divergence < 1e-6 for x in still.runs)
+
+
+def test_stopping_real_work_anywhere_leaves_the_model_as_it_was(model, tokens):
+    """ADR-005 Amendment 1: stop at the first, second, ... check of a graph and of an intervention, then do the same work
+    again. The result must be exactly what it was before."""
+    from circuit_tracer.attribution.attribute_transformerlens import attribute
+
+    from aimd.worker import JobStopped, Progress
+    from aimd.worker.runtime import stoppable
+
+    f, _ = _top_feature(model, tokens, 1, 2)
+    p = _params(modes=["frozen", "free"], interventions=[{"layer": 1, "position": 2, "feature": f, "op": "set", "value": 0.0}])
+
+    def graph():
+        g = attribute(tokens, model, max_feature_nodes=60, batch_size=4)
+        return [g.adjacency_matrix, g.activation_values, g.selected_features]
+
+    def intervene():
+        r = ti.intervene(model, tokens, p, D_TC)
+        for run in r.runs:
+            run.seconds = 0  # the only part that differs from run to run
+        return r
+
+    for work in (graph, intervene):
+        before, checks = work(), [0]
+
+        def count():
+            checks[0] += 1
+            return False
+
+        with stoppable(Progress(lambda *_: None, count)):
+            work()
+        total = checks[0]
+        assert total > 10
+        for n in {1, 2, total // 3, total // 2, total - 1, total}:
+            left = [n]
+
+            def stop():
+                left[0] -= 1
+                return left[0] <= 0
+
+            with pytest.raises(JobStopped), stoppable(Progress(lambda *_: None, stop)):
+                work()
+            model.reset_hooks()  # what the worker does after a stop
+            assert _n_temp_hooks(model) == 0
+            again = work()
+            if isinstance(before, list):
+                assert all(torch.equal(a, b) for a, b in zip(before, again, strict=True)), (work.__name__, n)
+            else:
+                assert again == before, (work.__name__, n)

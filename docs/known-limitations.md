@@ -296,22 +296,24 @@ sharing and no project workspaces; the experiment list is the workspace.
 - **What would lift it:** PRD Phase 2.6 (research workspace), or earlier if more than one person
   needs the same instance (ADR-005: accounts, PostgreSQL, a durable queue).
 
-### 3.2 Queued jobs are lost if the worker restarts; running jobs can't be cancelled
+### 3.2 Stopping a job and restarting the worker have limits
 
-**Source:** ADR-005 Q6 Option A; `_mark_forgotten` in `src/aimd/api/app.py`; `JobManager.cancel` in
-`src/aimd/worker/service.py`.
+**Source:** ADR-005 Amendment 1; `stoppable` in `src/aimd/worker/runtime.py`; `JobFolder` and
+`JobManager` in `src/aimd/worker/service.py`; `_check_room` in `src/aimd/api/app.py`.
 
-The worker's job queue and finished results are held in memory. If the worker process restarts,
-queued and running jobs are gone, and the API marks them failed with the message "The worker no
-longer has a record of this job". A finished result the API has not yet fetched is lost too (the
-UI normally fetches it straight away). A job can be cancelled only while it is still queued
-(`POST /api/jobs/{id}/cancel`, or **Cancel** in the UI); a job already running on the GPU finishes.
+**Stop** ends a running job at its next check, normally within a second or two. Loading a model can't
+be interrupted: the job stops when loading is done. Queued jobs and finished results survive a restart
+of the worker. The job that was running does not: it is marked failed and is not repeated by itself,
+because it may be what stopped the worker. One experiment can start at most 200 jobs.
 
-- **What it means for you:** after restarting the worker, run the affected jobs again. Saved
-  results are not affected. If you start a long job by mistake and it is already running, you have to wait for it or restart
-  the worker.
-- **What would lift it:** a durable queue (ADR-005 defers Redis/Celery to Phase 2.6, or earlier if
-  several workers are needed).
+- **Not tested yet:** stopping a job on a real GPU. It was tested with the real graph and intervention
+  code on a very small model on the processor (stopped at many points; the model gave exactly the same
+  numbers afterwards), and in the app with the pretend model.
+- **What it means for you:** after a restart, run only the interrupted job again. If an experiment
+  reaches its limit, continue in a new one or raise `AIMD_MAX_JOBS_PER_EXPERIMENT`. On a rented GPU the
+  saved queue is deleted with the machine.
+- **What would lift it:** several workers at once would need a shared queue (ADR-005 defers
+  Redis/Celery to Phase 2.6).
 
 ### 3.3 Delete can't remove files on a remote worker
 

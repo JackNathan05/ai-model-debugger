@@ -665,7 +665,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] Hypothesis generation engine
 - [x] Experiment planning system
 - [x] Experiment configuration interface
-- [x] Experiment queue (approved tests run one at a time; the queue does not survive an API restart until 2.5)
+- [x] Experiment queue (approved tests run one at a time; the queue survives a worker restart since 2026-12-27)
 
 ### Acceptance Criteria
 - [x] Experiments can be proposed from an existing attribution graph
@@ -750,6 +750,12 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ---
 
 ## Phase 2.5: Automated Research Agent
+
+### Before starting (ADR-006)
+- [x] A way to stop a running job (ADR-005 Amendment 1)
+- [x] A limit on jobs per investigation (200 per experiment)
+- [x] A queue that survives a worker restart
+- [ ] Stopping a job checked on a real GPU
 
 ### Functional Requirements: Agent Workflow (e.g. "Investigate why the model associates Dallas with Austin")
 - [ ] 1. Identify the relevant model and prompt

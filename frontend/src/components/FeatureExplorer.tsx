@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, api } from "../api";
+import { ApiError, STOP_JOB, api } from "../api";
 import { findRow, formatActivation } from "../activations";
 import {
   EMPTY_FILTER,
@@ -212,8 +212,8 @@ export function FeatureExplorer({
             {running ? "Extracting..." : "Extract features"}
           </button>
           {running && (
-            <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
-              Stop waiting
+            <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort(STOP_JOB)}>
+              Stop
             </button>
           )}
           {!running && (

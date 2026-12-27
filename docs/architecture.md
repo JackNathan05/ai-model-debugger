@@ -132,16 +132,18 @@ synchronously from the API (ADR-005 decision 6).
    `input_token_ids` if known), and, for an intervention, resolves patch sources and stores its
    params as `<job_id>.intervene-params`. It forwards the request to the worker
    (`POST /jobs`), saves the returned `JobInfo` (status `queued`) and answers 202.
-3. **Worker queue.** `JobManager` (`worker/service.py`) puts the job on an in-memory queue. One
-   background thread runs jobs in order. Before loading, the worker runs the fit check against
+3. **Worker queue.** `JobManager` (`worker/service.py`) puts the job on a queue that is
+   also saved on disk, so queued jobs continue after a restart. One background thread runs jobs in
+   order. Before loading, the worker runs the fit check against
    its own capabilities; a configuration that doesn't fit fails with `does_not_fit`, and a CUDA
    out-of-memory error is reported as `out_of_memory`. The model stays loaded between jobs and is
-   reloaded only when a job's `LoadConfig` differs. A queued job can be cancelled
-   (`POST /api/jobs/{id}/cancel`); a running one can't be interrupted.
+   reloaded only when a job's `LoadConfig` differs. A queued job is cancelled at
+   once (`POST /api/jobs/{id}/cancel`); a running one stops at its next check, which the worker
+   makes before every module of the model and every batch of a graph (`stoppable` in
+   `worker/runtime.py`). The model stays loaded.
 4. **Status polling.** The UI's `pollJob` (`frontend/src/api.ts`) calls `GET /api/jobs/{id}`
    every second until the status is `succeeded`, `failed` or `cancelled`. Each call makes the API
-   refresh the job from the worker and save it. If the worker no longer knows the job (it
-   restarted), the API marks it failed with `worker_lost_job`. Opening an experiment also
+   refresh the job from the worker and save it. If the worker no longer knows the job, the API marks it failed with `worker_lost_job`. Opening an experiment also
    refreshes any of its jobs still marked queued or running.
 5. **Tokenize once.** When the first job of an experiment succeeds, the API stores its
    `repro.input_token_ids` on the experiment, and every later job is sent those ids (ADR-001
@@ -174,6 +176,8 @@ data/                                  (gitignored)
     <job_id>.intervene-params.json     intervene: the exact request, for Reproduce
   activations/<job_id>.parquet         written by the worker: activation capture
   graphs/<job_id>.pt                   written by the worker: full unpruned circuit-tracer graph
+  worker_jobs/<job_id>.json            written by the worker: a queued job with its request, or a finished one's status
+  worker_jobs/<job_id>.result.json     written by the worker: its result (newest 200 finished jobs)
   dictionary/<transcoder_set_id>/<revision[:12]>/
     manifest.json                      how it was built (corpus, revisions, software)
     contexts.parquet                   corpus contexts
@@ -206,6 +210,7 @@ folders are relative to the repository, start the API from the repository folder
 | `AIMD_DB_URL` | API | `sqlite:///data/aimd.db` | Database URL |
 | `AIMD_UI_DIR` | API | `frontend/dist` in the repository | The built UI served at `/` |
 | `AIMD_DATA_DIR` | API | parent of the results folder (`data/`) | The only folder from which deleting an experiment removes worker files |
+| `AIMD_MAX_JOBS_PER_EXPERIMENT` | API | 200 | The most jobs one experiment can start |
 | `AIMD_LABELER` | API and `aimd.dictionary.label` | `auto` | How to reach Claude: `auto`, `claude-code` or `api` ([feature-dictionary.md](feature-dictionary.md)) |
 | `ANTHROPIC_API_KEY` | `aimd.dictionary.label` (route `api`) | | Anthropic API credentials (or `ant auth login`) |
 | `WORKER_DRY_RUN` | worker (`worker/server.py`) | off | `1`/`true`/`yes`/`on` runs `FakeRuntime` (same as `--dry-run`) |

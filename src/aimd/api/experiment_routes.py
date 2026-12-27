@@ -68,7 +68,7 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
         except (NotFoundError, ValueError):
             return None
 
-    def worker_files(job: JobInfo, kinds: tuple[str, ...] = ("activations", "graphs")) -> list[Path]:
+    def worker_files(job: JobInfo, kinds: tuple[str, ...] = ("activations", "graphs", "jobs")) -> list[Path]:
         """Files the worker wrote for this job, when they are in the local data folder."""
         if data_dir is None or not _SAFE_ID.match(job.job_id):
             return []
@@ -77,6 +77,9 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
             candidates.append(data_dir / "activations" / f"{job.job_id}.parquet")
         if "graphs" in kinds:
             candidates.append(data_dir / "graphs" / f"{job.job_id}.pt")
+        if "jobs" in kinds:  # the worker's own copy of the job, with its prompt and result
+            candidates += [data_dir / folder / f"{job.job_id}{end}" for folder in ("worker_jobs", "worker_jobs_dry_run")
+                           for end in (".json", ".result.json")]
         result = saved(job.job_id) if job.status is JobStatus.succeeded else None
         ref = (result or {}).get("storage_ref")
         if isinstance(ref, str) and job.job_id in Path(ref).name:

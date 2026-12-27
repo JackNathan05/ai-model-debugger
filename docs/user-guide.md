@@ -216,6 +216,13 @@ anywhere. The exceptions are **Describe with Claude** and **Test**, which send e
 | "Describe with Claude" is unavailable | Sign in with `claude` on the machine that runs the API, or set up an Anthropic API key. See [feature-dictionary.md](feature-dictionary.md). |
 | The page at :8000 says to build the interface | Run `npm --prefix frontend run build`, then reload. |
 
+**A run takes too long, or was a mistake.** Click **Stop**. It works for waiting and running jobs, normally within a
+second or two; while a model is loading, it stops once loading is done. The model stays loaded.
+
+**The worker was restarted.** Waiting jobs continue by themselves. The job that was running is marked failed: run it again.
+
+**"Job limit reached".** One experiment can start 200 jobs. Continue in a new experiment.
+
 ## Further reading
 
 - [Known limitations](known-limitations.md): what the tool can't do yet, and how far its results

@@ -396,7 +396,7 @@ def test_opening_an_experiment_refreshes_unfinished_jobs(client, worker):  # noq
     assert client.get(f"/api/experiments/{exp['id']}").status_code == 200
 
 
-def test_cancel_a_queued_job_but_not_a_running_one(client, worker):  # noqa: F811
+def test_cancel_a_queued_job_and_an_older_worker_that_cannot_stop_a_running_one(client, worker):  # noqa: F811
     exp = _create(client)
     queued = _submit(client, exp["id"])
     r = client.post(f"/api/jobs/{queued['job_id']}/cancel")
@@ -404,6 +404,6 @@ def test_cancel_a_queued_job_but_not_a_running_one(client, worker):  # noqa: F81
     running = _submit(client, exp["id"])
     worker.run(running["job_id"])
     err = _assert_error(client.post(f"/api/jobs/{running['job_id']}/cancel"), 409, ErrorCode.invalid_request)
-    assert "cannot be stopped" in err["message"] and err["hint"]
+    assert "older version" in err["message"] and err["hint"]
     worker.finish(running["job_id"])
     assert client.post(f"/api/jobs/{running['job_id']}/cancel").json()["status"] == "succeeded"

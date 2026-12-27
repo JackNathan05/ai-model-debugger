@@ -236,9 +236,36 @@ What exists after Phases 1.1–1.4 (all verified on the RTX 2060):
 
 ## Note (2026-12-15, during Phase 1.6): cancelling jobs
 
+*Replaced by Amendment 1 below.*
+
 - **Can be cancelled:** a job that has not started yet, from the API (`POST /api/jobs/{id}/cancel`)
   and from the UI.
 - **Cannot be stopped:** a job already running on the GPU. The worker cannot interrupt a forward
   pass safely, so the job finishes and is saved. Jobs take seconds to a couple of minutes on the
   development GPU.
 - **Revisit if:** jobs get long enough that this matters (larger models, prompt sets).
+
+## Amendment 1 (2026-12-27, before Phase 2.5): stopping, limiting and saving jobs
+
+ADR-006 requires these three before the research agent, because an agent runs unattended. Jack asked for them on
+2026-12-27. Q6 Option A stays: the worker's own single queue, no Redis.
+
+1. **A running job can be stopped.** The worker checks for a stop between operations: at every progress report, before
+   every module of the model and before every batch of an attribution graph. It never interrupts a GPU operation, which is
+   what the note above was worried about. The model stays loaded and everything the job attached to it is removed. A job
+   that finishes before the check keeps its result. Loading a model is not interrupted. In the app, **Stop** replaces
+   "Stop waiting"; going to another page does not stop a job.
+2. **One experiment can start at most 200 jobs**, over its whole life, whoever starts them
+   (`AIMD_MAX_JOBS_PER_EXPERIMENT`). The most any experiment had used so far is 32. A suggested experiment can only be
+   approved when all its tests, second runs included, still fit. The worker also refuses more than 100 waiting jobs.
+   This is a safety net against a runaway loop. A tighter budget for each agent investigation belongs to ADR-011.
+3. **The queue survives a worker restart.** Each job is a small file in the worker's data folder, written before the
+   request is answered. After a restart the waiting jobs run in order and finished results can still be fetched. The job
+   that was running is marked failed and **not repeated by itself**: it may be what stopped the worker, and repeating it
+   could stop it again and again. One worker per folder, enforced with a lock.
+
+**Checked:** with the real graph and intervention code on a very small model, stopped at the first, second, several middle
+and the last check: the same work afterwards gave exactly the same numbers. A worker process killed with one job running
+and two waiting: the two finished after the restart and the first was reported. **Not checked yet:** a stop on a real GPU.
+
+**Revisit if:** more than one worker is needed at once, or a job needs to continue halfway instead of starting over.

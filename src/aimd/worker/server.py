@@ -24,7 +24,7 @@ from aimd.contracts import (
     WorkerCapabilities,
 )
 from aimd.worker import JobFailure, Runtime, resolve_load
-from aimd.worker.service import JobManager, JobNotFound, JobStateError
+from aimd.worker.service import JobManager, JobNotFound, JobStateError, QueueFull
 
 
 def dry_run_enabled() -> bool:
@@ -88,9 +88,10 @@ def _capture_file_on_disk(runtime: Runtime, job_id: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def create_app(runtime: Runtime | None = None, manager: JobManager | None = None) -> FastAPI:
+def create_app(runtime: Runtime | None = None, manager: JobManager | None = None, job_folder: Path | None = None) -> FastAPI:
+    """``job_folder``: where waiting jobs and finished results are kept; None = only in memory."""
     runtime = runtime or default_runtime()
-    manager = manager or JobManager(runtime)
+    manager = manager or JobManager(runtime, folder=job_folder)
 
     app = FastAPI(title="AI Model Debugger GPU worker", version="0.1.0")
     app.state.runtime = runtime
@@ -107,7 +108,11 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
     @app.exception_handler(JobNotFound)
     async def _not_found(_: Request, exc: JobNotFound):
         return _error(404, ErrorCode.not_found, f"Job {exc.args[0]!r} not found on this worker.",
-                      "Jobs live in worker memory and are lost when the worker restarts.")
+                      "The worker keeps its newest finished jobs. This one may be older, or belong to another worker.")
+
+    @app.exception_handler(QueueFull)
+    async def _full(_: Request, exc: QueueFull):
+        return _error(429, ErrorCode.limit_reached, str(exc), "Wait for some of them to finish, or cancel them.")
 
     @app.exception_handler(JobStateError)
     async def _state(_: Request, exc: JobStateError):
@@ -163,8 +168,7 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
         try:
             info = manager.get(job_id)
         except JobNotFound:
-            # Jobs live in memory, but capture files are on disk named by job id. After a worker
-            # restart the job record is gone while the file is not: serve the file directly.
+            # Capture files are on disk, named by job id, and outlive the job record: serve the file directly.
             path = _capture_file_on_disk(runtime, job_id)
             if path is None:
                 raise

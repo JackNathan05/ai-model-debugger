@@ -32,11 +32,13 @@ Rules that apply everywhere:
 | POST | `/jobs` | `JobRequest` | `JobInfo` (status `queued`), 202 |
 | GET | `/jobs/{job_id}` | | `JobInfo` |
 | GET | `/jobs/{job_id}/result` | | `JobResult` JSON; 409 if not succeeded |
-| POST | `/jobs/{job_id}/cancel` | | `JobInfo` |
+| POST | `/jobs/{job_id}/cancel` | | `JobInfo`. A queued job is `cancelled` at once. A running one is still `running` here, with the message `stopping`, and becomes `cancelled` at its next check |
 | GET | `/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView` (below) for a succeeded `capture_activations` job |
 
 Behavior:
 - Jobs run **one at a time** in a background thread. The model and transcoders load lazily on the first job and stay resident. If a job asks for a different `LoadConfig`, the worker unloads and reloads.
+- With `python -m aimd.worker`, jobs are also kept in `data/worker_jobs/` (a dry run uses `worker_jobs_dry_run/`). After a restart the queued ones run, in order; the one that was running is `failed` with `worker_lost_job` and is not repeated by itself; finished results can still be fetched. The newest 200 finished jobs are kept. Only one worker can use a folder; a second one logs a warning and works from memory.
+- At most 100 jobs can be queued; one more is refused with 429 `limit_reached`.
 - Before loading, the worker runs `aimd.fitcheck.check` against its own capabilities. If it doesn't fit, the job fails with `ErrorCode.does_not_fit` and the fit-check suggestions in `hint`. A CUDA OOM is caught and reported as `ErrorCode.out_of_memory`.
 - Every succeeded job carries `ReproMetadata`.
 - Capture files (Parquet, `aimd.activations.write`) live on the **worker's** disk, which may be a remote machine, so the worker serves them through `/jobs/{job_id}/activations` and the API proxies that endpoint. The browser never reads the Parquet file.
@@ -57,7 +59,7 @@ Behavior:
 | POST | `/api/experiments/{id}/jobs` | `{"params": JobParams}` | `JobInfo`, 202. The API builds the `JobRequest` (load from the experiment, token ids if known) |
 | GET | `/api/jobs/{job_id}` | | `JobInfo`. Refreshes from the worker while not finished, persists, and stores token ids on the experiment when first returned |
 | GET | `/api/jobs/{job_id}/result` | | `JobResult` JSON. Saved as soon as a status read sees that the job finished, so it outlives the worker; else on the first fetch. Intervene results are enriched once (evidence, out-of-range, reproduction; see Interventions) |
-| POST | `/api/jobs/{job_id}/cancel` | | `JobInfo`: cancels a job that has not started. A finished job is returned unchanged. 409 while it is running on the GPU (it cannot be interrupted) |
+| POST | `/api/jobs/{job_id}/cancel` | | `JobInfo`: cancels a queued job at once and asks a running one to stop (poll it until it is `cancelled`; it keeps its result if it finishes first). A finished job is returned unchanged. 409 only when the worker is an older version that cannot stop a running job |
 | POST | `/api/jobs/{job_id}/reproduce` | | `JobInfo`, 202: re-runs an intervene job with the same params, experiment, load and token ids, with `reproduces_job_id` set. 400 for other job types, 404 for unknown jobs |
 | GET | `/api/jobs/{job_id}/activations` | `?component&layer&positions&summary` | `ActivationView`, proxied from the worker (not cached) |
 | GET | `/api/experiments/{id}/graphs` | | Saved attribution graphs for the experiment, newest first, each with its job id and what it explains (`target_mode` `auto` or `chosen`, targets) |
@@ -134,7 +136,7 @@ Response (`ActivationView`). These are **measured** activations (PRD §10.5), no
 
 Errors: 404 `not_found` (unknown job; the API returns 404 `worker_lost_job` when it knows the job but the worker no longer does), 409 `invalid_request` (not a `capture_activations` job, or not succeeded), 400 `invalid_request` (unknown component, a layer or position that was not captured, unparsable `layer`/`positions`). The API relays the worker's 400 errors unchanged and maps an unreachable worker to 503 `worker_unavailable`.
 
-The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`), `AIMD_DB_URL` (default `sqlite:///data/aimd.db`), `AIMD_UI_DIR` (default `frontend/dist` in the repository) and `AIMD_DATA_DIR` (default: the folder that holds the results directory, i.e. `data/`).
+The configuration comes from environment variables: `AIMD_WORKER_URL` (default `http://localhost:8001`), `AIMD_DB_URL` (default `sqlite:///data/aimd.db`), `AIMD_UI_DIR` (default `frontend/dist` in the repository), `AIMD_MAX_JOBS_PER_EXPERIMENT` (default 200: the most jobs one experiment can start over its whole life; one more is refused with 409 `limit_reached`, and an experiment suggestion can only be approved when all its tests fit) and `AIMD_DATA_DIR` (default: the folder that holds the results directory, i.e. `data/`).
 
 ### Collecting a feature's firings (`collect_firings`, ADR-007)
 
@@ -230,7 +232,7 @@ The API serves the built UI (ADR-005 decision 1), so `python -m aimd.api` plus a
 **`DELETE /api/experiments/{id}`** removes, in this order:
 1. The experiment row and its job rows (one transaction).
 2. Every result file stored under its job ids: `<job_id>.json` and its side files (`<job_id>.graph-reserve.json`, `<job_id>.intervene-params.json`, interrupted-write temp files). A file that belongs to another experiment's job id is kept, even if the names look alike.
-3. Files the worker wrote for its jobs in the local data folder (`AIMD_DATA_DIR`): `activations/<job_id>.parquet`, `graphs/<job_id>.pt`, and a result's `storage_ref` when its file name contains the job id. Anything that resolves outside the data folder is never deleted. When the worker runs on another machine, its files stay there.
+3. Files the worker wrote for its jobs in the local data folder (`AIMD_DATA_DIR`): `activations/<job_id>.parquet`, `graphs/<job_id>.pt`, `worker_jobs/<job_id>*.json`, and a result's `storage_ref` when its file name contains the job id. Anything that resolves outside the data folder is never deleted. When the worker runs on another machine, its files stay there.
 
 Jobs whose stored status is `queued` or `running` are refreshed from the worker first. If any is still queued or running (or the worker cannot be reached to check), the answer is 409 `invalid_request` ("This experiment still has N job(s) queued or running: …"), with a hint to wait until they finish. The UI asks before calling this; the API does not ask again.
 

@@ -190,7 +190,11 @@ class FakeRuntime:
         self.last_tokens = ids
         progress(0.3, "running")
         if self.delay_s:
-            time.sleep(self.delay_s)
+            until = time.monotonic() + self.delay_s
+            while (left := until - time.monotonic()) > 0:
+                time.sleep(min(left, 0.05))
+                if (check := getattr(progress, "check", None)) is not None:
+                    check()  # a pretend job can be stopped too
 
         p = request.params
         seed = 0

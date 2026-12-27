@@ -90,13 +90,15 @@ def label_status(record: dict) -> str:
 class PlanSupport:
     def __init__(self, store: ExperimentStore, fetch_result: Callable[[str], dict],
                  dictionary: Callable[[str], DictionaryStore | None], params_of: Callable[[str], InterveneParams | None],
-                 refresh: Callable[[JobInfo], JobInfo], submit: Callable[[Experiment, InterveneParams], JobInfo]):
+                 refresh: Callable[[JobInfo], JobInfo], submit: Callable[[Experiment, InterveneParams], JobInfo],
+                 check_room: Callable[[str, int], None] = lambda experiment_id, more: None):
         self.store = store
         self.fetch_result = fetch_result
         self.dictionary = dictionary
         self.params_of = params_of
         self.refresh = refresh
         self.submit = submit
+        self.check_room = check_room
         self.lock = threading.Lock()  # suggestions are counted, then added
 
     # -- lookups -------------------------------------------------------------------------------
@@ -403,6 +405,9 @@ class PlanSupport:
         again = plan.status == "approved"
         if again and (plan.fingerprint != fingerprint or self.view(plan)["state"] != "failed"):
             raise _bad("This experiment has already been approved.", status=409)
+        if not again:  # the second runs are part of what is approved, so there must be room for all of it
+            for e, n in Counter(t.experiment_id for t in [*plan.spec.tests, *plan.spec.confirm]).items():
+                self.check_room(e, n)
         with self.lock:
             if again:
                 now = self.store.get_plan(plan.id)
@@ -510,13 +515,18 @@ class PlanSupport:
         """Whether any of these jobs is waiting, running, failed or gone. Writes the state and why."""
         if any(j is not None and j.status in WAITING for j in jobs):
             out["state"] = "running" if any(j is not None and j.status is JobStatus.running for j in jobs) else "queued"
+            if any(j is not None and j.message == "stopping" for j in jobs):
+                out["message"] = "It is being stopped."
             return True
         lost = [j for j in jobs if j is None or j.status in (JobStatus.failed, JobStatus.cancelled)]
         if lost:
             first = next((j for j in lost if j is not None), None)
             out["state"] = "failed"
-            out["message"] = (first.error.message if first is not None and first.error else
-                              "A test of this experiment was deleted, cancelled or never started.")
+            if any(j is not None and j.status is JobStatus.cancelled for j in lost):
+                out["message"] = "It was stopped."
+            else:
+                out["message"] = (first.error.message if first is not None and first.error else
+                                  "A test of this experiment was deleted or never started.")
         return bool(lost)
 
     def view(self, plan: ExperimentPlan) -> dict:

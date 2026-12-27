@@ -98,6 +98,10 @@ export async function errorFromResponse(res: Response): Promise<ApiError> {
   return new ApiError("http", `Unexpected response from the backend (HTTP ${res.status}).`, null, res.status);
 }
 
+/** Abort with this reason to also stop the job on the worker: `controller.abort(STOP_JOB)`. A plain abort (the user went to
+ * another page) only stops waiting, and the job goes on. */
+export const STOP_JOB = "stop the job";
+
 export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new ApiError("aborted", "Cancelled."));
@@ -161,6 +165,21 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     return (await res.json()) as T;
   }
 
+  /** Sending a job is never cut off: without its answer we would not know which job to stop. */
+  async function sent(job: Promise<JobInfo>, signal?: AbortSignal): Promise<JobInfo> {
+    const info = await job;
+    if (signal?.aborted) {
+      stopIfAsked(info.job_id, signal);
+      throw new ApiError("aborted", "Cancelled.");
+    }
+    return info;
+  }
+
+  function stopIfAsked(jobId: string, signal?: AbortSignal) {
+    // If the worker cannot be reached now, there is nothing more to do: the job list shows what became of it.
+    if (signal?.aborted && signal.reason === STOP_JOB) void api.cancelJob(jobId).catch(() => undefined);
+  }
+
   const featurePath = (setId: string, layer: number, feature: number) => `/dictionary/${encodeURIComponent(setId)}/features/${layer}/${feature}`;
 
   const api = {
@@ -191,7 +210,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     submitJob: (experimentId: string, params: JobParams, signal?: AbortSignal) =>
       request<JobInfo>("POST", `/experiments/${encodeURIComponent(experimentId)}/jobs`, { params }, signal),
     getJob: (jobId: string, signal?: AbortSignal) => request<JobInfo>("GET", `/jobs/${encodeURIComponent(jobId)}`, undefined, signal),
-    /** Cancels a job that has not started yet; a running job cannot be stopped (409). */
+    /** Cancels a waiting job at once and asks a running one to stop, which takes a moment. */
     cancelJob: (jobId: string, signal?: AbortSignal) =>
       request<JobInfo>("POST", `/jobs/${encodeURIComponent(jobId)}/cancel`, undefined, signal),
     getJobResult: (jobId: string, signal?: AbortSignal) =>
@@ -244,7 +263,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       prompt: string,
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
     ): Promise<JobInfo> {
-      const submitted = await api.submitJob(experimentId, { kind: "capture_activations", prompt }, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, { kind: "capture_activations", prompt }), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -261,7 +280,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void; topK?: number } = {},
     ): Promise<{ job: JobInfo; result: ExtractFeaturesResult }> {
       const params: ExtractFeaturesParams = { kind: "extract_features", prompt, top_k_per_position: cb.topK ?? 64 };
-      const submitted = await api.submitJob(experimentId, params, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, params), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -295,7 +314,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     ): Promise<{ job: JobInfo; result: AttributeResult }> {
       const params: AttributeParams = { kind: "attribute", prompt, target_tokens: cb.targetTokens?.length ? cb.targetTokens : null };
       if (cb.targetTokenIds?.length) params.target_token_ids = cb.targetTokenIds;
-      const submitted = await api.submitJob(experimentId, params, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, params), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -341,7 +360,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       params: Omit<CircuitParams, "kind">,
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
     ): Promise<{ job: JobInfo; result: CircuitResult }> {
-      const submitted = await api.submitJob(experimentId, { ...params, kind: "circuit" }, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, { ...params, kind: "circuit" }), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -358,7 +377,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       params: Omit<SuggestParams, "kind">,
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
     ): Promise<PlanList> {
-      const submitted = await api.submitJob(experimentId, { ...params, kind: "suggest" }, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, { ...params, kind: "suggest" }), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -391,7 +410,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       params: Omit<InterveneParams, "kind">,
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
     ): Promise<{ job: JobInfo; result: InterveneResult }> {
-      const submitted = await api.submitJob(experimentId, { ...params, kind: "intervene" }, cb.signal);
+      const submitted = await sent(api.submitJob(experimentId, { ...params, kind: "intervene" }), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -407,7 +426,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       jobId: string,
       cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {},
     ): Promise<{ job: JobInfo; result: InterveneResult }> {
-      const submitted = await api.reproduceJob(jobId, cb.signal);
+      const submitted = await sent(api.reproduceJob(jobId), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);
@@ -426,11 +445,16 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     /** Poll GET /jobs/{id} until the job is succeeded, failed or cancelled. */
     async pollJob(jobId: string, opts: PollOptions = {}): Promise<JobInfo> {
       const interval = opts.intervalMs ?? 1000;
-      for (;;) {
-        const job = await api.getJob(jobId, opts.signal);
-        opts.onUpdate?.(job);
-        if (TERMINAL_STATUSES.includes(job.status)) return job;
-        await sleep(interval, opts.signal);
+      try {
+        for (;;) {
+          const job = await api.getJob(jobId, opts.signal);
+          opts.onUpdate?.(job);
+          if (TERMINAL_STATUSES.includes(job.status)) return job;
+          await sleep(interval, opts.signal);
+        }
+      } catch (e) {
+        stopIfAsked(jobId, opts.signal);
+        throw e;
       }
     },
 
@@ -445,7 +469,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     ): Promise<RunGenerateOutcome> {
       const experiment = await api.createExperiment(create, cb.signal);
       cb.onExperiment?.(experiment);
-      const submitted = await api.submitJob(experiment.id, { kind: "generate", prompt: create.prompt, generation }, cb.signal);
+      const submitted = await sent(api.submitJob(experiment.id, { kind: "generate", prompt: create.prompt, generation }), cb.signal);
       cb.onJob?.(submitted);
       const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
       if (job.status !== "succeeded") throw jobFailure(job);

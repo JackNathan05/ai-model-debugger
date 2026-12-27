@@ -755,6 +755,7 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
 function refresh(job: MockJob, now: number): JobInfo {
   const elapsed = now - job.submittedAt;
   const i = job.info;
+  if (i.status === "cancelled") return { ...i };
   if (elapsed < QUEUED_MS) return { ...i };
   if (!i.started_at) i.started_at = new Date(job.submittedAt + QUEUED_MS).toISOString();
   if (elapsed < QUEUED_MS + RUN_MS) {
@@ -1187,6 +1188,14 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     }
     const list: CircuitList = { circuits, n_prompts: new Set(circuits.map((c) => c.prompt)).size, patterns: [...uses.values()].filter((p) => p.n_prompts > 1) };
     return json(200, list);
+  }
+  if (method === "POST" && (m = path.match(/^\/api\/jobs\/([^/]+)\/cancel$/))) {
+    const job = jobs.get(decodeURIComponent(m[1]!));
+    if (!job) return apiError(404, "not_found", "Job not found.");
+    if (["queued", "running"].includes(refresh(job, now).status)) {
+      Object.assign(job.info, { status: "cancelled", message: "stopped", finished_at: new Date(now).toISOString() });
+    }
+    return json(200, job.info);
   }
   if (method === "POST" && (m = path.match(/^\/api\/jobs\/([^/]+)\/reproduce$/))) {
     const job = jobs.get(decodeURIComponent(m[1]!));

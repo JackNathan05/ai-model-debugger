@@ -366,3 +366,19 @@ def test_a_graph_of_another_experiment_is_refused(ready):
     other = _experiment(api, OTHER)
     r = api.post(f"/api/experiments/{other}/jobs", json={"params": {"kind": "suggest", "prompt": OTHER, "graph_job_id": graph_id}})
     assert r.status_code == 400
+
+
+@pytest.fixture
+def few_jobs(monkeypatch):
+    monkeypatch.setenv("AIMD_MAX_JOBS_PER_EXPERIMENT", "4")
+
+
+def test_an_experiment_is_only_approved_when_all_of_it_fits_in_the_job_limit(few_jobs, ready):
+    api, exp, graph_id, _ = ready
+    plans = _suggest(api, exp, graph_id)["plans"]
+    used = len(api.get(f"/api/experiments/{exp}").json()["jobs"])
+    big = next(p for p in plans if len(p["spec"]["tests"]) + len(p["spec"]["confirm"]) > 4 - used)
+    r = api.post(f"/api/plans/{big['id']}/approve", json={"fingerprint": big["fingerprint"]})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "limit_reached"
+    assert next(p for p in _plans(api, exp) if p["id"] == big["id"])["status"] == "suggested"
+    assert len(api.get(f"/api/experiments/{exp}").json()["jobs"]) == used

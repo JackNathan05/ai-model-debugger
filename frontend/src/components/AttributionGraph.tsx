@@ -1,6 +1,6 @@
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, api } from "../api";
+import { ApiError, STOP_JOB, api } from "../api";
 import { formatActivation } from "../activations";
 import { featureKey, neuronpediaUrl } from "../features";
 import {
@@ -667,8 +667,8 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
         {running ? "Building..." : label}
       </button>
       {running && (
-        <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
-          Stop waiting
+        <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort(STOP_JOB)}>
+          Stop
         </button>
       )}
       {!running && chosenMissing && <span className="muted small">Pick or type at least one output token.</span>}

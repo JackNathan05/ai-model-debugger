@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ApiError, api } from "../api";
+import { ApiError, STOP_JOB, api } from "../api";
 import {
   INSPECTOR_COMPONENTS,
   dimBarPercents,
@@ -151,8 +151,8 @@ export function ActivationInspector({
             {capturing ? "Capturing..." : "Capture activations"}
           </button>
           {capturing && (
-            <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
-              Stop waiting
+            <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort(STOP_JOB)}>
+              Stop
             </button>
           )}
           {!capturing && (

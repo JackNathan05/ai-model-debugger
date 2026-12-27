@@ -2,7 +2,7 @@
 // combined intervention, list every intervention on this prompt, and compare selected runs in one table.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, api } from "../api";
+import { ApiError, STOP_JOB, api } from "../api";
 import { MAX_GENERATE_TOKENS, formatDelta } from "../intervention";
 import {
   DEFAULT_SETTINGS,
@@ -215,8 +215,8 @@ export function InterventionLab({ experimentId, prompt }: { experimentId: string
               {running ? "Running..." : `Run the group (${nFeatures} feature${nFeatures === 1 ? "" : "s"})`}
             </button>
             {running && (
-              <button type="button" className="btn btn-secondary btn-small" onClick={() => abort.current?.abort()}>
-                Stop waiting
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => abort.current?.abort(STOP_JOB)}>
+                Stop
               </button>
             )}
             {running && (
