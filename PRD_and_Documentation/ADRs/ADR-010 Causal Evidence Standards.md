@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, not yet checked on the real model
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -372,7 +372,7 @@ written, but needs a harder comparison before "supported" means much for a swap.
 
 ## Amendment 2 (accepted 2026-12-26): fairer comparisons
 
-**Built, not yet checked on the real model.** The check of Amendment 1 showed two weak comparisons: the one for swaps is too easy, and the one for single
+**Built, and checked on the real model on 2026-12-27 (results at the end).** The check of Amendment 1 showed two weak comparisons: the one for swaps is too easy, and the one for single
 features sometimes compares with features that matter themselves. The figures below come from saved results and graphs
 (`experiments/control_choice.py`).
 
@@ -446,6 +446,24 @@ The app always takes the newest prompt, so 11 of 12 swaps used the same circuit.
 
 - The worker works out the top 10 from the prompt's saved graph when the test runs. If that file is gone, the test stops and says so.
 - Each result lists the features that were left out. The verdict only mentions them if the run itself reports them.
+
+### Check on the real model (2026-12-27)
+
+36 new experiments on 12 prompts of a new kind ("The city of Paris is in the country of"), Qwen3 0.6B on a rented GPU. The plan and its limits were
+committed before the run (`experiments/check_amendment2.py`). All results are in `experiments/results/amendment2_check.json`.
+
+| Limit set beforehand | Result | |
+|---|---|---|
+| At most 5% of random features pass the first test against 4 others | 1.9% (1.7% against 9), from 240 comparisons. Before Amendment 2: 6.5% | Held |
+| Swap not too hard: a random set does as well in fewer than half of the swaps | 0 of 9 swaps | Held |
+| Swap not too easy: at least one random set raises the answer by 1 point | 10 of 90 sets, but all in one swap (Tokyo) | Held, only just |
+
+- **One feature:** 14 of 24 supported, 3 partially, 3 not supported, 4 inconclusive.
+- **Swaps:** 9 of 12 partially supported (the highest they can get), 2 inconclusive, 1 not supported.
+- **The swap comparison is still weak.** No set reached 5 points. In the Tokyo swap all 10 sets raised the answer by a similar 2 to 4 points. The
+  likely reason is that this prompt's own circuit is switched off each time, not the sets themselves. That was not tested. So keeping swaps at
+  "partially supported" is right.
+- **The same feature often came first:** L22:8703 was tested on 11 of the 12 prompts, so the 24 tests are not independent.
 - If 10 sets cannot be built, the swap still runs, without a comparison, and is "partially supported" at most.
 - Checked without the model, on all 19 prompts with a saved circuit: each got 10 sets, the number of comparisons shown matched what
   the worker finds, and the swaps used 18 different source prompts. All 195 saved plans keep their verdict.

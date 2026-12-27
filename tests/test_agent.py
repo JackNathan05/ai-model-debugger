@@ -639,7 +639,9 @@ def test_the_words_of_the_conclusion_come_from_the_verdicts():
         return {"id": f"T{i}", "view": {"verdict": {"id": verdict} if verdict else None, "spec": {"template": template}}}
     assert ag.conclude([])["kind"] == "not_enough"
     assert ag.conclude([t(1, "partial"), t(2, "invalid")])["kind"] == "lead"
-    assert ag.conclude([t(1, "supported"), t(2, "partial", "across")])["kind"] == "found"
+    tried = ag.conclude([t(1, "supported"), t(2, "partial", "across")])
+    assert tried["kind"] == "found" and "(T2) did not confirm it there" in tried["text"]
+    assert "Nobody checked it on other prompts" in ag.conclude([t(1, "supported")])["text"]
     assert ag.conclude([t(1, "supported"), t(2, "supported", "across")])["kind"] == "repeated"
     assert ag.conclude([t(i, "not_supported") for i in range(8)])["luck"] == 30
 

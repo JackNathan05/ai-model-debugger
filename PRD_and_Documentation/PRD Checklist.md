@@ -26,8 +26,8 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
-| | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted and built, but not yet checked on the real model |
-| | 2.5 Automated research agent | 🟨 | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Tested with a pretend model and a pretend Claude only. Open: a run on the real model and with the real Claude, the check with 8 investigations, and running unattended |
+| | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted, built and checked with 36 more experiments: luck fell to 1.9%. The swap comparison is still weak |
+| | 2.5 Automated research agent | 🟨 | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU with the app's own ranking: 8 investigations, a stop and a restart. Open: the real Claude, the same 8 with Claude, and running unattended |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
@@ -755,7 +755,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] A way to stop a running job (ADR-005 Amendment 1)
 - [x] A limit on jobs per investigation (200 per experiment)
 - [x] A queue that survives a worker restart
-- [ ] Stopping a job checked on a real GPU
+- [x] Stopping a job checked on a real GPU (2026-12-27: a running test ended 0.8 seconds after Stop)
 
 ### Functional Requirements: Agent Workflow (e.g. "Investigate why the model associates Dallas with Austin")
 - [x] 1. Identify the relevant model and prompt
@@ -797,15 +797,17 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 
 ### Acceptance Criteria
 - [x] A user can start an investigation in natural language
-- [ ] The agent can complete the supported research workflow (so far only with a pretend model)
+- [x] The agent can complete the supported research workflow (2026-12-27, Qwen3 0.6B, tests chosen by the app's ranking, not by Claude)
 - [x] Every reported result links to actual experiment data
 - [x] The user can inspect each step
 - [x] The agent can tell when it lacks sufficient information
 
 ### Still open (ADR-011)
-- [ ] ADR-010 Amendment 2 checked on the real model
+- [x] ADR-010 Amendment 2 checked on the real model (2026-12-27: all three limits held, one only just)
 - [ ] The real Claude tried once
-- [ ] 8 investigations on the real model, with Claude and with the simple rule
+- [x] 8 investigations on the real model with the simple rule (2026-12-27; the one on refusals did not test what it was meant to)
+- [ ] The same 8 with Claude
+- [ ] Decide whether links between features alone may count as "Found on this prompt" (ADR-011, "Checked on the real model")
 - [ ] Running a whole investigation without approval (only after the checks above)
 
 ### 🚦 Decision Gate 2.5: Agent Architecture

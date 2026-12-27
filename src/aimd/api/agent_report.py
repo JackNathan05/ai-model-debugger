@@ -25,7 +25,9 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
             v["spec"]["template"] == "across" and (v.get("verdict") or {}).get("id") == "supported" for v in views):
         # That none of them has the feature is a finding, and there is no test that would show it.
         tried = [s.data["text"] for s in every(steps, "done", what="across") if "prepared" not in s.data["text"]]
-        out.append(" ".join(["Whether any result holds on other prompts: it was not shown.", *dict.fromkeys(tried)]))
+        checked = [t["id"] for t in tests if t["view"]["spec"]["template"] == "across"]
+        out.append(" ".join(["Whether any result holds on other prompts: " + (
+            f"{', '.join(checked)} did not confirm it." if checked else "it was not shown."), *dict.fromkeys(tried)]))
     unsure = [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") in ("inconclusive", "invalid", None)]
     if unsure:
         out.append(f"What {', '.join(unsure)} would have shown: {'it' if len(unsure) == 1 else 'they'} could not be judged.")

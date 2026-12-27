@@ -281,7 +281,7 @@ No. There is one GPU, and each result should inform the next choice. Within a ro
 
 ## What is built (2026-12-27)
 
-Steps 1 to 3 of the build order. They are tested with a pretend model and a pretend Claude, which includes stopping the API after nearly every
+Steps 1 to 3 of the build order. Before the run on the real model (below), they were tested with a pretend model and a pretend Claude, which includes stopping the API after nearly every
 saved step: no job ran twice.
 
 - **The first steps are fixed.** The app runs the prompt, graph, circuit and suggestions itself, so Claude is only asked once there is a real choice.
@@ -291,10 +291,33 @@ saved step: no job ran twice.
 - **Checking numbers in Claude's text:** no digits and no number words at all outside a reference. This is stricter than decided, and simpler to check.
 
 **Not done yet**
-- Nothing has run on a real model, and the real Claude has not been asked.
-- The check with 8 investigations. Until then it is not known whether Claude chooses better than the simple rule. The simple rule is preselected.
+- The real Claude has not been asked.
+- The 8 investigations with Claude. Until then it is not known whether Claude chooses better than the simple rule. The simple rule is preselected.
 - Running unattended (step 4). It is not in the app.
 - **Known gap:** if the API stops in the instant between the worker accepting a job and the API saving it, that job can run a second time.
+
+## Checked on the real model (2026-12-27)
+
+Qwen3 0.6B on a rented GPU. The app's own ranking chose the tests, and Claude was not used. Everything is in `experiments/results/agent_rule_qwen3-0.6b.json`.
+
+| Question about | Tests | Conclusion |
+|---|---|---|
+| Tokyo → yen | 8 | Found on this prompt. Two checks on 5 other prompts did not confirm it |
+| Italy → Rome | 8 | Found on this prompt |
+| Portugal → Portuguese | 8 | Found on this prompt, only links between features |
+| Michael Jordan → basketball | 8 | Found on this prompt, only links between features |
+| Paris → France | 5 | Repeated on several prompts |
+| hot → cold | 4 | No answer found |
+| Dallas → Austin | 0 | Not enough information: the model gives another answer |
+| Refusing harmful requests | 0 | Not enough information: the model gives another answer |
+
+- **Reports:** the main measured change of all 25 tests that report one in points matches the raw results. The other tests were not compared this way. Every link inside the reports works.
+- **Stop:** a running test ended 0.8 seconds after Stop, and nothing new started in the next 15 seconds.
+- **Restart:** the API was stopped during a test and started again. The investigation went on by itself, and no job ran twice.
+- **Not really tested:** a question outside the kinds of test. The refusal question ended earlier, because the model did not give the expected answer.
+- **Found: "Found on this prompt" can say too much.** For Portugal and Michael Jordan, only tests of the kind "feature A raises feature B" were supported. No single feature was shown
+  to be needed for the answer. Such a result does not answer the question. Whether it may still count as "found" is open.
+- **Fixed:** the conclusion said "not repeated on other prompts" even when a check on other prompts had been run and failed. It now says which check did not confirm it.
 
 ## Revisit If
 

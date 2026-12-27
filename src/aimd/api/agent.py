@@ -119,7 +119,10 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False)
         text = f"{', '.join(repeated)}: the same feature is needed on most of the prompts chosen before the test."
     elif by["supported"]:
         kind, label = "found", "Found on this prompt"
-        text = f"{were(by['supported'])} supported on this prompt. This was not repeated on other prompts, so it may not hold there."
+        checked = [t["id"] for t, _ in done if t["view"]["spec"]["template"] == "across"]
+        text = f"{were(by['supported'])} supported on this prompt. " + (
+            f"The check on other prompts ({', '.join(checked)}) did not confirm it there." if checked else
+            "Nobody checked it on other prompts, so it may not hold there.")
     elif by["partial"]:
         kind, label = "lead", "A lead, not an answer"
         text = f"{were(by['partial'])} partially supported: the effect appeared, but a safeguard did not hold."

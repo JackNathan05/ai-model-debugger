@@ -66,12 +66,12 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   result depends on whether they really ask the same kind of question. Circuits and pairs cannot be repeated this way.
 - **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely.
 - **Swapping in another prompt's circuit** is compared with 10 random sets of other active features from that same prompt. They match
-  the circuit only loosely, so it is "partially supported" at most (ADR-010 Amendment 2). How often such a set raises the answer
-  has not been measured on the real model yet, so this comparison may turn out too easy or too hard.
+  the circuit only loosely, so it is "partially supported" at most (ADR-010 Amendment 2). This comparison is still weak:
+  in 9 swaps on the real model, none of the 90 random sets raised the answer by 5 points.
 - **Older swaps marked "supported"** were compared with the circuits of 10 other prompts. That was too easy: in 12 swaps, none of
   the 120 other circuits moved the answer by more than 0.3 points.
 - **Several prompts:** each extra prompt needs 4 similar features to compare with. A check on new prompts did not confirm that number:
-  6.5% of random features passed the first test, above the limit of 5% set beforehand. With 9 comparisons it was 6.3%.
+  6.5% of random features passed the first test, above the limit of 5% set beforehand. After the change in the next point it was 1.9%, on 12 other prompts.
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".
@@ -196,16 +196,18 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   two prompts of the same shape.
 - **What would lift it:** many more finished experiments.
 
-### 1.11 The research agent has not been tried on a real model
+### 1.11 The research agent has not been tried with the real Claude
 
 **Source:** ADR-011.
 
-- **Tested so far:** only with a pretend model and a pretend Claude. How often it finds a good answer is not known, nor whether Claude chooses better
-  tests than the app's ranking.
+- **Tested so far:** 8 investigations on Qwen3 0.6B, with tests chosen by the app's ranking. One result was repeated on several prompts, four were found
+  on one prompt only, and three gave no answer. Claude has only been tried as a pretend version, so it is not known whether it chooses better tests.
+- **"Found on this prompt" can say too much.** It also appears when only links between two features were supported, and no single feature was shown
+  to be needed for the answer. Look at which tests were supported.
 - **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
 - **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
-- **What would lift it:** the check with 8 investigations that ADR-011 describes.
+- **What would lift it:** the same 8 investigations with Claude (ADR-011).
 
 ## 2. Models and hardware
 
@@ -317,7 +319,8 @@ be interrupted: the job stops when loading is done. Queued jobs and finished res
 of the worker. The job that was running does not: it is marked failed and is not repeated by itself,
 because it may be what stopped the worker. One experiment can start at most 200 jobs.
 
-- **Not tested yet:** stopping a job on a real GPU. It was tested with the real graph and intervention
+- **Tested on a real GPU:** once, on Qwen3 0.6B (2026-12-27): a running test ended 0.8 seconds after Stop.
+  Stopping while a graph is built was not tried there. Both were tested with the real graph and intervention
   code on a very small model on the processor (stopped at many points; the model gave exactly the same
   numbers afterwards), and in the app with the pretend model.
 - **What it means for you:** after a restart, run only the interrupted job again. If an experiment
