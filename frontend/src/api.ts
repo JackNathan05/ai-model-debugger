@@ -33,6 +33,10 @@ import {
   type HealthResponse,
   type InterveneParams,
   type InterveneResult,
+  type Investigation,
+  type InvestigationDecision,
+  type InvestigationDetail,
+  type InvestigationSetup,
   type JobInfo,
   type JobParams,
   type JobResult,
@@ -366,6 +370,22 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       if (job.status !== "succeeded") throw jobFailure(job);
       return { job, result: await api.getCircuit(job.job_id, cb.signal) };
     },
+
+    /** The research agent (ADR-011). */
+    listInvestigations: (signal?: AbortSignal) => request<{ investigations: Investigation[]; consent: string }>("GET", "/investigations", undefined, signal),
+    getInvestigation: (id: string, signal?: AbortSignal) => request<InvestigationDetail>("GET", `/investigations/${encodeURIComponent(id)}`, undefined, signal),
+    startInvestigation: (body: { question: string; use_claude: boolean; consent: boolean; share_saved: boolean }) =>
+      request<InvestigationDetail>("POST", "/investigations", body),
+    /** Locks the setup and starts. */
+    approveInvestigation: (id: string, setup: InvestigationSetup & { use_rule: boolean }) =>
+      request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/setup`, setup),
+    decideInvestigation: (id: string, body: InvestigationDecision) =>
+      request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/decide`, body),
+    continueInvestigation: (id: string) => request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/continue`),
+    stopInvestigation: (id: string) => request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/stop`),
+    replayInvestigation: (id: string) => request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/replay`),
+    deleteInvestigation: (id: string) => request<void>("DELETE", `/investigations/${encodeURIComponent(id)}`),
+    investigationReportUrl: (id: string, format: "html" | "md") => `${base}/investigations/${encodeURIComponent(id)}/report?format=${format}`,
 
     /** Suggested, approved, dismissed and already-run experiments (ADR-009). */
     listPlans: (experimentId: string, signal?: AbortSignal) =>

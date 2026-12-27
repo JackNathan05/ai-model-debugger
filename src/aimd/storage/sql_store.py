@@ -30,15 +30,24 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, inspect, select, text
+from sqlalchemy import create_engine, event, func, inspect, select, text
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from aimd.contracts import Experiment, ExperimentCreate, ExperimentPlan, ExperimentUpdate, JobInfo, PlanSpec
+from aimd.contracts import (
+    Experiment,
+    ExperimentCreate,
+    ExperimentPlan,
+    ExperimentUpdate,
+    Investigation,
+    InvestigationStep,
+    JobInfo,
+    PlanSpec,
+)
 from aimd.ports import NotFoundError, PlanConflict
-from aimd.storage.models import Base, ExperimentRow, JobRow, PlanRow
+from aimd.storage.models import Base, ExperimentRow, InvestigationRow, InvestigationStepRow, JobRow, PlanRow
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 
@@ -65,6 +74,7 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("experiments", "observed_result", "TEXT"),
     ("experiments", "validation_status", "VARCHAR(16) NOT NULL DEFAULT 'untested'"),
     ("experiment_plans", "confirm_job_ids", "JSON"),
+    ("experiments", "investigation_id", "VARCHAR(36)"),
 ]
 
 
@@ -181,6 +191,7 @@ class SqlExperimentStore:
                 "expected_result": row.expected_result,
                 "observed_result": row.observed_result,
                 "validation_status": row.validation_status or "untested",
+                "investigation_id": row.investigation_id,
             }
         )
 
@@ -229,7 +240,7 @@ class SqlExperimentStore:
 
     # ------------------------------------------------------------------ experiments
 
-    def create_experiment(self, data: ExperimentCreate) -> Experiment:
+    def create_experiment(self, data: ExperimentCreate, investigation_id: str | None = None) -> Experiment:
         row = ExperimentRow(
             id=str(uuid.uuid4()),
             title=data.title,
@@ -242,6 +253,7 @@ class SqlExperimentStore:
             expected_result=data.expected_result,
             observed_result=data.observed_result,
             validation_status=data.validation_status.value,
+            investigation_id=investigation_id,
         )
         with self._tx() as session:
             session.add(row)
@@ -432,6 +444,70 @@ class SqlExperimentStore:
                 row.confirm_job_ids = list(confirm_job_ids)
             session.flush()
             return self._to_plan(row)
+
+    # ------------------------------------------------------------------ investigations
+
+    @staticmethod
+    def _to_investigation(row: InvestigationRow) -> Investigation:
+        return Investigation.model_validate({c.name: getattr(row, c.name) for c in InvestigationRow.__table__.columns})
+
+    @staticmethod
+    def _investigation_row(session: Session, investigation_id: str) -> InvestigationRow:
+        row = session.get(InvestigationRow, investigation_id)
+        if row is None:
+            raise NotFoundError(f"investigation {investigation_id!r} not found")
+        return row
+
+    def create_investigation(self, inv: Investigation) -> Investigation:
+        with self._tx() as session:
+            session.add(InvestigationRow(**{**inv.model_dump(), "created_at": self._next_created_at(),
+                                            "setup": inv.setup.model_dump(mode="json") if inv.setup else None}))
+        return self.get_investigation(inv.id)
+
+    def get_investigation(self, investigation_id: str) -> Investigation:
+        with self._tx() as session:
+            return self._to_investigation(self._investigation_row(session, investigation_id))
+
+    def list_investigations(self, statuses: list[str] | None = None) -> list[Investigation]:
+        stmt = select(InvestigationRow).order_by(InvestigationRow.created_at.desc(), InvestigationRow.id.desc())
+        if statuses is not None:
+            stmt = stmt.where(InvestigationRow.status.in_(statuses))
+        with self._tx() as session:
+            return [self._to_investigation(r) for r in session.scalars(stmt)]
+
+    def update_investigation(self, investigation_id: str, **changes) -> Investigation:
+        with self._tx() as session:
+            row = self._investigation_row(session, investigation_id)
+            for name, value in changes.items():
+                setattr(row, name, value)
+            session.flush()
+            return self._to_investigation(row)
+
+    def delete_investigation(self, investigation_id: str) -> None:
+        with self._tx() as session:
+            session.delete(self._investigation_row(session, investigation_id))
+
+    def add_step(self, investigation_id: str, kind: str, data: dict) -> InvestigationStep:
+        with self._tx() as session:
+            self._investigation_row(session, investigation_id)
+            last = session.scalar(select(func.max(InvestigationStepRow.n)).where(
+                InvestigationStepRow.investigation_id == investigation_id))
+            row = InvestigationStepRow(investigation_id=investigation_id, n=(last or 0) + 1, created_at=_utcnow(), kind=kind, data=data)
+            session.add(row)
+            session.flush()
+            return InvestigationStep(n=row.n, created_at=row.created_at, kind=kind, data=data)
+
+    def list_steps(self, investigation_id: str) -> list[InvestigationStep]:
+        with self._tx() as session:
+            return [InvestigationStep(n=r.n, created_at=r.created_at, kind=r.kind, data=r.data) for r in session.scalars(
+                select(InvestigationStepRow).where(InvestigationStepRow.investigation_id == investigation_id)
+                .order_by(InvestigationStepRow.n))]
+
+    def investigation_experiments(self, investigation_id: str) -> list[Experiment]:
+        with self._tx() as session:
+            return [self._to_experiment(r) for r in session.scalars(
+                select(ExperimentRow).where(ExperimentRow.investigation_id == investigation_id)
+                .order_by(ExperimentRow.created_at, ExperimentRow.id))]
 
     # ------------------------------------------------------------------ results
 

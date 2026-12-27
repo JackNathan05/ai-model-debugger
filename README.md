@@ -30,6 +30,8 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   the output with the original, with matched random controls and an evidence level.
 - **Suggested experiments:** the app proposes tests from a graph, each with a prediction. You approve every one
   before it runs, and the prediction is locked before the result is known.
+- **Investigations:** ask a question in plain words. The app works through the steps above within fixed limits, and you approve
+  the tests in small rounds. Claude can choose the tests, if you agree to what is sent. So far tried only with a pretend model.
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
 
@@ -76,8 +78,8 @@ Without a GPU, `npm --prefix frontend run dev:mock` runs the UI against built-in
 Model weights and transcoders download from Hugging Face on first use. Gated models (Gemma,
 Llama) need you to accept their licenses on Hugging Face and log in with your own token.
 
-Feature descriptions are optional and send a feature's example texts (public corpus text) to
-Anthropic, through the Claude Code CLI or the Anthropic API. See
+Two things can send data to Anthropic, both optional. Investigations with Claude send your question, prompts and results, after
+asking you each time. Feature descriptions send a feature's example texts (public corpus text). Both go through the Claude Code CLI or the Anthropic API. See
 [docs/feature-dictionary.md](docs/feature-dictionary.md).
 
 ## Tests

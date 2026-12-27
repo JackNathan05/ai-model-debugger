@@ -166,9 +166,9 @@ class ClaudeCodeClient:
     def __init__(self, executable: str):
         self.executable = executable
 
-    def complete(self, *, system: str, prompt: str, model: str, schema: dict) -> dict[str, Any]:
+    def complete(self, *, system: str, prompt: str, model: str, schema: dict, effort: str = "low") -> dict[str, Any]:
         cmd = [self.executable, "-p", "--output-format", "json", "--model", model,
-               "--effort", "low", "--system-prompt", system,
+               "--effort", effort, "--system-prompt", system,
                "--json-schema", json.dumps(schema),
                # Labelling needs no tools, MCP servers, project settings or saved sessions.
                "--tools", "", "--strict-mcp-config", "--setting-sources", "",
@@ -231,10 +231,10 @@ def make_client(backend: str | None = None):
 
 
 def ask(client, *, system: str, prompt: str, schema: dict, model: str = DEFAULT_MODEL,
-        what: str = "this feature") -> dict[str, Any]:
+        what: str = "this feature", effort: str = "low", max_tokens: int = 2000) -> dict[str, Any]:
     """One structured answer from Claude: {structured, model (the one that answered), usage, via}."""
     if isinstance(client, ClaudeCodeClient):
-        res = client.complete(system=system, prompt=prompt, model=model, schema=schema)
+        res = client.complete(system=system, prompt=prompt, model=model, schema=schema, effort=effort)
         if res["stop_reason"] == "refusal":
             raise RuntimeError(f"{what}: the model declined to answer")
         if not isinstance(res["structured"], dict):
@@ -245,10 +245,10 @@ def ask(client, *, system: str, prompt: str, schema: dict, model: str = DEFAULT_
     try:
         response = client.beta.messages.create(
             model=model,
-            max_tokens=2000,
+            max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
             betas=[FALLBACK_BETA],
             fallbacks="default",
         )

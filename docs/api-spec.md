@@ -75,6 +75,14 @@ Behavior:
 | POST | `/api/plans/{id}/across` | `{experiment_ids}` | The list, 201: one new suggestion that repeats the test on 5 to 10 prompts. Runs nothing |
 | POST | `/api/plans/{id}/variants` | `{kind: "amplify" \| "other_words"}` | The list, 201: more tests of the same feature |
 | DELETE | `/api/experiments/{id}` | | `{"deleted": true, "experiment_id", "jobs_deleted", "worker_files_deleted"}`. Removes the experiment, its jobs and their stored files. 409 while any of its jobs is queued or running, 404 for unknown experiments (see "Experiment data") |
+| GET | `/api/investigations` | | `{investigations, consent, claude_model}` (see Investigations) |
+| POST | `/api/investigations` | `{question, use_claude, consent, share_saved}` | The investigation, 201. Refused when `use_claude` is set without `consent` |
+| GET | `/api/investigations/{id}` | | The investigation with its steps, tests, limits used, and what it waits for |
+| POST | `/api/investigations/{id}/setup` | the setup, `use_rule?` | Locks the setup and starts. 409 once locked |
+| POST | `/api/investigations/{id}/decide` | `{step}` and one of `approve` (`{plan_id: fingerprint}`), `prompts`, `skip`, `answer`, `do` | Answers what it waits for. 409 if that is no longer the question |
+| POST | `/api/investigations/{id}/continue`, `/stop`, `/replay` | | Goes on after a pause; ends it and its jobs; repeats the same choices without Claude (201) |
+| DELETE | `/api/investigations/{id}` | | 204, once it has ended. Its experiments stay |
+| GET | `/api/investigations/{id}/report` | `?format=html\|md` | Its report |
 | GET | `/api/experiments/{id}/report` | `?format=html\|md` (`html`) | The experiment report as a download (`Content-Disposition: attachment`), built from saved results only |
 | GET | `/api/experiments/{id}/export` | `?activations=true\|false` (`false`) | A zip of the experiment, its jobs, saved results and the report in both formats |
 
@@ -177,6 +185,10 @@ Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Genera
 **`verdict`** (`null` for `known` plans): `{id, label, reasons, conclusion, checks, rival, against_graph}`. `id` is `supported`, `partial`, `not_supported`, `inconclusive` or `invalid`. `checks[].status` is `passed`, `failed`, `partly`, `warning`, `skipped` or `not_possible`. The rules are in `src/aimd/api/verdicts.py`. There is no score, and no request can change a verdict. `tally.verdicts` counts them. `outcome.interaction` compares two features switched off together with the sum of each alone.
 
 **Limits:** 10 waiting, 8 per search, 2 per feature, 20 features per test. There is no way to approve several plans in one call.
+
+### Investigations
+
+Semantics: [ADR-011](../PRD_and_Documentation/ADRs/ADR-011%20Research%20Agent%20Architecture.md). `status` is `running`, `waiting`, `paused`, `stopped` or `finished`. `chooser` is `rule`, `claude` or `replay`. `waiting.kind` is `setup`, `round`, `prompts`, `question` or `wrong_answer`; `waiting.step` must be sent back with the decision. `steps` only grows: every choice with its options and reason, every text sent to Claude, and every job started. `conclusion.kind` (`repeated`, `found`, `lead`, `none`, `not_enough`) follows from the verdicts, and no request can change it. Experiments it makes carry `investigation_id`.
 
 ### Interventions
 

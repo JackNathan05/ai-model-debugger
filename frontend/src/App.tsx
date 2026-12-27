@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, MOCK_MODE, STOP_JOB, api, jobFailure } from "./api";
 import { latestCaptureJob } from "./activations";
 import { InterventionLab } from "./components/InterventionLab";
+import { InvestigationPanel } from "./components/InvestigationPanel";
 import { LabContext, type LabContextValue } from "./components/labContext";
 import { LinkedAnalysis } from "./components/LinkedAnalysis";
 import { ResearchRecord } from "./components/ResearchRecord";
@@ -93,6 +94,7 @@ export default function App() {
   const [error, setError] = useState<unknown>(null);
   const [output, setOutput] = useState<Output | null>(null);
   const [opening, setOpening] = useState(false);
+  const [investigating, setInvestigating] = useState(false);
   const runAbort = useRef<AbortController | null>(null);
 
   // ---- intervention laboratory (per experiment) ----
@@ -319,6 +321,7 @@ export default function App() {
 
   async function openExperiment(id: string) {
     if (running) return;
+    setInvestigating(false);
     setSelectedId(id);
     setOpening(true);
     setError(null);
@@ -353,6 +356,7 @@ export default function App() {
 
   function newExperiment() {
     if (running) return;
+    setInvestigating(false);
     setSelectedId(null);
     setTitle("");
     setOutput(null);
@@ -382,10 +386,17 @@ export default function App() {
           disabled={running}
           onSelect={(id) => void openExperiment(id)}
           onNew={newExperiment}
+          onInvestigate={() => { setInvestigating(true); refreshExperiments(); }}
+          investigating={investigating}
           onRefresh={refreshExperiments}
         />
 
-        <main className="main">
+        {investigating && (
+          <main className="main">
+            <InvestigationPanel registry={registry} onNewExperiment={refreshExperiments} onOpenExperiment={(id) => { refreshExperiments(); void openExperiment(id); }} />
+          </main>
+        )}
+        <main className="main" hidden={investigating}>
           {mode === "exploration" && <WhatNext steps={steps} />}
           <h2 className="panel-title">Prompt &amp; Output</h2>
 

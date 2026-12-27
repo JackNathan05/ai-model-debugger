@@ -1,0 +1,146 @@
+"""The report of an investigation (ADR-011 decision 9). The app writes every number, feature and verdict from saved data.
+Claude's sentences only stand between them, and every result they name is a link to the test it came from."""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from aimd.api import agent_claude as cl
+from aimd.api.agent import Agent, every, last, signature
+from aimd.api.report import OBSERVED, Report, Section, plan_sections, slugify, stamp, tok
+from aimd.contracts import Investigation
+from aimd.ports import NotFoundError
+
+WRITTEN = "Written by Claude, not measured."
+
+
+def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -> list[str]:
+    """What this investigation leaves open. Filled in by the app, never by Claude."""
+    out = []
+    views = [t["view"] for t in tests]
+    if inv.chooser != "claude":
+        out.append("Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.")
+    if any((v.get("verdict") or {}).get("id") == "supported" for v in views) and not any(
+            v["spec"]["template"] == "across" and (v.get("verdict") or {}).get("id") == "supported" for v in views):
+        # That none of them has the feature is a finding, and there is no test that would show it.
+        tried = [s.data["text"] for s in every(steps, "done", what="across") if "prepared" not in s.data["text"]]
+        out.append(" ".join(["Whether any result holds on other prompts: it was not shown.", *dict.fromkeys(tried)]))
+    unsure = [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") in ("inconclusive", "invalid", None)]
+    if unsure:
+        out.append(f"What {', '.join(unsure)} would have shown: {'it' if len(unsure) == 1 else 'they'} could not be judged.")
+    for s in every(steps, "skipped"):
+        out.append(f"One proposed test was not run. {s.data['why']}")
+    if inv.setup is not None and inv.experiment_id is not None:
+        try:
+            left = sum(p.status == "suggested" for p in agent.store.list_plans(inv.experiment_id))
+        except NotFoundError:
+            left = 0
+        if left:
+            out.append(f"What {left} more suggested {'test' if left == 1 else 'tests'} would have shown.")
+        used, limits = agent.used(inv, steps), inv.setup.limits.model_dump()
+        hit = [k for k in ("tests", "jobs", "minutes", "questions") if used[k] >= limits[k]]
+        if hit:
+            out.append(f"What would have followed: the limit of {', '.join(hit)} was reached.")
+        facts = agent.facts(inv, steps, tests)
+        if facts.hidden and inv.chooser == "claude":
+            out.append(f"{facts.hidden} suggested tests were left out because they use your other saved prompts.")
+        if facts.circuit:
+            out.append(f"{facts.circuit['share_unexplained'] * 100:.0f}% of what drives the answer in the graph is not explained by any feature.")
+        weak = {}
+        for t in tests:
+            for f in t["view"]["spec"]["features"][:3]:
+                fact = facts.label(f["layer"], f["feature"])
+                if not fact.label:
+                    weak[f"L{f['layer']}:{f['feature']}"] = "has no description"
+                elif "confirmed" not in fact.label_status and "person" not in fact.label_status and "passed" not in fact.label_status:
+                    weak[f"L{f['layer']}:{f['feature']}"] = f"has a description that is not proven ({fact.label_status})"
+        out += [f"What {name} stands for: it {why}." for name, why in list(weak.items())[:8]]
+    if (s := last(steps, "no_text")) is not None:
+        out.append(f"Claude's explanation was left out, because it broke a rule twice: {s.data['why']}.")
+    return out
+
+
+def linked(sentence: str, refs: dict[str, str]) -> list[tuple[str, str | None]]:
+    """The sentence with each reference replaced by its value; a test links to its section."""
+    out: list[tuple[str, str | None]] = []
+    at = 0
+    for m in cl.REF.finditer(sentence):
+        out.append((sentence[at:m.start()], None))
+        names = re.split(r"\s*[,;]\s*", m.group(1))
+        for i, r in enumerate(names):
+            value = refs.get(r, "")
+            out.append((f"{', ' if i else '('}", None))
+            out.append((f"{r}: {value.split(';')[0] if r[0] == 'T' else value}", r if r[0] == "T" else None))
+        out.append((")", None))
+        at = m.end()
+    return [x for x in [*out, (sentence[at:], None)] if x[0]]
+
+
+def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] | None:
+    """A replay next to the investigation it repeats."""
+    if inv.replay_of is None:
+        return None
+    try:
+        theirs = agent.tests(agent.store.list_steps(inv.replay_of))
+        agent.store.get_investigation(inv.replay_of)
+    except NotFoundError:
+        return None
+    mine = {signature(t["plan"]): t for t in tests}
+    out = []
+    for t in theirs:
+        m = mine.get(signature(t["plan"]))
+        same = None if m is None else (t["view"].get("verdict") or {}).get("id") == (m["view"].get("verdict") or {}).get("id")
+        out.append({"id": t["id"], "hypothesis": t["view"]["spec"]["hypothesis"], "before": cl.test_value(t["view"]),
+                    "now": cl.test_value(m["view"]) if m else "Not repeated", "same": same})
+    return out
+
+
+def build_report(agent: Agent, inv: Investigation, generated_at: datetime) -> Report:
+    steps = agent.store.list_steps(inv.id)
+    tests = agent.tests(steps)
+    c = inv.conclusion or agent._conclusion(inv, steps)
+    top = Section("Conclusion", tag=OBSERVED).add("p", f"{c['label']}. {c['text']}")
+    if c.get("ended"):
+        top.add("p", f"Why it ended: {c['ended']}")
+    top.add("p", f"{c['tests']} {'test was' if c['tests'] == 1 else 'tests were'} finished. All are shown below, whatever their result."
+            + (f" With {c['single']} single-feature {'test' if c['single'] == 1 else 'tests'}, the chance that at least one passes its first run by luck is about "
+               f"{c['luck']}%. The second run at half strength lowers this, but by how much is not known." if c["single"] else ""))
+    sections = [top]
+    text = last(steps, "text")
+    if text is not None:
+        refs = agent.facts(inv, steps, tests).refs()
+        s = Section("What this means")
+        s.add("note", f"{WRITTEN} Each value in brackets was filled in by the app. ({text.data['model']})")
+        for sentence in [*text.data["answer"], *text.data["explanation"]]:
+            s.add("linked", linked(sentence, refs))
+        sections.append(s)
+    sections.append(Section("What we do not know", tag=OBSERVED).add("list", unknowns(agent, inv, steps, tests) or ["Nothing specific was recorded."]))
+    if (rows := compare(agent, inv, tests)) is not None:
+        sections.append(Section("Compared with the first run", tag=OBSERVED).add("table", [
+            [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]]] for r in rows],
+            headers=["Test", "Hypothesis", "Then", "Now", "Same verdict"]))
+    if inv.setup is not None:
+        l, s = inv.setup.load, inv.setup
+        used, limits = agent.used(inv, steps), s.limits.model_dump()
+        sections.append(Section("Setup, locked before the first test", tag=OBSERVED).add("kv", [
+            ("Prompt", s.prompt), ("Answer to explain", tok(s.answer)), ("What counts as an answer", s.criterion),
+            ("Model", f"{l.model_id}, {l.dtype.value}"), ("Features", l.transcoder_set_id)]).add("table", [
+                [k, str(used[k]), str(limits[k])] for k in limits], headers=["Limit", "Used", "Allowed"]))
+    for t in tests:
+        v = t["view"]
+        s = Section(f"{t['id']}: {v['spec']['hypothesis']}", anchor=t["id"], children=plan_sections(v)[2:])
+        s.add("p", cl.test_value(v))
+        sections.append(s)
+    rows = []
+    for s in every(steps, "choice"):
+        by = {"app": "the app", "rule": "the simple rule", "claude": f"Claude ({s.data.get('model')})", "you": "you", "replay": "replay"}[s.data["by"]]
+        does = "; ".join(sorted({a["do"].replace("_", " ") for a in s.data["actions"]}))
+        rows.append([str(s.n), by, does + (f" ({len(s.data['actions'])})" if len(s.data["actions"]) > 1 else ""), s.data["reason"]])
+    record = Section("Every choice", tag=OBSERVED).add("table", rows, headers=["Step", "Chosen by", "Action", "Reason"])
+    if inv.chooser == "claude":
+        record.add("p", "Asking the same question again may lead to other choices, because Claude does not always answer the same way. Replay repeats these.")
+    sections.append(record)
+    chosen = {"rule": "a simple rule", "claude": f"Claude ({cl.MODEL}, prompts {cl.PROMPT_VERSION})", "replay": "saved choices, repeated"}[inv.chooser]
+    return Report(title=f"Investigation: {inv.question}", sections=sections, filename_stem=f"investigation-{slugify(inv.question)}-{inv.id[:8]}", meta=[
+        ("Report generated", stamp(generated_at)), ("Status", inv.status), ("Tests chosen by", chosen), ("Investigation id", inv.id)])

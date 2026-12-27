@@ -196,6 +196,17 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   two prompts of the same shape.
 - **What would lift it:** many more finished experiments.
 
+### 1.11 The research agent has not been tried on a real model
+
+**Source:** ADR-011.
+
+- **Tested so far:** only with a pretend model and a pretend Claude. How often it finds a good answer is not known, nor whether Claude chooses better
+  tests than the app's ranking.
+- **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
+- **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
+  check that the sentence follows from that result. The conclusion itself comes from fixed rules.
+- **What would lift it:** the check with 8 investigations that ADR-011 describes.
+
 ## 2. Models and hardware
 
 ### 2.1 Only the predefined models in the registry can be used
@@ -341,19 +352,22 @@ can't be reached (or has restarted), those jobs are listed as "not fetched" and 
   be incomplete if the worker went away before results were opened. Open each result in the app
   before exporting if in doubt.
 
-### 3.5 Describing a feature sends public corpus text to Anthropic
+### 3.5 Descriptions and investigations with Claude send data to Anthropic
 
 **Source:** `src/aimd/api/dictionary_routes.py` (module note); `src/aimd/dictionary/label.py`;
 [feature-dictionary.md](feature-dictionary.md).
 
 **Describe with Claude** (and the bulk labelling command) sends the feature's top example texts
 from the public Pile-10k corpus to Anthropic, through the Claude Code CLI or the Anthropic API
-(`AIMD_LABELER`). Your prompts are not sent. It is the only feature that sends data off the
-machine, and only when you ask. Each call takes 10–60 s (ADR-005) and counts against your Claude
+(`AIMD_LABELER`). Your prompts are not sent. Each call takes 10–60 s (ADR-005) and counts against your Claude
 plan or API usage.
 
-- **What it means for you:** if you can't send any data to an external service, don't use it; every
-  other feature works without it.
+**Investigations with Claude** (ADR-011) send more: your question, the prompts of that investigation, the model's answers, a summary of the graph,
+feature descriptions and test results. The app asks before each investigation and shows the exact text afterwards. Prompts of your other
+experiments are only sent if you allow it. Nothing else in the app sends data off the machine.
+
+- **What it means for you:** if you can't send any data to an external service, don't use either; every
+  other feature works without them, and investigations also run without Claude.
 
 ### 3.6 Desktop-first; phones are not supported
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Callable, Literal
 
 import pyarrow.parquet as pq
@@ -91,7 +92,7 @@ def _default_labeler(store: DictionaryStore, layer: int, feature: int) -> dict[s
 def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
                               labeler: Labeler | None, worker: WorkerClient,
                               checker: Checker | None = None,
-                              search: DescriptionSearch | None = None) -> None:
+                              search: DescriptionSearch | None = None) -> SimpleNamespace:
     root = Path(root) if root is not None else DEFAULT_DICTIONARY_DIR
     label_fn = labeler or _default_labeler
     check_fn = checker or _default_checker
@@ -306,3 +307,35 @@ def install_dictionary_routes(app: FastAPI, reg: Registry, root: Path | None,
             raise ApiError(404, ErrorCode.not_found,
                            f"L{layer}:{feature} has no examples to describe.")
         return ask_claude(lambda: label_fn(s, layer, feature))
+
+    # -- for the research agent (ADR-011): the same steps, without a click for each --------------
+    def can_describe(set_id: str, layer: int, feature: int) -> bool:
+        try:
+            s = store_for(set_id)
+        except ApiError:
+            return False  # no dictionary for this feature set
+        return s.stats(layer, feature) is not None and not (s.label(layer, feature) or {}).get("label")
+
+    def collect(set_id: str, layer: int, feature: int) -> str | None:
+        """Start collecting its firings. The worker's job id, or None when they are already there."""
+        if collect_firings(set_id, layer, feature)["status"] == "ready":
+            return None
+        return collecting[(set_id, layer, feature)]
+
+    def collected(set_id: str, layer: int, feature: int, job_id: str) -> dict:
+        """The state of that job, also after the API was restarted."""
+        with collect_lock:
+            collecting.setdefault((set_id, layer, feature), job_id)
+            return firings_status(set_id, store_for(set_id), layer, feature)
+
+    def test(set_id: str, layer: int, feature: int, label_id: str) -> dict:
+        return check_fn(store_for(set_id), layer, feature, label_id)
+
+    def cancel(job_id: str) -> None:
+        try:
+            worker.cancel(job_id)
+        except (NotFoundError, WorkerUnavailableError, WorkerRequestError):
+            pass
+
+    return SimpleNamespace(can_describe=can_describe, collect=collect, collected=collected, cancel=cancel, test=test,
+                           describe=lambda set_id, layer, feature: label_fn(store_for(set_id), layer, feature))

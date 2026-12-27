@@ -48,6 +48,7 @@ PAGE = 200
 MAX_SOURCES = 20  # prompts looked at to find whose circuit to put in
 MAX_LISTED = 50  # prompts offered for a check on several prompts
 WAITING = (JobStatus.queued, JobStatus.running)
+HELD = "held"  # in place of a second run's job id: do not start it, its investigation was stopped (ADR-011)
 
 
 def _bad(message: str, hint: str | None = None, status: int = 400) -> ApiError:
@@ -439,6 +440,14 @@ class PlanSupport:
                 raise
         return self.store.get_plan(plan.id)
 
+    def hold(self, plan: ExperimentPlan) -> None:
+        """Do not start second runs that have not started. Running the experiment again by hand lifts this."""
+        with self.lock:
+            plan = self.store.get_plan(plan.id)
+            ids = plan.confirm_job_ids or [""] * len(plan.spec.confirm)
+            if plan.status == "approved" and "" in ids:
+                self.store.set_plan_jobs(plan.id, plan.job_ids, [j or HELD for j in ids])
+
     def move(self, plan: ExperimentPlan, frm: str, to: str, refused: str) -> None:
         try:
             self.store.move_plan(plan.id, frm, to)
@@ -490,6 +499,9 @@ class PlanSupport:
                 out["state"] = "queued" if waiting else "failed"
                 out["message"] = f"The second run could not start{' yet' if waiting else ''}: {exc.error.message}"
                 return
+            if any(plan.confirm_job_ids[i] == HELD for i in due):
+                out["state"], out["message"] = "failed", "It was stopped before its second run."
+                return
             out["confirm_job_ids"] = plan.confirm_job_ids
             jobs = [self._job(plan.confirm_job_ids[i]) for i in due]
             if self._unfinished(jobs, out):
@@ -534,6 +546,7 @@ class PlanSupport:
         out = {**plan.model_dump(mode="json"), "state": plan.status, "message": None, "outcome": None, "verdict": None}
         if plan.status not in ("approved", "known"):
             return out
+        out["confirm_job_ids"] = ["" if j == HELD else j for j in plan.confirm_job_ids]
         jobs = [self._job(j) for j in plan.job_ids]
         jobs += [None] * (len(plan.spec.tests) - len(jobs))  # never started
         if not self._unfinished(jobs, out):

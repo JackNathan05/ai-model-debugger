@@ -79,7 +79,8 @@ MAX_REASONS = 12
 
 @dataclass
 class Block:
-    """One piece of content. kind: p (paragraph), note, kv (key/value rows), table, list, pre."""
+    """One piece of content. kind: p (paragraph), note, kv (key/value rows), table, list, pre, or linked: (text, link) pairs,
+    where a link is the anchor of a section of the same report or None."""
 
     kind: str
     data: Any
@@ -93,6 +94,7 @@ class Section:
     tag: str | None = None
     blocks: list[Block] = field(default_factory=list)
     children: list["Section"] = field(default_factory=list)
+    anchor: str | None = None  # so that a "linked" block can point at it
 
     def add(self, kind: str, data: Any, tag: str | None = None, headers: list[str] | None = None) -> "Section":
         self.blocks.append(Block(kind, data, tag, headers))
@@ -902,6 +904,9 @@ def _block_html(b: Block, section_tag: str | None) -> str:
     tag = _tag_html(b.tag) if b.tag and b.tag != section_tag else ""
     if b.kind == "p":
         return f"<p>{_e(b.data)}{tag}</p>"
+    if b.kind == "linked":
+        inside = "".join('<a href="#{}">{}</a>'.format(_e(link), _e(x)) if link else _e(x) for x, link in b.data)
+        return f"<p>{inside}{tag}</p>"
     if b.kind == "note":
         return f'<div class="note">{_e(b.data)}{tag}</div>'
     if b.kind == "pre":
@@ -920,7 +925,8 @@ def _block_html(b: Block, section_tag: str | None) -> str:
 
 def _section_html(s: Section, level: int) -> str:
     h = f"h{min(level, 4)}"
-    parts = [f"<{h}>{_e(s.title)}{_tag_html(s.tag)}</{h}>"]
+    at = f' id="{_e(s.anchor)}"' if s.anchor else ""
+    parts = [f"<{h}{at}>{_e(s.title)}{_tag_html(s.tag)}</{h}>"]
     parts += [_block_html(b, s.tag) for b in s.blocks]
     parts += [_section_html(c, level + 1) for c in s.children]
     cls = ' class="sub"' if level > 2 else ""
@@ -968,6 +974,8 @@ def _block_md(b: Block, section_tag: str | None) -> str:
     tag = _md_tag(b.tag) if b.tag and b.tag != section_tag else ""
     if b.kind == "p":
         return f"{_m(b.data)}{tag}"
+    if b.kind == "linked":
+        return "".join(f"[{_m(x)}](#{link})" if link else _m(x) for x, link in b.data) + tag
     if b.kind == "note":
         return f"> {_m(b.data)}{tag}"
     if b.kind == "pre":
@@ -985,7 +993,8 @@ def _block_md(b: Block, section_tag: str | None) -> str:
 
 
 def _section_md(s: Section, level: int) -> str:
-    parts = [f"{'#' * min(level, 6)} {_m(s.title)}{_md_tag(s.tag)}"]
+    at = f'<a id="{s.anchor}"></a>\n\n' if s.anchor else ""
+    parts = [f"{at}{'#' * min(level, 6)} {_m(s.title)}{_md_tag(s.tag)}"]
     parts += [_block_md(b, s.tag) for b in s.blocks]
     parts += [_section_md(c, level + 1) for c in s.children]
     return "\n\n".join(parts)

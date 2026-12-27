@@ -17,6 +17,8 @@ from aimd.contracts import (
     ExperimentCreate,
     ExperimentPlan,
     ExperimentUpdate,
+    Investigation,
+    InvestigationStep,
     FitCheckRequest,
     FitCheckResponse,
     JobError,
@@ -49,7 +51,7 @@ class WorkerRequestError(RuntimeError):
 
 @runtime_checkable
 class ExperimentStore(Protocol):
-    def create_experiment(self, data: ExperimentCreate) -> Experiment: ...
+    def create_experiment(self, data: ExperimentCreate, investigation_id: str | None = None) -> Experiment: ...
     def get_experiment(self, experiment_id: str) -> Experiment: ...  # raises NotFoundError
     def list_experiments(self, limit: int = 50, offset: int = 0) -> list[Experiment]: ...  # newest first
     def set_input_token_ids(self, experiment_id: str, token_ids: list[int]) -> Experiment: ...
@@ -87,6 +89,20 @@ class PlanStore(Protocol):
     # Atomic change of status; raises PlanConflict when it is not ``frm`` or the fingerprint differs. Approving
     # stamps approved_at; going back to suggested (nothing could be started) clears it.
     def set_plan_jobs(self, plan_id: str, job_ids: list[str], confirm_job_ids: list[str] | None = None) -> ExperimentPlan: ...
+
+
+@runtime_checkable
+class InvestigationStore(Protocol):
+    """Investigations and their record (ADR-011). Steps can only be added."""
+
+    def create_investigation(self, inv: Investigation) -> Investigation: ...
+    def get_investigation(self, investigation_id: str) -> Investigation: ...  # raises NotFoundError
+    def list_investigations(self, statuses: list[str] | None = None) -> list[Investigation]: ...  # newest first
+    def update_investigation(self, investigation_id: str, **changes) -> Investigation: ...
+    def delete_investigation(self, investigation_id: str) -> None: ...  # its experiments stay
+    def add_step(self, investigation_id: str, kind: str, data: dict) -> InvestigationStep: ...
+    def list_steps(self, investigation_id: str) -> list[InvestigationStep]: ...
+    def investigation_experiments(self, investigation_id: str) -> list[Experiment]: ...  # oldest first
 
 
 @runtime_checkable

@@ -27,7 +27,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted and built, but not yet checked on the real model |
-| | 2.5 Automated research agent | ⬜ | ⬜ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) drafted 2026-12-27, waiting for Jack's decision. The three safety fixes that had to come first are built |
+| | 2.5 Automated research agent | 🟨 | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Tested with a pretend model and a pretend Claude only. Open: a run on the real model and with the real Claude, the check with 8 investigations, and running unattended |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
@@ -758,62 +758,68 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] Stopping a job checked on a real GPU
 
 ### Functional Requirements: Agent Workflow (e.g. "Investigate why the model associates Dallas with Austin")
-- [ ] 1. Identify the relevant model and prompt
-- [ ] 2. Retrieve available interpretability assets
-- [ ] 3. Execute the prompt
-- [ ] 4. Inspect active features
-- [ ] 5. Generate an attribution graph
-- [ ] 6. Identify relevant pathways
-- [ ] 7. Form hypotheses
-- [ ] 8. Generate proposed experiments
-- [ ] 9. Execute approved experiments
-- [ ] 10. Evaluate the results
-- [ ] 11. Produce a final report
+- [x] 1. Identify the relevant model and prompt
+- [x] 2. Retrieve available interpretability assets
+- [x] 3. Execute the prompt
+- [x] 4. Inspect active features
+- [x] 5. Generate an attribution graph
+- [x] 6. Identify relevant pathways
+- [x] 7. Form hypotheses
+- [x] 8. Generate proposed experiments
+- [x] 9. Execute approved experiments
+- [x] 10. Evaluate the results
+- [x] 11. Produce a final report
 
 ### Functional Requirements: Agent Capabilities
-- [ ] Natural-language task interpretation
-- [ ] Tool selection
-- [ ] Experiment planning
-- [ ] Graph analysis
-- [ ] Feature interpretation
-- [ ] Controlled experiment execution
-- [ ] Result evaluation
-- [ ] Report generation
+- [x] Natural-language task interpretation
+- [x] Tool selection
+- [x] Experiment planning
+- [x] Graph analysis
+- [x] Feature interpretation
+- [x] Controlled experiment execution
+- [x] Result evaluation
+- [x] Report generation
 
 ### Functional Requirements: Agent Restrictions
-- [ ] Never fabricates features, activations or attribution values
-- [ ] Never reports an experiment as completed unless it was executed
-- [ ] Distinguishes generated interpretations from measured results
-- [ ] Preserves experiment provenance
-- [ ] Never silently modifies baseline configurations
-- [ ] Exposes uncertainty and incomplete investigations
+- [x] Never fabricates features, activations or attribution values
+- [x] Never reports an experiment as completed unless it was executed
+- [x] Distinguishes generated interpretations from measured results
+- [x] Preserves experiment provenance
+- [x] Never silently modifies baseline configurations
+- [x] Exposes uncertainty and incomplete investigations
 
 ### Deliverables
-- [ ] Research agent
-- [ ] Tool orchestration layer
-- [ ] Agent execution history
-- [ ] Research task interface
-- [ ] Automated research reports
+- [x] Research agent
+- [x] Tool orchestration layer
+- [x] Agent execution history
+- [x] Research task interface
+- [x] Automated research reports
 
 ### Acceptance Criteria
-- [ ] A user can start an investigation in natural language
-- [ ] The agent can complete the supported research workflow
-- [ ] Every reported result links to actual experiment data
-- [ ] The user can inspect each step
-- [ ] The agent can tell when it lacks sufficient information
+- [x] A user can start an investigation in natural language
+- [ ] The agent can complete the supported research workflow (so far only with a pretend model)
+- [x] Every reported result links to actual experiment data
+- [x] The user can inspect each step
+- [x] The agent can tell when it lacks sufficient information
+
+### Still open (ADR-011)
+- [ ] ADR-010 Amendment 2 checked on the real model
+- [ ] The real Claude tried once
+- [ ] 8 investigations on the real model, with Claude and with the simple rule
+- [ ] Running a whole investigation without approval (only after the checks above)
 
 ### 🚦 Decision Gate 2.5: Agent Architecture
-- [ ] 1. Single orchestrator or specialized agents?
-- [ ] 2. Which tools can the agent invoke?
-- [ ] 3. How is execution state maintained?
-- [ ] 4. How are failed experiments retried?
-- [ ] 5. Which operations require approval?
-- [ ] 6. How does the agent avoid circular or redundant investigations?
-- [ ] 7. Should the agent support parallel experiment execution?
-- [ ] **Required outcome:** defined agent architecture with explicit tool permissions, execution boundaries and reproducibility requirements
+- [x] 1. Single orchestrator or specialized agents?
+- [x] 2. Which tools can the agent invoke?
+- [x] 3. How is execution state maintained?
+- [x] 4. How are failed experiments retried?
+- [x] 5. Which operations require approval?
+- [x] 6. How does the agent avoid circular or redundant investigations?
+- [x] 7. Should the agent support parallel experiment execution?
+- [x] **Required outcome:** defined agent architecture with explicit tool permissions, execution boundaries and reproducibility requirements
 
-**Decision:** _drafted 2026-12-27, waiting for Jack_
-**ADR:** [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (proposed)
+**Decision:** accepted 2026-12-27. One loop run by the app; Claude picks from a list; approval by round; fixed limits; everything saved and repeatable
+**ADR:** [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md)
 
 ---
 
@@ -1364,7 +1370,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Circuit definition | 2.2 | [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) (Accepted) | Jack | 2026-12-25 |
 | ✅ | Experiment generation and approval | 2.3 | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted) | Jack | 2026-12-26 |
 | ✅ | Causal evidence standards | 2.4 | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (Accepted) | Jack | 2026-12-26 |
-| ⬜ | Agent autonomy | 2.5 | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (Proposed) | Jack | |
+| ✅ | Agent autonomy | 2.5 | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (Accepted) | Jack | 2026-12-27 |
 | ⬜ | Model abstraction architecture | 3.1 | | | |
 | ⬜ | Feature discovery methodology | 3.2 | | | |
 | ⬜ | Cross-model alignment | 3.4 | | | |

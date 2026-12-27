@@ -718,6 +718,7 @@ class Experiment(BaseModel):
     expected_result: str | None = None
     observed_result: str | None = None
     validation_status: ValidationStatus = ValidationStatus.untested
+    investigation_id: str | None = Field(default=None, description="The investigation that started it (ADR-011); None = a person did")
 
 
 class ExperimentUpdate(BaseModel):
@@ -853,3 +854,62 @@ class ExperimentPlan(BaseModel):
     @classmethod
     def _saved_before_verdicts(cls, v: object) -> object:
         return [] if v is None else v
+
+
+# ---------------------------------------------------------------------------
+# Investigations (ADR-011; owned by the API backend)
+# ---------------------------------------------------------------------------
+
+
+class InvestigationLimits(BaseModel):
+    """Fixed when the setup is approved. Reaching one ends the work with a report."""
+
+    model_config = {"extra": "forbid"}
+
+    tests: int = Field(default=8, ge=1, le=30)
+    jobs: int = Field(default=60, ge=5, le=200)
+    minutes: int = Field(default=60, ge=1, le=600, description="Time the worker spends on its jobs")
+    prompts: int = Field(default=10, ge=1, le=10)
+    questions: int = Field(default=25, ge=3, le=60, description="Questions to Claude")
+
+
+class InvestigationSetup(BaseModel):
+    """What is investigated. Locked once the user approves it."""
+
+    model_config = {"extra": "forbid"}
+
+    prompt: str = Field(min_length=1, max_length=2000)
+    answer: str = Field(min_length=1, max_length=200, description="The output to explain, with its leading space if it has one")
+    load: LoadConfig
+    criterion: str = Field(min_length=1, max_length=1000, description="What would count as an answer, written before any test")
+    limits: InvestigationLimits = InvestigationLimits()
+
+
+InvestigationStatus = Literal["running", "waiting", "paused", "stopped", "finished"]
+Chooser = Literal["rule", "claude", "replay"]
+
+
+class Investigation(BaseModel):
+    id: str
+    created_at: datetime
+    question: str
+    chooser: Chooser
+    share_saved: bool = Field(default=False, description="Claude may also see prompts of earlier experiments")
+    status: InvestigationStatus
+    waiting: dict | None = Field(default=None, description="What the user is asked: {kind, step, ...}")
+    message: str | None = Field(default=None, description="Why it is paused")
+    hint: str | None = None
+    setup: InvestigationSetup | None = None
+    experiment_id: str | None = None
+    conclusion: dict | None = None
+    replay_of: str | None = None
+    finished_at: datetime | None = None
+
+
+class InvestigationStep(BaseModel):
+    """One line of the record. Steps are only ever added."""
+
+    n: int
+    created_at: datetime
+    kind: str
+    data: dict

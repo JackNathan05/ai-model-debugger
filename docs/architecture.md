@@ -68,6 +68,10 @@ flowchart TD
 | `api/plans.py` | Experiment templates, checks, comparing results with the locked prediction. No I/O |
 | `api/verdicts.py` | What a finished experiment means for its hypothesis: fixed rules (ADR-010). No I/O |
 | `api/plan_routes.py` | Suggested experiments: saving, editing, approving and running them (ADR-009) |
+| `api/agent.py` | The research agent (ADR-011): the loop, its limits, stop and restart, the simple rule. All state is in the saved steps |
+| `api/agent_claude.py` | What the agent asks Claude, and the checks on its answers and text |
+| `api/agent_routes.py`, `api/agent_report.py` | Investigations: endpoints and report |
+| `filelock.py` | One program at a time per folder (the worker's queue, the agent) |
 | `api/circuit_routes.py` | Circuits: broad features, test validation, saved circuits and features that repeat across prompts |
 | `api/experiment_routes.py` | Delete, report and export |
 | `api/report.py` | Builds the HTML and Markdown report from saved results |
@@ -104,6 +108,7 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | `components/LinkedAnalysis.tsx`, `ActivationInspector.tsx`, `FeatureExplorer.tsx`, `FeatureDictionary.tsx` | Activations and features, linked by selection |
 | `components/AttributionGraph.tsx` | Cytoscape graph view |
 | `components/PlanPanel.tsx`, `plans.ts` | Suggested experiments: review, approve, results next to the prediction |
+| `components/InvestigationPanel.tsx`, `investigations.ts` | The research agent: setup, rounds, steps, conclusion |
 | `components/CircuitPanel.tsx` | Finding, showing, testing and comparing circuits |
 | `components/InterventionControls.tsx`, `InterventionLab.tsx`, `labContext.ts` | Intervention laboratory |
 | `components/ResearchRecord.tsx`, `ExperimentActions.tsx` | Research record; report, export and delete |
@@ -233,6 +238,7 @@ All under `/api`. Full request and response shapes: [api-spec.md](api-spec.md).
 | Attribution graphs | `GET /experiments/{id}/graphs`, `GET /jobs/{job_id}/graph/neighbours` |
 | Interventions | submitted as `intervene` jobs; `POST /jobs/{job_id}/reproduce` |
 | Feature dictionary | `GET /dictionary/{set}`, `GET /dictionary/{set}/features/{layer}/{feature}`, `GET /dictionary/{set}/labels`, `POST /dictionary/{set}/features/{layer}/{feature}/label` |
+| Investigations | `GET, POST /investigations`, `GET, DELETE /investigations/{id}`, `POST /investigations/{id}/setup`, `/decide`, `/continue`, `/stop`, `/replay`, `GET /investigations/{id}/report` |
 | Reports and export | `GET /experiments/{id}/report?format=html\|md`, `GET /experiments/{id}/export?activations=` |
 
 FastAPI's generated docs are at `http://localhost:8000/docs` while the API runs.

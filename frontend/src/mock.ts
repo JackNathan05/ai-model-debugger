@@ -1151,6 +1151,7 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
     return json(200, list);
   }
+  if (method === "GET" && path === "/api/investigations") return json(200, { investigations: [], consent: "The mock sends nothing to Claude." });
   if (method === "GET" && /^\/api\/experiments\/[^/]+\/plans$/.test(path)) {
     return json(200, { plans: [], tally: { approved: 0, finished: 0, all_met: 0, about_output: 0, level_2: 0, verdicts: {} }, notes: [], max_open: 10 });
   }

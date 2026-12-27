@@ -633,6 +633,93 @@ export interface ExperimentPlan {
   verdict?: PlanVerdict | null;
 }
 
+export interface InvestigationLimits {
+  tests: number;
+  jobs: number;
+  minutes: number;
+  prompts: number;
+  questions: number;
+}
+
+export interface InvestigationSetup {
+  prompt: string;
+  answer: string;
+  load: LoadConfig;
+  /** Written before any test. */
+  criterion: string;
+  limits: InvestigationLimits;
+}
+
+/** One question the research agent works on (ADR-011). */
+export interface Investigation {
+  id: string;
+  created_at: string;
+  question: string;
+  chooser: "rule" | "claude" | "replay";
+  share_saved: boolean;
+  status: "running" | "waiting" | "paused" | "stopped" | "finished";
+  waiting: InvestigationWaiting | null;
+  message: string | null;
+  hint: string | null;
+  setup: InvestigationSetup | null;
+  experiment_id: string | null;
+  /** Its words come from the verdicts, by a fixed rule. */
+  conclusion: { kind: "repeated" | "found" | "lead" | "none" | "not_enough"; label: string; text: string; tests: number; single: number; luck: number; ended?: string | null } | null;
+  replay_of: string | null;
+  finished_at: string | null;
+}
+
+export interface InvestigationWaiting {
+  kind: "setup" | "round" | "prompts" | "question" | "wrong_answer";
+  step?: number;
+  setup?: InvestigationSetup;
+  note?: string;
+  plans?: ExperimentPlan[];
+  prompts?: string[];
+  min?: number;
+  max?: number;
+  text?: string;
+  expected?: string;
+  expected_token_id?: number | null;
+  top?: TokenProb[];
+}
+
+/** Only ever added. Which fields are filled depends on the kind. */
+export interface InvestigationStep {
+  n: number;
+  created_at: string;
+  kind: string;
+  data: {
+    by?: string; reason?: string; why?: string; text?: string; message?: string; label?: string; model?: string;
+    actions?: { do: string }[]; options?: { id: string; text: string }[]; chosen?: string[];
+    open_question?: string; if_true?: string; if_false?: string; purpose?: string; system?: string; prompt?: string;
+    kind?: string; approve?: Record<string, string>; prompts?: string[] | null; skip?: boolean; answer?: string | string[]; explanation?: string[];
+  };
+}
+
+export interface InvestigationDetail extends Investigation {
+  steps: InvestigationStep[];
+  /** ref: T1, T2, ... */
+  tests: (ExperimentPlan & { ref: string })[];
+  used: InvestigationLimits;
+  refs: Record<string, string>;
+  worker_down: boolean;
+  asking: boolean;
+  elsewhere: boolean;
+  experiments: { id: string; prompt: string }[];
+  unknowns: string[];
+  compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null }[] | null;
+}
+
+export interface InvestigationDecision {
+  step: number;
+  approve?: Record<string, string>;
+  prompts?: string[];
+  skip?: boolean;
+  answer?: string;
+  do?: "model" | "expected" | "stop";
+}
+
 export interface PlanPrompt {
   experiment_id: string;
   prompt: string;
@@ -711,6 +798,8 @@ export interface Experiment {
   expected_result?: string | null;
   observed_result?: string | null;
   validation_status?: ValidationStatus;
+  /** The investigation that started it (ADR-011); null = a person did. */
+  investigation_id?: string | null;
 }
 
 /** PRD 9.5: has the experiment's hypothesis held up? */

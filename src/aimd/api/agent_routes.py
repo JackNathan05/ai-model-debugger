@@ -1,0 +1,188 @@
+"""Investigations over HTTP (ADR-011): start, approve, decide, stop, continue, read and report."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import FastAPI, Query, Response
+from pydantic import BaseModel, Field
+
+from aimd.api import agent_claude as cl
+from aimd.api import agent_report
+from aimd.api.agent import ENDED, Agent, every
+from aimd.api.errors import ApiError, not_found
+from aimd.api.report import render_html, render_markdown
+from aimd.contracts import ErrorCode, Investigation, InvestigationSetup
+from aimd.ports import NotFoundError
+from aimd.registry import RegistryError
+
+
+class Start(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    question: str = Field(min_length=3, max_length=2000)
+    use_claude: bool = False
+    consent: bool = Field(default=False, description="The user read what is sent to Claude and agreed (ADR-011 decision 10)")
+    share_saved: bool = Field(default=False, description="Claude may also see prompts of the user's other experiments")
+
+
+class SetupApproval(InvestigationSetup):
+    use_rule: bool = Field(default=False, description="Go on without Claude")
+
+
+class Decision(BaseModel):
+    """The answer to what an investigation waits for. ``step`` names the question, so an old click changes nothing."""
+
+    model_config = {"extra": "forbid"}
+
+    step: int
+    approve: dict[str, str] | None = Field(default=None, description="round: plan id -> fingerprint of the version that was read")
+    prompts: list[str] | None = None
+    skip: bool = False
+    answer: str | None = Field(default=None, max_length=2000)
+    do: Literal["model", "expected", "stop"] | None = None
+
+
+def _bad(message: str, hint: str | None = None, status: int = 409) -> ApiError:
+    return ApiError(status, ErrorCode.invalid_request, message, hint)
+
+
+def install_agent_routes(app: FastAPI, agent: Agent) -> None:
+    store = agent.store
+
+    def get(investigation_id: str) -> Investigation:
+        try:
+            return store.get_investigation(investigation_id)
+        except NotFoundError:
+            raise not_found("investigation", investigation_id) from None
+
+    def view(inv: Investigation) -> dict:
+        steps = store.list_steps(inv.id)
+        tests = agent.tests(steps)
+        waiting = dict(inv.waiting) if inv.waiting else None
+        if waiting and waiting["kind"] == "round":
+            waiting["plans"] = []
+            for plan_id in waiting["plan_ids"]:
+                try:
+                    waiting["plans"].append(agent.plans.view(store.get_plan(plan_id)))
+                except NotFoundError:
+                    pass  # replaced by new suggestions; the round goes on without it
+        refs = agent.facts(inv, steps, tests).refs() if inv.setup else {}
+        compact = [{**s.model_dump(mode="json"), "data": {k: v for k, v in s.data.items() if k != "known"}} for s in steps]
+        return {**inv.model_dump(mode="json"), "waiting": waiting, "steps": compact, "tests": [{**t["view"], "ref": t["id"]} for t in tests],
+                "used": agent.used(inv, steps), "refs": refs, "worker_down": inv.status == "running" and inv.id in agent.down,
+                "asking": inv.id in agent.asking, "elsewhere": agent.elsewhere, "experiments": [{"id": e.id, "prompt": e.prompt} for e in agent.experiments(inv)],
+                "unknowns": agent_report.unknowns(agent, inv, steps, tests) if inv.status in ENDED else [],
+                "compared": agent_report.compare(agent, inv, tests)}
+
+    @app.get("/api/investigations")
+    def listing() -> dict:
+        return {"investigations": [i.model_dump(mode="json") for i in store.list_investigations()], "consent": cl.CONSENT,
+                "claude_model": cl.MODEL}
+
+    @app.post("/api/investigations", status_code=201)
+    def start(body: Start) -> dict:
+        if not body.question.strip():
+            raise _bad("Type a question.", status=422)
+        if body.use_claude and not body.consent:
+            raise _bad("Nothing is sent to Claude before you agree.", "Agree to what is sent, or go on without Claude.", 400)
+        return view(agent.create(body.question.strip(), "claude" if body.use_claude else "rule", body.share_saved and body.use_claude,
+                                 cl.CONSENT if body.use_claude else None))
+
+    @app.get("/api/investigations/{investigation_id}")
+    def read(investigation_id: str) -> dict:
+        return view(get(investigation_id))
+
+    @app.post("/api/investigations/{investigation_id}/setup")
+    def approve_setup(investigation_id: str, body: SetupApproval) -> dict:
+        """Locks the setup and starts. It cannot be changed afterwards."""
+        setup = InvestigationSetup.model_validate(body.model_dump(exclude={"use_rule"}))
+        if not setup.prompt.strip() or not setup.answer.strip() or not setup.criterion.strip():
+            raise _bad("Fill in the prompt, the answer to explain and what would count as an answer.", status=422)
+        try:
+            agent.registry.resolve(setup.load.model_id, setup.load.transcoder_set_id)
+        except RegistryError as exc:
+            raise ApiError(400, ErrorCode.incompatible_assets, str(exc)) from None
+        fit = agent.fits(setup.load)
+        if not fit.fits:
+            raise ApiError(409, ErrorCode.does_not_fit, f"This model needs about {fit.estimated_gb:.1f} GB, and {fit.available_gb:.1f} GB is available.",
+                           " ".join(fit.suggestions) or None)
+        with agent.lock(investigation_id):
+            inv = get(investigation_id)
+            by_hand = inv.status == "paused" and inv.setup is None  # Claude could not be reached
+            if not by_hand and not (inv.status == "waiting" and inv.waiting["kind"] == "setup"):
+                raise _bad("The setup is locked.", "Start a new investigation to change it.")
+            agent.approve_setup(inv, setup, body.use_rule)
+        return view(get(investigation_id))
+
+    @app.post("/api/investigations/{investigation_id}/decide")
+    def decide(investigation_id: str, body: Decision) -> dict:
+        with agent.lock(investigation_id):
+            inv = get(investigation_id)
+            w = inv.waiting
+            if inv.status != "waiting" or w["kind"] == "setup" or w["step"] != body.step:
+                raise _bad("This was already decided.", "Reload the page.")
+            if w["kind"] == "round":
+                if body.approve is None or not set(body.approve) <= set(w["plan_ids"]):
+                    raise _bad("Name the tests to run.", status=422)
+                data = {"approve": body.approve}
+            elif w["kind"] == "prompts":
+                prompts = [] if body.skip else agent.clean_prompts(inv, body.prompts or [])
+                if not body.skip and not w["min"] <= len(prompts) <= w["max"]:
+                    raise _bad(f"Give {w['min']} to {w['max']} different prompts, one per line, or skip this check.", status=422)
+                data = {"prompts": prompts, "skip": body.skip}
+            elif w["kind"] == "question":
+                if not (body.answer or "").strip():
+                    raise _bad("Type an answer.", status=422)
+                data = {"answer": body.answer.strip()}
+            else:
+                if body.do is None or (body.do == "expected" and w["expected_token_id"] is None):
+                    raise _bad("That is not possible here.", status=422)
+                data = {"do": body.do}
+            agent.decide(inv, data)
+        return view(get(investigation_id))
+
+    @app.post("/api/investigations/{investigation_id}/continue")
+    def resume(investigation_id: str) -> dict:
+        get(investigation_id)
+        if not agent.resume(investigation_id):
+            raise _bad("Only a paused investigation can be continued.")
+        return view(get(investigation_id))
+
+    @app.post("/api/investigations/{investigation_id}/stop")
+    def stop(investigation_id: str) -> dict:
+        """Ends it for good. Its running job is stopped and its waiting ones are cancelled."""
+        get(investigation_id)
+        if not agent.stop(investigation_id):
+            raise _bad("It has already ended.")
+        return view(get(investigation_id))
+
+    @app.post("/api/investigations/{investigation_id}/replay", status_code=201)
+    def replay(investigation_id: str) -> dict:
+        """The same setup and choices again, without Claude. Its tests are approved again, round by round."""
+        old = get(investigation_id)
+        if old.status not in ENDED or old.setup is None or not every(store.list_steps(old.id), "result"):
+            raise _bad("Only an ended investigation with at least one test can be repeated.")
+        inv = agent.create(old.question, "replay", replay_of=old.id)
+        agent.approve_setup(inv, old.setup)
+        return view(get(inv.id))
+
+    @app.delete("/api/investigations/{investigation_id}", status_code=204)
+    def delete(investigation_id: str) -> Response:
+        """Removes the question, the steps and what was sent to Claude. Its experiments stay, and are deleted like any other."""
+        with agent.lock(investigation_id):
+            if get(investigation_id).status not in ENDED:
+                raise _bad("Stop it first.")
+            store.delete_investigation(investigation_id)
+        return Response(status_code=204)
+
+    @app.get("/api/investigations/{investigation_id}/report")
+    def report(investigation_id: str, fmt: Literal["html", "md"] = Query("html", alias="format")) -> Response:
+        inv = get(investigation_id)
+        if inv.status not in ENDED:
+            raise _bad("The report is ready when the investigation has ended.")
+        built = agent_report.build_report(agent, inv, datetime.now(timezone.utc))
+        body, media = (render_markdown(built), "text/markdown") if fmt == "md" else (render_html(built), "text/html")
+        return Response(content=body.encode("utf-8"), media_type=f"{media}; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="{built.filename_stem}.{fmt}"'})

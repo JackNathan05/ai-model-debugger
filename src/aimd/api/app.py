@@ -13,6 +13,7 @@ import os
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,12 +51,15 @@ from aimd.contracts import (
 from aimd.fitcheck import check as fit_check
 from aimd.ports import (
     ExperimentStore,
+    InvestigationStore,
     NotFoundError,
     PlanStore,
     WorkerClient,
     WorkerRequestError,
     WorkerUnavailableError,
 )
+from aimd.api.agent import Agent
+from aimd.api.agent_routes import install_agent_routes
 from aimd.api.circuit_routes import CircuitSupport, install_circuit_routes
 from aimd.api.dictionary_routes import Checker, Labeler, install_dictionary_routes
 from aimd.dictionary.search import DescriptionSearch
@@ -140,10 +144,12 @@ def create_app(
     checker: Checker | None = None,
     search: DescriptionSearch | None = None,
     max_jobs: int | None = None,
+    claude: Callable[[], object] | None = None,
 ) -> FastAPI:
     """``ui_dir``: the built UI (default frontend/dist in the repository; see aimd.api.ui).
     ``data_dir``: the data folder, the only place experiment deletion removes worker files from
     (default: the parent of the store's results directory, when it has one).
+    ``claude``: makes the client the research agent asks (default: aimd.dictionary.label.make_client).
     ``max_jobs``: the most jobs one experiment can start (default: AIMD_MAX_JOBS_PER_EXPERIMENT, else 200)."""
     if max_jobs is None:
         max_jobs = int(os.environ.get("AIMD_MAX_JOBS_PER_EXPERIMENT") or MAX_JOBS)
@@ -171,7 +177,7 @@ def create_app(
     app.state.store = store
     app.state.worker = worker
     app.state.registry = reg
-    install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker, search)
+    features = install_dictionary_routes(app, reg, dictionary_root, labeler, worker, checker, search)
     install_graph_routes(app, store)
     interventions = InterventionSupport(store, reg, dictionary_root, lambda job_id: _load_result(job_id))
     circuits = CircuitSupport(store, lambda job_id: _load_result(job_id), interventions._dictionary)
@@ -430,6 +436,14 @@ def create_app(
         store.save_job(updated)
         return updated
 
+    agent: Agent | None = None
+    if plans is not None and isinstance(store, InvestigationStore):
+        agent = Agent(store, plans, submit=_submit, refresh=_refresh, load_result=lambda job_id: _load_result(job_id), cancel=cancel_job,
+                      ping=_capabilities, fits=lambda load: fit_check(reg, load, _capabilities(), JobType.attribute), registry=reg,
+                      features=features, make_client=claude, lock_file=data_dir / "agent.lock" if data_dir else None)
+        app.state.agent = agent
+        install_agent_routes(app, agent)
+
     @app.get("/api/jobs/{job_id}/result")
     def get_result(job_id: str) -> dict:
         return _load_result(job_id)
@@ -533,4 +547,6 @@ def create_app(
             raise ApiError(status, exc.error.code, exc.error.message, exc.error.hint) from None
 
     install_ui(app, ui_dir)  # last: the UI never shadows an API route
+    if agent is not None:
+        agent.start()  # goes on with what was running before a restart
     return app

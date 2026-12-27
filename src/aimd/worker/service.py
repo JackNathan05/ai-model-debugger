@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from aimd.filelock import FileLock
 from aimd.contracts import ErrorCode, JobError, JobInfo, JobRequest, JobStatus, JobType
 from aimd.worker import JobFailure, JobStopped, Progress, Runtime
 
@@ -64,23 +65,10 @@ class JobFolder:
     def __init__(self, path: Path):
         self.path = Path(path)
         self.path.mkdir(parents=True, exist_ok=True)
-        self._lock_file = open(self.path / "lock", "a+b")
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                self._lock_file.seek(0)
-                msvcrt.locking(self._lock_file.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(self._lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            self._lock_file.close()
-            raise
+        self._lock = FileLock(self.path / "lock")
 
     def close(self) -> None:
-        self._lock_file.close()  # also releases the lock
+        self._lock.close()
 
     def _write(self, name: str, data: dict) -> None:
         tmp = self.path / f"{name}.tmp"

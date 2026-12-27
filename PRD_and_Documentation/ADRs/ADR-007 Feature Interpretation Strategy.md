@@ -216,7 +216,7 @@ about rare features.
 - Each tested feature costs two Claude calls instead of one.
 - The feature panel gains the test result, the texts the description got wrong, and the
   confirm / correct / reject buttons.
-- Only public corpus text goes to Anthropic, as before (PRD §10.6).
+- Only public corpus text goes to Anthropic, as before (PRD §10.6). ADR-011 (2026-12-27) allows more inside an investigation, after the user agrees.
 
 ## Revisit If
 

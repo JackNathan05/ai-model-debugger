@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -70,6 +70,7 @@ class ExperimentRow(Base):
     validation_status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="untested", server_default="untested"
     )
+    investigation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # ADR-011
 
 
 class JobRow(Base):
@@ -110,3 +111,38 @@ class PlanRow(Base):
     approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     job_ids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     confirm_job_ids: Mapped[list[str] | None] = mapped_column(NullableJSON, nullable=True)
+
+
+class InvestigationRow(Base):
+    """One question the agent works on (ADR-011)."""
+
+    __tablename__ = "investigations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    chooser: Mapped[str] = mapped_column(String(16), nullable=False)
+    share_saved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    waiting: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    setup: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+    experiment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    conclusion: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+    replay_of: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class InvestigationStepRow(Base):
+    """The record of an investigation. Rows are only added, never changed."""
+
+    __tablename__ = "investigation_steps"
+
+    investigation_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("investigations.id", ondelete="CASCADE"), primary_key=True
+    )
+    n: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)

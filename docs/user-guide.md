@@ -44,6 +44,7 @@ real model.
 
 - **Left:** your saved experiments, newest first. Click one to reopen it exactly as you left
   it.
+- **Investigations** (button on the left): let the app work on a question. See section 4.
 - **Right:** the open experiment, top to bottom:
   1. **Prompt & Output**: the prompt, settings and the model's answer.
   2. **Activation inspector**: which features fire at each token and layer.
@@ -190,6 +191,29 @@ The panel counts failures along with passes, because the more ideas you test, th
 question. Each needs an attribution graph on the same model. The result counts as robust when at least 4 of 5 support it.
 Each of those prompts needs at least 4 similar features to compare with.
 
+### Investigations
+
+Click **Investigations** to let the app work on a question by itself, within limits you set.
+
+1. Type your question. Choose who picks the tests: the app's ranking (nothing is sent anywhere) or Claude (you see what is sent and must agree).
+2. Check the setup: the prompt, the answer to explain, what would count as an answer, and the limits. Approving locks it.
+3. The app runs the prompt, graph and circuit. Then it proposes up to 4 tests at a time. Untick what you do not want and approve the rest.
+4. If a test of one feature is supported, it asks for 5 to 9 other prompts, to see whether the result holds there. You can skip this.
+5. At the end you get a conclusion, a list of what is still unknown, and a report.
+
+**Stop** ends it at any time and stops the running job. You can close the browser: it goes on until it needs you. After a restart it continues by itself.
+**Every step** shows each choice, its reason, and the exact text sent to Claude. **Repeat the same tests** runs them again without Claude.
+
+| Conclusion | What it means |
+|---|---|
+| Repeated on several prompts | A test was supported, also on most of the other prompts |
+| Found on this prompt | A test was supported here. It may not hold elsewhere |
+| A lead, not an answer | Only partly supported |
+| No answer found | No test supported anything |
+| Not enough information | It ended early, or the app has no test for this question |
+
+These words come from fixed rules, not from Claude. Many investigations will end without an answer.
+
 ## 5. Reports, export and deleting
 
 At the bottom of an open experiment:
@@ -204,7 +228,8 @@ At the bottom of an open experiment:
 
 Experiments are stored in the API's data folder on your computer. Nothing is uploaded
 anywhere. The exceptions are **Describe with Claude** and **Test**, which send example texts
-(public corpus text, not your prompts) and the description to Anthropic.
+(public corpus text, not your prompts) and the description to Anthropic, and
+**investigations with Claude**, which send your question, prompts and results after you agree.
 
 ## 6. When something goes wrong
 

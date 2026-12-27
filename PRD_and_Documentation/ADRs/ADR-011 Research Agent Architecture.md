@@ -1,6 +1,6 @@
 # ADR-011: Research Agent Architecture
 
-**Status:** Proposed (draft for Jack, 2026-12-27)
+**Status:** Accepted (Jack, 2026-12-27), with all three points under "Decided by Jack" as proposed
 **Date:** 2026-12-27
 **Decision gate:** DG 2.5 (Agent Architecture)
 **Owner:** Jack
@@ -14,7 +14,7 @@
 - **The app is in charge, and Claude only chooses.** At each step the app lists what is possible, and Claude picks from
   that list and says why. It cannot invent a feature, a test or a number.
 - Every investigation has fixed limits, can be stopped at any moment, and shows each step.
-- **Three choices need your decision.** They are listed under "For Jack to decide" near the end.
+- Steps 1 to 3 of the build order are built and tested with a pretend model. See "What is built" near the end.
 
 ## Problem
 
@@ -273,12 +273,28 @@ No. There is one GPU, and each result should inform the next choice. Within a ro
 - One investigation is stopped and one is interrupted by a restart. Both leave nothing running, and no job runs twice.
 - The same 8 with the simple rule instead of Claude. If Claude does not answer more of them, the app says so and uses the rule by default.
 
-## For Jack to decide
+## Decided by Jack (2026-12-27)
 
-1. **Sending your prompts to Claude.** Is it OK, with a question before each investigation? If not, only the simple rule can be built.
-2. **Approval.** By round as the default, with "run the whole investigation" as a choice? Or by round only, leaving the rest to Level 3? Or one click for
-   every test, as today?
-3. **Limits.** Are 8 tests, 60 jobs and 60 minutes a good start?
+1. **Sending prompts to Claude:** yes, for investigations only. The app asks before each one.
+2. **Approval:** by round as the default. Running a whole investigation without approval becomes a choice, after the two real-model checks above.
+3. **Limits:** 8 tests, 60 jobs, 60 minutes, 10 prompts and 25 questions to Claude.
+
+## What is built (2026-12-27)
+
+Steps 1 to 3 of the build order. They are tested with a pretend model and a pretend Claude, which includes stopping the API after nearly every
+saved step: no job ran twice.
+
+- **The first steps are fixed.** The app runs the prompt, graph, circuit and suggestions itself, so Claude is only asked once there is a real choice.
+- **Setup without Claude:** you fill in the prompt and answer yourself.
+- **Two copies of the app on the same data:** only one drives the investigations.
+- **After Stop,** a second run that was still due does not start by itself.
+- **Checking numbers in Claude's text:** no digits and no number words at all outside a reference. This is stricter than decided, and simpler to check.
+
+**Not done yet**
+- Nothing has run on a real model, and the real Claude has not been asked.
+- The check with 8 investigations. Until then it is not known whether Claude chooses better than the simple rule. The simple rule is preselected.
+- Running unattended (step 4). It is not in the app.
+- **Known gap:** if the API stops in the instant between the worker accepting a job and the API saving it, that job can run a second time.
 
 ## Revisit If
 
