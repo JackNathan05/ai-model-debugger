@@ -13,7 +13,10 @@ Experiments, results and reports are saved on your PC; only the model runs in th
 on demand in us-central1; check the
 [Compute Engine GPU pricing page](https://cloud.google.com/compute/gpus-pricing) for current
 rates. The 100 GB boot disk adds a few cents a day while the VM exists. The full run should take
-1–2 hours, including about 15 minutes of downloads, so about $1–3, within AI Pro's $10 a month.
+2–3 hours, including setup and about 15 minutes of downloads, so about $1–3, within AI Pro's $10 a month.
+
+**Checked 2026-12-26 against Google's pages, but not yet run on a real VM.** Google's credit pages don't name GPUs as
+included or excluded. After the first hour, open Billing → Reports and check that the credit is paying.
 
 **Who does what:** you do every step that involves your Google account, billing, quota and your
 Hugging Face token. Nothing here needs a password or token to be shared with anyone, Claude included.
@@ -25,10 +28,12 @@ float32 with lazy transcoders, so the L4's 24 GB has plenty of headroom.
 
 ## Part A — one-time setup (free; allow a day for quota approval)
 
-1. **Activate the Cloud credits.** Go to the Google Developer Program profile
-   (developers.google.com/profile), open *Benefits*, and claim the Google Cloud credits. This
-   attaches them to a Cloud billing account (it may ask you to create one with a card).
-   Credits are used before the card is charged.
+1. **Claim the credits.** Sign in with your Google AI Pro account at https://me.developers.google.com/benefits,
+   claim the Google Cloud credit and pick (or create) a billing account. It needs a card on file. Tick
+   *Always use this billing account* so each month's $10 is added by itself. Each credit lasts one year. A
+   family member on a shared plan can't claim it.
+   **If the billing account is a Free Trial account, upgrade it to a paid account** (Billing → *Upgrade*). Free
+   Trial accounts can't use GPUs or ask for GPU quota. After upgrading, anything above your credits is charged to the card.
 2. **Create a project** in the [Cloud console](https://console.cloud.google.com/), e.g.
    `aimd-gpu`, and link it to the billing account that holds the credits.
 3. **Set a budget alert:** Billing → *Budgets & alerts* → create a budget of $10 for this
@@ -43,8 +48,8 @@ float32 with lazy transcoders, so the L4's 24 GB has plenty of headroom.
 
    Give a short reason, e.g. "Running a 2B-parameter model for interpretability research, one GPU
    for a few hours." Approval usually takes minutes to a day; you'll get an email.
-6. **Install the gcloud CLI** on Windows: https://cloud.google.com/sdk/docs/install. Then
-   run the following, signing in with the account that owns the project and choosing the
+6. **Install the gcloud CLI** on Windows: https://cloud.google.com/sdk/docs/install. Open a new
+   PowerShell window, then run the following, signing in with the account that owns the project and choosing the
    project and the default zone `us-central1-a`:
    ```powershell
    gcloud init
@@ -58,14 +63,14 @@ float32 with lazy transcoders, so the L4's 24 GB has plenty of headroom.
 
 ### 1. Create the VM
 
-Find the current Deep Learning VM image family (it comes with NVIDIA drivers and Docker):
 ```powershell
-gcloud compute images list --project deeplearning-platform-release --filter="family~^common-cu12.*ubuntu-2204" --format="value(family)"
+gcloud compute instances create aimd-worker --zone us-central1-a --machine-type g2-standard-8 --maintenance-policy TERMINATE --image-project ubuntu-os-cloud --image-family ubuntu-2404-lts-amd64 --boot-disk-size 100GB --boot-disk-type pd-balanced --max-run-duration 4h --instance-termination-action DELETE
 ```
-Pick the newest family, e.g. `common-cu129-ubuntu-2204-nvidia-580`, and create the VM:
-```powershell
-gcloud compute instances create aimd-worker --zone us-central1-a --machine-type g2-standard-8 --accelerator type=nvidia-l4,count=1 --maintenance-policy TERMINATE --image-project deeplearning-platform-release --image-family <FAMILY> --boot-disk-size 100GB --metadata install-nvidia-driver=True
-```
+- The L4 comes with the `g2` machine type. Google's Deep Learning VM images can't be used with it, so step 3
+  installs the driver on plain Ubuntu.
+- **Safety net:** `--max-run-duration 4h` makes Google delete the VM after 4 hours, even if you forget it. That
+  caps a run at about $3.50. The files on the VM are deleted with it.
+
 If it reports no L4 capacity in that zone, try `us-central1-b` or `us-central1-c` (same quota region).
 
 ### 2. Connect with a tunnel to the worker port
@@ -76,23 +81,36 @@ gcloud compute ssh aimd-worker --zone us-central1-a -- -L 8001:localhost:8001
 This opens a shell on the VM and forwards your PC's port 8001 to the worker. Keep this window
 open for the whole run. The first connection creates an SSH key; accept the defaults.
 
-### 3. On the VM: check the GPU, then start the worker
+### 3. On the VM: install the driver and Docker, then start the worker
 
+Install the NVIDIA driver, then restart the VM (5 to 10 minutes):
+```bash
+curl -L https://storage.googleapis.com/compute-gpu-installation-us/installer/latest/cuda_installer.pyz --output cuda_installer.pyz
+sudo python3 cuda_installer.pyz install_driver
+sudo reboot
+```
+The window disconnects. Wait a minute, run the step 2 command again, then install Docker with GPU support:
 ```bash
 nvidia-smi                                   # should list an NVIDIA L4
+sudo apt-get update && sudo apt-get install -y docker.io
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -sL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
 sudo docker run --rm --gpus all ubuntu nvidia-smi   # Docker can see the GPU
+```
+Start the worker:
+```bash
 read -rs HF_TOKEN && export HF_TOKEN         # paste your HF token; nothing is shown or saved to history
 sudo docker run -d --name aimd-worker --gpus all \
   -e HF_TOKEN="$HF_TOKEN" \
   -v aimd-cache:/cache -v aimd-data:/app/data \
   -p 127.0.0.1:8001:8001 \
-  ghcr.io/jacknathan05/aimd-worker:<COMMIT_SHA>
+  ghcr.io/jacknathan05/aimd-worker:e14ff020490bd694872281384d624b9b7d51ab4b
 sudo docker logs -f aimd-worker              # wait for "Uvicorn running", then Ctrl+C
 ```
-- Use the commit SHA you're told to use (the commit with this runbook, or newer) so the results
-  trace back to exact code. `:latest` also works.
-- If the first `nvidia-smi` fails, the driver may still be installing on first boot. Wait two
-  minutes and try again.
+- The long tag is the exact code version, so results can be traced back to it.
+- If `nvidia-smi` fails after the restart, run the `install_driver` line again and restart once more.
 - The worker has no authentication. `-p 127.0.0.1:8001:8001` keeps it off the internet; never
   open port 8001 in the firewall.
 
