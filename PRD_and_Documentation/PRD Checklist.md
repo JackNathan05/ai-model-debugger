@@ -27,7 +27,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted and built, but not yet checked on the real model |
-| | 2.5 Automated research agent | ⬜ | ⬜ | |
+| | 2.5 Automated research agent | ⬜ | ⬜ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) drafted 2026-12-27, waiting for Jack's decision. The three safety fixes that had to come first are built |
 | | 2.6 Research workspace & reporting | ⬜ | ⬜ | |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
@@ -812,8 +812,8 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] 7. Should the agent support parallel experiment execution?
 - [ ] **Required outcome:** defined agent architecture with explicit tool permissions, execution boundaries and reproducibility requirements
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _drafted 2026-12-27, waiting for Jack_
+**ADR:** [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (proposed)
 
 ---
 
@@ -1364,7 +1364,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Circuit definition | 2.2 | [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) (Accepted) | Jack | 2026-12-25 |
 | ✅ | Experiment generation and approval | 2.3 | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted) | Jack | 2026-12-26 |
 | ✅ | Causal evidence standards | 2.4 | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (Accepted) | Jack | 2026-12-26 |
-| ⬜ | Agent autonomy | 2.5 | | | |
+| ⬜ | Agent autonomy | 2.5 | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (Proposed) | Jack | |
 | ⬜ | Model abstraction architecture | 3.1 | | | |
 | ⬜ | Feature discovery methodology | 3.2 | | | |
 | ⬜ | Cross-model alignment | 3.4 | | | |
