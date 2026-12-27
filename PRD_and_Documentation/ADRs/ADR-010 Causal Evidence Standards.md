@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26)
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 is proposed, not accepted
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -255,6 +255,76 @@ not independent, and one small model is not many. Data: `experiments/results/ver
 6. **The graph was often wrong about direction:** 15 of 87 results went at least 1 point against it.
 
 Findings 4 and 5 suggest changing the rules for swaps and for several prompts. Neither is changed here.
+
+## Amendment 1 (PROPOSED 2026-12-26, not accepted): rules for several prompts and for swaps
+
+**Nothing here is built.** The check above showed two rules that good results cannot pass. This changes only those two.
+
+### A. Several prompts: fewer comparisons on each prompt
+
+**Problem.** Every prompt needs 10 similar features to compare with. Most prompts had 4 to 9, so "supported" was out of reach,
+although the answer fell by 9 to 33 points on every prompt.
+
+**Evidence** (`experiments/control_luck.py`, 74 saved single-feature tests, 730 controls). How often a random feature passes the first test:
+
+| Compared with | 3 others | 4 | 5 | 6 | 8 | 9 |
+|---|---|---|---|---|---|---|
+| Passes by luck | 3.8% | 3.7% | 3.6% | 3.6% | 3.6% | 3.7% |
+
+The number of comparisons hardly matters. What stops random features is the 5-point change: only 4.0% of them reach it.
+
+| Option | For | Against |
+|---|---|---|
+| 1. Keep 10 on every prompt | Nothing changes | "Supported" stays almost impossible |
+| **2. At least 4 on each prompt, and it must beat all of them (recommended)** | Matches the evidence. Every prompt still has its own comparison | Fewer comparisons on some prompts |
+| 3. Count all prompts' comparisons together | Easy to reach 10 | One prompt with many comparisons could hide one with none |
+
+**Proposed rule.** On each extra prompt: 4 or more similar features, with a larger effect than all of them, plus everything required today (5 points, both
+attention modes, half strength). The first prompt still needs all 10. Still 5 or more prompts, and 4 in 5 must be supported.
+The verdict states how many comparisons each prompt had.
+
+**What it would have done.** All four checks would have become "supported": one on 6 of 6 prompts, three on 5 of 6.
+
+**Weak point.** I chose 4 after seeing these results, and 4 is the lowest number that occurred. With 5, three of the four would still fail.
+So these four checks cannot count as evidence for the rule.
+
+### B. Swaps: compare with other circuits instead of half strength
+
+**Problem.** All six swaps that worked failed at half strength. They kept between 0% and 24% of their effect, and 25% is needed. Swapping half of a
+circuit leaves the model with half of each answer, so this says little about whether the full swap is real.
+
+**What is missing** is a comparison. Today nothing rules out "putting in any circuit would do this".
+
+| Option | For | Against |
+|---|---|---|
+| 1. Keep half strength | Nothing changes | Fails every swap, so it cannot tell good from bad |
+| 2. Only drop it | Simple | Leaves no safeguard against the other explanation |
+| **3. Put in the circuits of other prompts instead (recommended)** | Tests the other explanation directly, with edits of the same kind | Needs more saved prompts of the same shape. Slower |
+
+**Proposed rule.** To test whether the France circuit brings out "Paris" on the Germany prompt, also put in the circuits of Japan, Spain, Italy
+and so on, and measure "Paris" each time. The right circuit must raise it more than every other one.
+
+| Other circuits available | Highest verdict |
+|---|---|
+| 10 | Supported, the same number as for single features |
+| 3 to 9 | Partially supported |
+| Fewer than 3 | Partially supported, marked "no comparison possible" |
+
+The half-strength run still happens and is shown, but does not count.
+
+**What it would have done.** Not known: the other circuits were not tried. All six would stay "partially supported" in any case, because at
+most five other circuits were available.
+
+### C. Correct the note about luck
+
+The app says about 1 in 40 random features pass by luck. With the larger sample it is about 1 in 27 (3.7%). The note would say that.
+
+### How it would be introduced
+
+- **Only new experiments use the new rules.** Finished ones keep their verdict, because their predictions were locked under the old rules.
+- **Check before relying on it:** repeat both tests on a new kind of question, for example "The language spoken in X is", with the
+  rules fixed beforehand. For swaps this includes one example with 10 other circuits, so 12 prompts.
+- **Revisit** the number 4 if a feature with no real role passes on several prompts.
 
 ## Revisit If
 
