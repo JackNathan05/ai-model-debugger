@@ -200,10 +200,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 **Source:** ADR-011.
 
-- **Tested so far:** 8 investigations on Qwen3 0.6B, with tests chosen by the app's ranking. One result was repeated on several prompts, four were found
-  on one prompt only, and three gave no answer. Claude has only been tried as a pretend version, so it is not known whether it chooses better tests.
-- **"Found on this prompt" can say too much.** It also appears when only links between two features were supported, and no single feature was shown
-  to be needed for the answer. Look at which tests were supported.
+- **Tested so far:** 8 investigations on Qwen3 0.6B, with tests chosen by the app's ranking. One result was repeated on several prompts, two were found
+  on one prompt only, two gave only a lead, and three gave no answer. Claude has only been tried as a pretend version, so it is not known whether it chooses better tests.
 - **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
 - **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.

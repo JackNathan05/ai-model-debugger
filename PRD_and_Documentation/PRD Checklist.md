@@ -807,7 +807,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] The real Claude tried once
 - [x] 8 investigations on the real model with the simple rule (2026-12-27; the one on refusals did not test what it was meant to)
 - [ ] The same 8 with Claude
-- [ ] Decide whether links between features alone may count as "Found on this prompt" (ADR-011, "Checked on the real model")
+- [x] Links between features alone no longer count as "Found on this prompt" (decided by Jack, 2026-12-27)
 - [ ] Running a whole investigation without approval (only after the checks above)
 
 ### 🚦 Decision Gate 2.5: Agent Architecture

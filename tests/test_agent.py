@@ -646,6 +646,19 @@ def test_the_words_of_the_conclusion_come_from_the_verdicts():
     assert ag.conclude([t(i, "not_supported") for i in range(8)])["luck"] == 30
 
 
+def test_a_link_between_features_is_not_an_answer():
+    def t(i, verdict, template):
+        return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "spec": {"template": template}}}
+    link = t(1, "supported", "contributes")
+    alone = ag.conclude([link])
+    assert alone["kind"] == "lead" and alone["text"].startswith("T1 was supported, but only for a link") and "partially" not in alone["text"]
+    both = ag.conclude([link, t(2, "partial", "circuit"), t(3, "not_supported", "needed")])
+    assert both["kind"] == "lead" and "T2 was partially supported" in both["text"]
+    for template in ("needed", "together", "direct"):
+        found = ag.conclude([link, t(2, "supported", template)])
+        assert found["kind"] == "found" and found["text"].startswith("T2 was supported on this prompt.") and "T1 was also supported" in found["text"]
+
+
 def test_the_schemas_use_only_what_structured_outputs_allow(w):
     f = cl.Facts("q", ag.InvestigationSetup.model_validate(w.setup()), [], None, None, None, [])
     for q in (cl.setup_question("q", ["a"]), cl.choice_question(f, [{"id": "FINISH", "text": "x"}]), cl.text_question(f, {"label": "a", "text": "b"})):

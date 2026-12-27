@@ -206,7 +206,8 @@ Two new tables: `investigations` (question, setup, limits, status, conclusion) a
 ### 8. Luck becomes a rule (required by ADR-010)
 
 - The report always says how many tests were run and shows all of them, including the failed ones.
-- **"Found on this prompt":** a test was supported. The report adds the chance that at least one of that many tests passes by luck, for example "about 30% for
+- **"Found on this prompt":** a test on the answer itself was supported. A supported link between two features ("A raises B") is only a lead
+  (made stricter by Jack, 2026-12-27, after the check on the real model). The report adds the chance that at least one of that many tests passes by luck, for example "about 30% for
   8 single-feature tests, before the second run".
 - **"Repeated":** only if the check on several prompts is also supported. Only this may be the main conclusion without a warning.
 - Anything else is "a lead" or "no answer found". The app picks these words from the verdicts. Claude cannot.
@@ -316,7 +317,8 @@ Qwen3 0.6B on a rented GPU. The app's own ranking chose the tests, and Claude wa
 - **Restart:** the API was stopped during a test and started again. The investigation went on by itself, and no job ran twice.
 - **Not really tested:** a question outside the kinds of test. The refusal question ended earlier, because the model did not give the expected answer.
 - **Found: "Found on this prompt" can say too much.** For Portugal and Michael Jordan, only tests of the kind "feature A raises feature B" were supported. No single feature was shown
-  to be needed for the answer. Such a result does not answer the question. Whether it may still count as "found" is open.
+  to be needed for the answer. Such a result does not answer the question. Jack decided on the same day that it only counts as "A lead, not an answer". The table shows the
+  conclusions from before that change: with the new rule these two become leads, and the other six stay the same.
 - **Fixed:** the conclusion said "not repeated on other prompts" even when a check on other prompts had been run and failed. It now says which check did not confirm it.
 
 ## Revisit If

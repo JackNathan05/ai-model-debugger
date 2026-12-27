@@ -207,8 +207,8 @@ Click **Investigations** to let the app work on a question by itself, within lim
 | Conclusion | What it means |
 |---|---|
 | Repeated on several prompts | A test was supported, also on most of the other prompts |
-| Found on this prompt | A test was supported here. It may not hold elsewhere |
-| A lead, not an answer | Only partly supported |
+| Found on this prompt | A test on the answer itself was supported here. It may not hold elsewhere |
+| A lead, not an answer | Only partly supported, or only a link between two features was supported |
 | No answer found | No test supported anything |
 | Not enough information | It ended early, or the app has no test for this question |
 

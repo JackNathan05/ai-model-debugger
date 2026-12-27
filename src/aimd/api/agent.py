@@ -109,6 +109,8 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False)
     singles = sum(t["view"]["spec"]["template"] in verdicts.SINGLE for t, _ in done)
     by = {k: [t["id"] for t, v in done if v == k] for k in verdicts.LABELS}
     repeated = [t["id"] for t, v in done if v == "supported" and t["view"]["spec"]["template"] == "across"]
+    links = [t["id"] for t, v in done if v == "supported" and t["view"]["spec"]["template"] == "contributes"]
+    answers = [i for i in by["supported"] if i not in links]  # a link between two features says nothing about the answer
     if ended or gave_up or not done:
         kind, label = "not_enough", "Not enough information"
         text = ended or ("The kinds of test this app has cannot settle this question." if gave_up else "No test was finished.")
@@ -117,15 +119,19 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False)
     elif repeated:
         kind, label = "repeated", "Repeated on several prompts"
         text = f"{', '.join(repeated)}: the same feature is needed on most of the prompts chosen before the test."
-    elif by["supported"]:
+    elif answers:
         kind, label = "found", "Found on this prompt"
         checked = [t["id"] for t, _ in done if t["view"]["spec"]["template"] == "across"]
-        text = f"{were(by['supported'])} supported on this prompt. " + (
+        text = f"{were(answers)} supported on this prompt. " + (
             f"The check on other prompts ({', '.join(checked)}) did not confirm it there." if checked else
             "Nobody checked it on other prompts, so it may not hold there.")
-    elif by["partial"]:
+        if links:
+            text += f" {were(links)} also supported, but only for a link between two features."
+    elif links or by["partial"]:
         kind, label = "lead", "A lead, not an answer"
-        text = f"{were(by['partial'])} partially supported: the effect appeared, but a safeguard did not hold."
+        text = " ".join(filter(None, [
+            links and f"{were(links)} supported, but only for a link between two features. No supported test shows what the answer itself depends on.",
+            by["partial"] and f"{were(by['partial'])} partially supported: the effect appeared, but a safeguard did not hold."]))
     else:
         kind, label, text = "none", "No answer found", "No test supported any explanation."
     out = {"kind": kind, "label": label, "text": text, "tests": len(done), "single": singles, "luck": luck(singles),
