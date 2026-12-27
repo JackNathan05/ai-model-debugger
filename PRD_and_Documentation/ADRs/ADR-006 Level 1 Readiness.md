@@ -90,6 +90,11 @@ The Gemma 2 2B reference run and the threshold check are complete, so the condit
 The run matched the published example ([Level 1 Validation](../Research/Level%201%20Validation.md)). Still
 open: the v0.1.0 release, and a walkthrough by someone other than Jack.
 
+## Update (2026-12-27): released, Phase 1.6 closed
+
+v0.1.0 is published. Jack closed Phase 1.6 without a recorded walkthrough by another person. The rule in the table still holds:
+no document or release may claim that others can use the app until someone has done that walkthrough.
+
 ## Revisit If
 
 - The Gemma run contradicts the evidence thresholds or the graph directions.
