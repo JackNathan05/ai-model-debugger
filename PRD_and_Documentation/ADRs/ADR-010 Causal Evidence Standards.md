@@ -258,7 +258,7 @@ Findings 4 and 5 suggest changing the rules for swaps and for several prompts. N
 
 ## Amendment 1 (accepted by Jack, 2026-12-26): rules for several prompts and for swaps
 
-**Built, but not yet checked on the real model.** The check above showed two rules that good results cannot pass. This changes only those two.
+**Built and checked on the real model** (results at the end of this amendment). The check above showed two rules that good results cannot pass. This changes only those two.
 
 ### A. Several prompts: fewer comparisons on each prompt
 
@@ -336,6 +336,39 @@ The app says about 1 in 40 random features pass by luck. With the larger sample 
 - **A circuit that does as much** makes the verdict "partially supported", as for single features.
 - **One broken comparison** (its unchanged run does not match the graph) makes the experiment invalid.
 - **Evidence levels (ADR-004) are unchanged:** they look at one run only, so a supported swap can still show level 1.
+
+### Check on the real model (2026-12-26, Qwen3 0.6B on a rented L4)
+
+The plan, with what would count against the rules, was committed before anything ran (`experiments/check_amendment1.py`, commit
+`81b4196`). 12 prompts of the form "The language spoken in X is", 39 experiments. Data: `experiments/results/amendment1_check.json`.
+
+| Test | Run | Supported | Partial | Not supported | Inconclusive |
+|---|---|---|---|---|---|
+| Swap in another circuit, against 10 others | 12 | 12 | 0 | 0 | 0 |
+| Is one feature needed? | 24 | 8 | 6 | 4 | 6 |
+| Several prompts (10 each) | 3 | 3 | 0 | 0 | 0 |
+
+A fourth repeat could not run: that feature is in none of the other prompts' graphs, so the result does not carry over.
+
+1. **Swaps passed, but the comparison is too easy.** The right circuit raised its answer by 30 to 87 points. None of the 120 other
+   circuits moved it by more than 0.3 points. The set limit (half of the swaps matched by another circuit) was never close. But a
+   circuit for "Korean" has no reason to raise "Portuguese", so passing this says little. 11 of the 12 swaps also use the same
+   Portuguese circuit, because the app takes the newest prompt.
+2. **Several prompts: supported, 8 of 10 each.** These are two features, not three: two of the checks repeat the same one. One had only 4 or 5
+   similar features on every prompt, so under the old rule it could not have been supported.
+3. **The set limit for luck was exceeded.** At most 5% of random features were to pass the first test against 4 others. It was 6.5%.
+   Against 9 others it was 6.3%, so asking for more comparisons would not have helped.
+4. **A likely reason, found afterwards:** 9 of the 16 random features that fell by 5 points or more are features that this same check suggested
+   and tested, several of them supported. The "random" features include ones that really matter. For the same reason a real feature can miss "supported":
+   five of the six partial results were beaten by a single comparison, each time one of the two features supported in point 2.
+5. **Over several prompts luck looks rarer.** 20 random features happened to be measured on 5 or more prompts. None fell by 5 points on 4 in 5
+   of them. The strongest known features were each measured on fewer than 5 prompts as comparisons, so they are not among the 20.
+6. **Half strength** left a swap with 0 to 6 of its 30 to 87 points, as before.
+
+Over all saved tests (105 tests, 1,036 controls) 4.4% of random features pass the first test, so the note in the app now says about 1 in 23.
+
+**What this means.** The number 4 stays as accepted, but this check does not confirm it: its own limit was missed. The swap rule works as
+written, but needs a harder comparison before "supported" means much for a swap.
 
 ## Revisit If
 

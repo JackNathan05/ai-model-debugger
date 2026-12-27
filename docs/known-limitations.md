@@ -67,8 +67,12 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
 - **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely.
 - **Swapping in another prompt's circuit** is compared with the circuits of other prompts of the same shape. "Supported" needs 10
   of them, so 12 prompts in all, each with a saved circuit. With fewer it is "partially supported" at most.
-- **The rules for swaps and for several prompts are new and unchecked** (ADR-010 Amendment 1). Each extra prompt now needs 4
-  similar features instead of 10. The number 4 was chosen after seeing results on Qwen3 0.6B, so those results do not confirm it.
+- **"Supported" is too easy to reach for a swap.** In a check of 12 swaps, none of the 120 other circuits moved the answer by more
+  than 0.3 points. They belong to other answers, so they were never likely to (ADR-010 Amendment 1).
+- **Several prompts:** each extra prompt needs 4 similar features to compare with. A check on new prompts did not confirm that number:
+  6.5% of random features passed the first test, above the limit of 5% set beforehand. With 9 comparisons it was 6.3%.
+- **Comparison features can matter themselves.** Some of the "similar features" really do support the answer. Then a real effect can
+  end as "partially supported".
 - **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.

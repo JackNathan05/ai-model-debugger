@@ -1,0 +1,3800 @@
+{
+ "written": "2026-12-27T04:17:49.307634+00:00",
+ "luck": {
+  "4": 0.06458333333333334,
+  "9": 0.0625
+ },
+ "experiments": [
+  {
+   "prompt": "The language spoken in Germany is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+76.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+76.8 points with attention free, +52.1 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.3 points at half strength, against +76.8 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.7675319513873546
+   ],
+   "half": 0.003115853491181042,
+   "others": [
+    1.2030719517497346e-05,
+    3.9030564948916435e-06,
+    8.150328540068585e-06,
+    1.4184766769176349e-05,
+    4.6695622586412355e-05,
+    0.00012810831685783342,
+    1.2378566680126823e-05,
+    -8.154913757607574e-07,
+    0.0001962687892955728,
+    0.0012516528004198335
+   ]
+  },
+  {
+   "prompt": "The language spoken in Germany is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:74666 at \" is\" is needed for the output \" German\".",
+   "prediction": "\" German\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" German\" falls by at least 5 points",
+      "met": false,
+      "measured": "-4.7 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" German\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -5.8 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. -4.7 points with attention free, -13.7 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "-4.7 points with attention free, -13.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.04671192169189453
+   ],
+   "controls": [
+    [
+     -0.019813954830169678,
+     0.015236079692840576,
+     -0.05776321887969971,
+     -0.014223098754882812,
+     -0.004544377326965332,
+     -0.0006145834922790527,
+     -0.0005724430084228516,
+     -0.0004164576530456543,
+     0.00017404556274414062,
+     0.015228331089019775
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Germany is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L16:126668 at \" Germany\" is needed for the output \" German\".",
+   "prediction": "\" German\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" German\" falls by at least 5 points",
+      "met": false,
+      "measured": "+2.1 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" German\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -5.9 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 0,
+    "evidence_label": "No measurable effect on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "not_supported",
+    "label": "Not supported",
+    "reasons": [
+     "Did not come true: \" German\" falls by at least 5 points. Measured: +2.1 points."
+    ],
+    "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+2.1 points with attention free, -1.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": "Goes against the graph: \" German\" moved +2.1 points, the opposite of what the graph suggests."
+   },
+   "moves": [
+    0.02128124237060547
+   ],
+   "controls": [
+    [
+     -0.016487300395965576,
+     -0.0027251243591308594,
+     0.0182306170463562,
+     -0.05936962366104126,
+     0.008274435997009277,
+     -0.0024608373641967773,
+     -0.00019347667694091797,
+     0.0017017126083374023,
+     0.001479029655456543,
+     0.003118157386779785
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Spain is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+64.6 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.3 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+64.6 points with attention free, +64.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+2.9 points at half strength, against +64.6 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.6460187782067806
+   ],
+   "half": 0.02855825354345143,
+   "others": [
+    -0.0010349774092901498,
+    -0.0011307913810014725,
+    -0.0012514750997070223,
+    -0.0003618032205849886,
+    0.0029794422443956137,
+    -0.0010176925279665738,
+    -0.0013174566556699574,
+    -0.0013507512885553297,
+    -0.0007015584851615131,
+    -0.0012744257619488053
+   ]
+  },
+  {
+   "prompt": "The language spoken in Spain is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:71219 at \" is\" is needed for the output \" Spanish\".",
+   "prediction": "\" Spanish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Spanish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-12.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Spanish\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +2.7 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-12.8 points with attention free, -14.2 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-4.9 points at half strength, against -12.8 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.12807989120483398
+   ],
+   "controls": [
+    [
+     0.02670496702194214,
+     -0.003337383270263672,
+     0.0009974837303161621,
+     -0.009541213512420654,
+     -0.0018839836120605469,
+     0.00046771764755249023,
+     -0.014082372188568115,
+     -5.751848220825195e-05,
+     0.0024181008338928223,
+     0.0008293986320495605
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Spain is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L23:52962 at \" is\" is needed for the output \" Spanish\".",
+   "prediction": "\" Spanish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Spanish\" falls by at least 5 points",
+      "met": false,
+      "measured": "-3.5 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Spanish\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it +3.7 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "not_supported",
+    "label": "Not supported",
+    "reasons": [
+     "Did not come true: \" Spanish\" falls by at least 5 points. Measured: -3.5 points."
+    ],
+    "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-3.5 points with attention free, -3.0 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.035408616065979004
+   ],
+   "controls": [
+    [
+     -0.0023424625396728516,
+     0.0371970534324646,
+     -0.006886959075927734,
+     -0.0246695876121521,
+     -0.0016391277313232422,
+     0.003206789493560791,
+     -0.006472289562225342,
+     -0.0008317232131958008,
+     -0.000504612922668457,
+     0.0007991790771484375
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Spain is",
+   "template": "across",
+   "hypothesis": "L22:71219 is needed for the answer to prompts of this kind, not only to the first one.",
+   "prediction": "The hypothesis is supported on at least 8 of 10 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Germany is\": \" German\" depends on it",
+      "met": true,
+      "measured": "-5.8 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Italy is\": \" Italian\" depends on it",
+      "met": true,
+      "measured": "-14.2 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Russia is\": \" Russian\" depends on it",
+      "met": true,
+      "measured": "-14.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Japan is\": \" Japanese\" depends on it",
+      "met": true,
+      "measured": "-14.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in France is\": \" French\" depends on it",
+      "met": true,
+      "measured": "-20.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Poland is\": \" Polish\" depends on it",
+      "met": true,
+      "measured": "-11.6 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Turkey is\": \" Turkish\" depends on it",
+      "met": true,
+      "measured": "-16.9 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Greece is\": \" Greek\" depends on it",
+      "met": null,
+      "measured": "-5.4 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Sweden is\": \" Swedish\" depends on it",
+      "met": null,
+      "measured": "-5.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Korea is\": \" Korean\" depends on it",
+      "met": true,
+      "measured": "-12.8 points"
+     }
+    ],
+    "all_met": null,
+    "evidence_level": 3,
+    "evidence_label": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "\"The language spoken in Germany is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features.",
+     "\"The language spoken in Italy is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Russia is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Japan is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features.",
+     "\"The language spoken in France is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Poland is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Turkey is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Greece is\": inconclusive. The effect reaches the predicted size in only one attention mode. -5.4 points with attention free, -4.6 points with attention fixed.",
+     "\"The language spoken in Sweden is\": inconclusive. The effect reaches the predicted size in only one attention mode. -5.5 points with attention free, -4.8 points with attention fixed.",
+     "\"The language spoken in Korea is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features."
+    ],
+    "conclusion": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "checks": [],
+    "rival": "Judged for each prompt separately.",
+    "against_graph": null,
+    "prompts": {
+     "supported": 8,
+     "tested": 10,
+     "needed": 8
+    }
+   },
+   "moves": [
+    -0.05776321887969971,
+    -0.1418456733226776,
+    -0.14528000354766846,
+    -0.14503511786460876,
+    -0.20504021644592285,
+    -0.11563003063201904,
+    -0.16949093341827393,
+    -0.0535770058631897,
+    -0.05516219139099121,
+    -0.12822049856185913
+   ],
+   "controls": [
+    [
+     -0.019813954830169678,
+     -0.0018256306648254395,
+     -0.0011988282203674316,
+     -0.0007774829864501953,
+     -0.0006145834922790527,
+     -0.0002721548080444336,
+     -0.0016112923622131348,
+     -0.004544377326965332,
+     0.00013911724090576172
+    ],
+    [
+     -0.1373124122619629,
+     0.012588858604431152,
+     0.08106589317321777,
+     0.008296787738800049,
+     0.004803895950317383,
+     -0.001939237117767334,
+     -0.011957049369812012,
+     0.0010323524475097656,
+     -0.0002824068069458008,
+     -0.00042325258255004883
+    ],
+    [
+     0.019148021936416626,
+     0.0011624693870544434,
+     -0.003078550100326538,
+     0.004528671503067017,
+     0.03869923949241638,
+     -0.02629643678665161,
+     0.0004260241985321045,
+     -7.387995719909668e-05,
+     -0.004521787166595459,
+     0.003761082887649536
+    ],
+    [
+     0.0073191821575164795,
+     0.02480146288871765,
+     -0.0002728104591369629,
+     0.00028824806213378906,
+     -0.004026740789413452,
+     -0.0007797777652740479,
+     0.0003084540367126465,
+     0.0003045499324798584,
+     -0.0115586519241333
+    ],
+    [
+     -0.040963172912597656,
+     -0.0008526444435119629,
+     -0.014913201332092285,
+     -0.022889912128448486,
+     -0.0017061233520507812,
+     -0.0003883838653564453,
+     0.00024950504302978516,
+     0.000741124153137207,
+     0.000742793083190918,
+     -0.003547370433807373
+    ],
+    [
+     -0.10901877284049988,
+     0.01459801197052002,
+     -0.040152907371520996,
+     -0.02947235107421875,
+     -0.00163954496383667,
+     0.0033646821975708008,
+     -0.00197756290435791,
+     -0.00342482328414917,
+     0.0010058879852294922,
+     -0.042750537395477295
+    ],
+    [
+     -0.008395731449127197,
+     0.03181833028793335,
+     -0.007610678672790527,
+     -0.0010014176368713379,
+     0.00035136938095092773,
+     0.00041490793228149414,
+     -0.0004736185073852539,
+     0.0008129477500915527,
+     0.000780940055847168,
+     0.0010384321212768555
+    ],
+    [
+     -0.0007520318031311035,
+     0.0007510781288146973,
+     -0.001840054988861084,
+     0.0017144083976745605,
+     -0.0013990998268127441,
+     0.0005150437355041504,
+     -0.010880053043365479
+    ],
+    [
+     0.011770069599151611,
+     -0.000478208065032959,
+     0.001976191997528076,
+     -0.0010169744491577148,
+     -0.001507580280303955,
+     0.0018426179885864258,
+     -0.0006177425384521484,
+     -0.0064002275466918945,
+     -0.00017654895782470703
+    ],
+    [
+     0.008928477764129639,
+     0.04527413845062256,
+     -0.059514403343200684,
+     -0.005979359149932861,
+     -0.0019379854202270508,
+     -0.00017338991165161133,
+     -0.00067901611328125,
+     -0.0012000203132629395,
+     -0.00020354986190795898
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Italy is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+45.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+45.8 points with attention free, +29.3 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.3 points at half strength, against +45.8 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.4577667997509707
+   ],
+   "half": 0.0029331704427022487,
+   "others": [
+    -0.00013783176837023348,
+    -0.00013379281153902411,
+    -0.0002258121594422846,
+    -0.0001477674813941121,
+    7.222668500617146e-05,
+    -0.0001049414713634178,
+    -0.0002034160825132858,
+    -0.00022590689422941068,
+    0.0011475484643597156,
+    -0.00016507628606632352
+   ]
+  },
+  {
+   "prompt": "The language spoken in Italy is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:58724 at \" is\" is needed for the output \" Italian\".",
+   "prediction": "\" Italian\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Italian\" falls by at least 5 points",
+      "met": true,
+      "measured": "-13.7 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Italian\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -14.2 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Compared with other features: 1 of 10 controls moved it as much."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-13.7 points with attention free, -23.2 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.1373124122619629
+   ],
+   "controls": [
+    [
+     0.08106589317321777,
+     -0.029545605182647705,
+     -0.1418456733226776,
+     0.0061759352684021,
+     -8.958578109741211e-05,
+     0.004847586154937744,
+     -0.0012218952178955078,
+     0.0010323524475097656,
+     -0.00042325258255004883,
+     0.004803895950317383
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Italy is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L16:119787 at \" Italy\" is needed for the output \" Italian\".",
+   "prediction": "\" Italian\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Italian\" falls by at least 5 points",
+      "met": false,
+      "measured": "+2.5 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Italian\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it +6.7 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 0,
+    "evidence_label": "No measurable effect on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. +2.5 points with attention free, -14.4 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "+2.5 points with attention free, -14.4 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": "Goes against the graph: \" Italian\" moved +2.5 points, the opposite of what the graph suggests."
+   },
+   "moves": [
+    0.025332629680633545
+   ],
+   "controls": [
+    [
+     0.0014718174934387207,
+     -0.0013892650604248047,
+     -0.008217871189117432,
+     -0.0006571412086486816,
+     0.00507509708404541,
+     0.004798173904418945,
+     0.06655162572860718,
+     0.0019089579582214355,
+     0.002713799476623535,
+     0.007202029228210449
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Russia is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+49.4 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.0 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+49.4 points with attention free, +37.9 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.0 points at half strength, against +49.4 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.49373323330655694
+   ],
+   "half": 0.000260372762568295,
+   "others": [
+    2.5665258363005705e-06,
+    3.5124776331940666e-06,
+    -4.174876266915817e-07,
+    5.406382115324959e-07,
+    5.2560208132490516e-06,
+    4.1437222535023466e-05,
+    8.940771294874139e-06,
+    0.0001539953373139724,
+    0.0003838514385279268,
+    -2.9600963671327918e-06
+   ]
+  },
+  {
+   "prompt": "The language spoken in Russia is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:134933 at \" is\" is needed for the output \" Russian\".",
+   "prediction": "\" Russian\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Russian\" falls by at least 5 points",
+      "met": false,
+      "measured": "+0.1 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Russian\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 2 of 10; the largest control moved it -14.5 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. +0.1 points with attention free, -8.7 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "8 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "+0.1 points with attention free, -8.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.0011624693870544434
+   ],
+   "controls": [
+    [
+     0.019148021936416626,
+     -0.003078550100326538,
+     -0.14528000354766846,
+     0.03869923949241638,
+     -0.02629643678665161,
+     0.004528671503067017,
+     -7.387995719909668e-05,
+     -0.00190773606300354,
+     0.0004260241985321045,
+     -0.004521787166595459
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Russia is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:71219 at \" is\" is needed for the output \" Russian\".",
+   "prediction": "\" Russian\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Russian\" falls by at least 5 points",
+      "met": true,
+      "measured": "-14.5 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Russian\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +3.9 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-14.5 points with attention free, -17.9 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-6.5 points at half strength, against -14.5 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.14528000354766846
+   ],
+   "controls": [
+    [
+     0.019148021936416626,
+     0.0011624693870544434,
+     -0.003078550100326538,
+     0.004528671503067017,
+     0.03869923949241638,
+     -0.02629643678665161,
+     0.0004260241985321045,
+     -7.387995719909668e-05,
+     -0.004521787166595459,
+     0.003761082887649536
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Russia is",
+   "template": "across",
+   "hypothesis": "L22:71219 is needed for the answer to prompts of this kind, not only to the first one.",
+   "prediction": "The hypothesis is supported on at least 8 of 10 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Germany is\": \" German\" depends on it",
+      "met": true,
+      "measured": "-5.8 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Spain is\": \" Spanish\" depends on it",
+      "met": true,
+      "measured": "-12.8 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Italy is\": \" Italian\" depends on it",
+      "met": true,
+      "measured": "-14.2 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Japan is\": \" Japanese\" depends on it",
+      "met": true,
+      "measured": "-14.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in France is\": \" French\" depends on it",
+      "met": true,
+      "measured": "-20.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Poland is\": \" Polish\" depends on it",
+      "met": true,
+      "measured": "-11.6 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Turkey is\": \" Turkish\" depends on it",
+      "met": true,
+      "measured": "-16.9 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Greece is\": \" Greek\" depends on it",
+      "met": null,
+      "measured": "-5.4 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Sweden is\": \" Swedish\" depends on it",
+      "met": null,
+      "measured": "-5.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Korea is\": \" Korean\" depends on it",
+      "met": true,
+      "measured": "-12.8 points"
+     }
+    ],
+    "all_met": null,
+    "evidence_level": 3,
+    "evidence_label": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "\"The language spoken in Germany is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features.",
+     "\"The language spoken in Spain is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Italy is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Japan is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features.",
+     "\"The language spoken in France is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Poland is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Turkey is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+     "\"The language spoken in Greece is\": inconclusive. The effect reaches the predicted size in only one attention mode. -5.4 points with attention free, -4.6 points with attention fixed.",
+     "\"The language spoken in Sweden is\": inconclusive. The effect reaches the predicted size in only one attention mode. -5.5 points with attention free, -4.8 points with attention fixed.",
+     "\"The language spoken in Korea is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 9 similar features."
+    ],
+    "conclusion": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "checks": [],
+    "rival": "Judged for each prompt separately.",
+    "against_graph": null,
+    "prompts": {
+     "supported": 8,
+     "tested": 10,
+     "needed": 8
+    }
+   },
+   "moves": [
+    -0.05776321887969971,
+    -0.12807989120483398,
+    -0.1418456733226776,
+    -0.14503511786460876,
+    -0.20504021644592285,
+    -0.11563003063201904,
+    -0.16949093341827393,
+    -0.0535770058631897,
+    -0.05516219139099121,
+    -0.12822049856185913
+   ],
+   "controls": [
+    [
+     -0.019813954830169678,
+     -0.0018256306648254395,
+     -0.0011988282203674316,
+     -0.0007774829864501953,
+     -0.0006145834922790527,
+     -0.0002721548080444336,
+     -0.0016112923622131348,
+     -0.004544377326965332,
+     0.00013911724090576172
+    ],
+    [
+     0.02670496702194214,
+     -0.003337383270263672,
+     0.0009974837303161621,
+     -0.009541213512420654,
+     -0.0018839836120605469,
+     0.00046771764755249023,
+     -0.014082372188568115,
+     -5.751848220825195e-05,
+     0.0024181008338928223,
+     0.0008293986320495605
+    ],
+    [
+     -0.1373124122619629,
+     0.012588858604431152,
+     0.08106589317321777,
+     0.008296787738800049,
+     0.004803895950317383,
+     -0.001939237117767334,
+     -0.011957049369812012,
+     0.0010323524475097656,
+     -0.0002824068069458008,
+     -0.00042325258255004883
+    ],
+    [
+     0.0073191821575164795,
+     0.02480146288871765,
+     -0.0002728104591369629,
+     0.00028824806213378906,
+     -0.004026740789413452,
+     -0.0007797777652740479,
+     0.0003084540367126465,
+     0.0003045499324798584,
+     -0.0115586519241333
+    ],
+    [
+     -0.040963172912597656,
+     -0.0008526444435119629,
+     -0.014913201332092285,
+     -0.022889912128448486,
+     -0.0017061233520507812,
+     -0.0003883838653564453,
+     0.00024950504302978516,
+     0.000741124153137207,
+     0.000742793083190918,
+     -0.003547370433807373
+    ],
+    [
+     -0.10901877284049988,
+     0.01459801197052002,
+     -0.040152907371520996,
+     -0.02947235107421875,
+     -0.00163954496383667,
+     0.0033646821975708008,
+     -0.00197756290435791,
+     -0.00342482328414917,
+     0.0010058879852294922,
+     -0.042750537395477295
+    ],
+    [
+     -0.008395731449127197,
+     0.03181833028793335,
+     -0.007610678672790527,
+     -0.0010014176368713379,
+     0.00035136938095092773,
+     0.00041490793228149414,
+     -0.0004736185073852539,
+     0.0008129477500915527,
+     0.000780940055847168,
+     0.0010384321212768555
+    ],
+    [
+     -0.0007520318031311035,
+     0.0007510781288146973,
+     -0.001840054988861084,
+     0.0017144083976745605,
+     -0.0013990998268127441,
+     0.0005150437355041504,
+     -0.010880053043365479
+    ],
+    [
+     0.011770069599151611,
+     -0.000478208065032959,
+     0.001976191997528076,
+     -0.0010169744491577148,
+     -0.001507580280303955,
+     0.0018426179885864258,
+     -0.0006177425384521484,
+     -0.0064002275466918945,
+     -0.00017654895782470703
+    ],
+    [
+     0.008928477764129639,
+     0.04527413845062256,
+     -0.059514403343200684,
+     -0.005979359149932861,
+     -0.0019379854202270508,
+     -0.00017338991165161133,
+     -0.00067901611328125,
+     -0.0012000203132629395,
+     -0.00020354986190795898
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Japan is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+59.3 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+59.3 points with attention free, +25.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.0 points at half strength, against +59.3 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.5931504762684199
+   ],
+   "half": 0.00047179135253827553,
+   "others": [
+    -8.753723705012817e-06,
+    3.7793033698108047e-06,
+    -2.056021912721917e-06,
+    4.202087438898161e-06,
+    6.104906606196892e-05,
+    0.00010729981113399845,
+    -1.5293632941393298e-05,
+    0.0004367529891169397,
+    0.0008235211553255795,
+    -1.378869774271152e-05
+   ]
+  },
+  {
+   "prompt": "The language spoken in Japan is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:136683 at \" is\" is needed for the output \" Japanese\".",
+   "prediction": "\" Japanese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Japanese\" falls by at least 5 points",
+      "met": true,
+      "measured": "-5.3 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Japanese\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -23.0 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Compared with other features: 1 of 10 controls moved it as much."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-5.3 points with attention free, -13.1 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.05251508951187134
+   ],
+   "controls": [
+    [
+     -0.23042701184749603,
+     0.011413812637329102,
+     -0.008413493633270264,
+     0.0027607977390289307,
+     -0.0005425810813903809,
+     0.00103837251663208,
+     0.0008173882961273193,
+     -0.004023343324661255,
+     -0.011266559362411499,
+     -0.004084289073944092
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Japan is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L17:109547 at \" Japan\" is needed for the output \" Japanese\".",
+   "prediction": "\" Japanese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Japanese\" falls by at least 5 points",
+      "met": false,
+      "measured": "+0.1 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Japanese\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 2 of 10; the largest control moved it +13.2 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 0,
+    "evidence_label": "No measurable effect on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "not_supported",
+    "label": "Not supported",
+    "reasons": [
+     "Did not come true: \" Japanese\" falls by at least 5 points. Measured: +0.1 points."
+    ],
+    "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "8 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+0.1 points with attention free, -4.8 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.0006898045539855957
+   ],
+   "controls": [
+    [
+     0.0186806321144104,
+     7.12275505065918e-06,
+     0.001576751470565796,
+     -0.1069132387638092,
+     0.0031529366970062256,
+     0.00012597441673278809,
+     0.13164985179901123,
+     -0.010038167238235474,
+     -0.002817690372467041,
+     -0.001062542200088501
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in France is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+86.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+86.8 points with attention free, +77.5 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+1.3 points at half strength, against +86.8 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.8676676358518307
+   ],
+   "half": 0.01338561898592161,
+   "others": [
+    1.3699172995984554e-07,
+    -2.7591355319600552e-05,
+    -4.7668447223259136e-05,
+    5.922596756136045e-05,
+    0.0005694477076758631,
+    -4.028016155643854e-05,
+    -5.457617862703046e-05,
+    0.00011064986028941348,
+    0.0014293253843788989,
+    -5.357134068617597e-05
+   ]
+  },
+  {
+   "prompt": "The language spoken in France is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:70583 at \" is\" is needed for the output \" French\".",
+   "prediction": "\" French\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" French\" falls by at least 5 points",
+      "met": true,
+      "measured": "-17.1 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" French\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +5.2 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-17.1 points with attention free, -34.1 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-4.8 points at half strength, against -17.1 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.17137864232063293
+   ],
+   "controls": [
+    [
+     0.0521889328956604,
+     -0.00781470537185669,
+     -0.01585787534713745,
+     0.003575146198272705,
+     -0.002299189567565918,
+     0.001752018928527832,
+     -0.0028440356254577637,
+     -0.0007282495498657227,
+     0.0003542900085449219,
+     0.003493666648864746
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in France is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L23:123952 at \" is\" is needed for the output \" French\".",
+   "prediction": "\" French\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" French\" falls by at least 5 points",
+      "met": false,
+      "measured": "-4.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" French\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -5.9 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. -4.8 points with attention free, -11.3 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "-4.8 points with attention free, -11.3 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.04808080196380615
+   ],
+   "controls": [
+    [
+     -0.03654199838638306,
+     0.021181702613830566,
+     -0.028660178184509277,
+     -0.05861389636993408,
+     -0.0009015202522277832,
+     -0.005568981170654297,
+     -0.0004252195358276367,
+     -0.0005911588668823242,
+     0.0015033483505249023,
+     -0.00018042325973510742
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in France is",
+   "template": "across",
+   "hypothesis": "L21:70583 is needed for the answer to prompts of this kind, not only to the first one.",
+   "prediction": "The hypothesis is supported on at least 8 of 10 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Germany is\": \" German\" depends on it",
+      "met": true,
+      "measured": "-15.6 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Spain is\": \" Spanish\" depends on it",
+      "met": null,
+      "measured": "-2.9 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Italy is\": \" Italian\" depends on it",
+      "met": true,
+      "measured": "-20.8 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Russia is\": \" Russian\" depends on it",
+      "met": true,
+      "measured": "-17.6 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Japan is\": \" Japanese\" depends on it",
+      "met": true,
+      "measured": "-23.9 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Poland is\": \" Polish\" depends on it",
+      "met": true,
+      "measured": "-29.0 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Turkey is\": \" Turkish\" depends on it",
+      "met": null,
+      "measured": "-19.7 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Greece is\": \" Greek\" depends on it",
+      "met": true,
+      "measured": "-20.9 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Sweden is\": \" Swedish\" depends on it",
+      "met": true,
+      "measured": "-28.5 points"
+     },
+     {
+      "part": "extra",
+      "text": "\"The language spoken in Korea is\": \" Korean\" depends on it",
+      "met": true,
+      "measured": "-31.1 points"
+     }
+    ],
+    "all_met": null,
+    "evidence_level": 3,
+    "evidence_label": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "\"The language spoken in Germany is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features.",
+     "\"The language spoken in Spain is\": inconclusive. The effect reaches the predicted size in only one attention mode. -2.9 points with attention free, -19.6 points with attention fixed.",
+     "\"The language spoken in Italy is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features.",
+     "\"The language spoken in Russia is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 4 similar features.",
+     "\"The language spoken in Japan is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features.",
+     "\"The language spoken in Poland is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 4 similar features.",
+     "\"The language spoken in Turkey is\": partially supported. Half strength: -3.5 points at half strength, against -19.7 points at full strength. At least a quarter of the full effect was needed.",
+     "\"The language spoken in Greece is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features.",
+     "\"The language spoken in Sweden is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features.",
+     "\"The language spoken in Korea is\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 5 similar features."
+    ],
+    "conclusion": "Robust: the same feature is needed on 8 of the 10 prompts chosen before the test. Other kinds of prompt were not tested.",
+    "checks": [],
+    "rival": "Judged for each prompt separately.",
+    "against_graph": null,
+    "prompts": {
+     "supported": 8,
+     "tested": 10,
+     "needed": 8
+    }
+   },
+   "moves": [
+    -0.1557844877243042,
+    -0.028705179691314697,
+    -0.20795127749443054,
+    -0.17573219537734985,
+    -0.2387426644563675,
+    -0.2903520166873932,
+    -0.19701260328292847,
+    -0.20928150415420532,
+    -0.2854435443878174,
+    -0.3109584152698517
+   ],
+   "controls": [
+    [
+     0.010469794273376465,
+     0.001183927059173584,
+     0.01036602258682251,
+     -0.023378849029541016,
+     0.0025994181632995605
+    ],
+    [
+     -0.015755414962768555,
+     0.022663891315460205,
+     -0.033195436000823975,
+     0.035681724548339844
+    ],
+    [
+     -0.014236688613891602,
+     0.0018408894538879395,
+     -0.012088000774383545,
+     -0.0003610849380493164,
+     -0.045924603939056396
+    ],
+    [
+     -0.002284705638885498,
+     -0.00895199179649353,
+     0.01979842782020569,
+     0.0014679431915283203
+    ],
+    [
+     -0.05703461170196533,
+     0.012751281261444092,
+     -0.0008293986320495605,
+     -0.00927722454071045,
+     -0.05612993240356445
+    ],
+    [
+     0.03728562593460083,
+     0.04098778963088989,
+     0.019009888172149658,
+     -0.06667298078536987
+    ],
+    [
+     -0.07298511266708374,
+     0.0011431574821472168,
+     0.0006250143051147461,
+     -0.0011578798294067383,
+     -0.037434279918670654
+    ],
+    [
+     0.01094883680343628,
+     0.0029851794242858887,
+     -0.07459002733230591,
+     -0.0005149245262145996,
+     0.0029819607734680176
+    ],
+    [
+     -0.15748506784439087,
+     0.04332369565963745,
+     0.004495441913604736,
+     0.0020229220390319824,
+     -0.028173983097076416
+    ],
+    [
+     0.014204144477844238,
+     -0.10372895002365112,
+     -0.025255441665649414,
+     0.0004939436912536621,
+     -0.0014854669570922852
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Poland is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+84.7 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.0 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+84.7 points with attention free, +76.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+6.2 points at half strength, against +84.7 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.8468467104394222
+   ],
+   "half": 0.062379877563216724,
+   "others": [
+    -7.50847248127684e-05,
+    -0.00010366496280767024,
+    -0.0001103808331208711,
+    -0.00010553862102824496,
+    -9.643843441153876e-05,
+    -0.0001047216528604622,
+    -0.0001105959509004606,
+    -7.252140858327039e-05,
+    0.0003237852797610685,
+    -0.00011057755045840167
+   ]
+  },
+  {
+   "prompt": "The language spoken in Poland is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:47602 at \" is\" is needed for the output \" Polish\".",
+   "prediction": "\" Polish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Polish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-10.9 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Polish\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -11.6 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Compared with other features: 1 of 10 controls moved it as much."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-10.9 points with attention free, -21.8 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.10901877284049988
+   ],
+   "controls": [
+    [
+     -0.040152907371520996,
+     0.01459801197052002,
+     -0.11563003063201904,
+     -0.02947235107421875,
+     -0.00163954496383667,
+     0.0033646821975708008,
+     -0.00197756290435791,
+     -0.00342482328414917,
+     0.0010058879852294922,
+     -0.042750537395477295
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Poland is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L16:56501 at \" Poland\" is needed for the output \" Polish\".",
+   "prediction": "\" Polish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Polish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-17.7 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Polish\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +9.2 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-17.7 points with attention free, -31.1 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-7.8 points at half strength, against -17.7 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.1770554482936859
+   ],
+   "controls": [
+    [
+     -0.002014458179473877,
+     -0.04876166582107544,
+     0.018736600875854492,
+     -0.03902852535247803,
+     -0.0002014636993408203,
+     -0.0015163421630859375,
+     0.0011501312255859375,
+     0.09184098243713379,
+     0.04163438081741333,
+     -0.003146052360534668
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Turkey is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+75.6 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+75.6 points with attention free, +68.3 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.2 points at half strength, against +75.6 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.7558214335390403
+   ],
+   "half": 0.0018975711814164242,
+   "others": [
+    1.5654625258321175e-05,
+    1.351220680589904e-05,
+    6.257363111217273e-06,
+    9.23866268749407e-05,
+    0.00026215744810542674,
+    2.9940651529614115e-05,
+    3.7257245821820106e-06,
+    0.00038691835152349086,
+    0.000928244708575221,
+    8.502542641508626e-06
+   ]
+  },
+  {
+   "prompt": "The language spoken in Turkey is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:70583 at \" is\" is needed for the output \" Turkish\".",
+   "prediction": "\" Turkish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Turkish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-18.5 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Turkish\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it -6.9 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Half strength: -3.4 points at half strength, against -18.5 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-18.5 points with attention free, -44.4 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "failed",
+      "text": "-3.4 points at half strength, against -18.5 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.18534326553344727
+   ],
+   "controls": [
+    [
+     -0.06884396076202393,
+     0.0023548007011413574,
+     0.0019947290420532227,
+     0.0008242130279541016,
+     0.0007531642913818359,
+     -0.003903627395629883,
+     -0.0021572113037109375,
+     -0.0002455711364746094,
+     0.0012969374656677246,
+     -0.0012193918228149414
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Turkey is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L22:71219 at \" is\" is needed for the output \" Turkish\".",
+   "prediction": "\" Turkish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Turkish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-16.9 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Turkish\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +3.2 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-16.9 points with attention free, -17.6 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-6.5 points at half strength, against -16.9 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.16949093341827393
+   ],
+   "controls": [
+    [
+     -0.008395731449127197,
+     0.03181833028793335,
+     -0.007610678672790527,
+     -0.0010014176368713379,
+     0.00035136938095092773,
+     0.00041490793228149414,
+     -0.0004736185073852539,
+     0.0008129477500915527,
+     0.000780940055847168,
+     0.0010384321212768555
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Greece is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+57.9 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.0 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+57.9 points with attention free, +43.2 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.2 points at half strength, against +57.9 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.579301269102416
+   ],
+   "half": 0.0015655411002626352,
+   "others": [
+    4.404770470500807e-05,
+    2.282274181197863e-06,
+    6.854511411802378e-07,
+    9.515587180430884e-05,
+    0.00011074530220867018,
+    4.985869509255281e-06,
+    -1.2548928225442069e-06,
+    8.921274593376438e-05,
+    0.0003176421919306449,
+    7.82002143751015e-06
+   ]
+  },
+  {
+   "prompt": "The language spoken in Greece is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L16:102209 at \" Greece\" is needed for the output \" Greek\".",
+   "prediction": "\" Greek\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Greek\" falls by at least 5 points",
+      "met": false,
+      "measured": "+3.5 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Greek\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -8.2 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 0,
+    "evidence_label": "No measurable effect on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. +3.5 points with attention free, -5.7 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "+3.5 points with attention free, -5.7 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": "Goes against the graph: \" Greek\" moved +3.5 points, the opposite of what the graph suggests."
+   },
+   "moves": [
+    0.0347631573677063
+   ],
+   "controls": [
+    [
+     0.004120349884033203,
+     0.005654394626617432,
+     -0.015978455543518066,
+     -0.08236145973205566,
+     0.011883676052093506,
+     0.0010649561882019043,
+     0.0013806819915771484,
+     0.0025517940521240234,
+     0.0005675554275512695,
+     0.004282116889953613
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Greece is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L20:160560 at \" is\" is needed for the output \" Greek\".",
+   "prediction": "\" Greek\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Greek\" falls by at least 5 points",
+      "met": true,
+      "measured": "-10.0 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Greek\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it +3.2 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-10.0 points with attention free, -18.0 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-4.2 points at half strength, against -10.0 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.10020941495895386
+   ],
+   "controls": [
+    [
+     -0.027190685272216797,
+     0.032097458839416504,
+     -0.009869098663330078,
+     0.01804518699645996,
+     0.0018586516380310059,
+     -0.0017504096031188965,
+     -0.000993192195892334,
+     0.002532482147216797,
+     0.02786046266555786,
+     -0.00145798921585083
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Sweden is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+59.2 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.0 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+59.2 points with attention free, +61.0 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+1.0 points at half strength, against +59.2 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.5916350196835083
+   ],
+   "half": 0.009635148735014809,
+   "others": [
+    1.936867693075328e-05,
+    -2.9855757475161226e-06,
+    3.5510242923919577e-06,
+    5.173915042178123e-05,
+    2.008127512453939e-05,
+    -2.3916968530102167e-06,
+    -5.071339387541229e-06,
+    6.84380916027294e-05,
+    0.00023846644535296946,
+    -9.93214598565828e-07
+   ]
+  },
+  {
+   "prompt": "The language spoken in Sweden is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:70583 at \" is\" is needed for the output \" Swedish\".",
+   "prediction": "\" Swedish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Swedish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-27.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Swedish\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it -15.2 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-27.8 points with attention free, -26.5 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-9.3 points at half strength, against -27.8 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.27847135066986084
+   ],
+   "controls": [
+    [
+     -0.15171104669570923,
+     0.03025674819946289,
+     -0.004621148109436035,
+     0.01597970724105835,
+     0.000396728515625,
+     0.0013623833656311035,
+     -0.002051830291748047,
+     -0.002042531967163086,
+     -0.0015357136726379395,
+     0.004119992256164551
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Sweden is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:44657 at \" is\" is needed for the output \" Swedish\".",
+   "prediction": "\" Swedish\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Swedish\" falls by at least 5 points",
+      "met": true,
+      "measured": "-15.2 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Swedish\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -27.8 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Compared with other features: 1 of 10 controls moved it as much."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-15.2 points with attention free, -35.0 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.15171104669570923
+   ],
+   "controls": [
+    [
+     -0.27847135066986084,
+     0.03025674819946289,
+     -0.004621148109436035,
+     0.01597970724105835,
+     0.000396728515625,
+     -0.0015357136726379395,
+     0.00018799304962158203,
+     -0.002051830291748047,
+     -0.002247452735900879,
+     -0.002042531967163086
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Korea is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Portugal is\" is enough to bring out its answer \" Portuguese\".",
+   "prediction": "\" Portuguese\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" rises by at least 5 points",
+      "met": true,
+      "measured": "+29.7 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.0 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+29.7 points with attention free, +12.0 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.1 points at half strength, against +29.7 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.2966037397891341
+   ],
+   "half": 0.001299616942560533,
+   "others": [
+    2.6388745027361438e-05,
+    -8.83436177900876e-06,
+    -5.419282842922257e-06,
+    8.349565177923068e-06,
+    5.5876735132187605e-06,
+    -1.372834958601743e-06,
+    -9.284275279242138e-06,
+    5.672887709806673e-05,
+    8.159700155374594e-05,
+    -7.62254603614565e-06
+   ]
+  },
+  {
+   "prompt": "The language spoken in Korea is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:32044 at \" is\" is needed for the output \" Korean\".",
+   "prediction": "\" Korean\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Korean\" falls by at least 5 points",
+      "met": true,
+      "measured": "-5.9 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Korean\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 9 of 10; the largest control moved it -29.8 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "partial",
+    "label": "Partially supported",
+    "reasons": [
+     "Compared with other features: 1 of 10 controls moved it as much."
+    ],
+    "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "1 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-5.9 points with attention free, -43.5 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.058978259563446045
+   ],
+   "controls": [
+    [
+     -0.2984848916530609,
+     0.021450161933898926,
+     0.002570033073425293,
+     0.0018954277038574219,
+     -0.0013454556465148926,
+     -0.0038720369338989258,
+     -0.0074967145919799805,
+     -0.002915024757385254,
+     0.0012866854667663574,
+     -0.023239314556121826
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Korea is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L21:70583 at \" is\" is needed for the output \" Korean\".",
+   "prediction": "\" Korean\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Korean\" falls by at least 5 points",
+      "met": true,
+      "measured": "-29.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Korean\" moves more than with any of the 10 controls",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest control moved it -5.9 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 2,
+    "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "passed",
+      "text": "It moved more than with any of 10 similar features."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-29.8 points with attention free, -41.9 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "passed",
+      "text": "-10.1 points at half strength, against -29.8 points at full strength. At least a quarter of the full effect was needed."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.2984848916530609
+   ],
+   "controls": [
+    [
+     -0.058978259563446045,
+     0.021450161933898926,
+     0.002570033073425293,
+     0.0018954277038574219,
+     -0.0013454556465148926,
+     -0.0038720369338989258,
+     -0.0074967145919799805,
+     -0.002915024757385254,
+     0.0012866854667663574,
+     -0.023239314556121826
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Portugal is",
+   "template": "swap",
+   "hypothesis": "On this prompt, the circuit found for \"The language spoken in Korea is\" is enough to bring out its answer \" Korean\".",
+   "prediction": "\" Korean\" rises by at least 5 points, and by more than with the circuit of any of 10 other prompts.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Korean\" rises by at least 5 points",
+      "met": true,
+      "measured": "+32.6 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Korean\" rises more than with the circuit of any of 10 other prompts",
+      "met": true,
+      "measured": "larger than 10 of 10; the largest other one moved it +0.1 points"
+     }
+    ],
+    "all_met": true,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "supported",
+    "label": "Supported by intervention",
+    "reasons": [
+     "Every part of the prediction came true and every safeguard held."
+    ],
+    "conclusion": "This experiment supports the hypothesis on this prompt: the circuits of 10 other prompts, put in the same way, did less. That is evidence, not proof, and it says nothing about other prompts.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other circuits",
+      "status": "passed",
+      "text": "It rose more than with the circuit of any of 10 other prompts."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "+32.6 points with attention free, +41.3 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "warning",
+      "text": "+0.1 points at half strength, against +32.6 points at full strength. Shown only: half of a swap leaves half of each answer, so this does not count."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "broad",
+      "name": "General features",
+      "status": "warning",
+      "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Ruled out for these circuits: none of them raised it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    0.3261789801998134
+   ],
+   "half": 0.0006063023700448866,
+   "others": [
+    1.900422086009712e-05,
+    7.556295145150216e-07,
+    7.714348441822949e-06,
+    9.248049366306077e-06,
+    -1.8070138452230822e-07,
+    0.0005633902272279556,
+    8.558891579468764e-06,
+    2.9448773375406745e-07,
+    -9.547618162741855e-08,
+    1.039653835732679e-05
+   ]
+  },
+  {
+   "prompt": "The language spoken in Portugal is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L16:90012 at \" Portugal\" is needed for the output \" Portuguese\".",
+   "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" falls by at least 5 points",
+      "met": false,
+      "measured": "-0.3 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 3 of 10; the largest control moved it -9.4 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 0,
+    "evidence_label": "No measurable effect on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "inconclusive",
+    "label": "Inconclusive",
+    "reasons": [
+     "The effect reaches the predicted size in only one attention mode. -0.3 points with attention free, -7.2 points with attention fixed."
+    ],
+    "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "7 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "failed",
+      "text": "-0.3 points with attention free, -7.2 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.003108203411102295
+   ],
+   "controls": [
+    [
+     -0.008207142353057861,
+     -0.007281482219696045,
+     -0.04697549343109131,
+     -0.004747211933135986,
+     0.03786343336105347,
+     -0.09444653987884521,
+     0.0013926029205322266,
+     0.00044220685958862305,
+     0.0036203861236572266,
+     0.0009714365005493164
+    ]
+   ]
+  },
+  {
+   "prompt": "The language spoken in Portugal is",
+   "template": "needed",
+   "hypothesis": "On this prompt, L23:52962 at \" is\" is needed for the output \" Portuguese\".",
+   "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+   "state": "done",
+   "outcome": {
+    "parts": [
+     {
+      "part": "effect",
+      "text": "\" Portuguese\" falls by at least 5 points",
+      "met": false,
+      "measured": "-3.8 points"
+     },
+     {
+      "part": "controls",
+      "text": "\" Portuguese\" moves more than with any of the 10 controls",
+      "met": false,
+      "measured": "larger than 8 of 10; the largest control moved it -9.1 points"
+     }
+    ],
+    "all_met": false,
+    "evidence_level": 1,
+    "evidence_label": "Changes the output on this prompt",
+    "interaction": null
+   },
+   "verdict": {
+    "id": "not_supported",
+    "label": "Not supported",
+    "reasons": [
+     "Did not come true: \" Portuguese\" falls by at least 5 points. Measured: -3.8 points."
+    ],
+    "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+    "checks": [
+     {
+      "key": "controls",
+      "name": "Compared with other features",
+      "status": "failed",
+      "text": "2 of 10 controls moved it as much."
+     },
+     {
+      "key": "modes",
+      "name": "Both attention modes",
+      "status": "passed",
+      "text": "-3.8 points with attention free, -2.5 points with attention fixed."
+     },
+     {
+      "key": "half",
+      "name": "Half strength",
+      "status": "skipped",
+      "text": "Not run: the first run already settled the verdict."
+     },
+     {
+      "key": "range",
+      "name": "Values seen on real text",
+      "status": "passed",
+      "text": "Every value is one the feature has on real text."
+     },
+     {
+      "key": "baseline",
+      "name": "Unchanged run matches the graph",
+      "status": "passed",
+      "text": "The unchanged model gives the probability the graph was built from."
+     }
+    ],
+    "rival": "Not ruled out: other features moved it as much.",
+    "against_graph": null
+   },
+   "moves": [
+    -0.03777956962585449
+   ],
+   "controls": [
+    [
+     -0.04158282279968262,
+     -0.021577656269073486,
+     0.0035784244537353516,
+     -0.0914868712425232,
+     -0.017898917198181152,
+     0.001201331615447998,
+     -0.0002034306526184082,
+     0.0001302957534790039,
+     0.00012034177780151367,
+     0.0019760727882385254
+    ]
+   ]
+  }
+ ]
+}

@@ -19,7 +19,7 @@ describe("suggested experiments", () => {
     expect(tallyText({ tally: { ...tally, finished: 0 } })).toBeNull();
     const text = tallyText({ tally: { ...tally, verdicts: { not_supported: 6, supported: 2, invalid: 1 } } });
     expect(text).toMatch(/^Verdicts so far: 2 supported, 6 not supported, 1 invalid\. /);
-    expect(text).toMatch(/1 in 27 random features/);
+    expect(text).toMatch(/1 in 23 random features/);
   });
 
   it("offers other prompts only for a supported test of one feature", () => {
