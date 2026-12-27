@@ -71,5 +71,4 @@ See ADR-001.
 
 - **Image:** built and tested in Docker on the local RTX 2060 (2026-12-15). CI publishes it on
   every push to `main`, and anyone can pull it.
-- **Not yet run on a rented GPU:** the first rental is the Gemma 2 2B reference run in Phase 1.6,
-  planned on Google Cloud (see gcp-gemma-runbook.md).
+- **Run on a rented GPU:** Gemma 2 2B on a Google Cloud L4, 2026-12-26 (see gcp-gemma-runbook.md).

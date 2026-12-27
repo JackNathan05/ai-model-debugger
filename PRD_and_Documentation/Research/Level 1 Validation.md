@@ -1,6 +1,6 @@
 # Level 1 Validation and Benchmarks (Phase 1.6)
 
-**Date:** 2026-12-15
+**Date:** 2026-12-15 (Qwen3 0.6B), 2026-12-26 ([Gemma 2 2B](#gemma-2-2b-on-a-rented-gpu-2026-12-26), including Dallas → Texas → Austin)
 **Model:** Qwen3 0.6B + `qwen3-0.6b-plt-lowl0` per-layer transcoders (fp32, lazy encoder/decoder)
 **Hardware:** RTX 2060 6 GB (local worker)
 **Script:** [`experiments/validate_level1.py`](../../experiments/validate_level1.py)
@@ -93,11 +93,96 @@ Other timings:
 - **Earlier graph timings:** the 1–3 min graphs seen earlier were cold runs or graphs with
   several targets.
 
+## Gemma 2 2B on a rented GPU (2026-12-26)
+
+**Setup:** Gemma 2 2B with Gemma Scope per-layer transcoders (16k), float32, on a Google Cloud L4
+(22 GB usable). The API ran on the local PC, connected through an SSH tunnel. Worker image `e14ff02`.
+**Raw results:** [`level1_validation_gemma-2-2b.json`](../../experiments/results/level1_validation_gemma-2-2b.json),
+[`dallas_austin_gemma-2-2b.json`](../../experiments/results/dallas_austin_gemma-2-2b.json)
+
+### The same checks as above, on five prompts
+
+Every step worked on every prompt, every reproduction matched exactly (difference 0.0), the repeated
+run was identical (edge weights within 2 × 10⁻⁶), and the failure-isolation check passed.
+
+| Prompt | Top token | Strongest graph input switched off, attention free | Controls beaten | Graph direction | Evidence |
+|---|---|---|---|---|---|
+| Dallas → Austin | " Austin" 41% | 41% → 35% | 10 of 10 | agrees | **2** |
+| Tokyo → yen | " Japanese" 36% (" yen" 33%) | 36% → 38% | 10 of 10 | **disagrees** | 0 |
+| Madrid → Spanish | " Spanish" 46% | 46% → 28% | 4 of 4 | agrees | 1 |
+| Jordan → basketball | " basketball" 82% | 82% → 80% | 9 of 10 | agrees | 0 |
+| France → Paris | " a" 21% (" Paris" 4%) | 21% → 22% | 8 of 8 | **disagrees** | 0 |
+
+- The script's "expected top token" check failed on two prompts. Gemma continues with "Japanese yen",
+  and with "a city of contrasts" for France. The expected words were chosen for Qwen3 0.6B.
+- The graph's direction was wrong for two of the five strongest inputs, both with effects too small to
+  count. Edges remain estimates (ADR-003).
+- **Speed:** about 27 s of steps per prompt, against about 2½ minutes on the RTX 2060. First load, with
+  the download, took 134 s.
+- **GPU memory:** peak 14.3 GB. The fit check estimated 11.4 GB, which is too low.
+
+### Dallas → Texas → Austin, compared with the published example
+
+**Published source:** circuit-tracer's
+[circuit tracing tutorial](https://github.com/safety-research/circuit-tracer/blob/main/demos/circuit_tracing_tutorial.ipynb),
+"Two-hop reasoning". It names 18 features in five groups and sets each group to −2 times its normal
+activation. **Script:** [`experiments/validate_dallas.py`](../../experiments/validate_dallas.py).
+
+**Features and graph:** all 18 published features fire on the prompt, and all 18 are in the graph the
+app shows. The connections between the groups are there too: capital → say a capital, state → Texas,
+Texas → say Austin, say a capital → say Austin, and Texas, say a capital and say Austin → " Austin".
+
+**Interventions**, with attention fixed as in the published run:
+
+| Change | Published top answers | Ours |
+|---|---|---|
+| None | Austin 42%, not 6%, the 6% | Austin 41%, the 6%, not 6% |
+| "Say a capital" −2× | Texas 45%, the 8% | Texas 43%, the 8% |
+| "capital" −2× | Texas 28%, the 9% | Texas 27%, the 9% |
+| "Texas" −2× | the 8%, Albany 7%, Harrisburg 6% | the 8%, Albany 7%, Harrisburg 7% |
+| "state" −2× | Austin 36%, Texas 7% | Austin 38%, Texas 7% |
+| "Texas" −2×, California 2× | Sacramento 37% | Sacramento 36% |
+| "Texas" −2×, China 2× | Beijing 21% | Beijing 23% |
+
+Every published top answer that can be compared is within 2 points. What was left of each other group
+also agrees within 1 point, with one exception: with California added, 10% of "say Austin" remained,
+against 0% published.
+
+**What this supports:** the app reproduces this published example on Gemma 2 2B, by the same method and
+with the same tools (circuit-tracer). It is a check of our software, not independent evidence for the
+published explanation.
+
+**Where the picture is less tidy:**
+- **"capital" depends on fixed attention.** With attention free to react, switching off "capital"
+  leaves " Austin" on top (29%, Texas 6%), and 86% of "say a capital" remains, not 23%. The other five
+  interventions give the same top answers either way, apart from order where they are nearly tied.
+- **"state" does little**, here and in the published run.
+- One of the seven published China features (L18:7639) did not fire on our Shanghai prompt.
+- The published run used bfloat16 and ours float32, which may explain differences of a point or two.
+
+### Do the evidence thresholds hold? (ADR-004)
+
+Each group, and each of the 18 features alone, was switched off (to zero) with up to 10 matched controls.
+
+| Group switched off | " Austin" change | KL | Controls beaten | Evidence | Published role |
+|---|---|---|---|---|---|
+| Say a capital | −29 points | 0.38 | 10 of 10 | 2 | strong |
+| Texas | −21 points | 0.29 | 10 of 10 | 2 | strong |
+| capital | −9 points | 0.03 | none available | 1 | strong |
+| Say Austin | −8 points | 0.03 | 10 of 10 | 2 | promotes Austin |
+| state | −1 point | 0.003 | 8 of 10 | 0 | "largely ineffective" |
+
+- **The thresholds sort the known effects correctly**, so they stay at 0.05 and 0.01.
+- **Chance:** 7 of 163 controls for single features (4%) crossed a threshold. That is why level 2
+  also needs the controls.
+- **Single features usually look weak:** 11 of 18 were level 0 although their groups matter. Level 0
+  for one feature does not mean its group has no role.
+- **"capital" can't reach level 2**, because no other feature is as active at that layer.
+- **A borderline case:** L7:691 reached level 2 with a change of only −1 point, through KL (0.012).
+- This is one prompt and one model, so it is a check and not a calibration.
+
 ## Not covered here
 
-- **Gemma 2 2B and the Dallas → Texas → Austin reference experiment** have not been run. They need
-  a rented 16–24 GB GPU (ADR-001). Deferred on 2026-12-24; the steps are in
-  [docs/gcp-gemma-runbook.md](../../docs/gcp-gemma-runbook.md).
 - **Repeated-experiment reliability over days and many users** is not covered: this is one
   session on one machine.
 - **Usability by someone other than the developer** (DG 1.6 question 3) needs a person to try it.

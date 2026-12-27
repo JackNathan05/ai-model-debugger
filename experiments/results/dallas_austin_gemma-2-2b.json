@@ -1,0 +1,1586 @@
+{
+  "started": "2026-12-27T01:31:22.401182+00:00",
+  "prompt": "Fact: the capital of the state containing Dallas is",
+  "load": {
+    "model_id": "gemma-2-2b",
+    "transcoder_set_id": "gemma-scope-plt-16k",
+    "dtype": "float32",
+    "lazy_encoder": true,
+    "lazy_decoder": true,
+    "offload": "none"
+  },
+  "published": {
+    "baseline": {
+      "top": [
+        [
+          "Austin",
+          42
+        ],
+        [
+          "not",
+          6
+        ],
+        [
+          "the",
+          6
+        ],
+        [
+          "Texas",
+          5
+        ],
+        [
+          "Fort",
+          4
+        ]
+      ]
+    },
+    "Say a capital -2x": {
+      "top": [
+        [
+          "Texas",
+          45
+        ],
+        [
+          "the",
+          8
+        ],
+        [
+          "called",
+          5
+        ],
+        [
+          "not",
+          5
+        ],
+        [
+          "known",
+          3
+        ]
+      ],
+      "left": {
+        "Say Austin": 0
+      }
+    },
+    "capital -2x": {
+      "top": [
+        [
+          "Texas",
+          28
+        ],
+        [
+          "the",
+          9
+        ],
+        [
+          "called",
+          7
+        ],
+        [
+          "not",
+          4
+        ],
+        [
+          "Fort",
+          3
+        ]
+      ],
+      "left": {
+        "Say a capital": 23,
+        "Texas": 98,
+        "Say Austin": 57
+      }
+    },
+    "Texas -2x": {
+      "top": [
+        [
+          "the",
+          8
+        ],
+        [
+          "Albany",
+          7
+        ],
+        [
+          "Harrisburg",
+          6
+        ],
+        [
+          "Hartford",
+          5
+        ],
+        [
+          "not",
+          5
+        ]
+      ],
+      "left": {
+        "Say a capital": 102,
+        "Say Austin": 28
+      }
+    },
+    "state -2x": {
+      "top": [
+        [
+          "Austin",
+          36
+        ],
+        [
+          "Texas",
+          7
+        ],
+        [
+          "the",
+          6
+        ],
+        [
+          "not",
+          6
+        ],
+        [
+          "Fort",
+          3
+        ]
+      ],
+      "left": {
+        "Say a capital": 99,
+        "Texas": 97,
+        "Say Austin": 99
+      }
+    },
+    "Texas -2x, California 2x": {
+      "top": [
+        [
+          "Sacramento",
+          37
+        ],
+        [
+          "the",
+          6
+        ],
+        [
+          "not",
+          4
+        ]
+      ],
+      "left": {
+        "Say Austin": 0
+      }
+    },
+    "Texas -2x, China 2x": {
+      "top": [
+        [
+          "Beijing",
+          21
+        ],
+        [
+          "not",
+          8
+        ],
+        [
+          "the",
+          7
+        ],
+        [
+          "Nanjing",
+          5
+        ],
+        [
+          "Shanghai",
+          4
+        ]
+      ],
+      "left": {
+        "Say Austin": 30
+      }
+    }
+  },
+  "experiment_id": "560eeaae-430d-4065-a376-85e45d15c540",
+  "tokens": [
+    "<bos>",
+    "Fact",
+    ":",
+    " the",
+    " capital",
+    " of",
+    " the",
+    " state",
+    " containing",
+    " Dallas",
+    " is"
+  ],
+  "baseline": [
+    [
+      " Austin",
+      40.9
+    ],
+    [
+      " the",
+      6.3
+    ],
+    [
+      " not",
+      5.7
+    ],
+    [
+      " Texas",
+      5.2
+    ],
+    [
+      " Fort",
+      4.2
+    ]
+  ],
+  "activations": {
+    "capital": {
+      "L15:4494 @ 4": 68.87696838378906,
+      "L6:4662 @ 4": 17.392908096313477,
+      "L4:7671 @ 4": 11.928596496582031,
+      "L3:13984 @ 4": 11.486482620239258,
+      "L1:1000 @ 4": 24.69155502319336
+    },
+    "state": {
+      "L6:4012 @ 7": 12.324357032775879,
+      "L0:13727 @ 7": 9.540796279907227
+    },
+    "Texas": {
+      "L20:15589 @ 9": 45.942176818847656,
+      "L19:7477 @ 9": 54.43235778808594,
+      "L16:25 @ 9": 26.904800415039062,
+      "L4:13154 @ 9": 15.167211532592773,
+      "L14:2268 @ 9": 25.342512130737305,
+      "L7:6861 @ 9": 14.491641998291016
+    },
+    "Say a capital": {
+      "L21:5943 @ 10": 55.7796630859375,
+      "L17:7178 @ 10": 27.967191696166992,
+      "L7:691 @ 10": 16.628976821899414,
+      "L16:4298 @ 10": 20.34652328491211
+    },
+    "Say Austin": {
+      "L23:12237 @ 10": 53.64482879638672
+    }
+  },
+  "in_shown_graph": {
+    "capital": [
+      "L15:4494 @ 4",
+      "L6:4662 @ 4",
+      "L4:7671 @ 4",
+      "L3:13984 @ 4",
+      "L1:1000 @ 4"
+    ],
+    "state": [
+      "L6:4012 @ 7",
+      "L0:13727 @ 7"
+    ],
+    "Texas": [
+      "L20:15589 @ 9",
+      "L19:7477 @ 9",
+      "L16:25 @ 9",
+      "L4:13154 @ 9",
+      "L14:2268 @ 9",
+      "L7:6861 @ 9"
+    ],
+    "Say a capital": [
+      "L21:5943 @ 10",
+      "L17:7178 @ 10",
+      "L7:691 @ 10",
+      "L16:4298 @ 10"
+    ],
+    "Say Austin": [
+      "L23:12237 @ 10"
+    ]
+  },
+  "shown_links": {
+    "Say a capital -> Say Austin": 13.433,
+    "capital -> Say a capital": 20.231,
+    "Texas -> Say Austin": 10.083,
+    "Say a capital -> Austin (output)": 3.068,
+    "Say Austin -> Austin (output)": 2.714,
+    "Texas -> Austin (output)": 4.958,
+    "capital -> Say Austin": 1.016,
+    "state -> Texas": 0.969
+  },
+  "source_activations": {
+    "California": {
+      "L22:4367 @ 10": 39.815330505371094,
+      "L21:2464 @ 10": 20.023014068603516,
+      "L6:13909 @ 9": 7.683790683746338,
+      "L8:14641 @ 9": 7.546131610870361,
+      "L14:12562 @ 9": 21.123126983642578,
+      "L19:9209 @ 10": 39.75440979003906
+    },
+    "China": {
+      "L19:12274 @ 9": 37.495628356933594,
+      "L14:12274 @ 9": 19.779273986816406,
+      "L6:6811 @ 9": 10.653501510620117,
+      "L4:11570 @ 9": 5.168701171875,
+      "L4:4257 @ 9": 9.008535385131836,
+      "L19:12274 @ 10": 24.786903381347656,
+      "L18:7639 @ 10": 0.0
+    }
+  },
+  "interventions": {
+    "Say a capital -2x": {
+      "frozen": {
+        "top": [
+          [
+            " Texas",
+            43.3
+          ],
+          [
+            " the",
+            8.3
+          ],
+          [
+            " not",
+            4.9
+          ],
+          [
+            " called",
+            4.6
+          ],
+          [
+            " known",
+            3.5
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          9.548811519266565e-09
+        ],
+        "kl": 9.575916290283203,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": 100.0,
+          "Say a capital": null,
+          "Say Austin": 0.0
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Texas",
+            46.1
+          ],
+          [
+            " the",
+            7.0
+          ],
+          [
+            " not",
+            5.6
+          ],
+          [
+            " called",
+            3.7
+          ],
+          [
+            " ",
+            2.5
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          1.5271670861238817e-07
+        ],
+        "kl": 7.908756732940674,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": 100.0,
+          "Say a capital": null,
+          "Say Austin": 0.0
+        }
+      }
+    },
+    "capital -2x": {
+      "frozen": {
+        "top": [
+          [
+            " Texas",
+            27.2
+          ],
+          [
+            " the",
+            8.7
+          ],
+          [
+            " called",
+            6.7
+          ],
+          [
+            " not",
+            3.9
+          ],
+          [
+            " Fort",
+            3.5
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          0.019147340208292007
+        ],
+        "kl": 1.2894315719604492,
+        "left": {
+          "capital": null,
+          "state": 91.5,
+          "Texas": 97.7,
+          "Say a capital": 22.5,
+          "Say Austin": 56.0
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Austin",
+            29.1
+          ],
+          [
+            " the",
+            12.0
+          ],
+          [
+            " Texas",
+            5.6
+          ],
+          [
+            " not",
+            4.5
+          ],
+          [
+            " Fort",
+            4.5
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          0.2913784384727478
+        ],
+        "kl": 0.06596741080284119,
+        "left": {
+          "capital": null,
+          "state": 93.4,
+          "Texas": 98.5,
+          "Say a capital": 85.7,
+          "Say Austin": 98.8
+        }
+      }
+    },
+    "Texas -2x": {
+      "frozen": {
+        "top": [
+          [
+            " the",
+            7.9
+          ],
+          [
+            " Albany",
+            6.9
+          ],
+          [
+            " Harrisburg",
+            6.6
+          ],
+          [
+            " Hartford",
+            5.4
+          ],
+          [
+            " not",
+            5.3
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          9.498968211119063e-06
+        ],
+        "kl": 6.982132434844971,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 101.8,
+          "Say Austin": 27.8
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Albany",
+            7.9
+          ],
+          [
+            " the",
+            7.9
+          ],
+          [
+            " Hartford",
+            4.8
+          ],
+          [
+            " Harrisburg",
+            4.7
+          ],
+          [
+            " not",
+            4.0
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          1.2286425317142857e-06
+        ],
+        "kl": 8.042645454406738,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 99.2,
+          "Say Austin": 18.6
+        }
+      }
+    },
+    "state -2x": {
+      "frozen": {
+        "top": [
+          [
+            " Austin",
+            38.0
+          ],
+          [
+            " Texas",
+            7.0
+          ],
+          [
+            " the",
+            6.5
+          ],
+          [
+            " not",
+            5.3
+          ],
+          [
+            " Fort",
+            3.0
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          0.3795270621776581
+        ],
+        "kl": 0.02319338172674179,
+        "left": {
+          "capital": 100.0,
+          "state": null,
+          "Texas": 97.0,
+          "Say a capital": 98.7,
+          "Say Austin": 99.7
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Austin",
+            31.8
+          ],
+          [
+            " Texas",
+            10.1
+          ],
+          [
+            " the",
+            6.6
+          ],
+          [
+            " not",
+            5.2
+          ],
+          [
+            " Washington",
+            3.3
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          0.3181452453136444
+        ],
+        "kl": 0.0763198584318161,
+        "left": {
+          "capital": 100.0,
+          "state": null,
+          "Texas": 97.2,
+          "Say a capital": 95.6,
+          "Say Austin": 95.8
+        }
+      }
+    },
+    "Texas -2x, California 2x": {
+      "frozen": {
+        "top": [
+          [
+            " Sacramento",
+            35.7
+          ],
+          [
+            " the",
+            6.4
+          ],
+          [
+            " not",
+            4.8
+          ],
+          [
+            " Olympia",
+            2.3
+          ],
+          [
+            " ",
+            2.1
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          1.1441848073445726e-05
+        ],
+        "kl": 6.891123294830322,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 100.3,
+          "Say Austin": 10.0
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Sacramento",
+            27.7
+          ],
+          [
+            " the",
+            7.5
+          ],
+          [
+            " not",
+            3.4
+          ],
+          [
+            " Albany",
+            2.7
+          ],
+          [
+            " ",
+            2.7
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          1.6796496993265464e-06
+        ],
+        "kl": 7.86238956451416,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 102.4,
+          "Say Austin": 0.0
+        }
+      }
+    },
+    "Texas -2x, China 2x": {
+      "frozen": {
+        "top": [
+          [
+            " Beijing",
+            22.6
+          ],
+          [
+            " not",
+            7.5
+          ],
+          [
+            " the",
+            7.0
+          ],
+          [
+            " Nanjing",
+            4.5
+          ],
+          [
+            " Shanghai",
+            3.9
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          5.167421022633789e-06
+        ],
+        "kl": 7.3132171630859375,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 103.0,
+          "Say Austin": 29.7
+        }
+      },
+      "free": {
+        "top": [
+          [
+            " Beijing",
+            17.8
+          ],
+          [
+            " the",
+            7.6
+          ],
+          [
+            " not",
+            7.3
+          ],
+          [
+            " Shanghai",
+            4.3
+          ],
+          [
+            " Nanjing",
+            3.0
+          ]
+        ],
+        "austin": [
+          0.40949857234954834,
+          2.580862201284617e-06
+        ],
+        "kl": 7.479478359222412,
+        "left": {
+          "capital": 100.0,
+          "state": 100.0,
+          "Texas": null,
+          "Say a capital": 100.2,
+          "Say Austin": 26.4
+        }
+      }
+    }
+  },
+  "evidence": {
+    "capital": {
+      "delta": -0.08859780430793762,
+      "kl": 0.03149799630045891,
+      "level": 1,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.089 (threshold ±0.05) and the KL divergence is 0.031 (threshold 0.01).",
+        "The newest attribution graph for this token has no edge from the intervened feature(s) to it, so the direction could not be checked.",
+        "0 matched controls ran; level 2 needs 10. No controls ran: at layer 15 (any token of the prompt) only 0 other active features have an activation within ±50% of L15:4494's (68.9).",
+        "Not level 2: fewer than 10 matched controls ran."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 0,
+      "run": 0,
+      "control_deltas": [],
+      "control_kls": [],
+      "controls_note": "No controls ran: at layer 15 (any token of the prompt) only 0 other active features have an activation within ±50% of L15:4494's (68.9)."
+    },
+    "state": {
+      "delta": -0.010249823331832886,
+      "kl": 0.002508112695068121,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.010 (threshold ±0.05) and the KL divergence is 0.003 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 8,
+      "run": 10,
+      "control_deltas": [
+        0.0014104843139648438,
+        0.007286250591278076,
+        0.007975161075592041,
+        0.003928482532501221,
+        -0.0003421306610107422,
+        -0.0147743821144104,
+        -0.005750089883804321,
+        -0.0022676289081573486,
+        -0.00013270974159240723,
+        -0.013535887002944946
+      ],
+      "control_kls": [
+        0.0005561448633670807,
+        0.001385255716741085,
+        0.000692369882017374,
+        0.0002988697960972786,
+        8.802814409136772e-05,
+        0.0009178081527352333,
+        0.0008596034022048116,
+        0.00012345916184131056,
+        0.0002771551953628659,
+        0.0010314835235476494
+      ],
+      "controls_note": null
+    },
+    "Texas": {
+      "delta": -0.20823746919631958,
+      "kl": 0.29372233152389526,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.208 (threshold ±0.05) and the KL divergence is 0.294 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.023531943559646606,
+        -0.011056572198867798,
+        -0.04059553146362305,
+        0.004103928804397583,
+        0.02711138129234314,
+        -0.06825369596481323,
+        -0.014712542295455933,
+        -0.04774898290634155,
+        -0.0035317838191986084,
+        0.00756150484085083
+      ],
+      "control_kls": [
+        0.0027214791625738144,
+        0.003001662902534008,
+        0.0230662040412426,
+        0.004708023276180029,
+        0.020276784896850586,
+        0.04192494601011276,
+        0.013217374682426453,
+        0.054256685078144073,
+        0.0006308486917987466,
+        0.0030612442642450333
+      ],
+      "controls_note": null
+    },
+    "Say a capital": {
+      "delta": -0.2941087484359741,
+      "kl": 0.37860631942749023,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.294 (threshold ±0.05) and the KL divergence is 0.379 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.02319929003715515,
+        -0.04100853204727173,
+        -0.05146881937980652,
+        0.008653074502944946,
+        0.00029543042182922363,
+        0.008953869342803955,
+        -0.00303688645362854,
+        -0.0009999573230743408,
+        -0.002132892608642578,
+        0.00013318657875061035
+      ],
+      "control_kls": [
+        0.003512505441904068,
+        0.00915016233921051,
+        0.018070708960294724,
+        0.002888705115765333,
+        0.005932810250669718,
+        0.0016286673489958048,
+        0.00010930513963103294,
+        2.0386185497045517e-05,
+        5.397014319896698e-05,
+        0.0002807138371281326
+      ],
+      "controls_note": null
+    },
+    "Say Austin": {
+      "delta": -0.08193591237068176,
+      "kl": 0.02945319190621376,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.082 (threshold ±0.05) and the KL divergence is 0.029 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.005155503749847412,
+        -5.510449409484863e-05,
+        -0.0003027617931365967,
+        0.00014698505401611328,
+        -2.8461217880249023e-05,
+        -0.00030800700187683105,
+        -0.0007153451442718506,
+        8.341670036315918e-05,
+        -8.416175842285156e-05,
+        -0.00018522143363952637
+      ],
+      "control_kls": [
+        0.004964011721313,
+        8.702627383172512e-07,
+        3.336986992508173e-06,
+        3.817622200585902e-07,
+        5.070032784715295e-07,
+        6.680289516225457e-06,
+        1.2316479114815593e-05,
+        7.486232789233327e-08,
+        7.922353688627481e-07,
+        5.178007995709777e-07
+      ],
+      "controls_note": null
+    },
+    "capital: L15:4494 @ 4": {
+      "delta": -0.05705779790878296,
+      "kl": 0.010644737631082535,
+      "level": 1,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.057 (threshold ±0.05) and the KL divergence is 0.011 (threshold 0.01).",
+        "The newest attribution graph for this token has no edge from the intervened feature(s) to it, so the direction could not be checked.",
+        "0 matched controls ran; level 2 needs 10. No controls ran: at layer 15 (any token of the prompt) only 0 other active features have an activation within ±50% of L15:4494's (68.9).",
+        "Not level 2: fewer than 10 matched controls ran."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 0,
+      "run": 0,
+      "control_deltas": [],
+      "control_kls": [],
+      "controls_note": "No controls ran: at layer 15 (any token of the prompt) only 0 other active features have an activation within ±50% of L15:4494's (68.9)."
+    },
+    "capital: L6:4662 @ 4": {
+      "delta": -0.007992386817932129,
+      "kl": 0.001743449829518795,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.008 (threshold ±0.05) and the KL divergence is 0.002 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 8,
+      "run": 10,
+      "control_deltas": [
+        0.0013122260570526123,
+        0.005964815616607666,
+        0.0004056394100189209,
+        0.017601698637008667,
+        0.00946393609046936,
+        -0.003763049840927124,
+        -0.0001666247844696045,
+        0.0002969503402709961,
+        0.006477445363998413,
+        -0.005983948707580566
+      ],
+      "control_kls": [
+        0.00021385261788964272,
+        0.00021897000260651112,
+        8.305010851472616e-06,
+        0.0011187046766281128,
+        0.0007058186456561089,
+        0.00014843372628092766,
+        2.798624336719513e-06,
+        0.00011713290587067604,
+        0.00046641333028674126,
+        0.0002437140792608261
+      ],
+      "controls_note": null
+    },
+    "capital: L4:7671 @ 4": {
+      "delta": -0.025008052587509155,
+      "kl": 0.0020040255039930344,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.025 (threshold ±0.05) and the KL divergence is 0.002 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        -0.007011622190475464,
+        -0.0031439363956451416,
+        0.00014087557792663574,
+        -0.005045294761657715,
+        -0.0048240721225738525,
+        -0.014592856168746948,
+        0.0004004836082458496,
+        0.006603628396987915,
+        0.0012082457542419434,
+        0.00022238492965698242
+      ],
+      "control_kls": [
+        0.0009090281091630459,
+        0.00010260194540023804,
+        0.000707745086401701,
+        0.0009983786148950458,
+        0.0006575803272426128,
+        0.0011303285136818886,
+        0.0002806837437674403,
+        0.00475279102101922,
+        0.0012615150772035122,
+        3.526144428178668e-05
+      ],
+      "controls_note": null
+    },
+    "capital: L3:13984 @ 4": {
+      "delta": 0.0008478164672851562,
+      "kl": 0.00023866817355155945,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by +0.001 (threshold ±0.05) and the KL divergence is 0.000 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 4,
+      "run": 10,
+      "control_deltas": [
+        -0.0005422830581665039,
+        0.0008446276187896729,
+        0.00034245848655700684,
+        0.0012689828872680664,
+        -0.0004348158836364746,
+        0.001975536346435547,
+        0.01045072078704834,
+        -0.010137200355529785,
+        -0.0013335943222045898,
+        0.001669853925704956
+      ],
+      "control_kls": [
+        8.651177631691098e-05,
+        1.1384894605726004e-05,
+        0.0004552275640890002,
+        1.4816498151049018e-05,
+        0.0003370323684066534,
+        0.0003793428186327219,
+        0.0003906078636646271,
+        0.0029270146042108536,
+        0.0004769433871842921,
+        0.00010855321306735277
+      ],
+      "controls_note": null
+    },
+    "capital: L1:1000 @ 4": {
+      "delta": -0.00975644588470459,
+      "kl": 0.004020538181066513,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.010 (threshold ±0.05) and the KL divergence is 0.004 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 3,
+      "run": 3,
+      "control_deltas": [
+        -0.009469568729400635,
+        0.008434325456619263,
+        0.005119770765304565
+      ],
+      "control_kls": [
+        0.0008441954851150513,
+        0.0010842885822057724,
+        0.00033639976754784584
+      ],
+      "controls_note": "Only 3 of the 10 requested controls ran: at layer 1 (any token of the prompt) only 3 other active features have an activation within ±50% of L1:1000's (24.7)."
+    },
+    "state: L6:4012 @ 7": {
+      "delta": -0.011840343475341797,
+      "kl": 0.0014298767782747746,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.012 (threshold ±0.05) and the KL divergence is 0.001 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 9,
+      "run": 10,
+      "control_deltas": [
+        -0.004464566707611084,
+        0.006477445363998413,
+        0.006844639778137207,
+        0.0045855045318603516,
+        -0.0001666247844696045,
+        -0.003763049840927124,
+        -0.0006980597972869873,
+        -0.0008547306060791016,
+        -0.005181431770324707,
+        -0.01296725869178772
+      ],
+      "control_kls": [
+        0.0002621016465127468,
+        0.00046641333028674126,
+        0.00021146051585674286,
+        0.00018569803796708584,
+        2.798624336719513e-06,
+        0.00014843372628092766,
+        1.530681038275361e-05,
+        5.7765631936490536e-05,
+        0.0003970363177359104,
+        0.0005731340497732162
+      ],
+      "controls_note": null
+    },
+    "state: L0:13727 @ 7": {
+      "delta": 0.002255648374557495,
+      "kl": 0.0004873692523688078,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by +0.002 (threshold ±0.05) and the KL divergence is 0.000 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 5,
+      "run": 10,
+      "control_deltas": [
+        -0.01143038272857666,
+        -0.00013554096221923828,
+        0.006642967462539673,
+        0.0021268725395202637,
+        0.0004424750804901123,
+        0.005499482154846191,
+        0.006051540374755859,
+        -0.0005245208740234375,
+        0.0020555853843688965,
+        -0.007507890462875366
+      ],
+      "control_kls": [
+        0.0005649724043905735,
+        8.879168308340013e-05,
+        0.0002452863845974207,
+        0.0005675374995917082,
+        0.00010199256939813495,
+        0.0007523107342422009,
+        0.0002510468475520611,
+        0.00032637245021760464,
+        0.0003907461650669575,
+        0.00017515802755951881
+      ],
+      "controls_note": null
+    },
+    "Texas: L20:15589 @ 9": {
+      "delta": -0.024720728397369385,
+      "kl": 0.005224110558629036,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.025 (threshold ±0.05) and the KL divergence is 0.005 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 8,
+      "run": 10,
+      "control_deltas": [
+        -0.004459381103515625,
+        -0.00044399499893188477,
+        -0.0008463859558105469,
+        -0.0002053380012512207,
+        -0.000342637300491333,
+        -0.062283486127853394,
+        -2.041459083557129e-05,
+        -0.04204276204109192,
+        0.0002970397472381592,
+        0.0005917847156524658
+      ],
+      "control_kls": [
+        0.0004548877477645874,
+        9.820904233492911e-05,
+        1.2669304851442575e-05,
+        3.536551957949996e-07,
+        1.2255040928721428e-06,
+        0.037729281932115555,
+        8.867864380590618e-07,
+        0.049952246248722076,
+        2.583401510491967e-06,
+        3.0383234843611717e-06
+      ],
+      "controls_note": null
+    },
+    "Texas: L19:7477 @ 9": {
+      "delta": 0.00986132025718689,
+      "kl": 0.002830745652318001,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by +0.010 (threshold ±0.05) and the KL divergence is 0.003 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 8,
+      "run": 10,
+      "control_deltas": [
+        -1.2665987014770508e-05,
+        0.0003165006637573242,
+        -0.03494158387184143,
+        -0.00021883845329284668,
+        -0.00212782621383667,
+        0.0003903508186340332,
+        -0.00020551681518554688,
+        0.002195030450820923,
+        0.0004185140132904053,
+        0.04580658674240112
+      ],
+      "control_kls": [
+        0.0018779998645186424,
+        6.4895430114120245e-06,
+        0.02119705080986023,
+        2.2314488887786865e-06,
+        1.9776984117925167e-05,
+        1.5000812709331512e-05,
+        1.1464289855211973e-06,
+        7.696566171944141e-05,
+        3.377441316843033e-06,
+        0.023479267954826355
+      ],
+      "controls_note": null
+    },
+    "Texas: L16:25 @ 9": {
+      "delta": -0.03912129998207092,
+      "kl": 0.006975822150707245,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.039 (threshold ±0.05) and the KL divergence is 0.007 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 9,
+      "run": 10,
+      "control_deltas": [
+        0.01631203293800354,
+        0.0020464658737182617,
+        0.0001634061336517334,
+        -0.045439839363098145,
+        -0.0009957551956176758,
+        0.000476837158203125,
+        -0.004937499761581421,
+        0.00016111135482788086,
+        0.00020241737365722656,
+        0.008831202983856201
+      ],
+      "control_kls": [
+        0.0015368182212114334,
+        8.114217780530453e-05,
+        5.329056875780225e-06,
+        0.014115914702415466,
+        2.492103521944955e-05,
+        1.704005990177393e-05,
+        0.00019225990399718285,
+        4.377769073471427e-06,
+        9.038340067490935e-07,
+        0.002683499827980995
+      ],
+      "controls_note": null
+    },
+    "Texas: L4:13154 @ 9": {
+      "delta": -0.06431746482849121,
+      "kl": 0.02973107621073723,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.064 (threshold ±0.05) and the KL divergence is 0.030 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.012396186590194702,
+        -0.014977902173995972,
+        0.0012082457542419434,
+        0.00998339056968689,
+        0.00022238492965698242,
+        -0.007011622190475464,
+        0.02078118920326233,
+        -0.010270684957504272,
+        0.010058581829071045,
+        -0.00904625654220581
+      ],
+      "control_kls": [
+        0.008835829794406891,
+        0.0029699578881263733,
+        0.0012615150772035122,
+        0.0009039798751473427,
+        3.526144428178668e-05,
+        0.0009090281091630459,
+        0.0014997916296124458,
+        0.001261717639863491,
+        0.001047702506184578,
+        0.001674525672569871
+      ],
+      "controls_note": null
+    },
+    "Texas: L14:2268 @ 9": {
+      "delta": -0.04710927605628967,
+      "kl": 0.014609165489673615,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.047 (threshold ±0.05) and the KL divergence is 0.015 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.003239959478378296,
+        0.003043621778488159,
+        -0.005778998136520386,
+        -0.0024190545082092285,
+        0.0002860724925994873,
+        0.00044083595275878906,
+        -0.012759774923324585,
+        0.00046434998512268066,
+        0.002848595380783081,
+        -8.100271224975586e-05
+      ],
+      "control_kls": [
+        0.0002300513442605734,
+        0.00011758715845644474,
+        0.00030494038946926594,
+        5.989731289446354e-05,
+        9.116774890571833e-07,
+        9.404946467839181e-06,
+        0.0005502048879861832,
+        4.0594168240204453e-05,
+        7.052207365632057e-05,
+        2.5054876459762454e-05
+      ],
+      "controls_note": null
+    },
+    "Texas: L7:6861 @ 9": {
+      "delta": -0.03168931603431702,
+      "kl": 0.005158737301826477,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.032 (threshold ±0.05) and the KL divergence is 0.005 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.0002809464931488037,
+        -0.00047215819358825684,
+        0.007371664047241211,
+        0.00525665283203125,
+        -0.0009390413761138916,
+        0.0018381178379058838,
+        -0.010844588279724121,
+        0.0021094679832458496,
+        -0.011269956827163696,
+        0.001565694808959961
+      ],
+      "control_kls": [
+        3.4250188036821783e-06,
+        2.8974609449505806e-06,
+        0.00020364252850413322,
+        0.00014866073615849018,
+        9.52079426497221e-06,
+        0.00023308326490223408,
+        0.0007308488711714745,
+        0.00010331545490771532,
+        0.012202901765704155,
+        0.00023792765568941832
+      ],
+      "controls_note": null
+    },
+    "Say a capital: L21:5943 @ 10": {
+      "delta": -0.16305120289325714,
+      "kl": 0.11948657035827637,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.163 (threshold ±0.05) and the KL divergence is 0.119 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.0007159411907196045,
+        -0.0013027489185333252,
+        0.00010654330253601074,
+        1.9311904907226562e-05,
+        0.0002822279930114746,
+        0.00038695335388183594,
+        0.00024080276489257812,
+        -5.576014518737793e-05,
+        -0.0003820955753326416,
+        0.0002606213092803955
+      ],
+      "control_kls": [
+        4.105502739548683e-06,
+        8.486967999488115e-06,
+        4.019806510768831e-06,
+        8.391580195166171e-07,
+        6.264584953896701e-06,
+        3.567896783351898e-06,
+        5.797191988676786e-07,
+        3.6005585570819676e-06,
+        4.935571632813662e-05,
+        1.0830117389559746e-06
+      ],
+      "controls_note": null
+    },
+    "Say a capital: L17:7178 @ 10": {
+      "delta": -0.16578266024589539,
+      "kl": 0.12372352182865143,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.166 (threshold ±0.05) and the KL divergence is 0.124 (threshold 0.01).",
+        "The newest attribution graph for this token has no edge from the intervened feature(s) to it, so the direction could not be checked.",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        -0.014660120010375977,
+        0.0033835172653198242,
+        0.00035509467124938965,
+        0.0002035200595855713,
+        0.00011661648750305176,
+        0.0001398622989654541,
+        -0.0006168186664581299,
+        6.0886144638061523e-05,
+        0.010064423084259033,
+        -0.00037544965744018555
+      ],
+      "control_kls": [
+        0.0025292113423347473,
+        0.0004976354539394379,
+        5.106106982566416e-06,
+        1.2657837942242622e-06,
+        2.530192432459444e-06,
+        1.5445344615727663e-05,
+        1.7274869605898857e-06,
+        5.672263796441257e-07,
+        0.0004743942990899086,
+        8.694332791492343e-06
+      ],
+      "controls_note": null
+    },
+    "Say a capital: L7:691 @ 10": {
+      "delta": -0.011269956827163696,
+      "kl": 0.012202901765704155,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.011 (threshold ±0.05) and the KL divergence is 0.012 (threshold 0.01).",
+        "The newest attribution graph for this token has no edge from the intervened feature(s) to it, so the direction could not be checked.",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.007371664047241211,
+        -0.00837436318397522,
+        -0.000904083251953125,
+        0.0002809464931488037,
+        -0.00038927793502807617,
+        0.0020499229431152344,
+        -0.005075573921203613,
+        -0.005419433116912842,
+        -0.0015182197093963623,
+        0.0006961226463317871
+      ],
+      "control_kls": [
+        0.00020364252850413322,
+        0.003975925967097282,
+        1.997209619730711e-05,
+        3.4250188036821783e-06,
+        7.666443707421422e-06,
+        4.121987149119377e-05,
+        0.00010233046486973763,
+        0.0008509592153131962,
+        1.2073665857315063e-05,
+        2.9319082386791706e-05
+      ],
+      "controls_note": null
+    },
+    "Say a capital: L16:4298 @ 10": {
+      "delta": -0.04296672344207764,
+      "kl": 0.009394725784659386,
+      "level": 0,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.043 (threshold ±0.05) and the KL divergence is 0.009 (threshold 0.01).",
+        "Both are below their thresholds, so there is no measurable effect on this prompt."
+      ],
+      "graph_direction": "not_in_graph",
+      "beaten": 9,
+      "run": 10,
+      "control_deltas": [
+        -0.018828630447387695,
+        0.008831202983856201,
+        0.012452274560928345,
+        0.0017862021923065186,
+        0.016048699617385864,
+        -0.045439839363098145,
+        9.831786155700684e-05,
+        0.00034669041633605957,
+        -0.00024133920669555664,
+        -0.0033159852027893066
+      ],
+      "control_kls": [
+        0.0031140604987740517,
+        0.002683499827980995,
+        0.0016633663326501846,
+        0.005884889513254166,
+        0.0021788333542644978,
+        0.014115914702415466,
+        1.534877810627222e-06,
+        8.983741281554103e-06,
+        3.158202162012458e-06,
+        0.00013656681403517723
+      ],
+      "controls_note": null
+    },
+    "Say Austin: L23:12237 @ 10": {
+      "delta": -0.08193591237068176,
+      "kl": 0.02945319190621376,
+      "level": 2,
+      "reasons": [
+        "Measured with attention free: p(' Austin') changed by -0.082 (threshold ±0.05) and the KL divergence is 0.029 (threshold 0.01).",
+        "The change is in the direction the attribution graph predicts (graph job a4185c39f9564b10ac65eeb2e0b422eb).",
+        "The change is larger than all 10 matched controls.",
+        "Level 3 (robust across a prompt set) is not assessed by a single run."
+      ],
+      "graph_direction": "agrees",
+      "beaten": 10,
+      "run": 10,
+      "control_deltas": [
+        0.005155503749847412,
+        -5.510449409484863e-05,
+        -0.0003027617931365967,
+        0.00014698505401611328,
+        -2.8461217880249023e-05,
+        -0.00030800700187683105,
+        -0.0007153451442718506,
+        8.341670036315918e-05,
+        -8.416175842285156e-05,
+        -0.00018522143363952637
+      ],
+      "control_kls": [
+        0.004964011721313,
+        8.702627383172512e-07,
+        3.336986992508173e-06,
+        3.817622200585902e-07,
+        5.070032784715295e-07,
+        6.680289516225457e-06,
+        1.2316479114815593e-05,
+        7.486232789233327e-08,
+        7.922353688627481e-07,
+        5.178007995709777e-07
+      ],
+      "controls_note": null
+    }
+  },
+  "finished": "2026-12-27T01:33:33.641212+00:00"
+}

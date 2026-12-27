@@ -22,7 +22,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 1.3 Attribution engine & graph | ✅ | ✅ | All build items done and verified on the GPU (2026-12-15): output-token picker, saved graphs per prompt, hidden connections via a saved reserve, large-graph drawing. DG 1.3 closed: [ADR-003](ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md) accepted 2026-12-15 |
 | | 1.4 Intervention laboratory | ✅ | ✅ | DG 1.4 closed: [ADR-004](ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md) accepted 2026-12-15. Suppress / scale / set / patch, combined groups, compare table, both attention modes, matched controls and evidence levels, reproduce. Verified on the GPU (Tokyo → yen: 4 Japan features reach evidence level 2) |
 | | 1.5 Core application & UX | ✅ | ✅ | DG 1.5 closed: [ADR-005](ADRs/ADR-005%20Product%20Architecture%20and%20Modes.md) accepted 2026-12-15. All five interface areas, Research and Exploration modes, reports and export, delete, the UI served by the API, the user guide |
-| | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Deferred by Jack 2026-12-24: Dallas → Austin on Gemma 2 2B ([runbook](../docs/gcp-gemma-runbook.md) ready). DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release |
+| | 1.6 Level 1 validation & release | 🟨 | ⬜ | Functional validation, benchmarks, technical docs and the limitations document done on Qwen3 0.6B (2026-12-15, [Level 1 Validation](Research/Level%201%20Validation.md)). Dallas → Austin reproduced on Gemma 2 2B on a rented GPU 2026-12-26. DG 1.6 closed: [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) accepted 2026-12-24. Open: Level 1 release, and a walkthrough by one other person |
 | **Level 2: Automated Research** | 2.1 Automated feature interpretation | ✅ | ✅ | Started 2026-12-24. Built and tried on the GPU: collecting firings, describing, testing on unseen texts, confirm / correct / reject, search by meaning. [ADR-007](ADRs/ADR-007%20Feature%20Interpretation%20Strategy.md) accepted. Not built: suppressing examples ("where applicable"). 36 features described; on 30 new ones 18 were Supported, 10 Partly, 2 Not supported. Cut-offs stay provisional |
 | | 2.2 Automated circuit discovery | ✅ | ✅ | Started 2026-12-24. [ADR-008](ADRs/ADR-008%20Circuit%20Definition%20and%20Discovery.md) accepted 2026-12-25. Built: finding, grouping, alternatives, comparison, testing, report. Run on four real saved graphs. Four whole circuits tested in the real model 2026-12-26: all four beat all 10 controls |
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
@@ -483,23 +483,23 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 - [x] Experiment persistence _Passed on 4 prompts on the GPU, 2026-12-15 ([Level 1 Validation](Research/Level%201%20Validation.md))_
 
 ### Scientific Validation (using published interpretability examples)
-- [ ] Dallas → Texas → Austin reference experiment (if compatible assets are available) _Deferred by Jack 2026-12-24, not run. This item and the four below stay open until it is. Ready to run: [docs/gcp-gemma-runbook.md](../docs/gcp-gemma-runbook.md)_
-- [ ] Expected features activate
-- [ ] Relevant connections appear
-- [ ] Graph is consistent with the documented experiment
-- [ ] Interventions produce the expected changes
+- [x] Dallas → Texas → Austin reference experiment (if compatible assets are available) _Run 2026-12-26 on Gemma 2 2B on a rented L4: matches the published example within 2 points ([Level 1 Validation](Research/Level%201%20Validation.md))_
+- [x] Expected features activate _All 18 published features fire_
+- [x] Relevant connections appear _All the published links between the groups are in the graph_
+- [x] Graph is consistent with the documented experiment _All 18 features are in the shown graph_
+- [x] Interventions produce the expected changes _All six published interventions, with attention fixed. With attention free, "capital" no longer flips the answer_
 - [x] Limitations are clearly communicated _[docs/known-limitations.md](../docs/known-limitations.md); evidence levels and caveats in the UI and reports_
 
 ### Deliverables
 - [ ] Stable Level 1 release
-- [x] Reference experiments _Tokyo → yen (PoC), Madrid → Spanish, Jordan → basketball, France → Paris on Qwen3 0.6B, rerunnable with `experiments/validate_level1.py`. Dallas → Austin on Gemma 2 2B deferred 2026-12-24_
+- [x] Reference experiments _Tokyo → yen (PoC), Madrid → Spanish, Jordan → basketball, France → Paris on Qwen3 0.6B, rerunnable with `experiments/validate_level1.py`. Dallas → Austin on Gemma 2 2B with `experiments/validate_dallas.py` (2026-12-26)_
 - [x] Technical documentation _[docs/architecture.md](../docs/architecture.md), [docs/api-spec.md](../docs/api-spec.md)_
 - [x] Known limitations document _[docs/known-limitations.md](../docs/known-limitations.md)_
 - [x] Initial performance benchmarks _RTX 2060: full investigation ≈ 2½ min of GPU time per prompt, peak 4.0 GB ([Level 1 Validation](Research/Level%201%20Validation.md))_
 
 ### 🚦 Decision Gate 1.6: Level 1 Product Readiness
 - [x] 1. Is the platform reliable enough for repeated experiments? _Yes, for one user on one PC_
-- [x] 2. Are graph outputs scientifically useful? _For forming hypotheses, not as proof; not yet compared with a published result_
+- [x] 2. Are graph outputs scientifically useful? _For forming hypotheses, not as proof; compared with one published example on 2026-12-26, which it matched_
 - [ ] 3. Can users independently understand and operate the interface? _Not known: needs one person other than Jack to complete the walkthrough_
 - [x] 4. Are interventions reproducible? _Yes, on the same machine_
 - [x] 5. Are the core interfaces stable enough for automation? _Mostly; saved results get a format version before 2.1_
@@ -509,7 +509,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 **ADR:** [ADR-006](ADRs/ADR-006%20Level%201%20Readiness.md) (Accepted)
 
 ### ✅ Level 1 Exit Criteria
-- [ ] The application reliably supports manual investigations of model internals using supported models and pretrained interpretability assets
+- [x] The application reliably supports manual investigations of model internals using supported models and pretrained interpretability assets _Validated on Qwen3 0.6B and Gemma 2 2B. Llama 3.2 1B is listed but untested_
 
 ---
 

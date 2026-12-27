@@ -344,6 +344,13 @@ one feature.
 
 **Result (2026-12-26).** All four circuits tested in the real model beat all 10 controls (ADR-008, findings 17 and 18).
 
+## Threshold check on Gemma 2 2B (2026-12-26)
+
+The published Dallas → Austin groups were each switched off on Gemma 2 2B. The thresholds (0.05 and 0.01)
+put every group where its published role says it belongs: three at level 2, "capital" at level 1 because it
+had no matched controls, and the "largely ineffective" "state" at level 0. **No change to the thresholds.**
+Numbers and caveats: [Level 1 Validation](../Research/Level%201%20Validation.md).
+
 ## Revisit If
 
 - The thresholds misclassify known effects when checked on Gemma 2 2B and the published

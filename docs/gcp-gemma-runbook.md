@@ -1,9 +1,9 @@
 # Runbook: Gemma 2 2B reference run on Google Cloud
 
-**Purpose:** run the Phase 1.6 reference experiment (Dallas → Texas → Austin on Gemma 2 2B with
+**Purpose:** repeat the Phase 1.6 reference experiment (Dallas → Texas → Austin on Gemma 2 2B with
 Gemma Scope transcoders) on a rented Google Cloud GPU, paid for with the monthly Cloud credits
-that come with a Google AI Pro or Ultra plan. It also tests the remote-worker setup
-(ADR-005) end to end for the first time.
+that come with a Google AI Pro or Ultra plan. It also exercises the remote-worker setup
+(ADR-005) end to end.
 
 **How it works:** the worker Docker image runs on a Google Cloud VM with an NVIDIA L4 (24 GB).
 Your PC runs the API and UI as usual, connected to that worker through an SSH tunnel.
@@ -12,17 +12,17 @@ Experiments, results and reports are saved on your PC; only the model runs in th
 **Expected cost:** a g2-standard-8 VM (1 × L4, 8 vCPU, 32 GB RAM) costs roughly $0.85 an hour
 on demand in us-central1; check the
 [Compute Engine GPU pricing page](https://cloud.google.com/compute/gpus-pricing) for current
-rates. The 100 GB boot disk adds a few cents a day while the VM exists. The full run should take
-2–3 hours, including setup and about 15 minutes of downloads, so about $1–3, within AI Pro's $10 a month.
+rates. The 100 GB boot disk adds a few cents a day while the VM exists.
 
-**Checked 2026-12-26 against Google's pages, but not yet run on a real VM.** Google's credit pages don't name GPUs as
-included or excluded. After the first hour, open Billing → Reports and check that the credit is paying.
+**Run on 2026-12-26:** it took 24 minutes from creating the VM to deleting it, about $0.35 at the rate above.
+Google's credit pages don't name GPUs as included or excluded, so open Billing → Reports a day after your
+first run and check that the credit paid.
 
 **Who does what:** you do every step that involves your Google account, billing, quota and your
 Hugging Face token. Nothing here needs a password or token to be shared with anyone, Claude included.
 
-**Memory:** the fit check estimates about 11.4 GB of GPU memory at peak for Gemma 2 2B in
-float32 with lazy transcoders, so the L4's 24 GB has plenty of headroom.
+**Memory:** Gemma 2 2B in float32 with lazy transcoders peaked at 14.3 GB on the L4, which has 22 GB
+usable. (The app's fit check estimates 11.4 GB, which is too low.)
 
 ---
 
@@ -83,36 +83,28 @@ open for the whole run. The first connection creates an SSH key; accept the defa
 
 ### 3. On the VM: install the driver and Docker, then start the worker
 
-Install the NVIDIA driver, then restart the VM (5 to 10 minutes):
+In the window from step 2, download the two scripts and run the setup:
 ```bash
-curl -L https://storage.googleapis.com/compute-gpu-installation-us/installer/latest/cuda_installer.pyz --output cuda_installer.pyz
-sudo python3 cuda_installer.pyz install_driver
-sudo reboot
+B=https://raw.githubusercontent.com/JackNathan05/ai-model-debugger/main/docker/worker
+curl -fsSLO $B/gcp-setup.sh && curl -fsSLO $B/gcp-start.sh && chmod +x gcp-*.sh
+./gcp-setup.sh
 ```
-The window disconnects. Wait a minute, run the step 2 command again, then install Docker with GPU support:
-```bash
-nvidia-smi                                   # should list an NVIDIA L4
-sudo apt-get update && sudo apt-get install -y docker.io
-curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
-curl -sL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
-sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
-sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
-sudo docker run --rm --gpus all ubuntu nvidia-smi   # Docker can see the GPU
+The driver installer updates the system and **restarts the VM by itself**. Wait a minute, run the step 2
+command again, and run `./gcp-setup.sh` a second time. It ends with "Setup done."
+
+Now start the worker. Copy your Hugging Face token, then run this **on your PC**. It reads the token from the
+clipboard, so it is never saved in your command history. `VM_IP` is the EXTERNAL_IP that step 1 printed, and
+the name before `@` is the one in the VM's prompt:
+```powershell
+Get-Clipboard | ssh -i "$env:USERPROFILE\.ssh\google_compute_engine" "$env:USERNAME@VM_IP" ./gcp-start.sh
 ```
-Start the worker:
-```bash
-read -rs HF_TOKEN && export HF_TOKEN         # paste your HF token; nothing is shown or saved to history
-sudo docker run -d --name aimd-worker --gpus all \
-  -e HF_TOKEN="$HF_TOKEN" \
-  -v aimd-cache:/cache -v aimd-data:/app/data \
-  -p 127.0.0.1:8001:8001 \
-  ghcr.io/jacknathan05/aimd-worker:e14ff020490bd694872281384d624b9b7d51ab4b
-sudo docker logs -f aimd-worker              # wait for "Uvicorn running", then Ctrl+C
-```
-- The long tag is the exact code version, so results can be traced back to it.
-- If `nvidia-smi` fails after the restart, run the `install_driver` line again and restart once more.
-- The worker has no authentication. `-p 127.0.0.1:8001:8001` keeps it off the internet; never
+Or run `./gcp-start.sh` on the VM and paste the token when asked. It should answer "Token works. The worker is
+starting." Copy something else afterwards to clear the clipboard.
+
+- The scripts use one exact image version, so results can be traced back to it. Set `AIMD_TAG` for another.
+- The worker has no authentication. The script binds it to `127.0.0.1`, which keeps it off the internet; never
   open port 8001 in the firewall.
+- These scripts are tidied copies of the commands used on 2026-12-26. The setup script has not been run in this form.
 
 ### 4. On your PC: start an API connected to the remote worker
 
@@ -127,19 +119,24 @@ http://127.0.0.1:8010/api/worker. It should show the L4.
 ### 5. Run the reference batch
 
 In a third PowerShell window, start with Dallas only. This run also downloads Gemma (~5 GB)
-and the transcoders (~8 GB) into the VM's cache, so expect 10–15 minutes:
+and the transcoders (~8 GB) into the VM's cache; it took about 3 minutes:
 ```powershell
 .venv\Scripts\python experiments\validate_level1.py --model gemma --quick --api http://127.0.0.1:8010/api
 ```
 If that passes, run the full batch: Dallas plus the four Level 1 prompts, the determinism check
-and the failure-isolation check. Expect about 30–60 minutes:
+and the failure-isolation check. It took 3 minutes:
 ```powershell
 .venv\Scripts\python experiments\validate_level1.py --model gemma --api http://127.0.0.1:8010/api
 ```
-Results are written to `experiments/results/level1_validation_gemma-2-2b.json` (and `..._quick.json`).
+Then compare with the published Dallas example (2 minutes):
+```powershell
+.venv\Scripts\python experiments\validate_dallas.py --api http://127.0.0.1:8010/api
+```
+Results are written to `experiments/results/` (`level1_validation_gemma-2-2b.json`, `..._quick.json` and
+`dallas_austin_gemma-2-2b.json`).
 While the VM is up you can also explore in the UI at http://127.0.0.1:8010.
 
-### 6. Copy off anything wanted from the VM
+### 6. Copy off anything wanted from the VM (777 MB last time)
 
 Experiment records and results are already on your PC. Activation captures and full graph
 files stay on the VM; copy them only if you want them, e.g.:
@@ -159,17 +156,14 @@ The second command should list nothing. Deleting also deletes the boot disk and 
 weights. That's intended: keeping a stopped VM's 100 GB disk costs about $10 a month, more than
 re-downloading costs.
 
-Then tell Claude the run is done. Claude reads the results file, adds the Gemma results to
-`PRD_and_Documentation/Research/Level 1 Validation.md`, and updates the Phase 1.6 checklist.
-
 ## If something goes wrong
 
 | Symptom | What to do |
 |---|---|
 | `Quota 'GPUS_ALL_REGIONS' exceeded` | Quota not approved yet (Part A step 5). |
 | `ZONE_RESOURCE_POOL_EXHAUSTED` | No L4 free in that zone. Try another us-central1 zone. |
-| Worker log: `401` / `GatedRepoError` | The Gemma license isn't accepted for that HF account, or the token is wrong. Stop the container (`sudo docker rm -f aimd-worker`) and repeat step 3. |
+| Worker log: `401` / `GatedRepoError` | The Gemma license isn't accepted for that HF account, or the token is wrong. Stop the container (`sudo docker rm -f aimd-worker`) and run `./gcp-start.sh` again. |
 | `/api/worker` on 8010 fails | The SSH tunnel window was closed, or the worker isn't up yet (`sudo docker logs aimd-worker`). |
-| Out of GPU memory | Unexpected (estimate 11.4 GB of 24). Note the job message and stop; don't retry in a loop. |
+| Out of GPU memory | Unexpected (the peak was 14.3 GB of 22). Note the job message and stop; don't retry in a loop. |
 
 Whatever happens, finish with step 7 so the VM doesn't keep billing.

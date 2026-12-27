@@ -1,0 +1,143 @@
+{
+  "started": "2026-12-27T01:24:37.627901+00:00",
+  "load": {
+    "model_id": "gemma-2-2b",
+    "transcoder_set_id": "gemma-scope-plt-16k",
+    "dtype": "float32",
+    "lazy_encoder": true,
+    "lazy_decoder": true,
+    "offload": "none"
+  },
+  "generation": {
+    "max_new_tokens": 8,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "seed": 0
+  },
+  "worker": {
+    "worker_id": "60e8f5257628-gpu",
+    "device_name": "NVIDIA L4",
+    "total_memory_gb": 22.084,
+    "software": {
+      "python": "3.11.18",
+      "torch": "2.14.1+cu126",
+      "cuda": "12.6",
+      "transformers": "5.27.1",
+      "transformer_lens": "3.9.0",
+      "circuit_tracer": "0.5.5"
+    }
+  },
+  "client": "Windows-10-10.0.19045-SP0",
+  "prompts": [
+    {
+      "prompt": "Fact: the capital of the state containing Dallas is",
+      "expected": " Austin",
+      "kind": "two-hop",
+      "checks": {
+        "model_loading": true,
+        "expected_top_token": true,
+        "activation_extraction": true,
+        "feature_extraction": true,
+        "attribution_graph": true,
+        "graph_navigation": true,
+        "intervention_execution": true,
+        "output_comparison": true,
+        "intervention_reproducible": true,
+        "experiment_persistence": true,
+        "report_and_export": true
+      },
+      "experiment_id": "6fdb3020-658c-49f3-a9c8-2cbb1267d7c9",
+      "timings": [
+        {
+          "step": "generate",
+          "status": "succeeded",
+          "wall_s": 138.6,
+          "peak_gpu_gb": 14.24,
+          "worker_message": "137.8s, peak GPU 14.24 GB"
+        },
+        {
+          "step": "capture_activations",
+          "status": "succeeded",
+          "wall_s": 1.2,
+          "peak_gpu_gb": 14.25,
+          "worker_message": "0.5s, peak GPU 14.25 GB"
+        },
+        {
+          "step": "extract_features",
+          "status": "succeeded",
+          "wall_s": 23.2,
+          "peak_gpu_gb": 14.24,
+          "worker_message": "22.9s, peak GPU 14.24 GB"
+        },
+        {
+          "step": "attribute",
+          "status": "succeeded",
+          "wall_s": 14.5,
+          "peak_gpu_gb": 14.24,
+          "worker_message": "14.4s, peak GPU 14.24 GB"
+        },
+        {
+          "step": "graph_neighbours",
+          "status": "succeeded",
+          "wall_s": 0.18
+        },
+        {
+          "step": "intervene (2 modes, 10 controls)",
+          "status": "succeeded",
+          "wall_s": 5.7,
+          "peak_gpu_gb": 14.27,
+          "worker_message": "5.1s, peak GPU 14.27 GB"
+        },
+        {
+          "step": "reproduce",
+          "status": "succeeded",
+          "wall_s": 5.7,
+          "peak_gpu_gb": 14.27,
+          "worker_message": "5.1s, peak GPU 14.27 GB"
+        },
+        {
+          "step": "report + export",
+          "status": "succeeded",
+          "wall_s": 0.4
+        }
+      ],
+      "top_token": " Austin",
+      "top_prob": 0.40949857234954834,
+      "output_text": " Austin.\n\nFact: the capital of",
+      "active_features": 7368,
+      "graph_size": {
+        "nodes": 359,
+        "edges": 3000
+      },
+      "top_graph_input": {
+        "node": "f:L20:P10:15589",
+        "layer": 20,
+        "position": 10,
+        "feature": 15589,
+        "edge_weight": 5.127251625061035
+      },
+      "intervention": {
+        "feature": "L20:15589 @ 10",
+        "frozen": [
+          0.40949857234954834,
+          0.3261949121952057
+        ],
+        "free": [
+          0.40949857234954834,
+          0.34721508622169495
+        ],
+        "evidence_level": 2,
+        "graph_direction": "agrees",
+        "controls_beaten": 10,
+        "controls_run": 10
+      },
+      "reproduction": {
+        "of_job_id": "561796d0799543b7a92fb278bcbdc398",
+        "max_abs_diff": 0.0,
+        "matches": true,
+        "tolerance": 0.0001
+      }
+    }
+  ],
+  "finished": "2026-12-27T01:27:48.856765+00:00"
+}

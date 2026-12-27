@@ -84,6 +84,12 @@ unticked until the Gemma run.
 - No document or report may say the project reproduces Dallas → Austin (ADR-001, PRD §15).
 - The Gemma run has a deadline by phase, not by date: before Phase 2.4.
 
+## Update (2026-12-26): the Gemma run is done
+
+The Gemma 2 2B reference run and the threshold check are complete, so the condition for Phase 2.4 is met.
+The run matched the published example ([Level 1 Validation](../Research/Level%201%20Validation.md)). Still
+open: the v0.1.0 release, and a walkthrough by someone other than Jack.
+
 ## Revisit If
 
 - The Gemma run contradicts the evidence thresholds or the graph directions.

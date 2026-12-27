@@ -69,18 +69,20 @@ most prompts of a prompt set, and the app has no prompt-set runner yet.
   pathways").
 - **What would lift it:** Level 2 automated causal validation (PRD Phase 2.4).
 
-### 1.4 Evidence thresholds are provisional and were calibrated on one small model
+### 1.4 Evidence thresholds were set on one small model and checked on one published example
 
 **Source:** ADR-004 decision 7 ("Thresholds are provisional"); constants `DELTA_THRESHOLD = 0.05`,
 `KL_THRESHOLD = 0.01`, `CONTROLS_REQUIRED = 10` in `src/aimd/api/intervention_routes.py`.
 
 The cut-offs (target probability change 0.05, KL 0.01, beat 10 matched controls) were set from
-runs on Qwen3 0.6B only.
+runs on Qwen3 0.6B. On 2026-12-26 they were checked on Gemma 2 2B with the published Dallas → Austin
+example and sorted its known effects correctly ([Level 1 Validation](../PRD_and_Documentation/Research/Level%201%20Validation.md)).
+That is one prompt.
 
 - **What it means for you:** a result just above or below a threshold is borderline. Read the
   numbers and the reasons each result gives, not just the level.
-- **What would lift it:** ADR-004 plans to check the thresholds against Gemma 2 2B and the
-  published examples in Phase 1.6, and to revisit them if they misclassify known effects.
+- A single feature often scores level 0 even when its group matters (11 of 18 in that check).
+- **What would lift it:** checks on more prompts with known answers.
 
 ### 1.5 Matched controls may come from other tokens at the same layer
 
@@ -118,25 +120,24 @@ broad and score lower.
 - **What would lift it:** testing on more texts per feature, and interventions, which test
   what a feature does and not only where it fires.
 
-### 1.7 All work so far is on Qwen3 0.6B; the Gemma 2 2B reference experiment has not been run
+### 1.7 Most work so far is on Qwen3 0.6B; Gemma 2 2B has had one session
 
-**Source:** ADR-001 (decision 1–2, observation 3, Amendment 1);
-[PoC Demo Tokyo to Yen](../PRD_and_Documentation/Research/PoC%20Demo%20Tokyo%20to%20Yen.md);
-[cloud-worker.md](cloud-worker.md).
+**Source:** ADR-001 (decision 1–2, Amendment 1);
+[Level 1 Validation](../PRD_and_Documentation/Research/Level%201%20Validation.md).
 
-The proof of concept, the evidence in ADR-004 and every timing in this document come from
-**Qwen3 0.6B**, the *development* model, chosen because it fits a 6 GB GPU. It is meant for
-engineering, not for scientific claims. It does not answer the Dallas prompt (its top token is
-" the"), so the worked example uses a two-hop prompt it does answer: Tokyo → yen.
+The proof of concept, the circuits, the suggested experiments and the feature descriptions all come from
+**Qwen3 0.6B**, the *development* model, chosen because it fits a 6 GB GPU. It does not answer the Dallas
+prompt, so its worked example is Tokyo → yen.
 
-**The published Dallas → Texas → Austin reference experiment on Gemma 2 2B has not been run yet.**
-Gemma 2 2B needs a rented GPU, and the worker image has not yet been run on one.
+On 2026-12-26 the manual workflow and the published Dallas → Texas → Austin example ran on **Gemma 2 2B**
+on a rented GPU, and matched the published numbers within 2 points.
 
-- **What it means for you:** nothing in this repository reproduces the published Dallas → Austin
-  result. Development-model results must not be presented as reproducing it (ADR-001
-  Consequences, PRD §15).
-- **What would lift it:** a rented-GPU session on Gemma 2 2B. Deferred on 2026-12-24 with no date set;
-  the steps are ready in [gcp-gemma-runbook.md](gcp-gemma-runbook.md).
+- **What it means for you:** the match shows the app runs this published method correctly on one prompt.
+  It is not independent proof of the published explanation. One of its six interventions ("capital") only
+  changes the answer when attention is held fixed. Development-model results must still not be presented as
+  reproducing it (PRD §15).
+- **Not tried on Gemma:** circuits, suggested experiments and the feature dictionary.
+- **What would lift it:** more published examples, and Level 2 features run on Gemma.
 
 ### 1.8 Results are per prompt
 
@@ -223,9 +224,11 @@ Hugging Face is about 20 GB ([user-guide.md](user-guide.md)).
 Gemma 2 2B with its transcoders is estimated at about 9 GB in fp16 before activations. With CPU
 offload on the RTX 2060 it crashed while loading, twice.
 
+- **The fit check is too optimistic for Gemma:** it estimates 11.4 GB, but the L4 run peaked at 14.3 GB.
+  A 12–14 GB GPU may be accepted and then run out of memory.
 - **What it means for you:** the reference model can only be used through a worker on a rented
   GPU of 16–24 GB, which costs money per session. Batch the runs (cloud-worker.md).
-- **What would lift it:** a local GPU with at least 12 GB (ADR-001 "Revisit If").
+- **What would lift it:** a local GPU with at least 16 GB.
 
 ### 2.4 Llama 3.2 1B is gated and untested
 
@@ -382,8 +385,8 @@ and, for graphs, with the number of active features.
 - **What it means for you:** most steps finish within a couple of minutes, and the UI shows
   progress while they run. Because the worker runs one job at a time (section 2.6), queue long jobs
   deliberately.
-- These numbers are for the development model only. Gemma 2 2B on a rented GPU has not been timed
-  (section 1.7).
+- These numbers are for the development model. Gemma 2 2B on a rented L4 took about 27 s per prompt for
+  the whole workflow, with a 14.3 GB peak.
 
 A fuller benchmark table, produced by `experiments/validate_level1.py` through the public API,
 will be in `experiments/results/level1_validation_qwen3-0.6b.json`.
