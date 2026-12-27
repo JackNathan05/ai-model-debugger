@@ -56,7 +56,7 @@ from aimd.contracts import (
 from aimd.registry import DType, Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker.circuits import CircuitGraph, find_circuit
-from aimd.worker.suggest import ActiveFeatures, suggest
+from aimd.worker.suggest import ActiveFeatures, rated_highest, suggest
 from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
 
 log = logging.getLogger("aimd.worker.runtime")
@@ -245,6 +245,7 @@ class TorchRuntime:
     ):
         self.registry = registry or load_registry()
         self.data_dir = Path(data_dir)
+        self._rated: tuple[tuple[str, int | None], set[tuple[int, int, int]]] | None = None  # the last graph's top features
         self.worker_id = worker_id or f"{socket.gethostname()}-gpu"
         self.address = address
         self.save_full_graph = save_full_graph
@@ -638,9 +639,9 @@ class TorchRuntime:
         result.pruning["target_mode"] = "chosen" if target_ids else "auto"
         return result
 
-    def _saved_graph(self, p: CircuitParams | SuggestParams, token_ids: list[int] | None, progress: ProgressFn):
+    def _saved_graph(self, graph_job_id: str, token_ids: list[int] | None, progress: ProgressFn):
         """The full graph of an attribute job and its token ids."""
-        path = self.data_dir / "graphs" / f"{p.graph_job_id}.pt"
+        path = self.data_dir / "graphs" / f"{graph_job_id}.pt"
         if not path.is_file():
             raise JobFailure(ErrorCode.not_found, "This worker does not have the saved graph file.",
                              "Build the graph again, then retry.")
@@ -656,7 +657,7 @@ class TorchRuntime:
 
     def _circuit(self, p: CircuitParams, token_ids: list[int] | None,
                  progress: ProgressFn) -> tuple[CircuitResult, list[int]]:
-        graph, ids = self._saved_graph(p, token_ids, progress)
+        graph, ids = self._saved_graph(p.graph_job_id, token_ids, progress)
         progress(0.5, "looking for the circuit")
         return find_circuit(circuit_graph(graph), p), ids
 
@@ -665,15 +666,19 @@ class TorchRuntime:
         def active(graph) -> ActiveFeatures:
             return ActiveFeatures(graph.active_features.cpu().numpy(), graph.activation_values.float().cpu().numpy())
 
-        other = None
-        if p.other_graph_job_id and (path := self.data_dir / "graphs" / f"{p.other_graph_job_id}.pt").is_file():
+        def read(graph_job_id: str | None, what: str) -> ActiveFeatures | None:
+            if not graph_job_id or not (path := self.data_dir / "graphs" / f"{graph_job_id}.pt").is_file():
+                return None
             from circuit_tracer.graph import Graph
 
-            progress(0.05, "reading the other prompt's graph")
-            other = active(Graph.from_pt(str(path)))  # its large matrix is dropped before the next graph is read
-        graph, ids = self._saved_graph(p, token_ids, progress)
+            progress(0.05, f"reading {what}")
+            return active(Graph.from_pt(str(path)))  # its large matrix is dropped before the next graph is read
+
+        other = read(p.other_graph_job_id, "the other prompt's graph")
+        source = read(p.swap_graph_job_id, "the graph of a prompt of the same shape")
+        graph, ids = self._saved_graph(p.graph_job_id, token_ids, progress)
         progress(0.5, "looking for experiments to suggest")
-        return suggest(circuit_graph(graph), active(graph), p, other), ids
+        return suggest(circuit_graph(graph), active(graph), p, other, source), ids
 
     @staticmethod
     def _graph_to_result(graph, strs, storage_ref, prune_graph) -> AttributeResult:
@@ -782,4 +787,11 @@ class TorchRuntime:
     def _intervene(self, model, tokens, p: InterveneParams, width: int) -> InterveneResult:
         from aimd.worker.torch_intervene import intervene
 
-        return intervene(model, tokens, p, width)
+        avoid = set()
+        if p.controls and p.control_graph_job_id:
+            key = (p.control_graph_job_id, p.target_token_id)
+            if self._rated is None or self._rated[0] != key:  # tests of one graph usually follow each other
+                graph, _ = self._saved_graph(p.control_graph_job_id, [int(t) for t in tokens.tolist()], lambda *_: None)
+                self._rated = (key, rated_highest(circuit_graph(graph), p.target_token_id))
+            avoid = self._rated[1]
+        return intervene(model, tokens, p, width, avoid)

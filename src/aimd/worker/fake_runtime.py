@@ -57,7 +57,7 @@ from aimd.registry import Registry, load_registry
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker import interventions as ivx
 from aimd.worker.circuits import CircuitGraph, find_circuit
-from aimd.worker.suggest import ActiveFeatures, suggest
+from aimd.worker.suggest import ActiveFeatures, rated_highest, suggest
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 BOS_ID = 0
@@ -226,11 +226,11 @@ class FakeRuntime:
                 if _h("on", r.layer, r.feature, c, pos) % 20 == 0]) for r in p.features])
 
     def _circuit(self, p: CircuitParams):
-        g, ids = self._circuit_graph(p)
+        g, ids = self._circuit_graph(p.graph_job_id)
         return find_circuit(g, p), ids
 
     def _suggest(self, p: SuggestParams, width: int):
-        g, ids = self._circuit_graph(p)
+        g, ids = self._circuit_graph(p.graph_job_id)
 
         def active(tokens: list[int], extra: list[tuple[tuple[int, int, int], float]]) -> ActiveFeatures:
             sites = [((layer, pos, f), v) for layer in range(1 + int(g.features[:, 0].max())) for pos in range(1, len(tokens))
@@ -242,13 +242,15 @@ class FakeRuntime:
         # In the other prompt, every second feature of the circuit fires at the last word.
         mine = [((int(a), int(b), int(c)), float(v)) for (a, b, c), v in zip(g.features, g.activations)]
         theirs = [((r.layer, len(other[0]) - 1, r.feature), 1.0) for r in (p.circuit or [])[::2]] if other else []
-        return suggest(g, active(ids, mine), p, active(other[0], theirs) if other else None), ids
+        source = self.graphs.get(p.swap_graph_job_id or "")
+        return suggest(g, active(ids, mine), p, active(other[0], theirs) if other else None,
+                       active(source[0], []) if source else None), ids
 
-    def _circuit_graph(self, p: CircuitParams | SuggestParams) -> tuple[CircuitGraph, list[int]]:
+    def _circuit_graph(self, graph_job_id: str) -> tuple[CircuitGraph, list[int]]:
         """The fake graph (shown and hidden nodes) in the form the real engines read."""
-        if p.graph_job_id not in self.graphs:
+        if graph_job_id not in self.graphs:
             raise JobFailure(ErrorCode.not_found, "This worker no longer has the saved graph file.", "Build the graph again.")
-        ids, r = self.graphs[p.graph_job_id]
+        ids, r = self.graphs[graph_job_id]
         hidden = r.reserve or {"nodes": [], "edges": []}
         nodes = {n.id: n for n in [*r.nodes, *(GraphNode(**n) for n in hidden["nodes"])]}
         feats = [n for n in nodes.values() if n.kind == "feature"]
@@ -526,7 +528,7 @@ class FakeRuntime:
                 watched=watched(effect),
                 seconds=round(time.perf_counter() - t0, 4)))
 
-        controls, note, quality = None, None, None
+        controls, note, quality, skipped = None, None, None, None
         if p.controls > 0:
             def active(layer: int, pos: int) -> dict[int, float]:
                 return self._active(ids, layer, pos, width)
@@ -535,8 +537,11 @@ class FakeRuntime:
                 plans, quality, note = ivx.pick_circuit_controls(
                     applied, active, p.controls, p.control_seed, positions=range(1, len(ids)), layers=range(n_layers))
             else:
+                avoid = rated_highest(self._circuit_graph(p.control_graph_job_id)[0], p.target_token_id) if p.control_graph_job_id else ()
                 plans, note = ivx.pick_controls(applied, active, p.controls, p.control_seed,
-                                                positions=range(1, len(ids)))
+                                                positions=range(1, len(ids)), avoid=avoid)
+                if avoid:
+                    skipped = ivx.left_out(applied, active, range(1, len(ids)), avoid)
             controls = []
             for plan in plans:
                 effect = self._effect(ids, plan.tuples(), width, False)
@@ -552,7 +557,7 @@ class FakeRuntime:
             freeze_attention=first.mode == "frozen", baseline_top_k=first.baseline_top_k,
             modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
             generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
-            target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note,
+            target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note, controls_left_out=skipped,
             control_match=p.control_match, control_quality=quality, circuit_job_id=p.circuit_job_id)
 
 

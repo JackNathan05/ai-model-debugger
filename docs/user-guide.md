@@ -167,14 +167,14 @@ does not use the GPU, and nothing runs until you approve it.
    suggested, what will run, and the smallest change that counts. You can change that before you approve.
 3. Click **Approve and run**, one experiment at a time. The prediction is locked from then on. Or **Dismiss** it.
 4. If the first test passes, the app repeats it at half strength by itself. That second run is part of what you approved.
-   When a whole circuit is swapped in, the app also tries the circuits of up to 10 other prompts, to compare.
+   When a whole circuit is swapped in, the app also puts in 10 random sets of other features from the same prompt, to compare.
 5. When it finishes, the card shows a verdict, the reasons for it, and each part of the prediction next to what was measured.
    **Checks** shows every safeguard. **Report** downloads one page about this experiment.
 
 | Verdict | What it means |
 |---|---|
-| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed. A swapped-in circuit is compared with 10 other circuits instead |
-| Partially supported | The effect is there, but a safeguard did not hold. Switching off a whole circuit cannot get further than this yet |
+| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed. The features the graph rates highest are not among the 10 |
+| Partially supported | The effect is there, but a safeguard did not hold. Switching off or swapping in a whole circuit cannot get further than this yet |
 | Not supported | The effect was too small or went the other way |
 | Inconclusive | The test cannot settle it |
 | Invalid experiment | The test itself did not work |

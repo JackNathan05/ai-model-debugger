@@ -146,6 +146,15 @@ def test_controls_and_target_choice(model, tokens):
         ref, _ = model.feature_intervention(tokens, [(2, 3, civ.feature, civ.value)], freeze_attention=False,
                                             return_activations=False)
         assert c.delta_target_prob == pytest.approx(float(ti.last_probs(ref)[7]) - r.target_token.prob, abs=1e-6)
+    # Features the graph rates highest are never compared with (ADR-010 Amendment 2), and only those that could have been are listed.
+    assert r.controls_left_out is None and len(window) > 2
+    every = p.model_copy(update={"controls": 20})
+    far = next((i for i in range(D_TC) if i not in window and i != f), None)
+    avoid = {(2, 3, window[0]), (2, 3, window[1]), (2, 3, f), (1, 3, 0), *([(2, 3, far)] if far is not None else [])}
+    fair = ti.intervene(model, tokens, every, D_TC, avoid)
+    used = {(2, c.interventions[0].position, c.interventions[0].feature) for c in fair.controls}
+    assert not used & avoid and {i for _, q, i in used if q == 3} == set(window[2:])  # then the same layer at other words
+    assert [(x.layer, x.position, x.feature) for x in fair.controls_left_out] == [(2, 3, i) for i in window[:2]]
     with pytest.raises(JobFailure) as e:
         ti.intervene(model, tokens, _params(target_token_id=VOCAB, interventions=[
             {"layer": 0, "position": 1, "feature": 0, "op": "suppress"}]), D_TC)

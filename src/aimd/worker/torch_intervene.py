@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import functools
 import time
+from collections.abc import Collection
 
 import torch
 
@@ -181,14 +182,16 @@ def generate_with(model, tokens, ivs, constrained, freeze: bool, g: GenerationSe
 
 
 @torch.no_grad()
-def intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> InterveneResult:
+def intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int,
+              avoid: Collection[tuple[int, int, int]] = ()) -> InterveneResult:
     try:
-        return _intervene(model, tokens, p, width)
+        return _intervene(model, tokens, p, width, avoid)
     finally:
         model.reset_hooks()  # non-permanent hooks only; normally already gone (context managers)
 
 
-def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> InterveneResult:
+def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int,
+               avoid: Collection[tuple[int, int, int]]) -> InterveneResult:
     n_pos, n_layers, vocab = int(tokens.shape[0]), model.cfg.n_layers, model.cfg.d_vocab
     ivx.validate(p, n_pos, n_layers, width, vocab)
     constrained = None
@@ -260,7 +263,8 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
             plans, quality, note = ivx.pick_circuit_controls(applied, active.at, p.controls, p.control_seed,
                                                              positions=range(1, n_pos), layers=sorted(clean))
         else:
-            plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed, positions=range(1, n_pos))
+            plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed, positions=range(1, n_pos),
+                                            avoid=avoid)
         controls = []
         for plan in plans:
             logits, after_acts = intervened_pass(model, tokens, plan.tuples(), constrained, False, watched_layers)
@@ -276,5 +280,6 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int) -> I
         modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
         generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
         target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note,
+        controls_left_out=ivx.left_out(applied, active.at, range(1, n_pos), avoid) if p.controls and avoid else None,
         control_match=p.control_match, control_quality=quality, circuit_job_id=p.circuit_job_id,
     )

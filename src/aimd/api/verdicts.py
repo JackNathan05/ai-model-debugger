@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from aimd.api.plans import ADDS_UP, CONTROLS, MIN_CHANGE, MIN_CIRCUITS, free_run, outcome, points, show, signed, site
+from aimd.api.plans import ADDS_UP, CONTROLS, MIN_CHANGE, MIN_CIRCUITS, SETS, free_run, others_text, outcome, points, show, signed, site
 from aimd.contracts import PlanSpec, PlanTest
 
 MATCH = 0.01  # the unchanged run may differ this much from the graph's probability
@@ -31,6 +31,9 @@ CONCLUSIONS = {
 }
 SWAPPED = (f"This experiment supports the hypothesis on this prompt: the circuits of {CONTROLS} other prompts, put in the same way, did "
            "less. That is evidence, not proof, and it says nothing about other prompts.")
+FAIR = (f"This experiment supports the hypothesis on this prompt, against {CONTROLS} similar features that the graph does not rate among "
+        "its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not "
+        "show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.")
 ALONE = "This is about the feature alone. Its group may still matter."
 SINGLE = ("needed", "unexpected", "direct", "amplify")
 STRICT = ("needed", "unexpected", "contributes", "amplify", "together")  # comparable features exist for these
@@ -75,8 +78,26 @@ def _problem(spec: PlanSpec, result: dict) -> str | None:
 
 
 def _by_circuits(spec: PlanSpec) -> bool:
-    """A swap that is compared with other circuits, so that half strength is only shown (ADR-010 Amendment 1)."""
+    """A swap that is compared with other things put in, so that half strength is only shown (ADR-010 Amendment 1)."""
     return spec.template == "swap" and spec.template_version >= 3
+
+
+def _random_sets(spec: PlanSpec, effect: float | None, others: list[dict]) -> dict:
+    """Loosely matched, so passing it is not a full safeguard (ADR-010 Amendment 2)."""
+    label = "Compared with random sets"
+    if len(spec.confirm) - 1 < SETS:
+        return _check("controls", label, "not_possible", "No random sets could be drawn from the source prompt.")
+    if not others or effect is None:
+        return _check("controls", label, "skipped", "Not run: the first run already settled the verdict.")
+    as_much = sum(float(free_run(r)["delta_target_prob"]) >= effect for r in others)
+    if as_much:
+        return _check("controls", label, "failed", f"{as_much} of {len(others)} random sets from the source prompt raised it as much.")
+    return _check("controls", label, "partly", f"It rose more than with {others_text(spec)}, but those match the circuit only loosely.")
+
+
+def _fair(result: dict) -> bool:
+    """The run itself says that it left out what the graph rates highest: an older worker or run does not."""
+    return result.get("controls_left_out") is not None
 
 
 def _other_circuits(effect: float | None, others: list[dict], planned: int) -> dict:
@@ -101,7 +122,8 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
     moves = [m for c in first.get("controls") or [] if (m := measure(spec, c)) is not None]
 
     if _by_circuits(spec):
-        out.append(_other_circuits(effect, others, len(spec.confirm) - 1))
+        out.append(_random_sets(spec, effect, others) if spec.template_version >= 4 else
+                   _other_circuits(effect, others, len(spec.confirm) - 1))
     elif not spec.prediction.beats_controls:
         out.append(_check("controls", "Compared with other features", "not_possible",
                           "There is no tested way to choose comparable features for this experiment."))
@@ -116,6 +138,10 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
     else:
         out.append(_check("controls", "Compared with other features", "partly",
                           f"It moved more than with any of {len(moves)} random sets, but those match the circuit only loosely."))
+
+    if n := len(first.get("controls_left_out") or []):
+        out[-1]["text"] += (f" {n} similar feature{'s were' if n != 1 else ' was'} left out, because the graph rates "
+                            f"{'them' if n != 1 else 'it'} highly for this answer.")
 
     fixed = _run(first, "frozen")
     other = measure(spec, fixed) if fixed else None
@@ -179,19 +205,23 @@ def _against_graph(spec: PlanSpec, result: dict, sign: int) -> str | None:
     return None
 
 
-def _rival(spec: PlanSpec, checks: list[dict]) -> str:
+def _rival(spec: PlanSpec, checks: list[dict], fair: bool) -> str:
     controls = next(c for c in checks if c["key"] == "controls")
     if _by_circuits(spec):
-        return {"failed": "Not ruled out: another circuit raised it as much.", "not_possible": "Not ruled out: there was not enough to compare with.",
+        new = spec.template_version >= 4
+        return {"failed": f"Not ruled out: {'a random set' if new else 'another circuit'} raised it as much.",
+                "not_possible": "Not ruled out: there was not enough to compare with.",
                 "skipped": "Not tested: the first run already settled the verdict."}.get(
-            controls["status"], "Ruled out for these circuits: none of them raised it as much.")
+            controls["status"], "Partly: no random set raised it as much, but the sets match the circuit only loosely." if new else
+            "Ruled out for these circuits: none of them raised it as much.")
     if controls["status"] == "failed":
         return "Not ruled out: other features moved it as much."
     if controls["status"] == "not_possible":
         return "Not ruled out: there was not enough to compare with."
     if controls["status"] == "partly" or spec.template not in STRICT:
         return spec.rival_ruled_out
-    return f"Ruled out for this kind of edit: none of the {CONTROLS} similar features moved it as much."
+    return f"Ruled out for this kind of edit: none of the {CONTROLS} similar features moved it as much." + (
+        " Features the graph rates highly were not compared." if fair else "")
 
 
 def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others: list[dict] = ()) -> dict:
@@ -228,11 +258,13 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
             weak = [c for c in weak if c["key"] != "half"]  # it was skipped because of the others
         verdict, reasons = ("partial", [f"{c['name']}: {c['text']}" for c in weak]) if weak else (
             "supported", ["Every part of the prediction came true and every safeguard held."])
-    conclusion = SWAPPED if verdict == "supported" and _by_circuits(spec) else CONCLUSIONS[verdict]
+    conclusion = CONCLUSIONS[verdict]
+    if verdict == "supported":
+        conclusion = SWAPPED if _by_circuits(spec) else FAIR if _fair(results[0]) else conclusion
     if verdict == "not_supported" and spec.template in (*SINGLE, "contributes"):
         conclusion = f"{conclusion} {ALONE}"
     return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusion, "checks": checks,
-            "rival": _rival(spec, checks), "against_graph": _against_graph(spec, results[0], sign)}
+            "rival": _rival(spec, checks, _fair(results[0])), "against_graph": _against_graph(spec, results[0], sign)}
 
 
 def failed_run(message: str | None) -> dict:

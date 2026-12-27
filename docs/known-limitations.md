@@ -65,14 +65,16 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
 - **Several prompts:** a supported test of one feature can be repeated on 5 to 10 prompts you pick. You choose them, so the
   result depends on whether they really ask the same kind of question. Circuits and pairs cannot be repeated this way.
 - **Whole circuits** reach "partially supported" at most, because their comparison sets match only loosely.
-- **Swapping in another prompt's circuit** is compared with the circuits of other prompts of the same shape. "Supported" needs 10
-  of them, so 12 prompts in all, each with a saved circuit. With fewer it is "partially supported" at most.
-- **"Supported" is too easy to reach for a swap.** In a check of 12 swaps, none of the 120 other circuits moved the answer by more
-  than 0.3 points. They belong to other answers, so they were never likely to (ADR-010 Amendment 1).
+- **Swapping in another prompt's circuit** is compared with 10 random sets of other active features from that same prompt. They match
+  the circuit only loosely, so it is "partially supported" at most (ADR-010 Amendment 2). How often such a set raises the answer
+  has not been measured on the real model yet, so this comparison may turn out too easy or too hard.
+- **Older swaps marked "supported"** were compared with the circuits of 10 other prompts. That was too easy: in 12 swaps, none of
+  the 120 other circuits moved the answer by more than 0.3 points.
 - **Several prompts:** each extra prompt needs 4 similar features to compare with. A check on new prompts did not confirm that number:
   6.5% of random features passed the first test, above the limit of 5% set beforehand. With 9 comparisons it was 6.3%.
-- **Comparison features can matter themselves.** Some of the "similar features" really do support the answer. Then a real effect can
-  end as "partially supported".
+- **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
+  So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
+  Others that matter can still be in the comparison, and then a real effect can end as "partially supported".
 - **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.

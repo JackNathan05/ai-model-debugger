@@ -12,7 +12,7 @@ import random
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Callable, Iterable, Sequence
+from typing import Callable, Collection, Iterable, Sequence
 
 from aimd.contracts import (
     ActivationChange,
@@ -20,6 +20,7 @@ from aimd.contracts import (
     ControlQuality,
     ErrorCode,
     FeatureIntervention,
+    FeatureSite,
     InterveneParams,
     InterventionMode,
 )
@@ -147,7 +148,8 @@ class ControlPlan:
 
 
 def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: int,
-                  seed: int, positions: Sequence[int] | None = None) -> tuple[list[ControlPlan], str | None]:
+                  seed: int, positions: Sequence[int] | None = None,
+                  avoid: Collection[tuple[int, int, int]] = ()) -> tuple[list[ControlPlan], str | None]:
     """Matched random controls (ADR-004 decision 7, Amendment 1).
 
     Each replicate replaces every intervened feature with a different feature at the same layer
@@ -156,6 +158,7 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
     first; when there are too few (these transcoders have ~10 active features per layer and
     token), candidates at the other prompt tokens in ``positions`` are added. A control feature
     is used at most once per (layer, token) across all replicates, so replicates are distinct.
+    Features in ``avoid`` are never used (ADR-010 Amendment 2: the ones the graph rates highest).
     Returns the plans and, if fewer than ``n`` could be matched, a plain explanation.
     """
     if n <= 0:
@@ -168,7 +171,7 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
 
     def matches(layer: int, pos: int, lo: float, hi: float) -> list[tuple[int, int, float]]:
         return sorted((pos, f, v) for f, v in active(layer, pos).items()
-                      if f not in intervened[(layer, pos)] and v > 0 and lo <= v <= hi)
+                      if f not in intervened[(layer, pos)] and (layer, pos, f) not in avoid and v > 0 and lo <= v <= hi)
 
     pools: list[list[tuple[int, int, float]]] = []
     for a in applied:
@@ -218,6 +221,16 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
     if len(plans) < n:
         note = _controls_note(applied, pools, len(plans), n, bool(positions))
     return plans, note
+
+
+def left_out(applied: Sequence[AppliedIntervention], active: ActiveFn, positions: Sequence[int],
+             avoid: Collection[tuple[int, int, int]]) -> list[FeatureSite]:
+    """The features in ``avoid`` that ``pick_controls`` could otherwise have used."""
+    tested = {(a.intervention.layer, a.intervention.position, a.intervention.feature) for a in applied}
+    return [FeatureSite(layer=layer, position=pos, feature=f) for layer, pos, f in sorted(set(avoid) - tested)
+            if pos in positions and any(
+                a.intervention.layer == layer and abs(active(layer, pos).get(f, 0.0) - a.original_activation) <= CONTROL_WINDOW * a.original_activation
+                for a in applied if a.original_activation > 0)]
 
 
 def pick_circuit_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: int, seed: int,

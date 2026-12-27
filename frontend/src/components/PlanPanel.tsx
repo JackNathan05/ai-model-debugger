@@ -183,7 +183,11 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
   const approve = () => act(p, "approve", () => api.approvePlan(p));
   const level = p.outcome?.evidence_level;
   const many = spec.template === "across";
-  const circuits = spec.template === "swap" ? Math.max((spec.confirm?.length ?? 1) - 1, 0) : 0;
+  const compared = spec.template === "swap" ? Math.max((spec.confirm?.length ?? 1) - 1, 0) : 0;
+  // Before ADR-010 Amendment 2, a swap was compared with the circuits of other prompts.
+  const rivals = spec.source_experiment_id
+    ? `${compared} random ${compared === 1 ? "set" : "sets"} of features from the same source prompt`
+    : `the circuits of ${compared} other ${compared === 1 ? "prompt" : "prompts"}`;
   return (
     <article className="plan" aria-label={spec.hypothesis}>
       <p>
@@ -256,11 +260,11 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
           <dt>What runs</dt>
           <dd><ol>{spec.tests.map((t) => <li key={t.name}>{t.name}{t.params.controls ? `, compared with ${t.params.controls} controls (seed ${t.params.control_seed ?? 0})` : ""}</li>)}
             {(spec.confirm ?? []).length > 0 && <li>{many ? "For each prompt that passes, the same at half strength" : `${spec.confirm![0]!.name}, only if the first test passes`}</li>}
-            {circuits > 0 && <li>Compare: put in the circuits of {circuits} other {circuits === 1 ? "prompt" : "prompts"} instead, one at a time, only if the first test passes</li>}</ol></dd>
+            {compared > 0 && <li>Compare: put in {rivals} instead, one at a time, only if the first test passes</li>}</ol></dd>
           <dt>{spec.features.length === 1 ? (spec.watch.length ? "Feature A" : "Feature") : "Features"}</dt>
           <dd><ul>{spec.features.map((f) => <li key={`${f.layer}:${f.position}:${f.feature}`}><FeatureName f={f} onOpen={onOpenFeature} /></li>)}</ul></dd>
           {spec.watch.length > 0 && <><dt>Feature B</dt><dd>{spec.watch.map((f) => <FeatureName key={f.feature} f={f} onOpen={onOpenFeature} />)}</dd></>}
-          <dt>Similar features to compare with</dt><dd>{spec.template === "swap" ? (circuits > 0 ? `none; circuits of ${circuits} other prompts instead` : "none") : many ? "found for each prompt when it runs" : spec.checks.close_controls ?? "random sets, loosely matched"}</dd>
+          <dt>Similar features to compare with</dt><dd>{spec.template === "swap" ? (compared > 0 ? `none; ${rivals} instead` : "none") : many ? "found for each prompt when it runs" : spec.checks.close_controls ?? "random sets, loosely matched"}</dd>
           <dt>Values occur on real text</dt><dd>{spec.template === "swap" ? "they are the values on the other prompt" : spec.checks.in_range == null ? "not known" : spec.checks.in_range ? "yes" : "no, so the evidence is limited to level 1"}</dd>
         </dl>
         {waiting && <PlanSettings key={p.fingerprint} plan={p} disabled={busy !== null} save={(change) => act(p, "edit", () => api.editPlan(p.id, change))} />}

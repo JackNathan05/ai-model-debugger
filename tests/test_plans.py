@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from aimd.api import plans as tpl
-from aimd.contracts import Experiment, FeatureRef, InterveneParams, PlanSpec, SuggestParams
+from aimd.contracts import ActiveFeature, Experiment, FeatureRef, InterveneParams, PlanSpec, SuggestParams
 from aimd.worker import JobFailure
 from aimd.worker.interventions import pick_controls, validate
 from aimd.worker.suggest import ActiveFeatures, suggest
@@ -75,6 +75,27 @@ def test_the_other_prompt_is_searched_for_the_circuits_features(g):
 
 
 # --- templates -------------------------------------------------------------------------------------
+
+
+def test_the_ten_features_the_graph_rates_highest_are_not_counted_as_comparisons(g):
+    from aimd.worker.suggest import rated_highest
+
+    r = suggest(g, active(*SITES), params())
+    top = rated_highest(g, None)
+    assert top == {(0, 1, 10), (1, 1, 11), (1, 1, 12)}
+    b = r.candidates[1]  # 2.0 at layer 1: 12, 50, 51 (3.0) and 13 at the first word is out of range
+    assert (b.close_controls, b.fair_controls) == (3, 2)
+
+
+def test_sets_from_the_source_prompt_match_its_circuit_and_leave_it_out(g):
+    rows = [(layer, pos, 100 * layer + f, 2 + f / 10) for layer in (0, 1) for pos in (0, 1) for f in range(12)]
+    mine = [ActiveFeature(layer=0, position=1, feature=3, activation=2.3), ActiveFeature(layer=1, position=1, feature=104, activation=2.4)]
+    r = suggest(g, active(*SITES), params(swap_experiment_id="e2", swap_circuit_job_id="c2", swap_circuit=mine), None, active(*rows))
+    assert len(r.swap_sets) == 10 and r.swap_quality.same_layer == 1 and r.swap_experiment_id == "e2"
+    for s in r.swap_sets:
+        assert sorted(f.layer for f in s) == [0, 1] and all(f.position == 1 for f in s)
+        assert not {f.feature for f in s} & {3, 104}
+    assert suggest(g, active(*SITES), params(swap_circuit=mine)).swap_sets is None  # its graph file is not on this worker
 
 
 def builder(g, facts=lambda l, f: tpl.FeatureFacts(broad=False, max_activation=9.0), **kw) -> tpl.Builder:

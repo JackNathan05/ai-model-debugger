@@ -192,3 +192,19 @@ def test_circuit_is_read_from_the_saved_graph_without_loading_the_model(tmp_path
         runtime._circuit(CircuitParams(prompt="ab", graph_job_id="g"), [3, 5], lambda *_: None)
     with pytest.raises(JobFailure, match="does not have the saved graph"):
         runtime._circuit(CircuitParams(prompt="ab", graph_job_id="gone"), None, lambda *_: None)
+
+    # A test that names the graph gets its top features to leave out; the file is read once for tests that follow each other.
+    from aimd.contracts import InterveneParams
+    from aimd.worker import torch_intervene
+
+    got, reads = [], []
+    monkeypatch.setattr(torch_intervene, "intervene", lambda m, t, p, w, avoid: got.append(avoid))
+    monkeypatch.setattr(ct_graph.Graph, "from_pt", staticmethod(lambda *_a, **_k: reads.append(1) or g))
+    runtime._rated = None
+    p = InterveneParams(prompt="ab", controls=10, target_token_id=8, control_graph_job_id="g",
+                        interventions=[{"layer": 0, "position": 1, "feature": 5, "op": "suppress"}])
+    for q in (p, p, p.model_copy(update={"control_graph_job_id": None}), p.model_copy(update={"controls": 0})):
+        runtime._intervene(None, torch.tensor([3, 4]), q, 10)
+    assert got == [{(0, 1, 5), (1, 1, 7)}] * 2 + [set()] * 2 and len(reads) == 1
+    with pytest.raises(JobFailure, match="different tokens"):
+        runtime._intervene(None, torch.tensor([3, 5]), p.model_copy(update={"target_token_id": None}), 10)

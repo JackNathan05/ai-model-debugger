@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Callable, Iterator, Literal
 
@@ -22,6 +23,7 @@ from aimd.api.intervention_routes import reserve_key
 from aimd.api.plans import FeatureFacts
 from aimd.api.report import build_plan_report, render_html, render_markdown
 from aimd.contracts import (
+    ActiveFeature,
     CircuitResult,
     ErrorCode,
     Experiment,
@@ -43,6 +45,7 @@ from aimd.ports import ExperimentStore, NotFoundError, PlanConflict
 log = logging.getLogger("aimd.api.plans")
 
 PAGE = 200
+MAX_SOURCES = 20  # prompts looked at to find whose circuit to put in
 MAX_LISTED = 50  # prompts offered for a check on several prompts
 WAITING = (JobStatus.queued, JobStatus.running)
 
@@ -157,10 +160,15 @@ class PlanSupport:
                 circuit_id, circuit = j.job_id, r
                 break
         other = self._same_answer(experiment, token) if circuit else None
+        source = self._source(experiment, {t["token_id"]: t["prob"] for t in targets}) if circuit else None
         return params.model_copy(update={
             "input_tokens": list(graph.get("input_tokens") or []), "circuit_job_id": circuit_id,
             "circuit": [FeatureRef(layer=f["layer"], feature=f["feature"]) for f in circuit["features"]] if circuit else None,
-            "other_experiment_id": other[0] if other else None, "other_graph_job_id": other[1] if other else None})
+            "other_experiment_id": other[0] if other else None, "other_graph_job_id": other[1] if other else None,
+            "swap_experiment_id": source[0].id if source else None, "swap_circuit_job_id": source[1] if source else None,
+            "swap_graph_job_id": source[2].graph_job_id if source else None,
+            "swap_circuit": [ActiveFeature(layer=f.layer, position=f.position, feature=f.feature, activation=f.activation)
+                             for f in source[2].features] if source else None})
 
     def _same_answer(self, experiment: Experiment, token: int | None) -> tuple[str, str] | None:
         """The newest other prompt on the same model and feature set whose most likely output is this token."""
@@ -176,9 +184,20 @@ class PlanSupport:
                     return e.id, newest[0].job_id
         return None
 
-    def _like_prompts(self, experiment: Experiment, here: dict[int, float]) -> list[tuple[Experiment, CircuitResult, float]]:
+    def _source(self, experiment: Experiment, here: dict[int, float]) -> tuple[Experiment, str, CircuitResult] | None:
+        """Whose circuit to put in (the "swap" test): the one used least so far, so that not every swap uses the newest."""
+        like = [x for x in self._like_prompts(experiment, here)
+                if len(x[2].features) <= tpl.MAX_FEATURES and here.get(x[2].target.token_id, 0.0) <= 1 - tpl.MIN_CHANGE]
+        if not like:
+            return None
+        used = Counter(p.spec.source_experiment_id for e in [experiment, *self._same_model(experiment)]
+                       for p in self.store.list_plans(e.id)
+                       # Undecided ones here are about to be replaced; one dismissed here should not come back.
+                       if p.status != ("suggested" if e.id == experiment.id else "dismissed"))
+        return min(like, key=lambda x: used[x[0].id])  # the newest of those
+
+    def _like_prompts(self, experiment: Experiment, here: dict[int, float]) -> list[tuple[Experiment, str, CircuitResult]]:
         """Prompts of the same shape with a saved circuit for their answer, newest first, each with an answer of its own.
-        The first is for the "swap" test and the others are what it is compared with.
 
         Same shape: as many tokens, and at least half of them the same at the same place."""
         ids, out, answers = experiment.input_token_ids or [], [], {max(here, key=here.get)} if here else set()
@@ -186,17 +205,28 @@ class PlanSupport:
             theirs = e.input_token_ids or []
             if len(theirs) != len(ids) or 2 * sum(a == b for a, b in zip(ids, theirs)) < len(ids):
                 continue
-            circuit = next((r for _, r in self._finished(e.id, JobType.circuit) if not r["excluded"]), None)
+            job, circuit = next(((j, r) for j, r in self._finished(e.id, JobType.circuit) if not r["excluded"]), (None, None))
             graph = self._load(circuit["graph_job_id"]) if circuit else None
             if not graph or not graph.get("logit_targets") or not here:
                 continue
             token = max(graph["logit_targets"], key=lambda t: t["prob"])["token_id"]
             if token == circuit["target"]["token_id"] and token not in answers and sum(f["net"] for f in circuit["features"]) > 0:
                 answers.add(token)
-                out.append((e, CircuitResult.model_validate(circuit), here.get(token, 0.0)))
-                if len(out) > tpl.CONTROLS:
+                out.append((e, job.job_id, CircuitResult.model_validate(circuit)))
+                if len(out) >= MAX_SOURCES:
                     break
         return out
+
+    def _chosen_source(self, found: SuggestResult, here: dict[int, float]) -> tuple[Experiment, CircuitResult, float] | None:
+        """The swap the search prepared, unless its prompt has been deleted since."""
+        if not found.swap_experiment_id or not found.swap_circuit_job_id or not (r := self._load(found.swap_circuit_job_id)):
+            return None
+        try:
+            source = self.store.get_experiment(found.swap_experiment_id)
+        except NotFoundError:
+            return None
+        circuit = CircuitResult.model_validate(r)
+        return source, circuit, here.get(circuit.target.token_id, 0.0)
 
     def _same_model(self, experiment: Experiment) -> Iterator[Experiment]:
         """Other prompts on the same model and feature set, newest first, each prompt once."""
@@ -248,9 +278,8 @@ class PlanSupport:
         """Turn a finished search into suggestions. Replaces the ones nobody decided on. Returns notes."""
         builder = self._builder(experiment, suggest_job_id)
         if builder.circuit is not None and (graph := self._load(builder.found.graph_job_id)):
-            like = self._like_prompts(experiment, {t["token_id"]: t["prob"] for t in graph.get("logit_targets") or []})
-            if like:
-                builder.swap, builder.rivals = like[0], [(e, c) for e, c, _ in like[1:]]
+            here = {t["token_id"]: t["prob"] for t in graph.get("logit_targets") or []}
+            builder.swap = self._chosen_source(builder.found, here)
         specs = builder.build()
         history = self._history(experiment)
         with self.lock:
@@ -283,7 +312,7 @@ class PlanSupport:
             raise _bad("The search this suggestion came from no longer lists that feature.", "Suggest experiments again.")
         if kind == "amplify":
             here = c if c.position == f.position else next(w for w in c.other_words if w.position == f.position)
-            made = builder.amplify(c, f, here.activation, here.close_controls)
+            made = builder.amplify(c, f, here.activation, tpl.fair(here))
             if isinstance(made, str):
                 raise _bad(made)
             specs = [made]
@@ -354,8 +383,8 @@ class PlanSupport:
             found = self._answer(e)
             if found is None:
                 raise _bad(f"{e.prompt!r} has no attribution graph yet.", "Build its graph first.")
-            rows.append((e, found[0], self._places(found[1], found[2], f.layer, f.feature)))
-        if not any(places for _, _, places in rows):
+            rows.append((e, found[0], self._places(found[1], found[2], f.layer, f.feature), found[1]))
+        if not any(places for _, _, places, _ in rows):
             raise _bad("None of these prompts has this feature in its graph, so there is nothing to switch off. The result does "
                        "not carry over to them.")
         spec = tpl.across(plan.spec, rows)
@@ -446,7 +475,7 @@ class PlanSupport:
         singles = [(verdicts.one_prompt(spec, t), [r]) for t, r in zip(spec.tests, results)] if many else [(spec, results)]
         due = [i for i, (s, r) in enumerate(singles) if verdicts.wants_confirmation(s, r)]
         if due and spec.template == "swap":
-            due = list(range(len(spec.confirm)))  # half strength, then the circuits of other prompts
+            due = list(range(len(spec.confirm)))  # half strength, then what it is compared with
         halves: list[dict | None] = [None] * len(spec.confirm)
         if due:
             try:

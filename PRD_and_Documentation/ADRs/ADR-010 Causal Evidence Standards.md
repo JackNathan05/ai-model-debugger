@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 is proposed, not accepted
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, not yet checked on the real model
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -370,9 +370,9 @@ Over all saved tests (105 tests, 1,036 controls) 4.4% of random features pass th
 **What this means.** The number 4 stays as accepted, but this check does not confirm it: its own limit was missed. The swap rule works as
 written, but needs a harder comparison before "supported" means much for a swap.
 
-## Amendment 2 (PROPOSED 2026-12-26, not accepted): fairer comparisons
+## Amendment 2 (accepted 2026-12-26): fairer comparisons
 
-**Nothing here is built.** The check of Amendment 1 showed two weak comparisons: the one for swaps is too easy, and the one for single
+**Built, not yet checked on the real model.** The check of Amendment 1 showed two weak comparisons: the one for swaps is too easy, and the one for single
 features sometimes compares with features that matter themselves. The figures below come from saved results and graphs
 (`experiments/control_choice.py`).
 
@@ -431,7 +431,7 @@ than every set. This prompt's own circuit is switched off each time, as in the s
 
 **Can it be done?** Yes. For all 19 prompts with a saved circuit, 10 sets could be built from the saved graph. In each, 78% to 88% of the values
 are within half of the one they replace, and all are in the same layer. Together the sets add up to 60% to 127% of the circuit's activation. The sets are chosen
-before approval, so they are locked with the prediction. Time stays about 1 minute per swap.
+before approval, so they are locked with the prediction. A swap takes as many jobs as before (12).
 
 **Highest verdict: "partially supported".** Whole circuits already have this limit, because their comparison sets match only loosely. These sets are made the
 same way, so the same limit should hold. This takes back the "supported" that Amendment 1 allowed for new swaps.
@@ -440,9 +440,17 @@ same way, so the same limit should hold. This takes back the "supported" that Am
 
 ### C. Smaller change: vary the source prompt
 
-The app always takes the newest prompt, so 11 of 12 swaps used the same circuit. It would take the prompt that has been used least as a source.
+The app always takes the newest prompt, so 11 of 12 swaps used the same circuit. It now takes the prompt that has been used least as a source.
 
-### How it would be introduced
+### As built
+
+- The worker works out the top 10 from the prompt's saved graph when the test runs. If that file is gone, the test stops and says so.
+- Each result lists the features that were left out. The verdict only mentions them if the run itself reports them.
+- If 10 sets cannot be built, the swap still runs, without a comparison, and is "partially supported" at most.
+- Checked without the model, on all 19 prompts with a saved circuit: each got 10 sets, the number of comparisons shown matched what
+  the worker finds, and the swaps used 18 different source prompts. All 195 saved plans keep their verdict.
+
+### How it is introduced
 
 - **Only new experiments use the new rules.** Finished ones keep their verdict, including the 12 supported swaps.
 - **Check before relying on it,** on a third kind of question, with the limits fixed now:

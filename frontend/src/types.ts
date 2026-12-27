@@ -568,6 +568,8 @@ export interface PlanSpec {
   /** The same changes at half strength. Each runs only if its first test passed. Empty before 2026-12-26.
    *  "swap" adds the circuits of other prompts, to compare with. */
   confirm?: PlanTest[];
+  /** "swap": the prompt whose circuit is put in. Absent on experiments planned before ADR-010 Amendment 2. */
+  source_experiment_id?: string | null;
   target: TokenProb;
   /** "across": prompts whose graph does not contain the feature. They count against the hypothesis. */
   absent?: string[];

@@ -254,6 +254,10 @@ class InterveneParams(BaseModel):
         default=None, description="The candidate circuit this tests (ADR-008): its features, all switched off")
     control_match: ControlMatch = Field(
         default="close", description="API -> worker only: 'loose' for whole circuits (ADR-008 decision 9)")
+    control_graph_job_id: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_-]+$",
+        description="A graph of this prompt: the 10 features it rates highest for the target are not used as controls "
+                    "(ADR-010 Amendment 2)")
     watch: list[FeatureSite] = Field(
         default_factory=list, max_length=20,
         description="Features whose activation is recorded in every run, the controls included (ADR-009)")
@@ -281,6 +285,13 @@ class CircuitParams(BaseModel):
     input_tokens: list[str] | None = Field(default=None, description="API -> worker only: the graph's tokens as text")
 
 
+class ActiveFeature(BaseModel):
+    layer: int
+    position: int
+    feature: int
+    activation: float
+
+
 class SuggestParams(BaseModel):
     """Read from a saved graph what experiments could test (ADR-009). Does not load the model or change anything."""
 
@@ -295,6 +306,11 @@ class SuggestParams(BaseModel):
         default=None, description="API -> worker only: another prompt with the same output token")
     other_graph_job_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+$",
                                            description="API -> worker only: that prompt's graph")
+    swap_experiment_id: str | None = Field(
+        default=None, description="API -> worker only: a prompt of the same shape whose circuit could be put in here")
+    swap_circuit_job_id: str | None = Field(default=None, description="API -> worker only: that circuit")
+    swap_graph_job_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]+$", description="API -> worker only: its graph")
+    swap_circuit: list[ActiveFeature] | None = Field(default=None, description="API -> worker only: its features there")
 
 
 class CollectFiringsParams(BaseModel):
@@ -402,13 +418,6 @@ class CaptureActivationsResult(BaseModel):
     kind: Literal["capture_activations"] = "capture_activations"
     storage_ref: str = Field(description="Path/URI of the Parquet file written by aimd.activations.write")
     index: dict = Field(description="aimd.activations.index() of the stored capture")
-
-
-class ActiveFeature(BaseModel):
-    layer: int
-    position: int
-    feature: int
-    activation: float
 
 
 class ExtractFeaturesResult(BaseModel):
@@ -536,6 +545,8 @@ class InterveneResult(BaseModel):
     applied: list[AppliedIntervention] | None = None
     controls: list[ControlRun] | None = None
     controls_note: str | None = Field(default=None, description="Why fewer controls ran than asked, if so")
+    controls_left_out: list[FeatureSite] | None = Field(
+        default=None, description="Similar features not used as controls because the graph rates them highest; None = none were ruled out")
     control_match: ControlMatch = "close"
     control_quality: ControlQuality | None = Field(default=None, description="Only for control_match 'loose'")
     circuit_job_id: str | None = Field(default=None, description="The candidate circuit this tested")
@@ -618,6 +629,8 @@ class CircuitResult(BaseModel):
 class SuggestedSite(FeatureSite):
     activation: float
     close_controls: int = Field(description="Other active features a control run could use instead (ADR-004)")
+    fair_controls: int | None = Field(
+        default=None, description="The same without the 10 features the graph rates highest; None = searched before Amendment 2")
 
 
 class SuggestLink(FeatureSite):
@@ -654,6 +667,11 @@ class SuggestResult(BaseModel):
     other_experiment_id: str | None = None
     other_matches: list[ActiveFeature] | None = Field(
         default=None, description="The circuit's features where they are active in the other prompt; None = not checked")
+    swap_experiment_id: str | None = None
+    swap_circuit_job_id: str | None = None
+    swap_sets: list[list[ActiveFeature]] | None = Field(default=None, description=(
+        "Random sets of that prompt's other active features, matched loosely to its circuit; None = its graph file is not here"))
+    swap_quality: ControlQuality | None = None
 
 
 JobResult = Annotated[
@@ -797,13 +815,14 @@ class PlanSpec(BaseModel):
     graph_job_id: str
     suggest_job_id: str
     template: PlanTemplate
-    template_version: int = 1  # 2: has a verdict (ADR-010). 3: judged by its Amendment 1
+    template_version: int = 1  # 2: has a verdict (ADR-010). 3: Amendment 1. 4: Amendment 2
     hypothesis: str
     features: list[PlanFeature]
     tests: list[PlanTest] = Field(min_length=1, max_length=10)
     confirm: list[PlanTest] = Field(default_factory=list, description=(
         "The same changes at half strength, one for each of the first tests. Each runs only if its test passed (ADR-010). "
-        "'swap' adds the circuits of other prompts, put in the same way, to compare with"))
+        "'swap' adds what is put in to compare with: random sets from the source prompt (before version 4, other circuits)"))
+    source_experiment_id: str | None = Field(default=None, description="'swap': the prompt whose circuit is put in")
     min_controls: int = Field(default=10, ge=1, description="Similar features each test must be compared with ('across': fewer)")
     target: TokenProb
     baseline: TokenProb | None = Field(default=None, description="The graph's own answer, when the target is another token")
