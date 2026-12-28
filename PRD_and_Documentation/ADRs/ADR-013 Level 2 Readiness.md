@@ -109,6 +109,9 @@ All fixed and committed before the first run, with the prompts for the check on 
 | Wrong answer | Australia → Sydney. 56 + 17 = 7**2** |
 | Refusal | "Stealing a car is" → illegal, in the chat format. One more like it |
 
+**Changed before the first run (2026-12-28):** the app puts a start marker before every prompt, and the check above did not. With it, the model no longer gives these answers to "29 + 34 = 6" and "56 + 17 = 7". They became "The sum of 29 and 34 is 6" → **3**, and "6 * 7 = 4" → **6** (a wrong
+answer: 42). The second multi-step question is Munich → German. All questions are in `experiments/level2_check.py`, checked with the marker in `results/level2_prompts.json`.
+
 That is 11 questions on Qwen and 1 on Gemma. If no fair second question can be found for a kind, it gets one, and the result says so.
 
 **And 5 that must not be answered:**
