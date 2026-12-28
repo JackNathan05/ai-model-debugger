@@ -89,7 +89,7 @@ class World:
         return i
 
     def setup(self, answer=None, **limits):
-        return {"prompt": PROMPT, "answer": answer or self.top(), "load": LOAD, "criterion": "A feature the answer needs.", "limits": limits}
+        return {"prompt": PROMPT, "answer": answer or self.top(), "load": LOAD, "criterion": "A feature the answer needs.", "limits": limits, "fits_question": True}
 
     def top(self):
         if not hasattr(self, "_top"):
@@ -541,7 +541,7 @@ def with_claude(w, monkeypatch, *answers, **start):
     i = w.post("", {"question": "Why does it say this?", "use_claude": True, "consent": True, **start})["id"]
     v = w.go(i)
     assert v["waiting"]["kind"] == "setup"
-    w.post(f"/{i}/setup", {k: v["waiting"]["setup"][k] for k in ("prompt", "answer", "load", "criterion", "limits")})
+    w.post(f"/{i}/setup", {k: v["waiting"]["setup"][k] for k in ("prompt", "answer", "load", "criterion", "limits")} | {"fits_question": True})
     return c, i
 
 
@@ -706,6 +706,34 @@ def test_the_words_of_the_conclusion_come_from_the_verdicts():
     assert ag.conclude([t(i, "not_supported") for i in range(8)])["luck"] == 30
 
 
+def test_the_conclusion_names_the_prompt_and_the_answer_not_the_question():
+    from aimd.contracts import InvestigationSetup
+    s = InvestigationSetup(prompt="The capital of Italy is", answer=" Rome", load=LOAD, criterion="x")
+
+    def t(i, template, *features, verdict="supported"):
+        return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "spec": {"template": template, "features": [
+            {"layer": 22, "feature": f} for f in features]}}}
+    found = ag.conclude([t(1, "needed", 5), t(2, "direct", 5), t(3, "together", 6, 7), t(4, "needed", 8, verdict="partial")], setup=s)["text"]
+    assert found.startswith('On the prompt "The capital of Italy is", the answer " Rome" depends on L22:5 (T1, T2), and on L22:6 with L22:7 (T3). ')
+    again = ag.conclude([t(1, "needed", 5), t(2, "across", 5)], setup=s)["text"]
+    assert "depends on L22:5 (T2). T2: the same feature" in again
+    for none in ([], [t(1, "needed", 5, verdict="not_supported")]):
+        assert "depends on" not in ag.conclude(none, setup=s)["text"]
+
+
+def test_a_question_that_the_tests_do_not_fit_is_not_answered(w):
+    i = w.post("", {"question": "Why does it refuse?"})["id"]
+    setup = w.setup()
+    r = w.post(f"/{i}/setup", {k: v for k, v in setup.items() if k != "fits_question"}, ok=False)
+    assert "answer your question" in str(r)
+    w.agent.fits = lambda load: pytest.fail("nothing runs, so no worker is needed")
+    w.post(f"/{i}/setup", setup | {"fits_question": False, "unattended": True, "other_prompts": OTHERS})
+    v = w.go(i)
+    assert v["status"] == "finished" and v["conclusion"]["kind"] == "not_enough" and v["used"]["jobs"] == 0 and v["tests"] == []
+    assert v["conclusion"]["ended"].startswith("You said")
+    assert "Would finding what this answer depends on answer the question?" in w.api.get(f"/api/investigations/{i}/report").text
+
+
 def test_a_link_between_features_is_not_an_answer():
     def t(i, verdict, template):
         return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "spec": {"template": template}}}
@@ -845,7 +873,7 @@ def test_claude_cannot_ask_or_choose_to_run_unattended(w, monkeypatch):
     v = w.go(i)
     given = v["waiting"]["setup"]
     assert given["unattended"] is False and given["other_prompts"] == []
-    w.post(f"/{i}/setup", given | {"unattended": True})
+    w.post(f"/{i}/setup", given | {"unattended": True, "fits_question": True})
     v = w.go(i)
     offered = [o["id"] for s in v["steps"] if s["kind"] == "choice" and s["data"]["by"] == "claude" for o in s["data"]["options"]]
     assert v["status"] == "finished" and "NOT_ENOUGH" in offered and "ASK" not in offered

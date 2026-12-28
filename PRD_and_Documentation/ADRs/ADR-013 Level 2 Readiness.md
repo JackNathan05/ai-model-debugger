@@ -1,6 +1,6 @@
 # ADR-013: Level 2 Readiness
 
-**Status:** Proposed
+**Status:** Accepted (Jack, 2026-12-28), with all three points under "Decided by Jack" as proposed
 **Date:** 2026-12-28
 **Decision gate:** DG 2.7 (Automation Readiness)
 **Owner:** Jack
@@ -87,7 +87,7 @@ question with the prompt. The report only says so in a list at the end.
 - **Claude.** Cheap, but it would judge texts and rules it helped to write.
 - **An outside researcher.** The best judge. Nobody is available yet, and ADR-006 already keeps us from claiming that others use the app.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Close the gap first
 
@@ -198,11 +198,11 @@ If everything under "must pass" passes and you accept the result: version **0.2.
 5. Your reading and the question by hand.
 6. Results, documents, release.
 
-## For Jack to decide
+## Decided by Jack
 
-1. **Two kinds of limits:** false claims block the release, few answers only change what we say? _Proposed: yes._
-2. **Your part:** read 6 reports and do 1 question by hand, about 1.5 hours together? _Proposed: yes. Without it, gate questions 1 and 5 stay partly open._
-3. **Gemma:** one rental of at most 2 hours, about $1.70, asked again when it is ready? _Proposed: yes. Without it, Level 2 is released for Qwen only._
+1. **Two kinds of limits:** false claims block the release, few answers only change what we say? **Yes.**
+2. **Your part:** read 6 reports and do 1 question by hand, about 1.5 hours together? **Yes.**
+3. **Gemma:** one rental of at most 2 hours, about $1.70, asked again when it is ready? **Yes, and it is asked again before anything is rented.**
 
 ## Revisit If
 

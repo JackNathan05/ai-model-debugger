@@ -887,6 +887,8 @@ class InvestigationSetup(BaseModel):
     criterion: str = Field(min_length=1, max_length=1000, description="What would count as an answer, written before any test")
     limits: InvestigationLimits = InvestigationLimits()
     unattended: bool = Field(default=False, description="The user approved every test within the limits in advance (ADR-011 step 4)")
+    fits_question: bool | None = Field(default=None, description="Whether finding what this answer depends on would answer the question, said by "
+                                       "the user before any test (ADR-013). None: from before this was asked")
     other_prompts: list[str] = Field(default=[], max_length=10, description="unattended: prompts the user approved for a check on other prompts")
 
 

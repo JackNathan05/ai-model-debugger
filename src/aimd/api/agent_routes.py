@@ -105,6 +105,8 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
         setup = InvestigationSetup.model_validate(body.model_dump(exclude={"use_rule"}))
         if not setup.prompt.strip() or not setup.answer.strip() or not setup.criterion.strip():
             raise _bad("Fill in the prompt, the answer to explain and what would count as an answer.", status=422)
+        if setup.fits_question is None:
+            raise _bad("Say whether finding what this answer depends on would answer your question.", status=422)
         setup.other_prompts = agent.clean_prompts(setup, setup.other_prompts)
         if setup.other_prompts and not setup.unattended:
             raise _bad("Other prompts are only given in advance when it runs without asking you.", status=422)
@@ -116,8 +118,8 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
             agent.registry.resolve(setup.load.model_id, setup.load.transcoder_set_id)
         except RegistryError as exc:
             raise ApiError(400, ErrorCode.incompatible_assets, str(exc)) from None
-        fit = agent.fits(setup.load)
-        if not fit.fits:
+        fit = agent.fits(setup.load) if setup.fits_question else None  # nothing runs after a no
+        if fit is not None and not fit.fits:
             raise ApiError(409, ErrorCode.does_not_fit, f"This model needs about {fit.estimated_gb:.1f} GB, and {fit.available_gb:.1f} GB is available.",
                            " ".join(fit.suggestions) or None)
         with agent.lock(investigation_id):

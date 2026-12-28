@@ -855,4 +855,4 @@ def read_setup_file(data: dict, registry: Registry) -> tuple[str, dict, str]:
     note = "Filled in from a setup file. Read it before you approve it."
     if f.setup.unattended:
         note += " It ran without asking there; here you choose that yourself."
-    return f.question, f.setup.model_copy(update={"unattended": False}).model_dump(mode="json"), note
+    return f.question, f.setup.model_copy(update={"unattended": False, "fits_question": None}).model_dump(mode="json"), note

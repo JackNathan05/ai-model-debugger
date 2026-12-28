@@ -122,7 +122,7 @@ def investigate(side: str, q: tuple) -> dict:
             continue
         w = d["waiting"]
         if w["kind"] == "setup":
-            call(f"/investigations/{i}/setup", {"prompt": prompt, "answer": answer, "load": LOAD, "criterion": CRITERION, "limits": {}})
+            call(f"/investigations/{i}/setup", {"prompt": prompt, "answer": answer, "load": LOAD, "criterion": CRITERION, "limits": {}, "fits_question": True})
             continue
         body = {"round": lambda: {"approve": {p["id"]: p["fingerprint"] for p in w["plans"]}},
                 "prompts": lambda: {"prompts": [wording.format(x) for x in words.split(",")]},

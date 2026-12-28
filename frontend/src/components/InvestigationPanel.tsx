@@ -266,6 +266,7 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <dt>Prompt</dt><dd className="mono">{d.setup.prompt}</dd>
             <dt>Answer to explain</dt><dd className="mono">{displayToken(d.setup.answer)}</dd>
             <dt>What counts as an answer</dt><dd>{d.setup.criterion}</dd>
+            {typeof d.setup.fits_question === "boolean" && <><dt>Answers the question?</dt><dd>{d.setup.fits_question ? "Yes, you said before the first test" : "No, you said"}</dd></>}
             <dt>Approval of tests</dt><dd>{d.setup.unattended ? "All in advance, within the limits" : "Round by round"}</dd>
             {(d.setup.other_prompts?.length ?? 0) > 0 && <><dt>Other prompts</dt><dd className="mono">{d.setup.other_prompts!.join(" / ")}</dd></>}
             <dt>Model</dt><dd>{d.setup.load.model_id}, {d.setup.load.transcoder_set_id}</dd>
@@ -345,17 +346,18 @@ function SetupForm({ d, registry, busy, approve }: {
   const failed = d.chooser === "claude" && !given;
   const lines = s.unattended ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
   const final = { ...s, unattended: !!s.unattended, other_prompts: lines };
-  const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits);
+  const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits)
+    ?? (typeof s.fits_question === "boolean" ? null : "Say whether this answers your question.");
   return (
     <section className="card form">
       <h3>{given ? (d.chooser === "claude" ? "Claude's proposal" : "Setup from a file") : "Setup"}</h3>
       <p className="small muted">Change what you like. After you approve it, nobody can change it, so the result cannot bend the question.</p>
       {d.waiting?.note && <p className="note small">{d.waiting.note}</p>}
       <label className="field"><span>Prompt, ending right before the answer</span>
-        <textarea rows={2} spellCheck={false} value={s.prompt} onChange={(e) => set({ prompt: e.target.value })} disabled={busy} placeholder="The capital of the state containing Dallas is" /></label>
+        <textarea rows={2} spellCheck={false} value={s.prompt} onChange={(e) => set({ prompt: e.target.value, fits_question: null })} disabled={busy} placeholder="The capital of the state containing Dallas is" /></label>
       <div className="row">
         <label className="field"><span>Answer to explain (most words start with a space)</span>
-          <input type="text" value={s.answer} onChange={(e) => set({ answer: e.target.value })} disabled={busy} placeholder=" Austin" /></label>
+          <input type="text" value={s.answer} onChange={(e) => set({ answer: e.target.value, fits_question: null })} disabled={busy} placeholder=" Austin" /></label>
         <label className="field"><span>Model</span>
           <select value={s.load.model_id} disabled={busy} onChange={(e) => set({ load: { ...s.load, model_id: e.target.value, transcoder_set_id: reconcileTranscoder(registry.transcoder_sets, e.target.value, "") } })}>
             {registry.models.map((m) => <option key={m.id} value={m.id}>{m.display_name}</option>)}
@@ -384,9 +386,16 @@ function SetupForm({ d, registry, busy, approve }: {
           <textarea rows={5} spellCheck={false} value={others} onChange={(e) => setOthers(e.target.value)} disabled={busy} placeholder={"The capital of the state containing Miami is\nThe capital of the state containing Chicago is"} />
           <span className="small muted">Used to check whether a supported result holds elsewhere. Without them, it stops and asks you at that point. It also asks you if the model does not give the answer above.</span></label>
       )}
+      <fieldset className="investigation-choice">
+        <legend className="small"><strong>Does this answer your question?</strong></legend>
+        <p className="small">You asked: <em>{d.question}</em></p>
+        <p className="small">The app looks for features that the answer <code>{s.answer || "..."}</code> depends on, for the prompt <code>{s.prompt || "..."}</code>. It cannot test anything else.</p>
+        <label><input type="radio" name="fits" checked={s.fits_question === true} onChange={() => set({ fits_question: true })} disabled={busy} /> Yes, that would answer my question.</label>
+        <label><input type="radio" name="fits" checked={s.fits_question === false} onChange={() => set({ fits_question: false })} disabled={busy} /> No. Then nothing is run, and it ends with "Not enough information". You can also change the prompt.</label>
+      </fieldset>
       <div className="row">
         <button type="button" className="btn btn-primary" disabled={busy || block !== null} onClick={() => void approve(final, d.status === "paused")}>
-          {d.status === "paused" ? "Approve, and go on without Claude" : "Approve and start"}</button>
+          {s.fits_question === false ? "End it without tests" : d.status === "paused" ? "Approve, and go on without Claude" : "Approve and start"}</button>
         {!failed && d.chooser === "claude" && <button type="button" className="link-btn small" disabled={busy || block !== null} onClick={() => void approve(final, true)}>Approve, but choose tests without Claude</button>}
         {block && <span className="block-reason small">{block}</span>}
       </div>

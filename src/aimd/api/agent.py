@@ -101,7 +101,18 @@ def were(ids: list[str]) -> str:
     return f"{', '.join(ids)} {'was' if len(ids) == 1 else 'were'}"
 
 
-def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False) -> dict:
+def depends_on(tests: list[dict], ids: list[str], setup: InvestigationSetup) -> str:
+    """What was found, about this prompt and this answer. The app cannot know whether that answers the question as it was typed (ADR-013)."""
+    names = {}
+    for t in tests:
+        if t["id"] in ids:
+            found = " with ".join(dict.fromkeys(f"L{f['layer']}:{f['feature']}" for f in t["view"]["spec"]["features"])) or "the tested features"
+            names.setdefault(found, []).append(t["id"])
+    return f'On the prompt "{setup.prompt}", the answer "{setup.answer}" depends on ' + ", and on ".join(
+        f"{k} ({', '.join(v)})" for k, v in names.items()) + ". "
+
+
+def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False, setup: InvestigationSetup | None = None) -> dict:
     """The main conclusion, from the verdicts only (ADR-011 decision 8). Claude has no say in these words, except that it can
     say the question needs a kind of test that does not exist, which only lowers the conclusion."""
     ids = [(t, (t["view"].get("verdict") or {}).get("id")) for t in tests]
@@ -118,11 +129,13 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False)
             text += f" Along the way, {were(by['supported'])} supported on this prompt."
     elif repeated:
         kind, label = "repeated", "Repeated on several prompts"
-        text = f"{', '.join(repeated)}: the same feature is needed on most of the prompts chosen before the test."
+        text = depends_on(tests, repeated, setup) if setup else ""
+        text += f"{', '.join(repeated)}: the same feature is needed on most of the prompts chosen before the test."
     elif answers:
         kind, label = "found", "Found on this prompt"
         checked = [t["id"] for t, _ in done if t["view"]["spec"]["template"] == "across"]
-        text = f"{were(answers)} supported on this prompt. " + (
+        text = depends_on(tests, answers, setup) if setup else ""
+        text += f"{were(answers)} supported on this prompt. " + (
             f"The check on other prompts ({', '.join(checked)}) did not confirm it there." if checked else
             "Nobody checked it on other prompts, so it may not hold there.")
         if links:
@@ -420,7 +433,7 @@ class Agent:
         gave_up = last(steps, "choice")
         out = conclude(self.tests(steps),
                        "The model does not give the expected answer to this prompt." if wrong and wrong.data["do"] == "stop" else None,
-                       gave_up is not None and gave_up.data["actions"][0]["do"] == "not_enough")
+                       gave_up is not None and gave_up.data["actions"][0]["do"] == "not_enough", inv.setup)
         out["ended"] = ("You stopped it." if last(steps, "stopped") else
                         gave_up.data["reason"] if gave_up and gave_up.data["actions"][0]["do"] in ("finish", "not_enough") else None)
         return out
@@ -434,6 +447,8 @@ class Agent:
             return self._propose(inv, steps)
         if (c := self._open(steps)) is not None:
             return self._carry(inv, steps, c)
+        if inv.setup.fits_question is False:
+            return self._save_choice(inv, [], [], "you", "You said that this kind of test does not answer your question.", [{"do": "not_enough"}])
         return self._choose(inv, steps)
 
     def _answered(self, inv: Investigation, work: External, answer: Any, error: Exception | None) -> None:

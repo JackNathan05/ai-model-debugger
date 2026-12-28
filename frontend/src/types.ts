@@ -650,6 +650,8 @@ export interface InvestigationSetup {
   limits: InvestigationLimits;
   /** Every test within the limits was approved in advance. Missing in older ones. */
   unattended?: boolean;
+  /** Whether this kind of finding would answer the question. Missing or null in older ones. */
+  fits_question?: boolean | null;
   /** Only with unattended: prompts approved in advance for a check on other prompts. */
   other_prompts?: string[];
 }

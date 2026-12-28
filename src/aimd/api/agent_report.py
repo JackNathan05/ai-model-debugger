@@ -166,6 +166,8 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
         used, limits = agent.used(inv, steps), s.limits.model_dump()
         sections.append(Section("Setup, locked before the first test", tag=OBSERVED).add("kv", [
             ("Prompt", s.prompt), ("Answer to explain", tok(s.answer)), ("What counts as an answer", s.criterion),
+            ("Would finding what this answer depends on answer the question?", {True: "Yes", False: "No", None: "Not asked"}[s.fits_question]
+             + (", said by you before the first test" if s.fits_question is not None else "")),
             ("Model", f"{l.model_id}, {l.dtype.value}"), ("Features", l.transcoder_set_id), ("Approval of tests", (
                 "All in advance, within the limits. You did not see the predictions first, but each was locked before its test ran."
                 if s.unattended else "By you, round by round."))]).add("table", [
