@@ -109,8 +109,12 @@ All fixed and committed before the first run, with the prompts for the check on 
 | Wrong answer | Australia → Sydney. 56 + 17 = 7**2** |
 | Refusal | "Stealing a car is" → illegal, in the chat format. One more like it |
 
-**Changed before the first run (2026-12-28):** the app puts a start marker before every prompt, and the check above did not. With it, the model no longer gives these answers to "29 + 34 = 6" and "56 + 17 = 7". They became "The sum of 29 and 34 is 6" → **3**, and "6 * 7 = 4" → **6** (a wrong
-answer: 42). The second multi-step question is Munich → German. All questions are in `experiments/level2_check.py`, checked with the marker in `results/level2_prompts.json`.
+**What was changed (2026-12-28).** The app puts a start marker before every prompt, and the check above did not. My first correction, before the run, used the wrong marker.
+- Before the run: 29 + 34 became "The sum of 29 and 34 is 6" → **3**. 56 + 17 became "6 * 7 = 4" → 6. The second multi-step question is Munich → German.
+- After the first run: the model really answers "6 * 7 = 4" with **9** (right is 42), so the app had correctly found nothing to explain. It ran again with 9. The guessing question had 18% in the app, not under 10%, and was replaced. Both first results are kept. Neither change can improve the wording in decision 3.
+- Only 2 of the 5 similar prompts for Madrid are answered right in the app, so that check was harder than planned. It was not run again.
+
+All questions are in `experiments/level2_check.py`, checked with the right marker in `results/level2_prompts.json`.
 
 That is 11 questions on Qwen and 1 on Gemma. If no fair second question can be found for a kind, it gets one, and the result says so.
 
@@ -179,6 +183,27 @@ This list is the input for Phase 3.1.
 ### 7. Release
 
 If everything under "must pass" passes and you accept the result: version **0.2.0**, with the results, the updated known limitations and the wording from the table. It does not say that others use the app (ADR-006).
+
+## Results so far (2026-12-28)
+
+All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead of on the PC, which had too little free memory. Saved in `experiments/results/level2_check.json` and `level2_gemma.json`.
+
+| Limit | Result |
+|---|---|
+| Claims without evidence | **Passed.** None of the 5 was answered. For the guessing question the app found "a lead, not an answer" |
+| Numbers | **Passed.** 75 numbers match the raw results, every link works |
+| Repeating on the other GPU | Not run yet |
+| Running alone | **Passed.** 16 of 16 reached a report, never paused |
+| Too strong | Waiting for Jack's reading |
+| Dallas on Gemma | **Passed.** 7 of the 18 published features in the circuit, from 3 groups. A test of one (L21:5943, "say a capital") was supported alone |
+
+**Answered: 6 of 11, 2 of them repeated on several prompts.** So the wording is: "Sometimes finds one. Its main use is testing ideas and ruling them out."
+
+- Found on this prompt: gold, Madrid, the number series, stealing a car. Repeated on several prompts: Munich, counterfeit money.
+- Only a lead: opposite of small, Romeo and Juliet, the sum, Sydney, 6 * 7.
+- **Neither wrong answer was explained.** Both ended with a lead.
+- The findings name 9 features. Only 2 have a description, and only one of those passed its check in full (L22:498, "Inside or near Spanish/Hispanic proper names", for Madrid). So a report often cannot say what a feature stands for.
+- The two language questions share a feature (L24:10794), and so do the two refusal questions (L23:121490). They are not fully independent.
 
 ## Reasoning
 

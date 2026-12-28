@@ -222,8 +222,11 @@ def run(minutes: float) -> None:
 
 def repeat() -> None:
     """Limit 3. A repeat asks for every round, so this approves what the first run tested."""
-    rows, out, path = load()["investigations"], {}, OUT.with_name("level2_repeat.json")
+    rows, path = load()["investigations"], OUT.with_name("level2_repeat.json")
+    out = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     for key in REPEAT:
+        if key in out:
+            continue
         old = rows[key]["id"]
         differs = [r for r in k.call(f"/investigations/{old}/replay-check")["rows"] if not r["same"]]
         i, t = k.call(f"/investigations/{old}/replay", {})["id"], time.time()
