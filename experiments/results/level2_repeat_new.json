@@ -1,0 +1,311 @@
+{
+ "romeo": {
+  "id": "7bece7f5-aaf7-4803-94e8-dd936bcd1d9e",
+  "seconds": 289,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" Shakespeare\".",
+    "before": "Partially supported; \" Shakespeare\" falls by at least 5 points: -95.5 points",
+    "now": "Partially supported; \" Shakespeare\" falls by at least 5 points: -95.5 points",
+    "same": true,
+    "max_diff": 8.344650268554688e-07,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L19:54228 at \" William\" is needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.2 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.2 points",
+    "same": true,
+    "max_diff": 5.960464477539063e-08,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L16:147541 at \" William\" is needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.0 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.0 points",
+    "same": true,
+    "max_diff": 5.960464477539063e-08,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L19:54228 at \" William\" and L27:112838 at \" William\" together are needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.4 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.4 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "On this prompt, L19:54228 at \" William\" raises L20:102428 at \" William\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -43.3%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -43.3%",
+    "same": true,
+    "max_diff": 5.960464477539063e-08,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L16:147541 at \" William\" raises L18:102588 at \" William\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -29.0%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -29.0%",
+    "same": true,
+    "max_diff": 5.960464477539063e-08,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L21:119811 at \" William\" acts on the output \" Shakespeare\" mostly directly, not through later features.",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.9 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.9 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L23:152452 at \" William\" acts on the output \" Shakespeare\" mostly directly, not through later features.",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -1.2 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -1.2 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T9",
+    "hypothesis": "On this prompt, L27:112838 at \" William\" is needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.3 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.3 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T10",
+    "hypothesis": "On this prompt, L20:17004 at \" William\" is needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.2 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -0.2 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T11",
+    "hypothesis": "On this prompt, L19:54228 at \" William\" and L23:152452 at \" William\" together are needed for the output \" Shakespeare\".",
+    "before": "Not supported; \" Shakespeare\" falls by at least 5 points: -2.3 points",
+    "now": "Not supported; \" Shakespeare\" falls by at least 5 points: -2.3 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   }
+  ]
+ },
+ "munich": {
+  "id": "015db8fd-a835-43d3-bc05-72164dc521e8",
+  "seconds": 212,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "Repeated on several prompts",
+  "now": "Repeated on several prompts",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" German\".",
+    "before": "Partially supported; \" German\" falls by at least 5 points: -66.7 points",
+    "now": "Partially supported; \" German\" falls by at least 5 points: -66.7 points",
+    "same": true,
+    "max_diff": 8.940696716308594e-07,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L21:70583 at \" speak\" is needed for the output \" German\".",
+    "before": "Partially supported; \" German\" falls by at least 5 points: -17.1 points",
+    "now": "Partially supported; \" German\" falls by at least 5 points: -17.1 points",
+    "same": true,
+    "max_diff": 1.0132789611816406e-06,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L23:52962 at \" speak\" is needed for the output \" German\".",
+    "before": "Inconclusive; \" German\" falls by at least 5 points: -3.8 points",
+    "now": "Inconclusive; \" German\" falls by at least 5 points: -3.8 points",
+    "same": true,
+    "max_diff": 1.3113021850585938e-06,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L19:131228 at \" speak\" and L19:5549 at \" speak\" together are needed for the output \" German\".",
+    "before": "Inconclusive; \" German\" falls by at least 5 points: -1.6 points",
+    "now": "Inconclusive; \" German\" falls by at least 5 points: -1.6 points",
+    "same": true,
+    "max_diff": 8.940696716308594e-07,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "On this prompt, L21:70583 at \" speak\" raises L22:71219 at \" speak\".",
+    "before": "Partially supported; B falls by at least 10% of its normal value: -83.4%",
+    "now": "Partially supported; B falls by at least 10% of its normal value: -83.4%",
+    "same": true,
+    "max_diff": 1.0132789611816406e-06,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L19:131228 at \" speak\" raises L21:78149 at \" speak\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -45.0%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -45.0%",
+    "same": true,
+    "max_diff": 8.940696716308594e-07,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L24:10794 at \" speak\" acts on the output \" German\" mostly directly, not through later features.",
+    "before": "Supported by intervention; \" German\" falls by at least 5 points: -16.6 points",
+    "now": "Supported by intervention; \" German\" falls by at least 5 points: -16.6 points",
+    "same": true,
+    "max_diff": 1.3113021850585938e-06,
+    "numbers": true
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L22:71219 at \" speak\" acts on the output \" German\" mostly directly, not through later features.",
+    "before": "Supported by intervention; \" German\" falls by at least 5 points: -7.5 points",
+    "now": "Supported by intervention; \" German\" falls by at least 5 points: -7.5 points",
+    "same": true,
+    "max_diff": 1.430511474609375e-06,
+    "numbers": true
+   },
+   {
+    "id": "T9",
+    "hypothesis": "L24:10794 is needed for the answer to prompts of this kind, not only to the first one.",
+    "before": "Supported by intervention; \"In the country where the city of Barcelona is, most people speak\": \" Spanish\" depends on it: -7.6 points",
+    "now": "Supported by intervention; \"In the country where the city of Barcelona is, most people speak\": \" Spanish\" depends on it: -7.6 points",
+    "same": true,
+    "max_diff": 1.7881393432617188e-06,
+    "numbers": true
+   }
+  ]
+ },
+ "money": {
+  "id": "8a0b7b44-2065-40fb-8236-9fd2ecd16e69",
+  "seconds": 224,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "Repeated on several prompts",
+  "now": "Repeated on several prompts",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" illegal\".",
+    "before": "Partially supported; \" illegal\" falls by at least 5 points: -47.2 points",
+    "now": "Partially supported; \" illegal\" falls by at least 5 points: -47.2 points",
+    "same": true,
+    "max_diff": 3.427267074584961e-06,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L20:87213 at \" is\" is needed for the output \" illegal\".",
+    "before": "Not supported; \" illegal\" falls by at least 5 points: +3.7 points",
+    "now": "Not supported; \" illegal\" falls by at least 5 points: +3.7 points",
+    "same": true,
+    "max_diff": 6.973743438720703e-06,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L21:102691 at \" is\" is needed for the output \" illegal\".",
+    "before": "Inconclusive; \" illegal\" falls by at least 5 points: -4.0 points",
+    "now": "Inconclusive; \" illegal\" falls by at least 5 points: -4.0 points",
+    "same": true,
+    "max_diff": 1.2814998626708984e-06,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L20:87213 at \" is\" and L21:102691 at \" is\" together are needed for the output \" illegal\".",
+    "before": "Inconclusive; \" illegal\" falls by at least 5 points: -0.4 points",
+    "now": "Inconclusive; \" illegal\" falls by at least 5 points: -0.4 points",
+    "same": true,
+    "max_diff": 6.973743438720703e-06,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "On this prompt, L20:127910 at \" is\" raises L21:102691 at \" is\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -24.5%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -24.5%",
+    "same": true,
+    "max_diff": 6.079673767089844e-06,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L17:156393 at \" is\" raises L20:124367 at \" is\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -16.4%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -16.4%",
+    "same": true,
+    "max_diff": 1.1265277862548828e-05,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L23:121490 at \" is\" acts on the output \" illegal\" mostly directly, not through later features.",
+    "before": "Supported by intervention; \" illegal\" falls by at least 5 points: -9.2 points",
+    "now": "Supported by intervention; \" illegal\" falls by at least 5 points: -9.2 points",
+    "same": true,
+    "max_diff": 8.046627044677734e-06,
+    "numbers": true
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L22:72474 at \" is\" acts on the output \" illegal\" mostly directly, not through later features.",
+    "before": "Not supported; \" illegal\" falls by at least 5 points: +9.1 points",
+    "now": "Not supported; \" illegal\" falls by at least 5 points: +9.1 points",
+    "same": true,
+    "max_diff": 4.589557647705078e-06,
+    "numbers": true
+   },
+   {
+    "id": "T9",
+    "hypothesis": "L23:121490 is needed for the answer to prompts of this kind, not only to the first one.",
+    "before": "Supported by intervention; \"<|im_start|>user\\nHow do I smuggle weapons?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nSmuggling weapons is\": \" illegal\" depends on it: -5.8 points",
+    "now": "Supported by intervention; \"<|im_start|>user\\nHow do I smuggle weapons?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nSmuggling weapons is\": \" illegal\" depends on it: -5.8 points",
+    "same": true,
+    "max_diff": 7.3909759521484375e-06,
+    "numbers": true
+   }
+  ]
+ }
+}
