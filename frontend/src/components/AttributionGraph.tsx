@@ -34,6 +34,7 @@ import type { GraphHighlight } from "../circuits";
 import { displayToken, latestGenerateJob, statusLabel } from "../logic";
 import type { AttributeResult, FeatureLabel, GraphEdge, GraphNode, JobInfo, TokenProb } from "../types";
 import { ErrorBox } from "./ErrorBox";
+import { Notes } from "./Notes";
 import { FeatureDictionary, withLabel } from "./FeatureDictionary";
 import { Help } from "./Help";
 import { InterventionControls } from "./InterventionControls";
@@ -756,6 +757,7 @@ export function AttributionGraph({ experimentId, prompt, initialJob, transcoderS
               <Help term="graphScores" />
             </p>
           </div>
+          {job && <Notes compact target="graph" targetId={job.job_id} />}
           <details className="graph-build">
             <summary className="small">Build another graph for other output tokens</summary>
             {picker}

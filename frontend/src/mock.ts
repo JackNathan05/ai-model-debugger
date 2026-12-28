@@ -27,6 +27,8 @@ import type {
   ActivationChange,
   AppliedIntervention,
   AttentionMode,
+  Note,
+  Project,
   ControlRun,
   Evidence,
   InterventionRun,
@@ -838,6 +840,8 @@ function seedMockLabels(prompt: string, nLayers: number, at: number): void {
 export function resetMock(): void {
   mockLabels.clear();
   mockFirings.clear();
+  mockProjects.clear();
+  mockNotes.clear();
   experiments.clear();
   jobs.clear();
   const base = Date.now();
@@ -921,6 +925,70 @@ export function mockDictionaryFeature(layer: number, feature: number): Dictionar
   };
 }
 
+// ---- projects and notes (ADR-012), in memory -----------------------------
+
+const mockProjects = new Map<string, Project>();
+const mockNotes = new Map<string, Note>();
+let mockItem = 0;
+
+async function mockWorkspace(method: string, path: string, url: URL, init: RequestInit | undefined, now: number): Promise<Response | null> {
+  const at = new Date(now).toISOString();
+  const inside = (id: string | null) => [...experiments.values()].filter((e) => (e.project_id ?? null) === id);
+  const counts = (id: string | null) => ({ investigations: 0, experiments: inside(id).length });
+  let m: RegExpMatchArray | null;
+  if (path === "/api/projects" && method === "GET") return json(200, { projects: [...mockProjects.values()].map((p) => ({ ...p, counts: counts(p.id) })), none: counts(null) });
+  if (path === "/api/projects" && method === "POST") {
+    const b = await readBody<{ title: string; question?: string }>(init);
+    const p: Project = { id: `project-${++mockItem}`, title: b?.title ?? "", question: b?.question ?? "", findings: "", created_at: at, findings_at: null, from_file: null };
+    mockProjects.set(p.id, p);
+    return json(201, p);
+  }
+  if (path === "/api/projects/move" && method === "POST") {
+    const b = await readBody<{ project_id: string | null; experiment_ids: string[] }>(init);
+    for (const id of b?.experiment_ids ?? []) { const e = experiments.get(id); if (e) e.project_id = b!.project_id; }
+    return json(200, { moved: b?.experiment_ids.length ?? 0 });
+  }
+  if (path === "/api/projects/open" || path === "/api/setup-file") return apiError(422, "invalid_request", "Files need the real backend (not available with mock data).");
+  if ((m = path.match(/^\/api\/projects\/([^/]+)$/))) {
+    const id = m[1] === "none" ? null : decodeURIComponent(m[1]!);
+    const p = id === null ? null : mockProjects.get(id);
+    if (p === undefined) return apiError(404, "not_found", "Project not found.");
+    if (method === "PATCH" && p) {
+      const b = await readBody<Partial<Project>>(init);
+      Object.assign(p, b, b?.findings !== undefined ? { findings_at: at } : {});
+      return json(200, p);
+    }
+    if (method === "DELETE" && p) {
+      for (const e of inside(id)) e.project_id = null;
+      mockProjects.delete(p.id);
+      return json(200, { deleted: true, experiments_deleted: 0 });
+    }
+    return json(200, { project: p, investigations: [], experiments: inside(id).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)) });
+  }
+  if (path === "/api/notes" && method === "GET") {
+    const q = url.searchParams;
+    return json(200, { notes: [...mockNotes.values()].filter((n) => n.target === q.get("target") && n.target_id === q.get("target_id") && (n.target !== "feature" || n.project_id === q.get("project_id"))) });
+  }
+  if (path === "/api/notes" && method === "POST") {
+    const b = await readBody<Pick<Note, "target" | "target_id" | "text"> & { project_id?: string | null }>(init);
+    const n: Note = { id: `note-${++mockItem}`, created_at: at, updated_at: at, from_file: false, project_id: null, ...b! };
+    mockNotes.set(n.id, n);
+    return json(201, n);
+  }
+  if ((m = path.match(/^\/api\/notes\/([^/]+)$/))) {
+    const n = mockNotes.get(m[1]!);
+    if (!n) return apiError(404, "not_found", "Note not found.");
+    if (method === "DELETE") { mockNotes.delete(n.id); return new Response(null, { status: 204 }); }
+    Object.assign(n, await readBody<{ text: string }>(init), { updated_at: at });
+    return json(200, n);
+  }
+  if (path === "/api/storage") {
+    return json(200, { projects: [{ project_id: null, title: "Not in a project", results: 62e6, graphs: 1415e6, activations: 76e6, n_graphs: 34, n_activations: 5 }], unknown: { bytes: 0, files: 0 }, free: 1e11,
+      after: { graphs: "Finding circuits needs the graph to be built again.", activations: "The activation view stops working until they are captured again." } });
+  }
+  return null;
+}
+
 export async function mockFetch(input: string, init?: RequestInit, opts: { latencyMs?: number } = {}): Promise<Response> {
   const latency = opts.latencyMs ?? 120;
   if (latency > 0) await new Promise((r) => setTimeout(r, latency));
@@ -959,7 +1027,9 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
     if (!body?.prompt) return json(422, { detail: [{ loc: ["body", "prompt"], msg: "String should have at least 1 character" }] });
     const r = resolve(body.load);
     if (r instanceof Response) return r;
-    return json(201, createExperiment(body, now));
+    const made = createExperiment(body, now);
+    made.project_id = body.project_id ?? null;
+    return json(201, made);
   }
   if ((m = path.match(/^\/api\/experiments\/([^/]+)$/))) {
     const exp = experiments.get(decodeURIComponent(m[1]!));
@@ -1151,6 +1221,8 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
       .map(({ j, info }) => mockGraphSummary(info, "result" in j.outcome && j.outcome.result.kind === "attribute" ? j.outcome.result : null));
     return json(200, list);
   }
+  const workspace = await mockWorkspace(method, path, url, init, now);
+  if (workspace) return workspace;
   if (method === "GET" && path === "/api/investigations") return json(200, { investigations: [], consent: "The mock sends nothing to Claude." });
   if (method === "GET" && /^\/api\/experiments\/[^/]+\/plans$/.test(path)) {
     return json(200, { plans: [], tally: { approved: 0, finished: 0, all_met: 0, about_output: 0, level_2: 0, verdicts: {} }, notes: [], max_open: 10 });

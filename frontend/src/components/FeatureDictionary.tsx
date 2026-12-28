@@ -5,6 +5,7 @@ import { displayToken } from "../logic";
 import { GROUP_TEXT, firesIn, groupRows, otherDescriptions, statusView } from "../descriptions";
 import type { DescriptionCheck, DictionaryExample, DictionaryFeature, FeatureLabel, FiringsStatus, FiringsSummary, RelatedFeature, ReviewVerdict } from "../types";
 import { ErrorBox } from "./ErrorBox";
+import { FeatureNotes } from "./Notes";
 import { Help } from "./Help";
 import { CategoryTag, LabelMark } from "./CategoryTag";
 
@@ -223,6 +224,8 @@ export function FeatureDictionary({
           for its public dashboard.
         </p>
       )}
+
+      <FeatureNotes setId={setId} layer={layer} feature={feature} />
 
       <h5>Example texts</h5>
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}

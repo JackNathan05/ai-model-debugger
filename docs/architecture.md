@@ -71,6 +71,9 @@ flowchart TD
 | `api/agent.py` | The research agent (ADR-011): the loop, its limits, stop and restart, the simple rule. All state is in the saved steps |
 | `api/agent_claude.py` | What the agent asks Claude, and the checks on its answers and text |
 | `api/agent_routes.py`, `api/agent_report.py` | Investigations: endpoints and report |
+| `api/workspace_routes.py` | Projects, notes, comparing, project and setup files, storage (ADR-012) |
+| `api/project_file.py` | Saves and opens project files. An opened file is untrusted: limits, checksums, every value checked, then a trial in a temporary store |
+| `api/project_report.py`, `api/paths_picture.py` | Comparison and project report; the picture of a graph's main paths |
 | `filelock.py` | One program at a time per folder (the worker's queue, the agent) |
 | `api/circuit_routes.py` | Circuits: broad features, test validation, saved circuits and features that repeat across prompts |
 | `api/experiment_routes.py` | Delete, report and export |
@@ -109,6 +112,7 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | `components/AttributionGraph.tsx` | Cytoscape graph view |
 | `components/PlanPanel.tsx`, `plans.ts` | Suggested experiments: review, approve, results next to the prediction |
 | `components/InvestigationPanel.tsx`, `investigations.ts` | The research agent: setup, rounds, steps, conclusion |
+| `components/ProjectPanel.tsx`, `ComparePanel.tsx`, `StoragePanel.tsx`, `Notes.tsx`, `workspace.ts` | Projects, comparing, storage and notes |
 | `components/CircuitPanel.tsx` | Finding, showing, testing and comparing circuits |
 | `components/InterventionControls.tsx`, `InterventionLab.tsx`, `labContext.ts` | Intervention laboratory |
 | `components/ResearchRecord.tsx`, `ExperimentActions.tsx` | Research record; report, export and delete |
@@ -174,7 +178,8 @@ Default paths when the API and worker are started from the repository folder on 
 
 ```
 data/                                  (gitignored)
-  aimd.db                              SQLite: tables experiments, jobs, experiment_plans (AIMD_DB_URL)
+  aimd.db                              SQLite: experiments, jobs, plans, investigations, projects, notes (AIMD_DB_URL)
+  aimd-before-version-<N>.db           copy made before the database structure changes
   results/
     <job_id>.json                      saved job result (immutable once saved; intervene results include enrichment)
     <job_id>.graph-reserve.json        attribute: edges hidden by pruning and the display caps
@@ -239,6 +244,7 @@ All under `/api`. Full request and response shapes: [api-spec.md](api-spec.md).
 | Interventions | submitted as `intervene` jobs; `POST /jobs/{job_id}/reproduce` |
 | Feature dictionary | `GET /dictionary/{set}`, `GET /dictionary/{set}/features/{layer}/{feature}`, `GET /dictionary/{set}/labels`, `POST /dictionary/{set}/features/{layer}/{feature}/label` |
 | Investigations | `GET, POST /investigations`, `GET, DELETE /investigations/{id}`, `POST /investigations/{id}/setup`, `/decide`, `/continue`, `/stop`, `/replay`, `GET /investigations/{id}/report` |
+| Projects and sharing | `/projects`, `/notes`, `/compare`, `/storage`, `/setup-file`: see [api-spec.md](api-spec.md#projects-notes-and-project-files) |
 | Reports and export | `GET /experiments/{id}/report?format=html\|md`, `GET /experiments/{id}/export?activations=` |
 
 FastAPI's generated docs are at `http://localhost:8000/docs` while the API runs.

@@ -41,6 +41,16 @@ import {
   type JobParams,
   type JobResult,
   type ModelsResponse,
+  type Comparison,
+  type Note,
+  type NoteTarget,
+  type Project,
+  type ProjectDetail,
+  type ProjectFileContents,
+  type ProjectList,
+  type ReplayCheck,
+  type StorageKind,
+  type StorageOverview,
 } from "./types";
 import type { GraphNeighbours, GraphSummary } from "./graph";
 
@@ -151,13 +161,15 @@ export function activationQueryString(q: ActivationQuery): string {
 }
 
 export function createApi(fetchImpl: FetchLike, base = "/api") {
-  async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  /** Sends the body as JSON, or a file as it is. */
+  async function send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
     let res: Response;
+    const file = body instanceof Blob;
     try {
       res = await fetchImpl(base + path, {
         method,
-        headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: body === undefined ? { Accept: "application/json" } : { Accept: "application/json", "Content-Type": file ? "application/zip" : "application/json" },
+        body: body === undefined ? undefined : file ? body : JSON.stringify(body),
         signal,
       });
     } catch {
@@ -165,6 +177,11 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       throw new ApiError("network", "Could not reach the backend API.", UNREACHABLE_HINT);
     }
     if (!res.ok) throw await errorFromResponse(res);
+    return res;
+  }
+
+  async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+    const res = await send(method, path, body, signal);
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   }
@@ -374,7 +391,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     /** The research agent (ADR-011). */
     listInvestigations: (signal?: AbortSignal) => request<{ investigations: Investigation[]; consent: string }>("GET", "/investigations", undefined, signal),
     getInvestigation: (id: string, signal?: AbortSignal) => request<InvestigationDetail>("GET", `/investigations/${encodeURIComponent(id)}`, undefined, signal),
-    startInvestigation: (body: { question: string; use_claude: boolean; consent: boolean; share_saved: boolean }) =>
+    startInvestigation: (body: { question: string; project_id?: string | null; use_claude: boolean; consent: boolean; share_saved: boolean }) =>
       request<InvestigationDetail>("POST", "/investigations", body),
     /** Locks the setup and starts. */
     approveInvestigation: (id: string, setup: InvestigationSetup & { use_rule: boolean }) =>
@@ -386,6 +403,41 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     replayInvestigation: (id: string) => request<InvestigationDetail>("POST", `/investigations/${encodeURIComponent(id)}/replay`),
     deleteInvestigation: (id: string) => request<void>("DELETE", `/investigations/${encodeURIComponent(id)}`),
     investigationReportUrl: (id: string, format: "html" | "md") => `${base}/investigations/${encodeURIComponent(id)}/report?format=${format}`,
+
+    /** How this installation differs from the one that made the results, before repeating it. */
+    replayCheck: (id: string) => request<ReplayCheck>("GET", `/investigations/${encodeURIComponent(id)}/replay-check`),
+    setupFileUrl: (id: string) => `${base}/investigations/${encodeURIComponent(id)}/setup-file`,
+
+    /** Projects, notes, comparing, files and storage (ADR-012). A null project means "not in a project". */
+    listProjects: (signal?: AbortSignal) => request<ProjectList>("GET", "/projects", undefined, signal),
+    getProject: (id: string | null, signal?: AbortSignal) => request<ProjectDetail>("GET", `/projects/${encodeURIComponent(id ?? "none")}`, undefined, signal),
+    createProject: (body: { title: string; question?: string }) => request<Project>("POST", "/projects", body),
+    updateProject: (id: string, change: { title?: string; question?: string; findings?: string }) => request<Project>("PATCH", `/projects/${encodeURIComponent(id)}`, change),
+    deleteProject: (id: string, contents: boolean) => request<{ deleted: boolean }>("DELETE", `/projects/${encodeURIComponent(id)}${contents ? "?contents=true" : ""}`),
+    moveToProject: (project_id: string | null, experiment_ids: string[], investigation_ids: string[]) =>
+      request<{ moved: number }>("POST", "/projects/move", { project_id, experiment_ids, investigation_ids }),
+    async listNotes(target: NoteTarget, targetId: string, projectId?: string | null, signal?: AbortSignal): Promise<Note[]> {
+      const q = new URLSearchParams({ target, target_id: targetId });
+      if (projectId) q.set("project_id", projectId);
+      return (await request<{ notes: Note[] }>("GET", `/notes?${q.toString()}`, undefined, signal)).notes;
+    },
+    addNote: (body: { target: NoteTarget; target_id: string; project_id?: string | null; text: string }) => request<Note>("POST", "/notes", body),
+    editNote: (id: string, text: string) => request<Note>("PATCH", `/notes/${encodeURIComponent(id)}`, { text }),
+    deleteNote: (id: string) => request<void>("DELETE", `/notes/${encodeURIComponent(id)}`),
+    compareInvestigations: (ids: string[], signal?: AbortSignal) => request<Comparison>("GET", `/compare?ids=${ids.map(encodeURIComponent).join(",")}`, undefined, signal),
+    projectReportUrl: (id: string, format: "html" | "md") => `${base}/projects/${encodeURIComponent(id)}/report?format=${format}`,
+    projectFileContents: (id: string) => request<ProjectFileContents>("GET", `/projects/${encodeURIComponent(id)}/file/contents`),
+    async saveProjectFile(id: string, notes: boolean, captures: boolean): Promise<{ blob: Blob; name: string }> {
+      const res = await send("GET", `/projects/${encodeURIComponent(id)}/file?notes=${notes}&captures=${captures}`);
+      return { blob: await res.blob(), name: /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "project.aimd.zip" };
+    },
+    /** Opens a project file as a new project. A bad file is refused as a whole. */
+    openProjectFile: (file: Blob) => request<{ project: Project; messages: string[] }>("POST", "/projects/open", file),
+    /** Fills in the setup of a new investigation, which still waits for approval. */
+    openSetupFile: (setup: unknown, projectId: string | null) =>
+      request<{ id: string }>("POST", `/setup-file${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ""}`, setup),
+    storage: () => request<StorageOverview>("GET", "/storage"),
+    deleteBigFiles: (project_id: string | null, kinds: StorageKind[]) => request<{ deleted: number; freed: number }>("POST", "/storage/delete-big", { project_id, kinds }),
 
     /** Suggested, approved, dismissed and already-run experiments (ADR-009). */
     listPlans: (experimentId: string, signal?: AbortSignal) =>

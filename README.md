@@ -10,7 +10,7 @@ transcoders, which fit on a 6 GB GPU; Gemma 2 2B with Gemma Scope is the referen
 (see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
 
 **Status:** early, version 0.1.0. Level 1 (manual investigations) and Phases 2.1–2.5 of the
-[PRD](PRD_and_Documentation/PRD.md) are done. Nobody other than the author has tested it yet. Progress is tracked in the
+[PRD](PRD_and_Documentation/PRD.md) are done. Phase 2.6 is built, with one check still open. Nobody other than the author has tested it yet. Progress is tracked in the
 [PRD checklist](PRD_and_Documentation/PRD%20Checklist.md). A worked example, tracing how the
 model answers "the currency of the country containing Tokyo is the" with " yen", is in
 [PoC Demo Tokyo to Yen](PRD_and_Documentation/Research/PoC%20Demo%20Tokyo%20to%20Yen.md).
@@ -34,6 +34,8 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   the tests in small rounds. Claude can choose the tests, if you agree to what is sent. In a check with 8 questions on Qwen3 0.6B, Claude did not find more answers than the app's own ranking.
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
+- **Projects:** collect the work on one question, add notes, compare investigations, and share it all as one file that
+  others can open and repeat. There are no accounts, and nothing is uploaded.
 
 Attribution edges are estimates; interventions are how you test them. See
 [ADR-003](PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md).

@@ -24,7 +24,9 @@ from aimd.contracts import (
     JobError,
     JobInfo,
     JobRequest,
+    Note,
     PlanSpec,
+    Project,
     WorkerCapabilities,
 )
 
@@ -103,6 +105,30 @@ class InvestigationStore(Protocol):
     def add_step(self, investigation_id: str, kind: str, data: dict) -> InvestigationStep: ...
     def list_steps(self, investigation_id: str) -> list[InvestigationStep]: ...
     def investigation_experiments(self, investigation_id: str) -> list[Experiment]: ...  # oldest first
+
+
+@runtime_checkable
+class WorkspaceStore(Protocol):
+    """Projects and notes (ADR-012). An item is in one project or in none (project_id None)."""
+
+    def create_project(self, project: Project) -> Project: ...
+    def get_project(self, project_id: str) -> Project: ...  # raises NotFoundError
+    def list_projects(self) -> list[Project]: ...  # newest first
+    def project_counts(self) -> dict[str | None, dict[str, int]]: ...
+    def update_project(self, project_id: str, **changes) -> Project: ...
+    def delete_project(self, project_id: str) -> None: ...  # what is in it stays
+    def project_experiments(self, project_id: str | None) -> list[Experiment]: ...  # oldest first
+    def project_investigations(self, project_id: str | None) -> list[Investigation]: ...  # oldest first
+    def move_to_project(self, project_id: str | None, experiment_ids: list[str], investigation_ids: list[str]) -> None: ...
+    # All or nothing; raises NotFoundError, or ValueError with the reason why something cannot be moved.
+    def add_note(self, note: Note) -> Note: ...
+    def get_note(self, note_id: str) -> Note: ...
+    def update_note(self, note_id: str, text: str) -> Note: ...
+    def delete_note(self, note_id: str) -> None: ...
+    def list_notes(self, target: str | None = None, target_id: str | None = None, project_id: str | None = None) -> list[Note]: ...
+    def add_all(self, project: Project, investigations: list[tuple[Investigation, list[InvestigationStep]]], experiments: list[Experiment],
+                jobs: list[JobInfo], plans: list[ExperimentPlan], notes: list[Note], results: dict[str, dict]) -> None: ...
+    # An opened project file, everything or nothing.
 
 
 @runtime_checkable

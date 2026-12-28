@@ -57,17 +57,19 @@ from aimd.ports import (
     WorkerClient,
     WorkerRequestError,
     WorkerUnavailableError,
+    WorkspaceStore,
 )
 from aimd.api.agent import Agent
 from aimd.api.agent_routes import install_agent_routes
 from aimd.api.circuit_routes import CircuitSupport, install_circuit_routes
 from aimd.api.dictionary_routes import Checker, Labeler, install_dictionary_routes
 from aimd.dictionary.search import DescriptionSearch
-from aimd.api.experiment_routes import install_experiment_routes
+from aimd.api.experiment_routes import SETTINGS_SUFFIX, install_experiment_routes
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
 from aimd.api.plan_routes import PlanSupport, install_plan_routes
 from aimd.api.ui import install_ui
+from aimd.api.workspace_routes import install_workspace_routes, notes_of
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -191,6 +193,11 @@ def create_app(
         except NotFoundError:
             raise not_found("experiment", experiment_id) from None
 
+    def _own(experiment: Experiment) -> None:
+        if experiment.from_file:
+            raise ApiError(409, ErrorCode.invalid_request, "This experiment came with a project file, so it can be read but not changed.",
+                           "Repeat its investigation, or start a new experiment with the same prompt.")
+
     def _get_job(job_id: str) -> JobInfo:
         try:
             return store.get_job(job_id)
@@ -309,7 +316,10 @@ def create_app(
                 "The prompt is empty.",
                 "Type the text you want the model to process.",
             )
-        return store.create_experiment(data)
+        try:
+            return store.create_experiment(data)
+        except NotFoundError:
+            raise not_found("project", data.project_id or "") from None
 
     @app.get("/api/experiments", response_model=list[Experiment])
     def list_experiments(
@@ -334,6 +344,7 @@ def create_app(
 
     @app.patch("/api/experiments/{experiment_id}", response_model=Experiment)
     def update_experiment(experiment_id: str, body: ExperimentUpdate) -> Experiment:
+        _own(_get_experiment(experiment_id))
         interventions.check_record_update(_get_experiment(experiment_id), body)
         try:
             return store.update_experiment(experiment_id, body)
@@ -369,6 +380,7 @@ def create_app(
     def _submit(experiment: Experiment, params) -> JobInfo:
         # Re-check in case the registry changed since the experiment was created.
         _resolve(experiment.load.model_id, experiment.load.transcoder_set_id)
+        _own(experiment)
         if isinstance(params, InterveneParams):
             params = circuits.prepare_test(experiment, interventions.prepare(experiment, params))
         elif isinstance(params, CircuitParams):
@@ -394,8 +406,10 @@ def create_app(
             if info.experiment_id != experiment.id:
                 info = info.model_copy(update={"experiment_id": experiment.id})
             store.save_job(info)
-        if isinstance(params, InterveneParams):
-            interventions.remember(info.job_id, params)
+            if isinstance(params, InterveneParams):
+                interventions.remember(info.job_id, params)
+            else:
+                store.save_result(f"{info.job_id}{SETTINGS_SUFFIX}", params.model_dump(mode="json"))
         _remember_token_ids(info)
         return info
 
@@ -405,8 +419,9 @@ def create_app(
                             interventions.params_of, _refresh, _submit, _check_room)
         install_plan_routes(app, plans)
     install_intervention_routes(app, store, interventions, _submit)
-    install_experiment_routes(app, store, reg, _refresh, data_dir, interventions.root,
-                              lambda job_id: _load_result(job_id), plans.listing if plans else None)
+    projects = isinstance(store, WorkspaceStore)
+    saved_data = install_experiment_routes(app, store, reg, _refresh, data_dir, interventions.root, lambda job_id: _load_result(job_id),
+                                           plans.listing if plans else None, lambda exp: notes_of(store, exp) if projects else [])
 
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:
@@ -443,6 +458,8 @@ def create_app(
                       features=features, make_client=claude, lock_file=data_dir / "agent.lock" if data_dir else None)
         app.state.agent = agent
         install_agent_routes(app, agent)
+        if projects:
+            install_workspace_routes(app, agent, saved_data, data_dir)
 
     @app.get("/api/jobs/{job_id}/result")
     def get_result(job_id: str) -> dict:

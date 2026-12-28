@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from aimd.api import plans as tpl
 from aimd.api import verdicts
 from aimd.api.errors import ApiError, not_found
+from aimd.api.experiment_routes import file_labels
 from aimd.api.intervention_routes import reserve_key
 from aimd.api.plans import FeatureFacts
 from aimd.api.report import build_plan_report, render_html, render_markdown
@@ -103,6 +104,11 @@ class PlanSupport:
         self.lock = threading.Lock()  # suggestions are counted, then added
 
     # -- lookups -------------------------------------------------------------------------------
+    def own(self, plan: ExperimentPlan) -> ExperimentPlan:
+        if self.experiment(plan.experiment_id).from_file:
+            raise _bad("This test came with a project file, so it can be read but not changed.", "Repeat its investigation instead.", 409)
+        return plan
+
     def experiment(self, experiment_id: str) -> Experiment:
         try:
             return self.store.get_experiment(experiment_id)
@@ -126,6 +132,20 @@ class PlanSupport:
         for j in reversed(self.store.list_jobs(experiment_id)):
             if j.job_type is kind and j.status is JobStatus.succeeded and (r := self._load(j.job_id)) is not None:
                 yield j, r
+
+    def file_facts(self, experiment_ids: list[str]) -> tpl.Facts:
+        """The descriptions that came with a project file. They are not mixed with the ones of this installation (ADR-012)."""
+        def saved(key: str) -> dict | None:
+            try:
+                return self.store.get_result(key)
+            except NotFoundError:
+                return None
+        of = file_labels(saved, experiment_ids)
+
+        def lookup(layer: int, feature: int) -> FeatureFacts:
+            r = of(layer, feature) or {}
+            return FeatureFacts(label=r.get("label"), label_status=label_status(r) if r.get("label") else None, broad=None, max_activation=None)
+        return lookup
 
     def facts(self, set_id: str) -> tpl.Facts:
         d = self.dictionary(set_id)
@@ -179,7 +199,7 @@ class PlanSupport:
         while page := self.store.list_experiments(limit=PAGE, offset=offset):
             offset += len(page)
             for e in page:
-                if e.prompt == experiment.prompt or (e.load.model_id, e.load.transcoder_set_id) != key or not e.input_token_ids:
+                if e.from_file or e.prompt == experiment.prompt or (e.load.model_id, e.load.transcoder_set_id) != key or not e.input_token_ids:
                     continue
                 newest = next(iter(self._finished(e.id, JobType.attribute)), None)
                 if newest and newest[1].get("logit_targets") \
@@ -237,7 +257,7 @@ class PlanSupport:
         while page := self.store.list_experiments(limit=PAGE, offset=offset):
             offset += len(page)
             for e in page:
-                if (e.load.model_id, e.load.transcoder_set_id) == key and e.input_token_ids and e.prompt not in seen:
+                if not e.from_file and (e.load.model_id, e.load.transcoder_set_id) == key and e.input_token_ids and e.prompt not in seen:
                     seen.add(e.prompt)
                     yield e
 
@@ -574,6 +594,8 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
     def save_suggestions(experiment_id: str, body: SaveSuggestions) -> dict:
         """Write a finished ``suggest`` job out as suggestions. Runs nothing."""
         experiment = support.experiment(experiment_id)
+        if experiment.from_file:
+            raise _bad("This experiment came with a project file, so it can be read but not changed.", status=409)
         return support.listing(experiment.id, support.save(experiment, body.suggest_job_id))
 
     @app.patch("/api/plans/{plan_id}")
@@ -583,6 +605,7 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
         if isinstance(spec, str):
             raise _bad(spec)
         try:
+            support.own(plan)
             return support.view(support.store.edit_plan(plan_id, spec, tpl.fingerprint(spec), tpl.test_key(spec)))
         except PlanConflict:
             raise _bad("Only a suggestion can be changed. An approved experiment is locked.", status=409) from None
@@ -590,17 +613,17 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
     @app.post("/api/plans/{plan_id}/approve", status_code=202)
     def approve(plan_id: str, body: Approve) -> dict:
         """The only way a planned experiment runs. One plan per call."""
-        return support.view(support.approve(support.plan(plan_id), body.fingerprint))
+        return support.view(support.approve(support.own(support.plan(plan_id)), body.fingerprint))
 
     @app.post("/api/plans/{plan_id}/dismiss")
     def dismiss(plan_id: str) -> dict:
-        support.move(support.plan(plan_id), "suggested", "dismissed",
+        support.move(support.own(support.plan(plan_id)), "suggested", "dismissed",
                      "Only a suggestion can be dismissed. An approved experiment stays in the list, whatever its result.")
         return support.view(support.plan(plan_id))
 
     @app.post("/api/plans/{plan_id}/restore")
     def restore(plan_id: str) -> dict:
-        plan = support.plan(plan_id)
+        plan = support.own(support.plan(plan_id))
         with support.lock:
             if sum(p.status == "suggested" for p in support.store.list_plans(plan.experiment_id)) >= tpl.MAX_OPEN:
                 raise _bad(f"There are already {tpl.MAX_OPEN} suggestions waiting.", "Approve or dismiss one first.", 409)
@@ -610,7 +633,7 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
     @app.post("/api/plans/{plan_id}/variants", status_code=201)
     def variants(plan_id: str, body: Variant) -> dict:
         """More tests of the same feature, on request: a higher value, or its other words."""
-        plan = support.plan(plan_id)
+        plan = support.own(support.plan(plan_id))
         return support.listing(plan.experiment_id, support.variants(plan, body.kind))
 
     @app.get("/api/plans/{plan_id}/prompts")
@@ -621,7 +644,7 @@ def install_plan_routes(app: FastAPI, support: PlanSupport) -> None:
     @app.post("/api/plans/{plan_id}/across", status_code=201)
     def across(plan_id: str, body: Across) -> dict:
         """Suggest the same test on prompts the user picked. It runs only after approval, like any other."""
-        plan = support.plan(plan_id)
+        plan = support.own(support.plan(plan_id))
         support.across(plan, body.experiment_ids)
         return support.listing(plan.experiment_id)
 

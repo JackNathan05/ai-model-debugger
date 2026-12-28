@@ -245,7 +245,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .graph-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 8px; }
 .graph-kv dt { color: var(--muted); }
 .graph-kv dd { margin: 0; }
-.graph-node-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.graph-node-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; }
 .graph-edges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .graph-edges .link-btn { font-family: var(--mono); }
 .graph-picker { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px 8px; margin: 6px 0 8px; }
@@ -433,3 +433,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .investigation-steps { padding-left: 32px; }
 .investigation-steps li { margin: 4px 0; overflow-wrap: anywhere; }
 .investigation-steps pre { white-space: pre-wrap; max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; }
+
+/* Projects, notes, comparing and storage (ADR-012) */
+.project-pick { width: 100%; margin-bottom: 6px; }
+.sidebar-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.sidebar-links input { flex: 1 1 100%; min-width: 0; }
+.sidebar-search { width: 100%; font: inherit; padding: 6px 8px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.exp-children { margin: 0 0 4px 14px; padding-left: 6px; border-left: 2px solid var(--border); }
+.exp-children > summary { cursor: pointer; padding: 2px 0; }
+.pick-list { list-style: none; margin: 6px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pick-list li { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.pick-title { font-size: 14px; text-align: left; }
+.user-notes > * + * { margin-top: 8px; }
+.user-notes textarea { width: 100%; font-family: inherit; }
+.user-note { border-left: 3px solid var(--accent-soft); padding-left: 10px; }
+.user-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+fieldset.record { margin: 0; min-width: 0; }
+.no-line { border-top: 0; padding-top: 0; }
+.file-contents { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 4px; }
+.table-scroll { overflow-x: auto; }
+.compare-table td, .compare-table th { vertical-align: top; min-width: 150px; padding: 6px 12px 6px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.compare-table .link-btn { text-align: left; }
+.compare-table .differs { background: var(--warn-soft); }
+.compare-note + .compare-note { margin-top: 4px; }

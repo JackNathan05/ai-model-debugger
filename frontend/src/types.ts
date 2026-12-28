@@ -671,6 +671,107 @@ export interface Investigation {
   conclusion: { kind: "repeated" | "found" | "lead" | "none" | "not_enough"; label: string; text: string; tests: number; single: number; luck: number; ended?: string | null } | null;
   replay_of: string | null;
   finished_at: string | null;
+  project_id?: string | null;
+  from_file?: boolean;
+  /** Only for one from a project file: whether its tests were repeated on this installation. */
+  repeated?: { state: "no" | "same" | "partly" | "different"; text: string; by: string | null } | null;
+}
+
+// Projects, notes and files (ADR-012)
+
+export interface Project {
+  id: string;
+  title: string;
+  question: string;
+  /** The user's own words. */
+  findings: string;
+  created_at: string;
+  findings_at: string | null;
+  from_file: { contents: string; exported_at: string; opened_at: string } | null;
+}
+
+export interface ProjectCounts {
+  investigations: number;
+  experiments: number;
+}
+
+export type ProjectSummary = Project & { counts: ProjectCounts };
+
+export interface ProjectList {
+  projects: ProjectSummary[];
+  /** What is in no project. */
+  none: ProjectCounts;
+}
+
+export interface ProjectDetail {
+  project: Project | null;
+  investigations: Investigation[];
+  experiments: Experiment[];
+}
+
+export type NoteTarget = "project" | "investigation" | "experiment" | "graph" | "feature" | "circuit";
+
+export interface Note {
+  id: string;
+  target: NoteTarget;
+  target_id: string;
+  project_id: string | null;
+  text: string;
+  created_at: string;
+  updated_at: string;
+  from_file: boolean;
+}
+
+export interface Comparison {
+  investigations: {
+    id: string; question: string; created_at: string; status: Investigation["status"]; from_file: boolean; setup: InvestigationSetup | null; conclusion: Investigation["conclusion"];
+    used: InvestigationLimits; tests: { id: string; hypothesis: string; verdict: string }[];
+  }[];
+  differs: ("prompt" | "answer" | "model" | "features" | "settings" | "limits" | "criterion")[];
+  notes: string[];
+  shared: { set: string; layer: number; feature: number; label: string | null; in: Record<string, { test: string; hypothesis: string; verdict: string; verdict_id: string | null; with_others: number }[]> }[];
+  other_features: number;
+}
+
+export interface ProjectFileContents {
+  blocked: string[];
+  questions: string[];
+  prompts: string[];
+  added: string[];
+  mentioned: string[];
+  findings: boolean;
+  notes: number;
+  claude_texts: number;
+  experiments: number;
+  jobs: number;
+  without_settings: number;
+  captures: { files: number; bytes: number };
+  left_out: string[];
+}
+
+export type StorageKind = "graphs" | "activations";
+
+export interface StorageRow {
+  project_id: string | null;
+  title: string;
+  results: number;
+  graphs: number;
+  activations: number;
+  n_graphs: number;
+  n_activations: number;
+}
+
+export interface StorageOverview {
+  projects: StorageRow[];
+  unknown: { bytes: number; files: number };
+  free: number;
+  after: Record<StorageKind, string>;
+}
+
+/** How this installation differs from the one that made the results. */
+export interface ReplayCheck {
+  rows: { what: string; then: string; now: string; same: boolean }[];
+  note: string | null;
 }
 
 export interface InvestigationWaiting {
@@ -712,7 +813,7 @@ export interface InvestigationDetail extends Investigation {
   elsewhere: boolean;
   experiments: { id: string; prompt: string }[];
   unknowns: string[];
-  compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null }[] | null;
+  compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null; max_diff: number | null; numbers: boolean | null }[] | null;
 }
 
 export interface InvestigationDecision {
@@ -788,6 +889,7 @@ export interface ExperimentCreate {
   title?: string | null;
   prompt: string;
   load: LoadConfig;
+  project_id?: string | null;
 }
 
 export interface Experiment {
@@ -804,6 +906,9 @@ export interface Experiment {
   validation_status?: ValidationStatus;
   /** The investigation that started it (ADR-011); null = a person did. */
   investigation_id?: string | null;
+  project_id?: string | null;
+  /** Came with an opened project file, so it can be read but not changed (ADR-012). */
+  from_file?: boolean;
 }
 
 /** PRD 9.5: has the experiment's hypothesis held up? */

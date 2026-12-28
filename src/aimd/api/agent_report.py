@@ -7,10 +7,11 @@ import re
 from datetime import datetime
 
 from aimd.api import agent_claude as cl
-from aimd.api.agent import Agent, every, last, signature
-from aimd.api.report import OBSERVED, Report, Section, plan_sections, slugify, stamp, tok
+from aimd.api.agent import ENDED, Agent, every, last, signature
+from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
+from aimd.api.report import OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
 from aimd.contracts import Investigation
-from aimd.ports import NotFoundError
+from aimd.ports import NotFoundError, WorkspaceStore
 
 WRITTEN = "Written by Claude, not measured."
 
@@ -93,12 +94,50 @@ def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] |
     for t in theirs:
         m = mine.get(signature(t["plan"]))
         same = None if m is None else (t["view"].get("verdict") or {}).get("id") == (m["view"].get("verdict") or {}).get("id")
+        diff = None if m is None else difference(agent, t["view"], m["view"])
         out.append({"id": t["id"], "hypothesis": t["view"]["spec"]["hypothesis"], "before": cl.test_value(t["view"]),
-                    "now": cl.test_value(m["view"]) if m else "Not repeated", "same": same})
+                    "now": cl.test_value(m["view"]) if m else "Could not be repeated: this test was not suggested or not run here", "same": same,
+                    "max_diff": diff, "numbers": None if diff is None else diff <= REPRO_TOLERANCE})
     return out
 
 
-def build_report(agent: Agent, inv: Investigation, generated_at: datetime) -> Report:
+def difference(agent: Agent, theirs: dict, mine: dict) -> float | None:
+    """The largest difference in probability over the jobs both runs of a test have. None when there are none."""
+    found = []
+    for key in ("job_ids", "confirm_job_ids"):
+        for a, b in zip(theirs[key], mine[key]):
+            x, y = agent._load(a), agent._load(b)
+            if x and y and (d := max_difference(x, y)) is not None:
+                found.append(d)
+    return max(found, default=None)
+
+
+def difference_text(r: dict) -> str:
+    if r["max_diff"] is None:
+        return "not compared"
+    return "same numbers" if r["numbers"] else f"{r['max_diff'] * 100:.2f} points at most"
+
+
+def repeated_here(agent: Agent, inv: Investigation) -> dict:
+    """Whether an investigation from a project file was repeated on this installation, and how it came out."""
+    mine = [i for i in agent.store.list_investigations(list(ENDED)) if i.replay_of == inv.id and not i.from_file]
+    if not mine:
+        return {"state": "no", "text": "Not repeated here", "by": None}
+    rows = compare(agent, mine[0], agent.tests(agent.store.list_steps(mine[0].id))) or []
+    done = [r for r in rows if r["same"] is not None]
+    missing = len(rows) - len(done)
+    if not done:
+        state, text = "no", "Repeating it here gave no test to compare"
+    elif all(r["same"] for r in done):
+        same = all(r["numbers"] for r in done)
+        state = "same" if same and not missing else "partly"
+        text = f"Repeated here: {len(done)} of {len(rows)} tests, same verdicts" + (", same numbers" if same else ", other numbers")
+    else:
+        state, text = "different", f"Repeated here: {sum(not r['same'] for r in done)} of {len(rows)} tests came out differently"
+    return {"state": state, "text": text, "by": mine[0].id}
+
+
+def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_notes: bool = True) -> Report:
     steps = agent.store.list_steps(inv.id)
     tests = agent.tests(steps)
     c = inv.conclusion or agent._conclusion(inv, steps)
@@ -120,8 +159,8 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime) -> Re
     sections.append(Section("What we do not know", tag=OBSERVED).add("list", unknowns(agent, inv, steps, tests) or ["Nothing specific was recorded."]))
     if (rows := compare(agent, inv, tests)) is not None:
         sections.append(Section("Compared with the first run", tag=OBSERVED).add("table", [
-            [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]]] for r in rows],
-            headers=["Test", "Hypothesis", "Then", "Now", "Same verdict"]))
+            [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]], difference_text(r)]
+            for r in rows], headers=["Test", "Hypothesis", "Then", "Now", "Same verdict", "Largest difference"]))
     if inv.setup is not None:
         l, s = inv.setup.load, inv.setup
         used, limits = agent.used(inv, steps), s.limits.model_dump()
@@ -145,6 +184,9 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime) -> Re
     if inv.chooser == "claude":
         record.add("p", "Asking the same question again may lead to other choices, because Claude does not always answer the same way. Replay repeats these.")
     sections.append(record)
+    if with_notes and isinstance(agent.store, WorkspaceStore) and (notes := agent.store.list_notes("investigation", inv.id)):
+        add_notes(s := Section("Notes"), notes, lambda n: "")
+        sections.append(s)
     chosen = {"rule": "a simple rule", "claude": f"Claude ({cl.MODEL}, prompts {cl.PROMPT_VERSION})", "replay": "saved choices, repeated"}[inv.chooser]
     return Report(title=f"Investigation: {inv.question}", sections=sections, filename_stem=f"investigation-{slugify(inv.question)}-{inv.id[:8]}", meta=[
         ("Report generated", stamp(generated_at)), ("Status", inv.status), ("Tests chosen by", chosen), ("Investigation id", inv.id)])

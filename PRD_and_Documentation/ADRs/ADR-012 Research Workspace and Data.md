@@ -1,6 +1,6 @@
 # ADR-012: Research Workspace and Data
 
-**Status:** Proposed
+**Status:** Accepted (Jack, 2026-12-27), with all three points under "Decided by Jack" as proposed
 **Date:** 2026-12-27
 **Decision gate:** DG 2.6 (Research Data and Collaboration)
 **Owner:** Jack
@@ -14,6 +14,7 @@
 - Someone else can open that file, read everything, and repeat the tests on their own GPU. The app then says which results came out the same.
 - Results never change once saved. The app never deletes anything by itself, and shows what takes up space.
 - Notes are yours: marked as notes, never counted as evidence, never sent to Claude.
+- All 6 steps of the build order are built. One of the five checks is still open: repeating an investigation from the rented GPU on the PC. See "What is built" near the end.
 
 ## Problem
 
@@ -109,7 +110,7 @@ You can delete the big files of a project with one click. All results and report
 - **Advantages:** No work.
 - **Disadvantages:** Data disappears without you asking. Building a graph again costs GPU time.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Projects
 
@@ -206,11 +207,35 @@ included: they are deleted with the machine.
 - One investigation made on the rented GPU is opened and repeated on the PC. Every test is either within 0.0001, or its difference is shown and explained. No GPU needs to be rented for this.
 - No key, computer name or folder path is in a project file.
 
-## For Jack to decide
+## Decided by Jack (2026-12-27)
 
-1. **Sharing:** by file only, without accounts or an online server? _Proposed: yes._
-2. **Your findings and prompts in the project file:** always included, after the app lists them, with only the notes optional? _Proposed: yes._
-3. **Old data:** never delete anything automatically, and only offer to delete big files? _Proposed: yes._
+1. **Sharing:** by file only, without accounts or an online server.
+2. **Your findings and prompts in the project file:** always included, after the app lists them. Only the notes are optional.
+3. **Old data:** nothing is deleted automatically. The app only offers to delete big files.
+
+## What is built (2026-12-27)
+
+Projects, search, notes, comparing, the project report, project files, setup files, the check before repeating, and the Storage page.
+
+**Results of the checks**
+
+| Check | Result |
+|---|---|
+| The present database opens in the new version, reports unchanged | **Passed.** 58 experiments, 741 jobs, 253 reports. No number changed. What did change: a new "Settings" column, a caption for the new picture, and the GPU instead of the computer's name |
+| Saved, opened in an empty installation, saved again | **Passed.** The 3 investigations from the rented GPU (4.1 MB), and all 58 experiments (17.6 MB): results and reports are equal |
+| At least 20 harmful files refused | **Passed.** 37 harmful files, and files that are too large. Nothing is left behind |
+| One investigation from the rented GPU repeated on the PC | **Not done yet.** The PC had 1.0 GB of memory free; the run needs about 3.5 GB |
+| No key, computer name or folder path in a project file | **Passed** on both files above |
+
+**What the check on real data found:** the saved activation results contained the computer's name a second time, inside the result. The tests with made-up data had missed it. It is now removed wherever it appears.
+
+**An older fault, found by the tests:** when a running test ended quickly after Stop, the conclusion could count it as finished and say "No answer found" instead of "Not enough information". Fixed, with a test.
+
+**Details that were not decided above**
+- An opened file is first tried out in a temporary installation. Only if everything works there is it added.
+- The limits are 300 MB for a file, 600 MB unpacked, 100 MB for one part and 20,000 parts.
+- Opening or saving takes about 10 to 15 seconds for 3 investigations, and about a minute for all 58 experiments.
+- Features tested alone come first in a comparison. Features tested only as part of a group come after them.
 
 ## Revisit If
 

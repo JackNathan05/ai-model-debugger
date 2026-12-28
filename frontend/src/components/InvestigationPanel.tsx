@@ -3,37 +3,43 @@ import { api } from "../api";
 import { LIMIT_WORDS, STATUS_WORDS, isEnded, limitProblem, linkedParts, nowText, otherPromptsProblem, promptLines, stepText } from "../investigations";
 import { defaultLoad, defaultModelId, displayToken, reconcileTranscoder, transcodersFor } from "../logic";
 import { TEMPLATE_NAMES, VERDICT_BADGE, minutes } from "../plans";
-import type { ExperimentPlan, Investigation, InvestigationDecision, InvestigationDetail, InvestigationLimits, InvestigationSetup, ModelsResponse } from "../types";
+import type { ExperimentPlan, Investigation, InvestigationDecision, InvestigationDetail, InvestigationLimits, InvestigationSetup, ModelsResponse, ReplayCheck } from "../types";
+import { differenceText } from "../workspace";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
+import { Notes } from "./Notes";
 
 const POLL_MS = 1500;
 const LIMITS: InvestigationLimits = { tests: 8, jobs: 60, minutes: 60, prompts: 10, questions: 25 };
 
 interface Props {
   registry: ModelsResponse | null;
+  /** New ones go into this project, and only its investigations are listed. null = in no project. */
+  projectId: string | null;
+  openId: string | null;
+  onOpen: (id: string | null) => void;
   onOpenExperiment: (id: string) => void;
   /** It made a new experiment, so the list beside it is out of date. */
   onNewExperiment: () => void;
 }
 
 /** The research agent (ADR-011): a question, an approved setup, tests approved round by round, and a report. */
-export function InvestigationPanel({ registry, onOpenExperiment, onNewExperiment }: Props) {
+export function InvestigationPanel({ registry, projectId, openId, onOpen, onOpenExperiment, onNewExperiment }: Props) {
   const [list, setList] = useState<Investigation[] | null>(null);
   const [consent, setConsent] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<InvestigationDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(() => {
-    api.listInvestigations().then((r) => { setList(r.investigations); setConsent(r.consent); }).catch(setError);
-  }, []);
+    api.listInvestigations().then((r) => { setList(r.investigations.filter((i) => (i.project_id ?? null) === projectId)); setConsent(r.consent); }).catch(setError);
+  }, [projectId]);
   useEffect(reload, [reload]);
 
   // Follow the open one. It only changes by itself while it runs.
   const live = detail?.status === "running";
   useEffect(() => {
+    setDetail((d) => (d?.id === openId ? d : null));
     if (!openId) return;
     const ctl = new AbortController();
     const read = () => api.getInvestigation(openId, ctl.signal)
@@ -45,7 +51,8 @@ export function InvestigationPanel({ registry, onOpenExperiment, onNewExperiment
   }, [openId, live]);
 
   const made = detail?.experiments.length ?? 0;
-  useEffect(() => { if (made > 0) onNewExperiment(); }, [made, onNewExperiment]);
+  const status = detail?.status;
+  useEffect(() => { if (made > 0 || status) onNewExperiment(); }, [made, status, onNewExperiment]);
 
   async function act(call: () => Promise<InvestigationDetail>) {
     setBusy(true);
@@ -53,7 +60,7 @@ export function InvestigationPanel({ registry, onOpenExperiment, onNewExperiment
     try {
       const d = await call();
       setDetail(d);
-      setOpenId(d.id);
+      onOpen(d.id);
       reload();
     } catch (e) {
       setError(e);
@@ -63,7 +70,7 @@ export function InvestigationPanel({ registry, onOpenExperiment, onNewExperiment
   }
 
   function open(id: string | null) {
-    setOpenId(id);
+    onOpen(id);
     setDetail(null);
     setError(null);
     reload();
@@ -75,7 +82,7 @@ export function InvestigationPanel({ registry, onOpenExperiment, onNewExperiment
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
       {openId === null ? (
         <>
-          <StartForm consent={consent} busy={busy} start={(b) => act(() => api.startInvestigation(b))} />
+          <StartForm consent={consent} busy={busy} start={(b) => act(() => api.startInvestigation({ ...b, project_id: projectId }))} />
           {list && list.length > 0 && (
             <section className="card">
               <h3>Earlier investigations</h3>
@@ -162,14 +169,18 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
   const w = d.waiting;
   const decide = (body: Omit<InvestigationDecision, "step">) => act(() => api.decideInvestigation(d.id, { step: w!.step!, ...body }));
   const text = d.steps.find((s) => s.kind === "text")?.data;
+  const [check, setCheck] = useState<ReplayCheck | null>(null);
+  const [checking, setChecking] = useState(false);
   return (
     <>
       <section className="card">
         <div className="card-head">
           <h3>{d.question}</h3>
           <span className={`badge ${d.status === "running" ? "badge-ev-2" : d.status === "waiting" || d.status === "paused" ? "badge-ev-1" : "badge-ev-0"}`}>{STATUS_WORDS[d.status]}</span>
+          {d.from_file && <span className="badge badge-estimate">From a file</span>}
           {!ended && <button type="button" className="btn btn-danger btn-small" disabled={busy} onClick={() => void act(() => api.stopInvestigation(d.id))}>Stop</button>}
         </div>
+        {d.repeated && <p className="small"><strong>{d.repeated.text}.</strong>{d.repeated.state === "no" && " These results come from an opened project file. Repeat the tests to check them on your own GPU."}</p>}
         {d.status === "running" && <p className="progress" aria-live="polite"><span className="spinner" aria-hidden="true" /> {nowText(d)}</p>}
         {d.status === "paused" && (
           <>
@@ -209,8 +220,8 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <>
               <h4>Compared with the first run</h4>
               <table className="iv-table small">
-                <thead><tr><th>Test</th><th>Then</th><th>Now</th><th>Same verdict</th></tr></thead>
-                <tbody>{d.compared.map((c) => <tr key={c.id}><td title={c.hypothesis}>{c.id}</td><td>{c.before}</td><td>{c.now}</td><td>{c.same === null ? "not repeated" : c.same ? "yes" : "no"}</td></tr>)}</tbody>
+                <thead><tr><th>Test</th><th>Then</th><th>Now</th><th>Same verdict</th><th>Largest difference</th></tr></thead>
+                <tbody>{d.compared.map((c) => <tr key={c.id}><td title={c.hypothesis}>{c.id}</td><td>{c.before}</td><td>{c.now}</td><td>{c.same === null ? "not repeated" : c.same ? "yes" : "no"}</td><td>{differenceText(c)}</td></tr>)}</tbody>
               </table>
             </>
           )}
@@ -218,11 +229,14 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <a className="btn btn-small btn-secondary" href={api.investigationReportUrl(d.id, "html")} download>Report</a>
             <a className="link-btn small" href={api.investigationReportUrl(d.id, "md")} download>Report as Markdown</a>
             {d.steps.some((s) => s.kind === "result") && (
-              <button type="button" className="link-btn small" disabled={busy} title="The same setup and tests, without Claude. You approve each round again."
-                onClick={() => void act(() => api.replayInvestigation(d.id))}>Repeat the same tests</button>
+              <button type="button" className="link-btn small" disabled={busy || checking} title="The same setup and tests, without Claude. You approve each round again."
+                onClick={() => { setChecking(true); api.replayCheck(d.id).then(setCheck).catch((e) => setCheck({ rows: [], note: String(e instanceof Error ? e.message : e) })).finally(() => setChecking(false)); }}>
+                {checking ? "Checking..." : "Repeat the same tests..."}</button>
             )}
+            {d.setup && <a className="link-btn small" href={api.setupFileUrl(d.id)} download title="Only the question and the setup, without results. Someone else can open it and run it.">Save the setup as a file</a>}
             <button type="button" className="link-btn small" disabled={busy} onClick={() => void remove()}>Delete</button>
           </div>
+          {check && <BeforeRepeat check={check} busy={busy} cancel={() => setCheck(null)} go={() => act(() => api.replayInvestigation(d.id))} />}
         </section>
       )}
 
@@ -269,8 +283,34 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
           {d.experiments.map((e, i) => <span key={e.id}>{i > 0 && ", "}<button type="button" className="link-btn" onClick={() => onOpenExperiment(e.id)}>{e.prompt}</button></span>)}
         </p>
       )}
+      <Notes target="investigation" targetId={d.id} />
       <Record d={d} />
     </>
+  );
+}
+
+/** What is different here, shown before anything is repeated (ADR-012). */
+function BeforeRepeat({ check, busy, cancel, go }: { check: ReplayCheck; busy: boolean; cancel: () => void; go: () => Promise<void> }) {
+  const other = check.rows.filter((r) => !r.same);
+  return (
+    <div className="file-contents">
+      <h4>Before you repeat it</h4>
+      {check.note && <p className="note small">{check.note}</p>}
+      {check.rows.length > 0 && (other.length === 0 ? <p className="small">{check.note ? "The model version is the same as the first time." : "Same GPU, model version and software as the first time."}</p> : (
+        <>
+          <p className="small">These differ from the first time, so small differences in the numbers are possible:</p>
+          <div className="table-scroll"><table className="iv-table small">
+            <thead><tr><th /><th>First time</th><th>Here</th></tr></thead>
+            <tbody>{other.map((r) => <tr key={r.what}><td>{r.what}</td><td className="mono">{r.then}</td><td className="mono">{r.now}</td></tr>)}</tbody>
+          </table></div>
+        </>
+      ))}
+      <p className="small muted">It runs the same setup and tests, without Claude. You approve each round again. A test that does not exist here is named, and nothing else is run instead.</p>
+      <div className="run-row">
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void go()}>Repeat</button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={cancel}>Cancel</button>
+      </div>
+    </div>
   );
 }
 
@@ -301,14 +341,14 @@ function SetupForm({ d, registry, busy, approve }: {
     return given ?? { prompt: "", answer: "", criterion: "", load: defaultLoad(model, reconcileTranscoder(registry.transcoder_sets, model, "")), limits: LIMITS };
   });
   const set = (change: Partial<InvestigationSetup>) => setS((x) => ({ ...x, ...change }));
-  const [others, setOthers] = useState("");
+  const [others, setOthers] = useState((given?.other_prompts ?? []).join("\n"));
   const failed = d.chooser === "claude" && !given;
   const lines = s.unattended ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
   const final = { ...s, unattended: !!s.unattended, other_prompts: lines };
   const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits);
   return (
     <section className="card form">
-      <h3>{given ? "Claude's proposal" : "Setup"}</h3>
+      <h3>{given ? (d.chooser === "claude" ? "Claude's proposal" : "Setup from a file") : "Setup"}</h3>
       <p className="small muted">Change what you like. After you approve it, nobody can change it, so the result cannot bend the question.</p>
       {d.waiting?.note && <p className="note small">{d.waiting.note}</p>}
       <label className="field"><span>Prompt, ending right before the answer</span>

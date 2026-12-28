@@ -28,7 +28,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted, built and checked with 36 more experiments: luck fell to 1.9%. The swap comparison is still weak |
 | | 2.5 Automated research agent | ✅ | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU: a stop, a restart, and 8 investigations each with the app's ranking and with Claude. Claude did not answer more, so the ranking stays the default. Running unattended is built, and ran 3 times on the real model without a question |
-| | 2.6 Research workspace & reporting | ⬜ | 🟨 | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) drafted 2026-12-27, waiting for Jack's decision |
+| | 2.6 Research workspace & reporting | 🟨 | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. 4 of 5 checks passed. **Open:** repeat one investigation from the rented GPU on the PC |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
 | | 3.2 Automated feature discovery | ⬜ | ⬜ | |
@@ -830,46 +830,53 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 2.6: Research Workspace and Reporting
 
 ### Functional Requirements
-- [ ] Save research projects
-- [ ] Organize experiments
-- [ ] Compare investigation results
-- [ ] Annotate features and circuits
-- [ ] Add notes to graphs
-- [ ] Share experiment configurations
-- [ ] Export reports
-- [ ] Reproduce previous experiments
+- [x] Save research projects
+- [x] Organize experiments
+- [x] Compare investigation results
+- [x] Annotate features and circuits
+- [x] Add notes to graphs
+- [x] Share experiment configurations
+- [x] Export reports
+- [x] Reproduce previous experiments
 
 ### Functional Requirements: Report Contents
-- [ ] Research question
-- [ ] Model and configuration
-- [ ] Prompt and output
-- [ ] Feature interpretations
-- [ ] Attribution graph
-- [ ] Identified pathways
-- [ ] Hypotheses
-- [ ] Interventions
-- [ ] Experimental results
-- [ ] Confidence and limitations
-- [ ] Final findings
+- [x] Research question
+- [x] Model and configuration
+- [x] Prompt and output
+- [x] Feature interpretations
+- [x] Attribution graph
+- [x] Identified pathways
+- [x] Hypotheses
+- [x] Interventions
+- [x] Experimental results
+- [x] Confidence and limitations
+- [x] Final findings
 
 ### Deliverables
-- [ ] Research project management
-- [ ] Experiment history
-- [ ] Report generation
-- [ ] Export functionality
-- [ ] Reproducibility tools
+- [x] Research project management
+- [x] Experiment history
+- [x] Report generation
+- [x] Export functionality
+- [x] Reproducibility tools
+
+### Checks before calling it done (ADR-012)
+- [x] The present database opens in the new version and every report has the same numbers
+- [x] A project is saved, opened in an empty installation and saved again, all equal
+- [x] At least 20 harmful files refused, nothing left behind _(37)_
+- [ ] One investigation made on the rented GPU is repeated on the PC _(needs about 3.5 GB of free memory)_
+- [x] No key, computer name or folder path in a project file
 
 ### 🚦 Decision Gate 2.6: Research Data and Collaboration
-- [ ] 1. Are projects private or shareable?
-- [ ] 2. Is multi-user collaboration required?
-- [ ] 3. How is experiment data versioned?
-- [ ] 4. How long is activation data retained?
-- [ ] 5. How do reports reference the underlying data?
-- [ ] 6. Can experiments be exported and reproduced on another installation?
-- [ ] **Required outcome:** durable research data model and project management strategy
+- [x] 1. Are projects private or shareable?
+- [x] 2. Is multi-user collaboration required?
+- [x] 3. How is experiment data versioned?
+- [x] 4. How long is activation data retained?
+- [x] 5. How do reports reference the underlying data?
+- [x] 6. Can experiments be exported and reproduced on another installation?
+- [x] **Required outcome:** durable research data model and project management strategy
 
-**Decision:** _proposed 2026-12-27, not accepted yet_
-**ADR:** [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) (Proposed)
+**Decision:** private on your computer, shared by sending one project file, no accounts. Results never change. Nothing is deleted automatically. _Accepted 2026-12-27._
+**ADR:** [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) (Accepted)
 
 ---
 
@@ -1375,6 +1382,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Experiment generation and approval | 2.3 | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) (Accepted) | Jack | 2026-12-26 |
 | ✅ | Causal evidence standards | 2.4 | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (Accepted) | Jack | 2026-12-26 |
 | ✅ | Agent autonomy | 2.5 | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (Accepted) | Jack | 2026-12-27 |
+| ✅ | Research data and collaboration | 2.6 | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) (Accepted) | Jack | 2026-12-27 |
 | ⬜ | Model abstraction architecture | 3.1 | | | |
 | ⬜ | Feature discovery methodology | 3.2 | | | |
 | ⬜ | Cross-model alignment | 3.4 | | | |

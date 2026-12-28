@@ -9,6 +9,7 @@ import { displayToken, statusLabel } from "../logic";
 import type { AttributeResult, CircuitList, CircuitResult, FeatureLabel, InterveneResult, JobInfo } from "../types";
 import { CategoryTag, LabelMark } from "./CategoryTag";
 import { ErrorBox } from "./ErrorBox";
+import { Notes } from "./Notes";
 import { Help } from "./Help";
 import { InterventionComparison, rememberIntervention } from "./InterventionControls";
 import { useLab } from "./labContext";
@@ -186,6 +187,7 @@ export function CircuitPanel({ experimentId, prompt, graph, transcoderSetId, onS
           <InterventionComparison result={test.result} jobId={test.jobId} />
         </div>
       )}
+      {open && <Notes compact target="circuit" targetId={open.id} />}
       {open && <CompareCircuits experimentId={experimentId} open={open} version={version} labels={labels} onOpenFeature={onOpenFeature} />}
     </section>
   );

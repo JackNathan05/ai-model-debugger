@@ -44,6 +44,7 @@ export function diffRecord(saved: Fields, edited: Fields): ExperimentUpdate {
 export function ResearchRecord({ experimentId }: { experimentId: string }) {
   const [saved, setSaved] = useState<Fields | null>(null);
   const [edited, setEdited] = useState<Fields | null>(null);
+  const [locked, setLocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -70,6 +71,7 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
         const f = fromExperiment(experiment);
         setSaved(f);
         setEdited(f);
+        setLocked(experiment.from_file ?? false);
       })
       .catch((e) => {
         if (!ctl.signal.aborted) setError(e);
@@ -124,7 +126,7 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
   );
 
   return (
-    <div className="card record" id="panel-record">
+    <fieldset className="card record" id="panel-record" disabled={locked}>
       <div className="card-head">
         <h3>
           Research record <Help term="researchRecord" />
@@ -151,7 +153,8 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
           {supportedRule} <Help term="evidence" />
         </p>
       )}
-      {area("notes", "Notes", "Anything else worth remembering")}
+      {/* Notes have a date and their own place now (ADR-012). One written before that stays readable here. */}
+      {saved.notes && area("notes", "Notes from before notes had dates", "")}
       <div className="run-row">
         <button type="button" className="btn btn-secondary" onClick={() => void save()} disabled={!dirty || saving}>
           {saving ? "Saving..." : "Save record"}
@@ -164,6 +167,6 @@ export function ResearchRecord({ experimentId }: { experimentId: string }) {
         {!dirty && savedAt && <span className="muted small">Saved {savedAt.toLocaleTimeString()}</span>}
       </div>
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
-    </div>
+    </fieldset>
   );
 }

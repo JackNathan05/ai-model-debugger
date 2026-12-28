@@ -42,8 +42,8 @@ real model.
 
 ## 2. The screen
 
-- **Left:** your saved experiments, newest first. Click one to reopen it exactly as you left
-  it.
+- **Left:** the open project with its investigations and experiments, newest first, and a search box. Click one
+  to reopen it exactly as you left it. See section 5 for projects.
 - **Investigations** (button on the left): let the app work on a question. See section 4.
 - **Right:** the open experiment, top to bottom:
   1. **Prompt & Output**: the prompt, settings and the model's answer.
@@ -52,7 +52,7 @@ real model.
      description.
   4. **Attribution graph**: which features push the model toward a chosen output token.
   5. **Intervention laboratory**: change features and measure what happens.
-  6. **Research record**: your hypothesis and what the evidence showed.
+  6. **Research record** and **Notes**: your hypothesis, what the evidence showed, and your own notes.
   7. **This experiment**: download a report, export the data, or delete the experiment.
 
 Every **?** explains the term next to it.
@@ -218,7 +218,32 @@ other prompts in the setup. It pauses if something fails, for example when the w
 
 These words come from fixed rules, not from Claude. Many investigations will end without an answer.
 
-## 5. Reports, export and deleting
+## 5. Projects
+
+A project collects the work on one question. Choose it at the top left. New work goes into the project that is open.
+
+- **New project:** give it a title and a question. Later, write your findings on the **Project page**.
+- **Sort into projects:** move older work out of "Not in a project". The experiments of an investigation move with it. Deleting a project does not delete its work.
+- **Notes:** on a project, investigation, experiment, graph, feature or circuit. A note is never evidence and is never sent to Claude.
+- **Compare:** pick 2 to 4 investigations on the project page. The app shows their setups, conclusions and the features they tested side by side. It does not add up evidence.
+- **Project report:** your findings and every investigation, also those without an answer. To get a PDF, print it from your browser.
+
+### Sharing a project
+
+1. On the project page, choose to save the project as a file. The app lists what will be inside, such as your prompts, questions, findings and texts from Claude. You can leave out the notes.
+2. Send the file yourself. The app uploads nothing.
+3. The other person clicks **Open a file**. The project can then be read, but not changed.
+4. **Repeat the same tests** checks an investigation on their own GPU. The app shows for each test whether the numbers are the same. Until then it says "Not repeated here".
+
+Open only files from people you trust. The app checks every file and runs nothing in it, but it cannot know whether the results in it are true.
+
+**Save the setup as a file** saves only the question, prompt and limits of an investigation, without results.
+
+### Storage
+
+**Storage** shows how much space each project uses. **Delete the big files** removes full graphs and activation captures, after asking. Results and reports stay. The app never deletes anything by itself.
+
+## 6. Reports, export and deleting
 
 At the bottom of an open experiment:
 
@@ -235,7 +260,7 @@ anywhere. The exceptions are **Describe with Claude** and **Test**, which send e
 (public corpus text, not your prompts) and the description to Anthropic, and
 **investigations with Claude**, which send your question, prompts and results after you agree.
 
-## 6. When something goes wrong
+## 7. When something goes wrong
 
 | What you see | What to do |
 |---|---|

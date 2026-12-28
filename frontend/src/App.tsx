@@ -14,11 +14,15 @@ import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
 import { Help } from "./components/Help";
 import { OutputView } from "./components/OutputView";
-import { Sidebar } from "./components/Sidebar";
+import { Notes } from "./components/Notes";
+import { ProjectPanel } from "./components/ProjectPanel";
+import { Sidebar, type View } from "./components/Sidebar";
+import { StoragePanel } from "./components/StoragePanel";
 import { WorkerStatus } from "./components/WorkerStatus";
 import { ModeContext, ProgressContext, type ModeContextValue, type ReportProgress } from "./components/modeContext";
 import { ModeSwitch, WhatNext } from "./components/ModeControls";
 import { EMPTY_WORKFLOW, browserStorage, readMode, workflowSteps, writeMode, type UiMode, type WorkflowState } from "./modes";
+import { fileKind, readProject, writeProject } from "./workspace";
 import {
   defaultLoad,
   defaultModelId,
@@ -42,6 +46,8 @@ import type {
   JobInfo,
   LoadConfig,
   ModelsResponse,
+  ProjectDetail,
+  ProjectList,
   ReproMetadata,
 } from "./types";
 
@@ -73,6 +79,14 @@ export default function App() {
   const [registry, setRegistry] = useState<ModelsResponse | null>(null);
   const [registryError, setRegistryError] = useState<unknown>(null);
   const [experiments, setExperiments] = useState<Experiment[] | null>(null);
+  // ---- the open project (ADR-012): new work goes into it ----
+  const [projects, setProjects] = useState<ProjectList | null>(null);
+  const [projectId, setProjectIdState] = useState<string | null>(() => readProject(browserStorage()));
+  const [projectDetail, setProjectDetail] = useState<ProjectDetail | null>(null);
+  const [fileMessages, setFileMessages] = useState<string[]>([]);
+  const [fileError, setFileError] = useState<unknown>(null);
+  const [openingFile, setOpeningFile] = useState(false);
+  const wantedProject = useRef(projectId);
   const [expLoading, setExpLoading] = useState(false);
   const [expError, setExpError] = useState<string | null>(null);
 
@@ -94,7 +108,8 @@ export default function App() {
   const [error, setError] = useState<unknown>(null);
   const [output, setOutput] = useState<Output | null>(null);
   const [opening, setOpening] = useState(false);
-  const [investigating, setInvestigating] = useState(false);
+  const [view, setView] = useState<View>("experiment");
+  const [investigationId, setInvestigationId] = useState<string | null>(null);
   const runAbort = useRef<AbortController | null>(null);
 
   // ---- intervention laboratory (per experiment) ----
@@ -164,22 +179,37 @@ export default function App() {
       .catch(setRegistryError);
   }, []);
 
+  const setProject = useCallback((id: string | null) => {
+    if (wantedProject.current === id) return;
+    wantedProject.current = id;
+    writeProject(browserStorage(), id);
+    setProjectIdState(id);
+    setProjectDetail(null);
+    setFileMessages([]);
+    setInvestigationId(null);
+  }, []);
+
   const refreshExperiments = useCallback(() => {
     setExpLoading(true);
-    api
-      .listExperiments({ limit: 100 })
-      .then((list) => {
+    const id = wantedProject.current;
+    const missing = (e: unknown) => {
+      if (id === null || !(e instanceof ApiError && e.status === 404)) throw e;
+      setProject(null); // the remembered project was deleted
+      return null;
+    };
+    Promise.all([api.listExperiments({ limit: 500 }), api.listProjects(), api.getProject(id).catch(missing)])
+      .then(([list, all, detail]) => {
         setExperiments(sortNewestFirst(list));
+        setProjects(all);
+        if (detail && wantedProject.current === id) setProjectDetail(detail);
         setExpError(null);
       })
       .catch((e) => setExpError(msg(e)))
       .finally(() => setExpLoading(false));
-  }, []);
+  }, [setProject]);
 
-  useEffect(() => {
-    loadRegistry();
-    refreshExperiments();
-  }, [loadRegistry, refreshExperiments]);
+  useEffect(loadRegistry, [loadRegistry]);
+  useEffect(refreshExperiments, [refreshExperiments, projectId]);
 
   const workerOk = health ? health.worker === "ok" : healthError ? false : null;
 
@@ -292,13 +322,14 @@ export default function App() {
     const submittedPrompt = prompt;
     try {
       const out = await api.runGenerate(
-        { title: title.trim() || null, prompt: submittedPrompt, load },
+        { title: title.trim() || null, prompt: submittedPrompt, load, project_id: projectId },
         gen,
         {
           signal: ctl.signal,
           onExperiment: (e) => {
             setSelectedId(e.id);
             setExperiments((list) => sortNewestFirst([e, ...(list ?? []).filter((x) => x.id !== e.id)]));
+            refreshExperiments();
           },
           onJob: (j) => {
             setJob(j);
@@ -321,7 +352,7 @@ export default function App() {
 
   async function openExperiment(id: string) {
     if (running) return;
-    setInvestigating(false);
+    setView("experiment");
     setSelectedId(id);
     setOpening(true);
     setError(null);
@@ -329,6 +360,7 @@ export default function App() {
     setJob(null);
     try {
       const { experiment, jobs } = await api.getExperiment(id);
+      if ((experiment.project_id ?? null) !== wantedProject.current) setProject(experiment.project_id ?? null);
       setTitle(experiment.title ?? "");
       setPrompt(experiment.prompt);
       setLoad(experiment.load);
@@ -356,13 +388,56 @@ export default function App() {
 
   function newExperiment() {
     if (running) return;
-    setInvestigating(false);
+    setView("experiment");
     setSelectedId(null);
     setTitle("");
     setOutput(null);
     setJob(null);
     setError(null);
   }
+
+  function openProject(id: string | null, messages: string[] = []) {
+    setProject(id);
+    setFileMessages(messages);
+    setView("project");
+    refreshExperiments();
+  }
+
+  function openInvestigation(id: string) {
+    setInvestigationId(id);
+    setView("investigations");
+  }
+
+  /** A project file becomes a new project; a setup file becomes an investigation that waits for approval. */
+  async function openFile(file: File) {
+    setFileError(null);
+    setOpeningFile(true);
+    try {
+      const kind = fileKind(new Uint8Array(await file.slice(0, 200).arrayBuffer()));
+      if (kind === "project") {
+        const r = await api.openProjectFile(file);
+        openProject(r.project.id, r.messages);
+      } else if (kind === "setup" && file.size < 1_000_000) {
+        let setup: unknown;
+        try {
+          setup = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+        } catch {
+          throw new ApiError("invalid_request", "This setup file cannot be read.");
+        }
+        const { id } = await api.openSetupFile(setup, projectId);
+        refreshExperiments();
+        openInvestigation(id);
+      } else {
+        throw new ApiError("invalid_request", "This is not a project file or a setup file of this app.", "Project files end in .aimd.zip, setup files in .aimd.json.");
+      }
+    } catch (e) {
+      setFileError(e);
+    } finally {
+      setOpeningFile(false);
+    }
+  }
+
+  const fromFile = experiments?.find((e) => e.id === output?.experimentId)?.from_file ?? false;
 
   return (
     <ModeContext.Provider value={modeValue}>
@@ -378,25 +453,42 @@ export default function App() {
 
       <div className="layout">
         <Sidebar
-          experiments={experiments}
+          projects={projects}
+          projectId={projectId}
+          detail={projectDetail}
           models={models}
           loading={expLoading}
           error={expError}
           selectedId={selectedId}
-          disabled={running}
+          view={view}
+          investigationId={investigationId}
+          disabled={running || openingFile}
+          onProject={(id) => openProject(id)}
+          onNewProject={(name) => { setFileError(null); api.createProject({ title: name }).then((p) => openProject(p.id)).catch(setFileError); }}
+          onOpenFile={(f) => void openFile(f)}
+          onView={(v) => { if (v === "investigations") setInvestigationId(null); setView(v); refreshExperiments(); }}
           onSelect={(id) => void openExperiment(id)}
+          onSelectInvestigation={openInvestigation}
           onNew={newExperiment}
-          onInvestigate={() => { setInvestigating(true); refreshExperiments(); }}
-          investigating={investigating}
           onRefresh={refreshExperiments}
         />
 
-        {investigating && (
+        {view !== "experiment" && (
           <main className="main">
-            <InvestigationPanel registry={registry} onNewExperiment={refreshExperiments} onOpenExperiment={(id) => { refreshExperiments(); void openExperiment(id); }} />
+            {openingFile && <p className="progress" aria-live="polite"><span className="spinner" aria-hidden="true" /> Checking the file...</p>}
+            {fileError !== null && <ErrorBox error={fileError} onDismiss={() => setFileError(null)} />}
+            {view === "storage" && <StoragePanel />}
+            {view === "project" && projectDetail && (
+              <ProjectPanel key={projectId ?? "none"} detail={projectDetail} projects={projects?.projects ?? []} messages={fileMessages} onChanged={refreshExperiments}
+                onDeleted={() => openProject(null)} onOpenInvestigation={openInvestigation} onOpenExperiment={(id) => void openExperiment(id)} />
+            )}
+            {view === "investigations" && <InvestigationPanel key={projectId ?? "none"} registry={registry} projectId={projectId} openId={investigationId} onOpen={setInvestigationId} onNewExperiment={refreshExperiments} onOpenExperiment={(id) => { refreshExperiments(); void openExperiment(id); }} />}
           </main>
         )}
-        <main className="main" hidden={investigating}>
+        <main className="main" hidden={view !== "experiment"}>
+          {openingFile && <p className="progress" aria-live="polite"><span className="spinner" aria-hidden="true" /> Checking the file...</p>}
+          {fileError !== null && <ErrorBox error={fileError} onDismiss={() => setFileError(null)} />}
+          {projectDetail?.project && <p className="small muted">Project: {projectDetail.project.title}</p>}
           {mode === "exploration" && <WhatNext steps={steps} />}
           <h2 className="panel-title">Prompt &amp; Output</h2>
 
@@ -595,6 +687,7 @@ export default function App() {
 
           {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
 
+          {output && fromFile && <p className="note small">This experiment came with an opened project file. You can read everything, but not change it or run more on it. To try it yourself, press Run: that makes a new experiment of your own.</p>}
           {output && <OutputView prompt={output.prompt} result={output.result} repro={output.repro} />}
           {output && labValue && (
             <LabContext.Provider value={labValue}>
@@ -610,6 +703,7 @@ export default function App() {
               />
               <InterventionLab key={`lab-${output.experimentId}`} experimentId={output.experimentId} prompt={output.prompt} />
               <ResearchRecord key={`record-${output.experimentId}`} experimentId={output.experimentId} />
+              <Notes key={`notes-${output.experimentId}`} target="experiment" targetId={output.experimentId} />
               <ExperimentActions
                 key={`actions-${output.experimentId}`}
                 experimentId={output.experimentId}

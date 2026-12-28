@@ -80,6 +80,30 @@ def _sign(x: float) -> int:
     return (x > 0) - (x < 0)
 
 
+def max_difference(orig: dict, payload: dict) -> float | None:
+    """The largest difference in probability between two runs of the same intervention. None when they have nothing in common."""
+    orig_runs = orig.get("runs") or [{
+        "mode": "frozen" if orig.get("freeze_attention", True) else "free",
+        "baseline_top_k": orig.get("baseline_top_k", []), "modified_top_k": orig.get("modified_top_k", []),
+    }]
+    by_mode = {r["mode"]: r for r in orig_runs}
+    diffs: list[float] = []
+    for run in payload["runs"]:
+        o = by_mode.get(run["mode"])
+        if o is None:
+            continue
+        for key in ("target_prob_before", "target_prob_after"):
+            if o.get(key) is not None and run.get(key) is not None:
+                diffs.append(abs(float(run[key]) - float(o[key])))
+        for key in ("baseline_top_k", "modified_top_k"):
+            old = {t["token_id"]: float(t["prob"]) for t in o.get(key, [])}
+            diffs += [abs(float(t["prob"]) - old[t["token_id"]]) for t in run.get(key, []) if t["token_id"] in old]
+    if not diffs:
+        return None
+    worst = max(diffs)
+    return 1.0 if math.isnan(worst) else worst
+
+
 class InterventionSupport:
     def __init__(self, store: ExperimentStore, reg: Registry, dictionary_root: Path | None,
                  fetch_result: FetchResult):
@@ -338,29 +362,10 @@ class InterventionSupport:
         orig = self._load(of_job_id)
         if orig is None or orig.get("kind") != "intervene":
             return None
-        orig_runs = orig.get("runs") or [{
-            "mode": "frozen" if orig.get("freeze_attention", True) else "free",
-            "baseline_top_k": orig.get("baseline_top_k", []), "modified_top_k": orig.get("modified_top_k", []),
-        }]
-        by_mode = {r["mode"]: r for r in orig_runs}
-        diffs: list[float] = []
-        for run in payload["runs"]:
-            o = by_mode.get(run["mode"])
-            if o is None:
-                continue
-            for key in ("target_prob_before", "target_prob_after"):
-                if o.get(key) is not None and run.get(key) is not None:
-                    diffs.append(abs(float(run[key]) - float(o[key])))
-            for key in ("baseline_top_k", "modified_top_k"):
-                old = {t["token_id"]: float(t["prob"]) for t in o.get(key, [])}
-                diffs += [abs(float(t["prob"]) - old[t["token_id"]]) for t in run.get(key, []) if t["token_id"] in old]
-        if not diffs:  # nothing comparable (no mode in common): report a mismatch
+        worst = max_difference(orig, payload)
+        if worst is None:  # nothing comparable (no mode in common): report a mismatch
             return Reproduction(of_job_id=of_job_id, max_abs_diff=1.0, matches=False, tolerance=REPRO_TOLERANCE)
-        worst = max(diffs)
-        if math.isnan(worst):
-            worst = 1.0
-        return Reproduction(of_job_id=of_job_id, max_abs_diff=worst, matches=worst <= REPRO_TOLERANCE,
-                            tolerance=REPRO_TOLERANCE)
+        return Reproduction(of_job_id=of_job_id, max_abs_diff=worst, matches=worst <= REPRO_TOLERANCE, tolerance=REPRO_TOLERANCE)
 
     # Research record --------------------------------------------------------------------------
     def check_record_update(self, experiment: Experiment, update: ExperimentUpdate) -> None:

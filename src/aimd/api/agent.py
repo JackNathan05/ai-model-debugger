@@ -105,7 +105,7 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False)
     """The main conclusion, from the verdicts only (ADR-011 decision 8). Claude has no say in these words, except that it can
     say the question needs a kind of test that does not exist, which only lowers the conclusion."""
     ids = [(t, (t["view"].get("verdict") or {}).get("id")) for t in tests]
-    done = [(t, v) for t, v in ids if v]
+    done = [(t, v) for t, v in ids if v and t["view"].get("state") != "failed"]  # a stopped or failed run was not finished
     singles = sum(t["view"]["spec"]["template"] in verdicts.SINGLE for t, _ in done)
     by = {k: [t["id"] for t, v in done if v == k] for k in verdicts.LABELS}
     repeated = [t["id"] for t, v in done if v == "supported" and t["view"]["spec"]["template"] == "across"]
@@ -284,14 +284,14 @@ class Agent:
 
     # -- what the user does ---------------------------------------------------------------------
     def create(self, question: str, chooser: str, share_saved: bool = False, consent: str | None = None,
-               replay_of: str | None = None) -> Investigation:
+               replay_of: str | None = None, project_id: str | None = None, waiting: dict | None = None) -> Investigation:
         inv = self.store.create_investigation(Investigation(
             id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc), question=question, chooser=chooser,
-            share_saved=share_saved, status="running" if chooser == "claude" else "waiting", replay_of=replay_of))
+            share_saved=share_saved, status="running" if chooser == "claude" else "waiting", replay_of=replay_of, project_id=project_id))
         if consent:
             self.store.add_step(inv.id, "consent", {"text": consent, "share_saved": share_saved})
         if chooser != "claude":
-            self._wait(inv, {"kind": "setup"})
+            self._wait(inv, waiting or {"kind": "setup"})
         self.wake()
         return self.store.get_investigation(inv.id)
 
@@ -731,7 +731,8 @@ class Agent:
         circuit = last(steps, "done", what="circuit")
         got = self._load(graph.data.get("job_id")) if graph else None
         circ = self._load(circuit.data.get("job_id")) if circuit else None
-        label = self.plans.facts(inv.setup.load.transcoder_set_id) if inv.setup else None
+        label = None if inv.setup is None else (self.plans.file_facts([e.id for e in self.experiments(inv)]) if inv.from_file else
+                                                self.plans.facts(inv.setup.load.transcoder_set_id))
         used = self.used(inv, steps)
         left = {k: round(v - used[k], 1) for k, v in inv.setup.limits.model_dump().items()}
         talk = [(c.data.get("text"), d.data.get("answer")) for d in every(steps, "decision", kind="question")
@@ -852,7 +853,8 @@ class Agent:
 
     def _experiment(self, inv: Investigation, prompt: str) -> Experiment:
         return next((e for e in self.experiments(inv) if e.prompt == prompt), None) or self.store.create_experiment(
-            ExperimentCreate(title=f"Agent: {(inv.question if prompt == inv.setup.prompt else prompt)[:80]}", prompt=prompt, load=inv.setup.load), inv.id)
+            ExperimentCreate(title=f"Agent: {(inv.question if prompt == inv.setup.prompt else prompt)[:80]}", prompt=prompt, load=inv.setup.load,
+                             project_id=inv.project_id), inv.id)
 
     def _do_prompt(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> None:
         e = self._experiment(inv, inv.setup.prompt)

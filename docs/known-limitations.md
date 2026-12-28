@@ -302,15 +302,19 @@ worker unload and reload.
 
 ### 3.1 Single user, no accounts, SQLite
 
-**Source:** ADR-005 decisions 3–4 and "Revisit If".
+**Source:** ADR-005 decisions 3–4 and "Revisit If"; ADR-012.
 
-Experiments live in a SQLite file on the machine that runs the API. There are no accounts, no
-sharing and no project workspaces; the experiment list is the workspace.
+Everything lives in a SQLite file on the machine that runs the API. There are no accounts. You share a
+project by sending a project file. Two people cannot work in one project at the same time, and two changed
+copies cannot be merged.
 
 - **What it means for you:** run one instance per person. Don't put the API on a network others
   can reach; nothing restricts who can read or delete experiments.
-- **What would lift it:** PRD Phase 2.6 (research workspace), or earlier if more than one person
-  needs the same instance (ADR-005: accounts, PostgreSQL, a durable queue).
+- **Opened files:** a checksum shows that a file is undamaged, not that its results are true. Repeat its
+  investigations to check them. Repeating on another kind of GPU has been compared for 3 edits only.
+- **Full graphs are not in a project file.** Finding circuits or tests in an opened experiment needs the graph again.
+- **What would lift it:** a second person who needs the same project at the same time (ADR-005: accounts,
+  PostgreSQL, a durable queue).
 
 ### 3.2 Stopping a job and restarting the worker have limits
 

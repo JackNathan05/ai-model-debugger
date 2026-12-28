@@ -684,7 +684,7 @@ def test_result_fetched_once_then_cached(client, store, worker):
     assert r.status_code == 200, r.text
     assert r.json() == {"schema_version": 1, **_generate_result()}  # saved results say their format
     assert worker.result_calls == 1
-    assert store.save_result_calls == 1
+    assert store.save_result_calls == 2  # the job's settings, then its result
     assert store.jobs[job["job_id"]].result_ref == f"mem://results/{job['job_id']}"
     assert store.jobs[job["job_id"]].status is JobStatus.succeeded
     # Fetching the result also stored the token ids (job status was refreshed on the way).
@@ -695,7 +695,7 @@ def test_result_fetched_once_then_cached(client, store, worker):
     assert r.status_code == 200
     assert r.json() == {"schema_version": 1, **_generate_result()}  # saved results say their format
     assert worker.result_calls == 1
-    assert store.save_result_calls == 1
+    assert store.save_result_calls == 2  # the job's settings, then its result
     # result_ref survives later status reads.
     assert client.get(f"/api/jobs/{job['job_id']}").json()["result_ref"] == f"mem://results/{job['job_id']}"
 
@@ -775,7 +775,7 @@ def test_malformed_worker_result_not_cached(client, store, worker):
     job = _submit(client, exp["id"])
     worker.finish(job["job_id"], {"kind": "generate", "oops": True})
     _assert_error(client.get(f"/api/jobs/{job['job_id']}/result"), 502, ErrorCode.internal)
-    assert store.results == {}
+    assert job["job_id"] not in store.results  # only its settings are saved
 
 
 # ---------------------------------------------------------------------------

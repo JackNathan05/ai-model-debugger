@@ -20,7 +20,8 @@ import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Literal
+from types import SimpleNamespace
+from typing import Callable, Iterable, Literal
 
 from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse, Response
@@ -30,7 +31,7 @@ from aimd.api.errors import ApiError, not_found
 from aimd.api.graph_routes import RESERVE_SUFFIX
 from aimd.api.intervention_routes import PARAMS_SUFFIX
 from aimd.api.report import Report, build_report, render_html, render_markdown
-from aimd.contracts import ErrorCode, Experiment, JobInfo, JobStatus, JobType
+from aimd.contracts import ErrorCode, Experiment, JobInfo, JobStatus, JobType, Note
 from aimd.dictionary.store import DictionaryStore
 from aimd.ports import ExperimentStore, NotFoundError
 from aimd.registry import Registry, RegistryError
@@ -38,8 +39,17 @@ from aimd.registry import Registry, RegistryError
 log = logging.getLogger("aimd.api.experiments")
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
+SETTINGS_SUFFIX = ".settings"  # what a job was started with; interventions keep theirs under PARAMS_SUFFIX
 ACTIVE = (JobStatus.queued, JobStatus.running)
-SIDE_FILES = {PARAMS_SUFFIX: "intervene-params.json", RESERVE_SUFFIX: "graph-reserve.json"}
+SIDE_FILES = {PARAMS_SUFFIX: "intervene-params.json", SETTINGS_SUFFIX: "settings.json", RESERVE_SUFFIX: "graph-reserve.json"}
+
+LABELS_SUFFIX = ".labels"  # the feature descriptions an experiment from a project file came with, under its own id
+
+
+def file_labels(saved: Callable[[str], dict | None], experiment_ids: Iterable[str]) -> Callable[[int, int], dict | None]:
+    found = {(r["layer"], r["feature"]): r for i in experiment_ids for r in (saved(f"{i}{LABELS_SUFFIX}") or {}).get("labels", [])}
+    return lambda layer, feature: found.get((layer, feature))
+
 
 Refresh = Callable[[JobInfo], JobInfo]
 
@@ -54,7 +64,8 @@ def _inside(path: Path, root: Path) -> bool:
 def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registry, refresh: Refresh,
                               data_dir: Path | None, dictionary_root: Path,
                               fetch_result: Callable[[str], dict] | None = None,
-                              plans: Callable[[str], dict] | None = None) -> None:
+                              plans: Callable[[str], dict] | None = None,
+                              notes: Callable[[Experiment], list[Note]] = lambda exp: []) -> SimpleNamespace:
 
     def get_experiment(experiment_id: str) -> Experiment:
         try:
@@ -67,6 +78,9 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
             return store.get_result(key)
         except (NotFoundError, ValueError):
             return None
+
+    def settings_of(job_id: str) -> dict | None:
+        return saved(f"{job_id}{PARAMS_SUFFIX}") or saved(f"{job_id}{SETTINGS_SUFFIX}")
 
     def worker_files(job: JobInfo, kinds: tuple[str, ...] = ("activations", "graphs", "jobs")) -> list[Path]:
         """Files the worker wrote for this job, when they are in the local data folder."""
@@ -93,6 +107,8 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
         return out
 
     def labels_for(exp: Experiment) -> Callable[[int, int], dict | None]:
+        if exp.from_file:  # the descriptions that came with the project file, not the ones of this installation
+            return file_labels(saved, [exp.id])
         try:
             tc = reg.transcoder_set(exp.load.transcoder_set_id)
             d = DictionaryStore.for_set(tc.id, tc.revision, dictionary_root)
@@ -121,10 +137,11 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
                 except Exception:  # noqa: BLE001 - the report lists it as not fetched
                     pass
 
-    def make_report(exp: Experiment, jobs: list[JobInfo]) -> Report:
+    def make_report(exp: Experiment, jobs: list[JobInfo], with_notes: bool = True) -> Report:
         fetch_missing(jobs)
-        return build_report(exp, jobs, saved, labels_for(exp), lambda job_id: saved(f"{job_id}{PARAMS_SUFFIX}"),
-                            datetime.now(timezone.utc), plans(exp.id) if plans else None)
+        exp = exp if with_notes else exp.model_copy(update={"notes": None})
+        return build_report(exp, jobs, saved, labels_for(exp), settings_of,
+                            datetime.now(timezone.utc), plans(exp.id) if plans else None, notes(exp) if with_notes else [])
 
     # -- delete --------------------------------------------------------------------------------
     @app.delete("/api/experiments/{experiment_id}")
@@ -236,9 +253,9 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
                     },
                     "jobs": [j.model_dump(mode="json") for j in jobs],
                     "note": "Each job folder has job.json (status and reproducibility metadata), result.json "
-                            "when saved, and intervene-params.json / graph-reserve.json where they exist. Only "
-                            "intervene jobs store their request parameters; for other jobs, job.json's repro "
-                            "records the configuration they ran with.",
+                            "when saved, and graph-reserve.json where it exists. The settings a job was started "
+                            "with are in intervene-params.json or settings.json. Jobs other than interventions from "
+                            "before 2026-12-27 did not save them; job.json's repro records what is known.",
                     "files": names + ["experiment.json"],
                     "skipped": skipped,
                 }
@@ -248,3 +265,6 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
             raise
         return FileResponse(tmp_name, media_type="application/zip", filename=f"{report.filename_stem}.zip",
                             background=BackgroundTask(os.unlink, tmp_name))
+
+    return SimpleNamespace(worker_files=worker_files, report=make_report, fetch_missing=fetch_missing, saved=saved, labels_for=labels_for,
+                           settings_of=settings_of)

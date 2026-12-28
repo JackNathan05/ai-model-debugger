@@ -190,6 +190,26 @@ Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Genera
 
 Semantics: [ADR-011](../PRD_and_Documentation/ADRs/ADR-011%20Research%20Agent%20Architecture.md). `status` is `running`, `waiting`, `paused`, `stopped` or `finished`. `chooser` is `rule`, `claude` or `replay`. `waiting.kind` is `setup`, `round`, `prompts`, `question` or `wrong_answer`; `waiting.step` must be sent back with the decision. `steps` only grows: every choice with its options and reason, every text sent to Claude, and every job started. `conclusion.kind` (`repeated`, `found`, `lead`, `none`, `not_enough`) follows from the verdicts, and no request can change it. Experiments it makes carry `investigation_id`.
 
+### Projects, notes and project files
+
+Semantics: [ADR-012](../PRD_and_Documentation/ADRs/ADR-012%20Research%20Workspace%20and%20Data.md).
+
+| Endpoint | What it does |
+|---|---|
+| `GET, POST /api/projects`, `GET, PATCH, DELETE /api/projects/{id}` | Projects. Deleting one keeps its contents, except with `?contents=true` for a project that came from a file |
+| `POST /api/projects/move` | Move investigations and experiments into a project, or into none |
+| `GET, POST /api/notes`, `PATCH, DELETE /api/notes/{id}` | Notes on a project, investigation, experiment, graph, feature or circuit |
+| `GET /api/compare?ids=a,b` | 2 to 4 investigations side by side, from saved verdicts |
+| `GET /api/projects/{id}/report?format=html\|md` | Project report |
+| `GET /api/projects/{id}/file/contents` | What the project file would contain, and what blocks saving it |
+| `GET /api/projects/{id}/file?notes=&captures=` | The project file (zip) |
+| `POST /api/projects/open` | Open a project file. The body is the raw zip. A bad file is refused as a whole |
+| `GET /api/investigations/{id}/setup-file`, `POST /api/setup-file` | Save and open a setup without results |
+| `GET /api/investigations/{id}/replay-check` | Differences in GPU, model and software before repeating |
+| `GET /api/storage`, `POST /api/storage/delete-big` | Space per project; delete full graphs and captures |
+
+Work that came from a file is read-only: requests that would change it are refused.
+
 ### Interventions
 
 Semantics: [ADR-004](../PRD_and_Documentation/ADRs/ADR-004%20Intervention%20Semantics%20and%20Evidence.md). An intervention sets one transcoder feature at one layer and prompt token to an absolute target value, by adding `(target − current) × decoder vector` to that layer's MLP output (circuit-tracer `feature_intervention`); the rest of the pass is the real model. Weights are never written; hooks are scoped to the job and a failed job leaves none behind.

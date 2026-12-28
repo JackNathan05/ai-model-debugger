@@ -302,6 +302,24 @@ def test_stop_leaves_nothing_running_and_starts_nothing_later(w):
     w.post(f"/{v['id']}/continue", ok=False)
 
 
+def test_a_test_that_was_stopped_does_not_count_as_finished(w, monkeypatch):
+    v = w.go(w.start())
+    w.approve(v)
+    w.runtime.delay_s = 3
+    w.go(v["id"], until=lambda steps: ag.last(steps, "started", what="test"))
+    cancel = w.agent.cancel
+
+    def and_wait(job_id):  # the job has really ended before the conclusion is written
+        out = cancel(job_id)
+        w.runtime.delay_s = 0
+        wait_quiet(w, v["id"])
+        return out
+
+    monkeypatch.setattr(w.agent, "cancel", and_wait)
+    end = w.post(f"/{v['id']}/stop")["conclusion"]
+    assert (end["kind"], end["tests"], end["single"], end["verdicts"]) == ("not_enough", 0, 0, {})
+
+
 def test_a_second_run_that_was_due_does_not_start_after_stop(w, monkeypatch):
     from aimd.api import verdicts
 

@@ -71,6 +71,8 @@ class ExperimentRow(Base):
         String(16), nullable=False, default="untested", server_default="untested"
     )
     investigation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # ADR-011
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # ADR-012
+    from_file: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
 
 class JobRow(Base):
@@ -132,6 +134,8 @@ class InvestigationRow(Base):
     conclusion: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
     replay_of: Mapped[str | None] = mapped_column(String(36), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # ADR-012
+    from_file: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
 
 class InvestigationStepRow(Base):
@@ -146,3 +150,38 @@ class InvestigationStepRow(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     kind: Mapped[str] = mapped_column(String(32), nullable=False)
     data: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class ProjectRow(Base):
+    """Investigations and experiments about one question (ADR-012). They name their project; deleting it frees them."""
+
+    __tablename__ = "projects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    findings: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    findings_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    from_file: Mapped[dict | None] = mapped_column(NullableJSON, nullable=True)
+
+
+class NoteRow(Base):
+    __tablename__ = "notes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    target: Mapped[str] = mapped_column(String(16), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(300), nullable=False, index=True)
+    project_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # only for notes on a project or a feature
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    from_file: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class SchemaVersionRow(Base):
+    """One row: the version of the database's structure (aimd.storage.sql_store.SCHEMA_VERSION)."""
+
+    __tablename__ = "schema_version"
+
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)

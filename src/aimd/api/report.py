@@ -17,9 +17,10 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
-from aimd.contracts import Experiment, JobInfo, JobStatus, JobType
+from aimd.api.paths_picture import PathPicture, draw
+from aimd.contracts import Experiment, JobInfo, JobStatus, JobType, Note
 
 # ---------------------------------------------------------------------------
 # Categories (PRD §10.5)
@@ -79,8 +80,8 @@ MAX_REASONS = 12
 
 @dataclass
 class Block:
-    """One piece of content. kind: p (paragraph), note, kv (key/value rows), table, list, pre, or linked: (text, link) pairs,
-    where a link is the anchor of a section of the same report or None."""
+    """One piece of content. kind: p (paragraph), note, kv (key/value rows), table, list, pre, linked: (text, link) pairs,
+    where a link is the anchor of a section of the same report or None, or picture: a drawing (aimd.api.paths_picture)."""
 
     kind: str
     data: Any
@@ -200,8 +201,9 @@ def _token_at(tokens: list[str], pos: Any) -> str:
 
 class _Builder:
     def __init__(self, exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
-                 params_of: SavedResult, plans: dict | None = None):
+                 params_of: SavedResult, plans: dict | None = None, notes: list[Note] = ()):
         self.plans = plans
+        self.notes = notes
         self.exp = exp
         self.jobs = jobs
         self.saved = saved
@@ -300,7 +302,7 @@ class _Builder:
             ("Tokenizer", repro.tokenizer_repo),
             ("Input tokens", f"{len(repro.input_token_ids)} token ids: {repro.input_token_ids[:64]}"
                              + (" ..." if len(repro.input_token_ids) > 64 else "")),
-            ("Worker", f"{repro.worker_id} ({repro.device_name})"),
+            ("GPU", repro.device_name),  # not the worker's name: that is the computer's, and reports are shared
             ("Software", software or "n/a"),
         ]
         if repro.seed is not None:
@@ -417,6 +419,7 @@ class _Builder:
                 g.add("note", f"No edges into {tok(t.get('token'))} were saved with this graph.")
             paths = top_paths(incoming, logit, nodes)[:MAX_PATHS]
             if paths:
+                g.add("picture", self.picture(nodes, [p for p, _ in paths], tok(t.get("token"))))
                 g.add("table", [[str(k + 1), self.path_text(nodes, p), num(b)] for k, (p, b) in enumerate(paths)],
                       headers=["#", f"Top paths to {tok(t.get('token'))} (edge weights on the arrows)", "Weakest link"])
         if len(targets) > MAX_GRAPH_TARGETS:
@@ -441,6 +444,24 @@ class _Builder:
         if kind in ("logit", "l"):
             return f"output {tok(n['label'])}" if n.get("label") is not None else f"output token {node_id[2:]}"
         return node_id
+
+    def picture(self, nodes: dict[str, dict], paths: list[list[tuple[str, float | None]]], target: str) -> PathPicture:
+        pic = PathPicture(f"The main paths to {target}, from the words of the prompt (bottom) to the output (top)")
+        for path in paths:
+            for (a, w), (b, _) in zip(path, path[1:]):
+                pic.edges[a, b] = w
+            for node_id, _ in path:
+                n = nodes.get(node_id) or {}
+                kind = {"f": "feature", "t": "token", "l": "logit"}.get(k := n.get("kind") or node_id.split(":", 1)[0], k)
+                at = _token_at(self.input_tokens, n.get("position"))
+                if kind == "feature" and n.get("layer") is not None:
+                    pic.nodes[node_id] = (int(n["layer"]), n.get("position") or 0, f"L{n['layer']}:{n.get('feature')} at {at}",
+                                          self.label(n.get("layer"), n.get("feature")) or "")
+                elif kind == "logit":
+                    pic.nodes[node_id] = (PathPicture.TOP, len(self.input_tokens), f"output {target}", "")
+                else:
+                    pic.nodes[node_id] = (PathPicture.BOTTOM, n.get("position") or 0, f"input {at}", "")
+        return pic
 
     def path_text(self, nodes: dict[str, dict], path: list[tuple[str, float | None]]) -> str:
         out = ""
@@ -704,6 +725,7 @@ class _Builder:
         if exp.notes:
             s.add("p", "Notes:")
             s.add("pre", exp.notes)
+        add_notes(s, self.notes)
         return s
 
     def job_list(self) -> Section:
@@ -715,12 +737,22 @@ class _Builder:
         for j in self.jobs:
             saved = "saved" if self.result(j) is not None else ("not fetched" if j.status is JobStatus.succeeded
                                                                 else "none")
-            rows.append([j.job_id, j.job_type.value, j.status.value, stamp(j.finished_at), saved])
-        s.add("table", rows, headers=["Job", "Type", "Status", "Finished", "Result"])
+            rows.append([j.job_id, j.job_type.value, j.status.value, stamp(j.finished_at), saved, "saved" if self.params_of(j.job_id) else "not saved"])
+        s.add("table", rows, headers=["Job", "Type", "Status", "Finished", "Result", "Settings"])
+        if any(r[5] == "not saved" for r in rows):
+            s.add("note", "Jobs whose settings are \"not saved\" ran before the app kept them. What is known about them: the model, versions, seed and "
+                          "tokens, and what the result itself says.")
         if any(j.status is JobStatus.succeeded and self.result(j) is None for j in self.jobs):
             s.add("note", "Results marked \"not fetched\" have not been opened in the app yet, so they are not in "
                           "this report. Open them, then download the report again.")
         return s
+
+
+def add_notes(s: Section, notes: Iterable[Note], about: Callable[[Note], str] = lambda n: "" if n.target == "experiment" else f" on this {n.target}") -> None:
+    """The user's notes. Marked as such, because a note is never evidence (ADR-012 decision 2)."""
+    for n in notes:
+        s.add("p", f"{'Note from the opened project file' if n.from_file else 'Your note'}{about(n)}, {day(n.updated_at)}. Not a measurement.")
+        s.add("pre", n.text)
 
 
 VERDICT_LABELS = {"supported": "Supported by intervention", "partial": "Partially supported", "not_supported": "Not supported",
@@ -842,8 +874,8 @@ def top_paths(incoming: dict[str, list[tuple[str, float]]], target: str, nodes: 
 
 
 def build_report(exp: Experiment, jobs: list[JobInfo], saved: SavedResult, label_of: LabelLookup,
-                 params_of: SavedResult, generated_at: datetime, plans: dict | None = None) -> Report:
-    return _Builder(exp, jobs, saved, label_of, params_of, plans).build(generated_at)
+                 params_of: SavedResult, generated_at: datetime, plans: dict | None = None, notes: list[Note] = ()) -> Report:
+    return _Builder(exp, jobs, saved, label_of, params_of, plans, notes).build(generated_at)
 
 
 # ---------------------------------------------------------------------------
@@ -860,7 +892,7 @@ h1 { font-size: 24px; margin: 0 0 8px; }
 h2 { font-size: 18px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #d9dde5; }
 h3 { font-size: 15px; margin: 20px 0 6px; }
 .meta { color: #5a6272; margin: 0 0 8px; }
-.meta span { margin-right: 18px; white-space: nowrap; }
+.meta span { display: inline-block; margin-right: 18px; overflow-wrap: anywhere; max-width: 100%; }
 .tag { display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 8px;
        border-radius: 9px; border: 1px solid; vertical-align: middle; margin-left: 6px; white-space: nowrap; }
 .tag-measured { color: #0b5a2a; background: #e4f5ea; border-color: #9fd3b0; }
@@ -877,6 +909,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f9; borde
       border-radius: 4px; padding: 8px 10px; font: 13px/1.45 Consolas, "Courier New", monospace; margin: 6px 0; }
 .note { border-left: 3px solid #b8bfcc; background: #f6f7f9; padding: 6px 10px; margin: 8px 0; color: #3b4352; }
 ul { margin: 4px 0 12px; padding-left: 22px; }
+figure { margin: 8px 0 12px; }
+figure svg { max-width: 100%; height: auto; border: 1px solid #e1e4ea; border-radius: 4px; }
+figcaption { color: #5a6272; font-size: 12px; }
 section.sub { margin-left: 4px; padding-left: 12px; border-left: 2px solid #eef0f4; }
 footer { margin-top: 40px; color: #5a6272; font-size: 12px; }
 @media print {
@@ -884,7 +919,7 @@ footer { margin-top: 40px; color: #5a6272; font-size: 12px; }
   main { max-width: none; padding: 0; }
   h2 { break-after: avoid; }
   h3 { break-after: avoid; }
-  table, pre, .note { break-inside: avoid; }
+  table, pre, .note, figure { break-inside: avoid; }
   .tag, th, pre, .note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """
@@ -920,6 +955,8 @@ def _block_html(b: Block, section_tag: str | None) -> str:
         head = "".join(f"<th>{_e(h)}</th>" for h in (b.headers or []))
         rows = "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in row) + "</tr>" for row in b.data)
         return f"{tag}<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>"
+    if b.kind == "picture":
+        return f'<figure>{draw(b.data)}<figcaption>{_e(b.data.title)}{tag}</figcaption></figure>'
     raise ValueError(f"unknown block kind {b.kind!r}")
 
 
@@ -940,7 +977,7 @@ def render_html(report: Report) -> str:
         "<!DOCTYPE html>\n"
         '<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>{_e(report.title)}: experiment report</title><style>{_CSS}</style></head>"
+        f"<title>{_e(report.title)}: report</title><style>{_CSS}</style></head>"
         f"<body><main><h1>{_e(report.title)}</h1><p class=\"meta\">{meta}</p>{body}"
         "<footer>Made by AI Model Debugger from saved results only. Nothing was re-run to produce this report."
         "</footer></main></body></html>\n"
@@ -989,6 +1026,8 @@ def _block_md(b: Block, section_tag: str | None) -> str:
         lines = ["| " + " | ".join(_m(h) for h in headers) + " |", "|" + "---|" * len(headers)]
         lines += ["| " + " | ".join(_m(c) for c in row) + " |" for row in b.data]
         return (f"{tag.strip()}\n\n" if tag else "") + "\n".join(lines)
+    if b.kind == "picture":
+        return f"_{_m(b.data.title)}: the web page version of this report has a picture._"
     raise ValueError(f"unknown block kind {b.kind!r}")
 
 

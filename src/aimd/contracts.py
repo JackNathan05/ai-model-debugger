@@ -704,6 +704,7 @@ class ExperimentCreate(BaseModel):
     expected_result: str | None = None
     observed_result: str | None = None
     validation_status: ValidationStatus = ValidationStatus.untested
+    project_id: str | None = Field(default=None, description="The project it goes into (ADR-012); None = not in a project")
 
 
 class Experiment(BaseModel):
@@ -719,6 +720,8 @@ class Experiment(BaseModel):
     observed_result: str | None = None
     validation_status: ValidationStatus = ValidationStatus.untested
     investigation_id: str | None = Field(default=None, description="The investigation that started it (ADR-011); None = a person did")
+    project_id: str | None = None
+    from_file: bool = Field(default=False, description="Came with an opened project file (ADR-012): it can be read, not changed")
 
 
 class ExperimentUpdate(BaseModel):
@@ -906,6 +909,8 @@ class Investigation(BaseModel):
     conclusion: dict | None = None
     replay_of: str | None = None
     finished_at: datetime | None = None
+    project_id: str | None = None
+    from_file: bool = False
 
 
 class InvestigationStep(BaseModel):
@@ -915,3 +920,63 @@ class InvestigationStep(BaseModel):
     created_at: datetime
     kind: str
     data: dict
+
+
+# ---------------------------------------------------------------------------
+# Projects and notes (ADR-012; owned by the API backend)
+# ---------------------------------------------------------------------------
+
+
+class FileOrigin(BaseModel):
+    """The project file a project was opened from."""
+
+    contents: str = Field(description="Checksum of the contents, the same number its report shows")
+    exported_at: datetime
+    opened_at: datetime
+
+
+class ProjectCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    title: str = Field(min_length=1, max_length=200)
+    question: str = Field(default="", max_length=2000)
+    findings: str = Field(default="", max_length=20000, description="What the user concludes, in their own words")
+
+
+class Project(ProjectCreate):
+    id: str
+    created_at: datetime
+    findings_at: datetime | None = Field(default=None, description="When the findings were last changed")
+    from_file: FileOrigin | None = None
+
+
+class ProjectUpdate(BaseModel):
+    """Only the fields present change."""
+
+    model_config = {"extra": "forbid"}
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    question: str | None = Field(default=None, max_length=2000)
+    findings: str | None = Field(default=None, max_length=20000)
+
+
+NoteTarget = Literal["project", "investigation", "experiment", "graph", "feature", "circuit"]
+
+
+class NoteCreate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    target: NoteTarget
+    target_id: str = Field(min_length=1, max_length=300, description=(
+        "The id of the project, investigation or experiment, the job id of the graph or circuit, or '<set>/<layer>/<feature>'"))
+    project_id: str | None = Field(default=None, description="A note on a feature belongs to one project; for the others the app knows it")
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class Note(NoteCreate):
+    """Written by the user. Never evidence, and never sent to Claude."""
+
+    id: str
+    created_at: datetime
+    updated_at: datetime
+    from_file: bool = False

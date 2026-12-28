@@ -26,6 +26,7 @@ class Start(BaseModel):
     use_claude: bool = False
     consent: bool = Field(default=False, description="The user read what is sent to Claude and agreed (ADR-011 decision 10)")
     share_saved: bool = Field(default=False, description="Claude may also see prompts of the user's other experiments")
+    project_id: str | None = None
 
 
 class SetupApproval(InvestigationSetup):
@@ -75,7 +76,7 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
                 "used": agent.used(inv, steps), "refs": refs, "worker_down": inv.status == "running" and inv.id in agent.down,
                 "asking": inv.id in agent.asking, "elsewhere": agent.elsewhere, "experiments": [{"id": e.id, "prompt": e.prompt} for e in agent.experiments(inv)],
                 "unknowns": agent_report.unknowns(agent, inv, steps, tests) if inv.status in ENDED else [],
-                "compared": agent_report.compare(agent, inv, tests)}
+                "compared": agent_report.compare(agent, inv, tests), "repeated": agent_report.repeated_here(agent, inv) if inv.from_file else None}
 
     @app.get("/api/investigations")
     def listing() -> dict:
@@ -88,8 +89,11 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
             raise _bad("Type a question.", status=422)
         if body.use_claude and not body.consent:
             raise _bad("Nothing is sent to Claude before you agree.", "Agree to what is sent, or go on without Claude.", 400)
-        return view(agent.create(body.question.strip(), "claude" if body.use_claude else "rule", body.share_saved and body.use_claude,
-                                 cl.CONSENT if body.use_claude else None))
+        try:
+            return view(agent.create(body.question.strip(), "claude" if body.use_claude else "rule", body.share_saved and body.use_claude,
+                                     cl.CONSENT if body.use_claude else None, project_id=body.project_id))
+        except NotFoundError:
+            raise not_found("project", body.project_id or "") from None
 
     @app.get("/api/investigations/{investigation_id}")
     def read(investigation_id: str) -> dict:
@@ -172,9 +176,35 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
         old = get(investigation_id)
         if old.status not in ENDED or old.setup is None or not every(store.list_steps(old.id), "result"):
             raise _bad("Only an ended investigation with at least one test can be repeated.")
-        inv = agent.create(old.question, "replay", replay_of=old.id)
+        try:
+            agent.registry.resolve(old.setup.load.model_id, old.setup.load.transcoder_set_id)
+        except RegistryError as exc:
+            raise ApiError(400, ErrorCode.incompatible_assets, f"This installation does not have its model: {exc}") from None
+        inv = agent.create(old.question, "replay", replay_of=old.id, project_id=old.project_id)
         agent.approve_setup(inv, old.setup.model_copy(update={"unattended": False, "other_prompts": []}))  # that approval was for one investigation
         return view(get(inv.id))
+
+    @app.get("/api/investigations/{investigation_id}/replay-check")
+    def replay_check(investigation_id: str) -> dict:
+        """How this installation differs from the one that made the results, before anything is repeated (ADR-012 decision 7)."""
+        inv = get(investigation_id)
+        jobs = [j for j in agent.jobs(inv) if j.repro is not None]
+        rows, note = [], None
+        if jobs and inv.setup is not None:
+            then = jobs[-1].repro
+            try:
+                model, tc = agent.registry.resolve(inv.setup.load.model_id, inv.setup.load.transcoder_set_id)
+                rows += [("Model version", then.model_revision, model.revision), ("Features version", then.transcoder_revision, tc.revision)]
+            except RegistryError as exc:
+                note = f"This installation does not have its model: {exc}"
+            try:
+                caps = agent.ping()
+                rows.append(("GPU", then.device_name, caps.device_name))
+                now = caps.software.model_dump()
+                rows += [(k.replace("_", " "), v or "not known", now[k] or "not known") for k, v in then.software.model_dump().items()]
+            except ApiError:
+                note = note or "The worker cannot be reached, so its software versions could not be compared."
+        return {"rows": [{"what": a, "then": b, "now": c, "same": b == c} for a, b, c in rows], "note": note}
 
     @app.delete("/api/investigations/{investigation_id}", status_code=204)
     def delete(investigation_id: str) -> Response:

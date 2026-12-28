@@ -3,7 +3,8 @@
 Schema: see aimd.storage.models. Tables are created with ``create_all`` at start-up;
 Alembic migrations come later. Until then, columns added to existing tables are listed in
 ``_ADDED_COLUMNS`` and added with ``ALTER TABLE ... ADD COLUMN`` when missing (idempotent),
-so a database created by an older version keeps its rows.
+so a database created by an older version keeps its rows. Raise ``SCHEMA_VERSION`` with every change of the
+structure: a SQLite database with an older version is copied before it is changed (ADR-012 decision 5).
 
 Design notes
 - One short-lived Session per call (``sessionmaker``), so one store instance can be shared by
@@ -21,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import tempfile
 import threading
 import time
@@ -44,10 +46,24 @@ from aimd.contracts import (
     Investigation,
     InvestigationStep,
     JobInfo,
+    Note,
     PlanSpec,
+    Project,
 )
 from aimd.ports import NotFoundError, PlanConflict
-from aimd.storage.models import Base, ExperimentRow, InvestigationRow, InvestigationStepRow, JobRow, PlanRow
+from aimd.storage.models import (
+    Base,
+    ExperimentRow,
+    InvestigationRow,
+    InvestigationStepRow,
+    JobRow,
+    NoteRow,
+    PlanRow,
+    ProjectRow,
+    SchemaVersionRow,
+)
+
+SCHEMA_VERSION = 2  # 1: everything before ADR-012, which had no number. 2: projects and notes
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}$")
 
@@ -75,7 +91,43 @@ _ADDED_COLUMNS: list[tuple[str, str, str]] = [
     ("experiments", "validation_status", "VARCHAR(16) NOT NULL DEFAULT 'untested'"),
     ("experiment_plans", "confirm_job_ids", "JSON"),
     ("experiments", "investigation_id", "VARCHAR(36)"),
+    ("experiments", "project_id", "VARCHAR(36)"),
+    ("experiments", "from_file", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("investigations", "project_id", "VARCHAR(36)"),
+    ("investigations", "from_file", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
+
+
+class NewerDatabase(RuntimeError):
+    """The database was written by a newer version of the app."""
+
+
+def schema_version(engine: Engine) -> int | None:
+    """The version of the database's structure: None when it is empty, 1 when it is from before versions existed."""
+    with engine.connect() as conn:
+        tables = set(inspect(conn).get_table_names())
+        found = conn.execute(select(func.max(SchemaVersionRow.version))).scalar() if "schema_version" in tables else None
+    return found or (1 if "experiments" in tables else None)
+
+
+def copy_database(database: str, version: int) -> Path:
+    """A complete copy next to the database, named after the version it has. Nothing is ever replaced."""
+    source, n = Path(database).expanduser().resolve(), 1
+    while (target := source.with_name(f"{source.stem}-before-version-{version + 1}{'' if n == 1 else f'-{n}'}.db")).exists():
+        n += 1
+    part = target.with_suffix(".part")
+    part.unlink(missing_ok=True)
+    try:
+        old, new = sqlite3.connect(source), sqlite3.connect(part)
+        try:
+            old.backup(new)  # also what is still in the write-ahead log
+        finally:
+            old.close()
+            new.close()
+        part.rename(target)
+    finally:
+        part.unlink(missing_ok=True)
+    return target
 
 
 def migrate_schema(engine: Engine) -> list[str]:
@@ -121,8 +173,20 @@ class SqlExperimentStore:
         if self._is_sqlite:
             self._install_sqlite_hooks(self._engine)
 
+        self.copied_to: Path | None = None  # the copy made before the structure changed
+        found = schema_version(self._engine)
+        if found is not None and found > SCHEMA_VERSION:
+            self._engine.dispose()
+            raise NewerDatabase(f"This database was made by a newer version of the app (structure {found}; this version knows "
+                                f"{SCHEMA_VERSION}). Update the app, or use another database. Nothing was changed.")
+        if found is not None and found < SCHEMA_VERSION and self._is_sqlite and not in_memory and not database.startswith("file:"):
+            self.copied_to = copy_database(database, SCHEMA_VERSION - 1)
         Base.metadata.create_all(self._engine)
         migrate_schema(self._engine)
+        if found != SCHEMA_VERSION:
+            with self._engine.begin() as conn:
+                conn.execute(SchemaVersionRow.__table__.delete())
+                conn.execute(SchemaVersionRow.__table__.insert().values(version=SCHEMA_VERSION))
         self._sessions = sessionmaker(bind=self._engine, expire_on_commit=False)
 
         self._results_dir = Path(results_dir).expanduser().resolve()
@@ -192,6 +256,8 @@ class SqlExperimentStore:
                 "observed_result": row.observed_result,
                 "validation_status": row.validation_status or "untested",
                 "investigation_id": row.investigation_id,
+                "project_id": row.project_id,
+                "from_file": row.from_file,
             }
         )
 
@@ -254,8 +320,11 @@ class SqlExperimentStore:
             observed_result=data.observed_result,
             validation_status=data.validation_status.value,
             investigation_id=investigation_id,
+            project_id=data.project_id,
         )
         with self._tx() as session:
+            if data.project_id is not None:
+                self._project_row(session, data.project_id)
             session.add(row)
             session.flush()
             return self._to_experiment(row)
@@ -318,9 +387,10 @@ class SqlExperimentStore:
             ]
             for j in job_rows:
                 session.delete(j)
+            self._forget_notes(session, ("experiment", "graph", "circuit"), [experiment_id, *job_ids])
             session.flush()
             session.delete(row)
-        for path in self.result_files(job_ids, keep=others):
+        for path in self.result_files([experiment_id, *job_ids], keep=others):
             try:
                 path.unlink()
             except FileNotFoundError:
@@ -460,6 +530,8 @@ class SqlExperimentStore:
 
     def create_investigation(self, inv: Investigation) -> Investigation:
         with self._tx() as session:
+            if inv.project_id is not None:
+                self._project_row(session, inv.project_id)
             session.add(InvestigationRow(**{**inv.model_dump(), "created_at": self._next_created_at(),
                                             "setup": inv.setup.model_dump(mode="json") if inv.setup else None}))
         return self.get_investigation(inv.id)
@@ -485,6 +557,7 @@ class SqlExperimentStore:
 
     def delete_investigation(self, investigation_id: str) -> None:
         with self._tx() as session:
+            self._forget_notes(session, ("investigation",), [investigation_id])
             session.delete(self._investigation_row(session, investigation_id))
 
     def add_step(self, investigation_id: str, kind: str, data: dict) -> InvestigationStep:
@@ -508,6 +581,176 @@ class SqlExperimentStore:
             return [self._to_experiment(r) for r in session.scalars(
                 select(ExperimentRow).where(ExperimentRow.investigation_id == investigation_id)
                 .order_by(ExperimentRow.created_at, ExperimentRow.id))]
+
+    # ------------------------------------------------------------------ projects and notes (ADR-012)
+
+    @staticmethod
+    def _to_project(row: ProjectRow) -> Project:
+        return Project.model_validate({c.name: getattr(row, c.name) for c in ProjectRow.__table__.columns})
+
+    @staticmethod
+    def _to_note(row: NoteRow) -> Note:
+        return Note.model_validate({c.name: getattr(row, c.name) for c in NoteRow.__table__.columns})
+
+    @staticmethod
+    def _project_row(session: Session, project_id: str) -> ProjectRow:
+        row = session.get(ProjectRow, project_id)
+        if row is None:
+            raise NotFoundError(f"project {project_id!r} not found")
+        return row
+
+    @staticmethod
+    def _forget_notes(session: Session, targets: tuple[str, ...], ids: list[str]) -> None:
+        for i in range(0, len(ids), 500):
+            session.execute(NoteRow.__table__.delete().where(NoteRow.target.in_(targets), NoteRow.target_id.in_(ids[i:i + 500])))
+
+    def create_project(self, project: Project) -> Project:
+        with self._tx() as session:
+            row = ProjectRow(**{**project.model_dump(mode="python"), "from_file":
+                                project.from_file.model_dump(mode="json") if project.from_file else None})
+            session.add(row)
+            session.flush()
+            return self._to_project(row)
+
+    def get_project(self, project_id: str) -> Project:
+        with self._tx() as session:
+            return self._to_project(self._project_row(session, project_id))
+
+    def list_projects(self) -> list[Project]:
+        with self._tx() as session:
+            return [self._to_project(r) for r in session.scalars(select(ProjectRow).order_by(ProjectRow.created_at.desc(), ProjectRow.id))]
+
+    def project_counts(self) -> dict[str | None, dict[str, int]]:
+        out: dict[str | None, dict[str, int]] = {}
+        with self._tx() as session:
+            for name, table in (("investigations", InvestigationRow), ("experiments", ExperimentRow)):
+                for project_id, n in session.execute(select(table.project_id, func.count()).group_by(table.project_id)):
+                    out.setdefault(project_id, {"investigations": 0, "experiments": 0})[name] = n
+        return out
+
+    def update_project(self, project_id: str, **changes) -> Project:
+        with self._tx() as session:
+            row = self._project_row(session, project_id)
+            for name, value in changes.items():
+                setattr(row, name, value)
+            session.flush()
+            return self._to_project(row)
+
+    def delete_project(self, project_id: str) -> None:
+        """What is in it stays, in no project. Its own notes and its notes on features go with it."""
+        with self._tx() as session:
+            row = self._project_row(session, project_id)
+            for table in (ExperimentRow, InvestigationRow):
+                session.execute(table.__table__.update().where(table.project_id == project_id).values(project_id=None))
+            session.execute(NoteRow.__table__.delete().where(NoteRow.project_id == project_id))
+            session.delete(row)
+
+    def project_experiments(self, project_id: str | None) -> list[Experiment]:
+        with self._tx() as session:
+            return [self._to_experiment(r) for r in session.scalars(select(ExperimentRow).where(ExperimentRow.project_id == project_id)
+                                                                    .order_by(ExperimentRow.created_at, ExperimentRow.id))]
+
+    def project_investigations(self, project_id: str | None) -> list[Investigation]:
+        with self._tx() as session:
+            return [self._to_investigation(r) for r in session.scalars(
+                select(InvestigationRow).where(InvestigationRow.project_id == project_id)
+                .order_by(InvestigationRow.created_at, InvestigationRow.id))]
+
+    def move_to_project(self, project_id: str | None, experiment_ids: list[str], investigation_ids: list[str]) -> None:
+        """All or nothing. The experiments of an investigation go with it, and cannot be moved on their own."""
+        with self._tx() as session:
+            if project_id is not None:
+                self._project_row(session, project_id)
+            for i in investigation_ids:
+                row = self._investigation_row(session, i)
+                self._movable(row)
+                row.project_id = project_id
+                session.execute(ExperimentRow.__table__.update().where(ExperimentRow.investigation_id == i).values(project_id=project_id))
+            for i in experiment_ids:
+                row = self._get_experiment_row(session, i)
+                self._movable(row)
+                if row.investigation_id not in investigation_ids:
+                    if row.investigation_id is not None and session.get(InvestigationRow, row.investigation_id) is not None:
+                        raise ValueError("This experiment belongs to an investigation. Move the investigation instead.")
+                    row.project_id = project_id
+
+    @staticmethod
+    def _movable(row: ExperimentRow | InvestigationRow) -> None:
+        if row.from_file:
+            raise ValueError("What came with a project file stays in the project it was opened as.")
+
+    def add_note(self, note: Note) -> Note:
+        with self._tx() as session:
+            row = NoteRow(**note.model_dump(mode="python"))
+            session.add(row)
+            session.flush()
+            return self._to_note(row)
+
+    def get_note(self, note_id: str) -> Note:
+        with self._tx() as session:
+            row = session.get(NoteRow, note_id)
+            if row is None:
+                raise NotFoundError(f"note {note_id!r} not found")
+            return self._to_note(row)
+
+    def update_note(self, note_id: str, text: str) -> Note:
+        with self._tx() as session:
+            row = session.get(NoteRow, note_id)
+            if row is None:
+                raise NotFoundError(f"note {note_id!r} not found")
+            row.text, row.updated_at = text, _utcnow()
+            session.flush()
+            return self._to_note(row)
+
+    def delete_note(self, note_id: str) -> None:
+        with self._tx() as session:
+            row = session.get(NoteRow, note_id)
+            if row is None:
+                raise NotFoundError(f"note {note_id!r} not found")
+            session.delete(row)
+
+    def list_notes(self, target: str | None = None, target_id: str | None = None, project_id: str | None = None) -> list[Note]:
+        """Oldest first, narrowed down by whatever is given."""
+        stmt = select(NoteRow).order_by(NoteRow.created_at, NoteRow.id)
+        for column, value in ((NoteRow.target, target), (NoteRow.target_id, target_id), (NoteRow.project_id, project_id)):
+            if value is not None:
+                stmt = stmt.where(column == value)
+        with self._tx() as session:
+            return [self._to_note(r) for r in session.scalars(stmt)]
+
+    def add_all(self, project: Project, investigations: list[tuple[Investigation, list[InvestigationStep]]], experiments: list[Experiment],
+                jobs: list[JobInfo], plans: list[ExperimentPlan], notes: list[Note], results: dict[str, dict]) -> None:
+        """An opened project file: everything or nothing. All ids must be new."""
+        written: list[str] = []
+        try:
+            for key, payload in results.items():
+                if self._result_path(key).exists():
+                    raise ValueError(f"a result {key!r} exists already")
+                written.append(key)
+                self.save_result(key, payload)
+            with self._tx() as session:
+                session.add(ProjectRow(**{**project.model_dump(mode="python"), "from_file":
+                                          project.from_file.model_dump(mode="json") if project.from_file else None}))
+                for inv, steps in investigations:
+                    session.add(InvestigationRow(**{**inv.model_dump(), "setup": inv.setup.model_dump(mode="json") if inv.setup else None}))
+                    session.flush()
+                    session.add_all(InvestigationStepRow(investigation_id=inv.id, **s.model_dump()) for s in steps)
+                for e in experiments:
+                    data = e.model_dump(mode="json")
+                    session.add(ExperimentRow(**{**{k: v for k, v in data.items() if k != "load"}, "created_at": e.created_at,
+                                                 "load_config": data["load"]}))
+                session.flush()
+                for j in jobs:
+                    row = JobRow(job_id=j.job_id)
+                    self._apply_job(row, j)
+                    row.result_ref = str(self._result_path(j.job_id)) if j.job_id in results else None
+                    session.add(row)
+                session.add_all(PlanRow(**{**p.model_dump(), "spec": p.spec.model_dump(mode="json")}) for p in plans)
+                session.add_all(NoteRow(**n.model_dump(mode="python")) for n in notes)
+        except BaseException:
+            for key in written:
+                self._result_path(key).unlink(missing_ok=True)
+            raise
 
     # ------------------------------------------------------------------ results
 
