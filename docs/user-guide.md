@@ -196,10 +196,14 @@ Each of those prompts needs at least 4 similar features to compare with.
 Click **Investigations** to let the app work on a question by itself, within limits you set.
 
 1. Type your question. Choose who picks the tests: the app's ranking (nothing is sent anywhere) or Claude (you see what is sent and must agree).
-2. Check the setup: the prompt, the answer to explain, what would count as an answer, and the limits. Approving locks it.
+2. Check the setup: the prompt, the answer to explain, what would count as an answer, the limits, and who approves the tests. Approving locks it.
 3. The app runs the prompt, graph and circuit. Then it proposes up to 4 tests at a time. Untick what you do not want and approve the rest.
 4. If a test of one feature is supported, it asks for 5 to 9 other prompts, to see whether the result holds there. You can skip this.
 5. At the end you get a conclusion, a list of what is still unknown, and a report.
+
+**Running without asking you:** in the setup, choose to approve all tests now. The app then skips step 3's question, and you see the predictions afterwards. It still
+waits for you in two cases: the model does not give the answer you expected, or a supported result needs other prompts to be checked. To avoid the second one, give 5 to 9
+other prompts in the setup. It pauses if something fails, for example when the worker cannot be reached for 10 minutes.
 
 **Stop** ends it at any time and stops the running job. You can close the browser: it goes on until it needs you. After a restart it continues by itself.
 **Every step** shows each choice, its reason, and the exact text sent to Claude. **Repeat the same tests** runs them again without Claude.

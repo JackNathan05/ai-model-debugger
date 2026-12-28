@@ -22,7 +22,7 @@ export function nowText(d: InvestigationDetail): string {
   const doing = last?.data.actions?.[0]?.do;
   const words: Record<string, string> = {
     prompt: "Running the prompt...", graph: "Building the attribution graph...", circuit: "Looking for a circuit...",
-    suggest: "Looking for tests...", test: "Running the tests you approved, one after another...",
+    suggest: "Looking for tests...", test: "Running the approved tests, one after another...",
     across: "Preparing a check on other prompts...", describe: "Describing a feature...", finish: "Writing the report...",
     not_enough: "Writing the report...",
   };
@@ -52,6 +52,7 @@ export function stepText(s: InvestigationStep): string | null {
     }
     case "done": return d.text ?? null;
     case "decision":
+      if (d.auto) return d.kind === "round" ? `Approved in advance: ${Object.keys(d.approve ?? {}).length} chosen, predictions locked.` : `Uses the ${d.prompts?.length ?? 0} other prompts you gave in the setup.`;
       if (d.kind === "round") return `You approved ${Object.keys(d.approve ?? {}).length} of the proposed tests.`;
       if (d.kind === "prompts") return d.skip ? "You skipped the check on other prompts." : `You approved ${d.prompts?.length ?? 0} prompts.`;
       if (d.kind === "question") return `You answered: ${d.answer}`;
@@ -83,6 +84,13 @@ export function linkedParts(sentence: string, refs: Record<string, string>): { t
 /** One prompt per line. Spaces at the end would change the model's next word. */
 export function promptLines(text: string): string[] {
   return [...new Set(text.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim() !== ""))];
+}
+
+/** Other prompts given in advance: none, or enough for the check. */
+export function otherPromptsProblem(prompts: string[], l: InvestigationLimits): string | null {
+  const most = Math.min(9, l.prompts - 1);
+  if (prompts.length === 0 || (prompts.length >= 5 && prompts.length <= most)) return null;
+  return most < 5 ? "The limit of prompts must be at least 6 for a check on other prompts." : `Give 5 to ${most} other prompts, or none.`;
 }
 
 export function limitProblem(l: InvestigationLimits): string | null {

@@ -883,6 +883,8 @@ class InvestigationSetup(BaseModel):
     load: LoadConfig
     criterion: str = Field(min_length=1, max_length=1000, description="What would count as an answer, written before any test")
     limits: InvestigationLimits = InvestigationLimits()
+    unattended: bool = Field(default=False, description="The user approved every test within the limits in advance (ADR-011 step 4)")
+    other_prompts: list[str] = Field(default=[], max_length=10, description="unattended: prompts the user approved for a check on other prompts")
 
 
 InvestigationStatus = Literal["running", "waiting", "paused", "stopped", "finished"]

@@ -648,6 +648,10 @@ export interface InvestigationSetup {
   /** Written before any test. */
   criterion: string;
   limits: InvestigationLimits;
+  /** Every test within the limits was approved in advance. Missing in older ones. */
+  unattended?: boolean;
+  /** Only with unattended: prompts approved in advance for a check on other prompts. */
+  other_prompts?: string[];
 }
 
 /** One question the research agent works on (ADR-011). */
@@ -693,7 +697,7 @@ export interface InvestigationStep {
     by?: string; reason?: string; why?: string; text?: string; message?: string; label?: string; model?: string;
     actions?: { do: string }[]; options?: { id: string; text: string }[]; chosen?: string[];
     open_question?: string; if_true?: string; if_false?: string; purpose?: string; system?: string; prompt?: string;
-    kind?: string; approve?: Record<string, string>; prompts?: string[] | null; skip?: boolean; answer?: string | string[]; explanation?: string[];
+    kind?: string; approve?: Record<string, string>; prompts?: string[] | null; skip?: boolean; auto?: boolean; answer?: string | string[]; explanation?: string[];
   };
 }
 

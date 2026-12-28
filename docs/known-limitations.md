@@ -207,6 +207,7 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
 - **Changed since that check:** a supported "acts mostly directly" test can now be checked on other prompts, and Claude can have a tested feature described. Whether
   this leads to more answers has not been measured.
+- **Running without asking you** has only been tried with the pretend model, not on a real one.
 - **What would lift it:** a check with more questions.
 
 ## 2. Models and hardware

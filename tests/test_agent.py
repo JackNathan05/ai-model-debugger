@@ -709,3 +709,83 @@ def test_a_supported_direct_test_can_be_followed_up(w, monkeypatch):
     weak, failed = offered("partial"), offered("not_supported")
     assert mine not in weak and describe in weak
     assert mine not in failed and describe not in failed
+
+
+# --- running without asking (step 4) -----------------------------------------------------------------
+
+
+def unattended(w, others=(), **limits):
+    i = w.post("", {"question": "Why does it say this?"})["id"]
+    return i, w.setup(**limits) | {"unattended": True, "other_prompts": list(others)}
+
+
+def test_unattended_runs_to_the_report_without_waiting_and_locks_every_prediction(w, monkeypatch):
+    verdicts_as(w, monkeypatch, "not_supported")
+    i, setup = unattended(w, tests=3)
+    w.post(f"/{i}/setup", setup)
+    v = w.go(i)
+    assert v["status"] == "finished" and 0 < v["used"]["tests"] <= 3
+    decided = [s["data"] for s in v["steps"] if s["kind"] == "decision"]
+    assert decided and all(d["auto"] and d["kind"] == "round" for d in decided)
+    for t in v["tests"]:  # what ran is the version that was chosen, and it was approved before its first job started
+        plan = w.store.get_plan(t["id"])
+        assert any(d["approve"].get(plan.id) == plan.fingerprint for d in decided)
+        assert all(plan.approved_at <= w.store.get_job(j).created_at for j in plan.job_ids)
+    assert "All in advance" in w.api.get(f"/api/investigations/{i}/report").text
+
+
+def test_unattended_asks_for_prompts_unless_they_were_given(w, monkeypatch):
+    verdicts_as(w, monkeypatch, "supported")
+    carried = []
+    monkeypatch.setattr(w.agent.plans, "across", lambda plan, ids: carried.append(ids))
+    i, setup = unattended(w)
+    w.post(f"/{i}/setup", setup)
+    assert w.go(i)["waiting"]["kind"] == "prompts" and not carried  # the app never makes up prompts
+    i, setup = unattended(w, OTHERS)
+    w.post(f"/{i}/setup", setup)
+    v = w.go(i, until=lambda steps: carried)
+    assert v["waiting"] is None and len(carried[0]) == 5 and v["used"]["prompts"] == 6
+
+
+def test_unattended_still_asks_when_the_model_gives_another_answer(w):
+    i, setup = unattended(w)
+    w.post(f"/{i}/setup", setup | {"answer": " zebra"})
+    v = w.go(i)
+    assert v["waiting"]["kind"] == "wrong_answer" and not v["tests"]
+
+
+def test_unattended_can_be_stopped_and_other_prompts_are_checked_first(w):
+    i, setup = unattended(w, OTHERS[:3])
+    w.post(f"/{i}/setup", setup, ok=False)  # too few
+    w.post(f"/{i}/setup", setup | {"other_prompts": OTHERS, "unattended": False}, ok=False)
+    w.post(f"/{i}/setup", setup | {"other_prompts": OTHERS, "limits": {"prompts": 5}}, ok=False)
+    w.post(f"/{i}/setup", setup | {"other_prompts": []})
+    w.go(i, until=lambda steps: any(s.kind == "started" and s.data["what"] == "test" for s in steps))
+    v = w.post(f"/{i}/stop")
+    assert v["status"] == "stopped"
+    for _ in range(300):
+        w.agent.tick(i)
+        time.sleep(0.002)
+    assert not w.busy(i) and len(w.read(i)["tests"]) == 1
+
+
+def test_repeating_an_unattended_one_asks_again(w, monkeypatch):
+    verdicts_as(w, monkeypatch, "not_supported")
+    i, setup = unattended(w, tests=1)
+    w.post(f"/{i}/setup", setup)
+    assert w.go(i)["status"] == "finished"
+    r = w.go(w.post(f"/{i}/replay")["id"])
+    assert r["waiting"]["kind"] == "round" and not r["setup"]["unattended"]
+
+
+def test_claude_cannot_ask_or_choose_to_run_unattended(w, monkeypatch):
+    c = Claude(proposal(w), pick("NOT_ENOUGH"), GOOD)
+    monkeypatch.setattr(llm, "ask", c.ask)
+    i = w.post("", {"question": "Why does it say this?", "use_claude": True, "consent": True})["id"]
+    v = w.go(i)
+    given = v["waiting"]["setup"]
+    assert given["unattended"] is False and given["other_prompts"] == []
+    w.post(f"/{i}/setup", given | {"unattended": True})
+    v = w.go(i)
+    offered = [o["id"] for s in v["steps"] if s["kind"] == "choice" and s["data"]["by"] == "claude" for o in s["data"]["options"]]
+    assert v["status"] == "finished" and "NOT_ENOUGH" in offered and "ASK" not in offered

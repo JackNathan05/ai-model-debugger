@@ -14,7 +14,7 @@
 - **The app is in charge, and Claude only chooses.** At each step the app lists what is possible, and Claude picks from
   that list and says why. It cannot invent a feature, a test or a number.
 - Every investigation has fixed limits, can be stopped at any moment, and shows each step.
-- Steps 1 to 3 of the build order are built and tested with a pretend model. See "What is built" near the end.
+- All 4 steps of the build order are built. Steps 1 to 3 were also checked on the real model; step 4, running unattended, only with a pretend model. See "What is built" near the end.
 
 ## Problem
 
@@ -291,8 +291,16 @@ saved step: no job ran twice.
 - **After Stop,** a second run that was still due does not start by itself.
 - **Checking numbers in Claude's text:** no digits and no number words at all outside a reference. This is stricter than decided, and simpler to check.
 
+**Step 4, running unattended (2026-12-27)**
+- **You choose it in the setup,** for one investigation. Approval by round stays preselected. Repeating an investigation goes back to approval by round.
+- **What stays the same:** the limits, Stop, and the locked predictions. The app saves which version of each test was chosen before it runs, and a test that changed since then does not run.
+- **Other prompts:** you can give 5 to 9 in the setup. Without them, it waits for you once a supported result could be checked on other prompts. It never uses prompts you did not approve.
+- **It also waits** if the model does not give the answer you wanted to explain, and it pauses on the failures in decision 6.
+- **Claude cannot turn it on,** and cannot ask you questions while it is on.
+- The record and the report say that the tests were approved in advance.
+
 **Not done yet**
-- Running unattended (step 4). It is not in the app.
+- An unattended investigation on the real model.
 - **Known gap:** if the API stops in the instant between the worker accepting a job and the API saving it, that job can run a second time.
 
 ## Checked on the real model (2026-12-27)

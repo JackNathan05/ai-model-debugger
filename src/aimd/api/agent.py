@@ -606,7 +606,7 @@ class Agent:
                 out.append({"id": f"PROMPTS_{t['id']}", "action": {"do": "across", "plan_id": p.id}, "text": (
                     f"Prepare a check of {t['id']} ({name}) on several other prompts of the same kind. Only this can show that a result is "
                     "repeated. " + ("It tests whether the answer needs the feature there too, not whether it acts directly. " if p.spec.template == "direct" else "")
-                    + ("Uses the prompts the user already approved." if own else
+                    + ("Uses the prompts the user already approved." if own or inv.setup.other_prompts else
                                     f"Give {verdicts.MIN_PROMPTS} to {min(tpl.MAX_PROMPTS, room['prompts'])} prompts; the user approves them."))})
         more = last(steps, "done", what="suggest")
         if waiting == 0 and more is not None and more.data["new"] > 0:
@@ -629,7 +629,8 @@ class Agent:
                                 "text": f"Get a description of L{layer}:{feature} from public texts, and test it (about 1 minute, 2 questions)."})
                 if len(out) >= 5:
                     break
-        out.append({"id": "ASK", "text": "Ask the user one question.", "action": {"do": "ask"}})
+        if not inv.setup.unattended:  # nobody is there to answer
+            out.append({"id": "ASK", "text": "Ask the user one question.", "action": {"do": "ask"}})
         out.append({"id": "NOT_ENOUGH", "action": {"do": "not_enough"},
                     "text": "Finish: these kinds of test cannot answer the question."})
         return out
@@ -862,6 +863,10 @@ class Agent:
 
     def _do_tests(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> None:
         decided = last(steps, "decision", choice=c.n)
+        if decided is None and inv.setup.unattended:  # the version that was chosen, so a plan changed since then does not run
+            self.store.add_step(inv.id, "decision", {"choice": c.n, "kind": "round", "auto": True,
+                                                     "approve": {a["plan_id"]: a["fingerprint"] for a in c.data["actions"]}})
+            return None
         if decided is None:
             return self._wait(inv, {"kind": "round", "step": c.n, "plan_ids": [a["plan_id"] for a in c.data["actions"]]})
         for a in c.data["actions"]:
@@ -920,9 +925,12 @@ class Agent:
 
     def _do_across(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> None:
         decided = last(steps, "decision", kind="prompts")
+        if decided is None and inv.setup.other_prompts:
+            self.store.add_step(inv.id, "decision", {"choice": c.n, "kind": "prompts", "auto": True, "prompts": inv.setup.other_prompts, "skip": False})
+            return None
         if decided is None:
             room = self._room(inv, steps)["prompts"]
-            return self._wait(inv, {"kind": "prompts", "step": c.n, "prompts": self.clean_prompts(inv, c.data.get("prompts") or [])[:room],
+            return self._wait(inv, {"kind": "prompts", "step": c.n, "prompts": self.clean_prompts(inv.setup, c.data.get("prompts") or [])[:room],
                                     "min": verdicts.MIN_PROMPTS, "max": min(tpl.MAX_PROMPTS, room)})
         if decided.data.get("skip"):
             return done(text="You skipped the check on other prompts.")
@@ -945,9 +953,9 @@ class Agent:
             done(text=exc.error.message)
 
     @staticmethod
-    def clean_prompts(inv: Investigation, prompts: list[str]) -> list[str]:
+    def clean_prompts(setup: InvestigationSetup, prompts: list[str]) -> list[str]:
         """Different ones, without empty ones and the main prompt. A space at the end would change the next word."""
-        return [p for p in dict.fromkeys(str(p).rstrip()[:2000] for p in prompts) if p.strip() and p != inv.setup.prompt]
+        return [p for p in dict.fromkeys(str(p).rstrip()[:2000] for p in prompts) if p.strip() and p != setup.prompt]
 
     def _do_describe(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> External | None:
         a = c.data["actions"][0]

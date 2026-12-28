@@ -109,7 +109,7 @@ From `experiments/hypothesis_spike.py`, on saved graphs and saved results only. 
 1. **Autonomy:** the app suggests, and the user approves (Option B). Suggesting reads saved graphs only and changes
    nothing.
 2. **Approval:** every experiment that changes model activity needs its own approval. There is no "approve all".
-   (ADR-011, 2026-12-27: inside an investigation, up to 4 tests can be approved together.)
+   (ADR-011, 2026-12-27: inside an investigation, up to 4 tests can be approved together, or all tests within its limits in advance.)
    Building a new graph, which some comparisons need, also needs a click because it takes minutes of GPU time.
 3. **Templates** (Option A). Each hypothesis type has a fixed test, prediction and rival explanation:
 

@@ -9,7 +9,8 @@ from fastapi import FastAPI, Query, Response
 from pydantic import BaseModel, Field
 
 from aimd.api import agent_claude as cl
-from aimd.api import agent_report
+from aimd.api import agent_report, verdicts
+from aimd.api import plans as tpl
 from aimd.api.agent import ENDED, Agent, every
 from aimd.api.errors import ApiError, not_found
 from aimd.api.report import render_html, render_markdown
@@ -100,6 +101,13 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
         setup = InvestigationSetup.model_validate(body.model_dump(exclude={"use_rule"}))
         if not setup.prompt.strip() or not setup.answer.strip() or not setup.criterion.strip():
             raise _bad("Fill in the prompt, the answer to explain and what would count as an answer.", status=422)
+        setup.other_prompts = agent.clean_prompts(setup, setup.other_prompts)
+        if setup.other_prompts and not setup.unattended:
+            raise _bad("Other prompts are only given in advance when it runs without asking you.", status=422)
+        most = min(tpl.MAX_PROMPTS, setup.limits.prompts - 1)
+        if setup.other_prompts and not verdicts.MIN_PROMPTS <= len(setup.other_prompts) <= most:
+            raise _bad(f"Give {verdicts.MIN_PROMPTS} to {most} other prompts, or none." if most >= verdicts.MIN_PROMPTS else
+                       f"The limit of prompts must be at least {verdicts.MIN_PROMPTS + 1} for a check on other prompts.", status=422)
         try:
             agent.registry.resolve(setup.load.model_id, setup.load.transcoder_set_id)
         except RegistryError as exc:
@@ -128,7 +136,7 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
                     raise _bad("Name the tests to run.", status=422)
                 data = {"approve": body.approve}
             elif w["kind"] == "prompts":
-                prompts = [] if body.skip else agent.clean_prompts(inv, body.prompts or [])
+                prompts = [] if body.skip else agent.clean_prompts(inv.setup, body.prompts or [])
                 if not body.skip and not w["min"] <= len(prompts) <= w["max"]:
                     raise _bad(f"Give {w['min']} to {w['max']} different prompts, one per line, or skip this check.", status=422)
                 data = {"prompts": prompts, "skip": body.skip}
@@ -165,7 +173,7 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
         if old.status not in ENDED or old.setup is None or not every(store.list_steps(old.id), "result"):
             raise _bad("Only an ended investigation with at least one test can be repeated.")
         inv = agent.create(old.question, "replay", replay_of=old.id)
-        agent.approve_setup(inv, old.setup)
+        agent.approve_setup(inv, old.setup.model_copy(update={"unattended": False, "other_prompts": []}))  # that approval was for one investigation
         return view(get(inv.id))
 
     @app.delete("/api/investigations/{investigation_id}", status_code=204)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import { LIMIT_WORDS, STATUS_WORDS, isEnded, limitProblem, linkedParts, nowText, promptLines, stepText } from "../investigations";
+import { LIMIT_WORDS, STATUS_WORDS, isEnded, limitProblem, linkedParts, nowText, otherPromptsProblem, promptLines, stepText } from "../investigations";
 import { defaultLoad, defaultModelId, displayToken, reconcileTranscoder, transcodersFor } from "../logic";
 import { TEMPLATE_NAMES, VERDICT_BADGE, minutes } from "../plans";
 import type { ExperimentPlan, Investigation, InvestigationDecision, InvestigationDetail, InvestigationLimits, InvestigationSetup, ModelsResponse } from "../types";
@@ -252,6 +252,8 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <dt>Prompt</dt><dd className="mono">{d.setup.prompt}</dd>
             <dt>Answer to explain</dt><dd className="mono">{displayToken(d.setup.answer)}</dd>
             <dt>What counts as an answer</dt><dd>{d.setup.criterion}</dd>
+            <dt>Approval of tests</dt><dd>{d.setup.unattended ? "All in advance, within the limits" : "Round by round"}</dd>
+            {(d.setup.other_prompts?.length ?? 0) > 0 && <><dt>Other prompts</dt><dd className="mono">{d.setup.other_prompts!.join(" / ")}</dd></>}
             <dt>Model</dt><dd>{d.setup.load.model_id}, {d.setup.load.transcoder_set_id}</dd>
           </dl>
         </details>
@@ -299,8 +301,11 @@ function SetupForm({ d, registry, busy, approve }: {
     return given ?? { prompt: "", answer: "", criterion: "", load: defaultLoad(model, reconcileTranscoder(registry.transcoder_sets, model, "")), limits: LIMITS };
   });
   const set = (change: Partial<InvestigationSetup>) => setS((x) => ({ ...x, ...change }));
+  const [others, setOthers] = useState("");
   const failed = d.chooser === "claude" && !given;
-  const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits);
+  const lines = s.unattended ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
+  const final = { ...s, unattended: !!s.unattended, other_prompts: lines };
+  const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits);
   return (
     <section className="card form">
       <h3>{given ? "Claude's proposal" : "Setup"}</h3>
@@ -329,10 +334,20 @@ function SetupForm({ d, registry, busy, approve }: {
               onChange={(e) => set({ limits: { ...s.limits, [k]: e.target.valueAsNumber } })} /></label>
         ))}
       </div>
+      <fieldset className="investigation-choice">
+        <legend className="small"><strong>Who approves the tests?</strong></legend>
+        <label><input type="radio" name="approval" checked={!s.unattended} onChange={() => set({ unattended: false })} disabled={busy} /> I do, up to 4 at a time. I see every prediction before it is tested.</label>
+        <label><input type="radio" name="approval" checked={!!s.unattended} onChange={() => set({ unattended: true })} disabled={busy} /> I approve all tests now, within the limits above. It runs without asking, and I see the predictions afterwards. Each is still locked before its test. Stop works at any time.</label>
+      </fieldset>
+      {s.unattended && (
+        <label className="field"><span>Other prompts of the same kind, 5 to 9, one per line (optional)</span>
+          <textarea rows={5} spellCheck={false} value={others} onChange={(e) => setOthers(e.target.value)} disabled={busy} placeholder={"The capital of the state containing Miami is\nThe capital of the state containing Chicago is"} />
+          <span className="small muted">Used to check whether a supported result holds elsewhere. Without them, it stops and asks you at that point. It also asks you if the model does not give the answer above.</span></label>
+      )}
       <div className="row">
-        <button type="button" className="btn btn-primary" disabled={busy || block !== null} onClick={() => void approve(s, d.status === "paused")}>
+        <button type="button" className="btn btn-primary" disabled={busy || block !== null} onClick={() => void approve(final, d.status === "paused")}>
           {d.status === "paused" ? "Approve, and go on without Claude" : "Approve and start"}</button>
-        {!failed && d.chooser === "claude" && <button type="button" className="link-btn small" disabled={busy || block !== null} onClick={() => void approve(s, true)}>Approve, but choose tests without Claude</button>}
+        {!failed && d.chooser === "claude" && <button type="button" className="link-btn small" disabled={busy || block !== null} onClick={() => void approve(final, true)}>Approve, but choose tests without Claude</button>}
         {block && <span className="block-reason small">{block}</span>}
       </div>
     </section>

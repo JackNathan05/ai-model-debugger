@@ -186,7 +186,7 @@ def summary(f: Facts) -> str:
 
 CHOICE_SYSTEM = (
     "You plan an investigation of why a small language model gives an answer. The app does all the work; you choose what happens next from a "
-    "list. Choose either one action, or up to 4 tests (IDs starting with RUN), best first. The user approves tests before they run.\n"
+    "list. Choose either one action, or up to 4 tests (IDs starting with RUN), best first. The user approves tests, or approved them in advance.\n"
     "Choose what is most likely to change the conclusion about the user's question. A test that can prove an idea wrong is worth more than "
     "one that can only agree with it. A result that is not repeated on other prompts stays weak, so prefer that check once a "
     "single-feature test is supported. The more tests are run, the more pass by luck. Finish when no listed test could change the conclusion, and "

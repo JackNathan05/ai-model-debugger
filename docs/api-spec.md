@@ -78,7 +78,7 @@ Behavior:
 | GET | `/api/investigations` | | `{investigations, consent, claude_model}` (see Investigations) |
 | POST | `/api/investigations` | `{question, use_claude, consent, share_saved}` | The investigation, 201. Refused when `use_claude` is set without `consent` |
 | GET | `/api/investigations/{id}` | | The investigation with its steps, tests, limits used, and what it waits for |
-| POST | `/api/investigations/{id}/setup` | the setup, `use_rule?` | Locks the setup and starts. 409 once locked |
+| POST | `/api/investigations/{id}/setup` | the setup, `use_rule?` | Locks the setup and starts. 409 once locked. `unattended` approves every test within the limits in advance; `other_prompts` (5 to 9, only with `unattended`) are used for the check on other prompts |
 | POST | `/api/investigations/{id}/decide` | `{step}` and one of `approve` (`{plan_id: fingerprint}`), `prompts`, `skip`, `answer`, `do` | Answers what it waits for. 409 if that is no longer the question |
 | POST | `/api/investigations/{id}/continue`, `/stop`, `/replay` | | Goes on after a pause; ends it and its jobs; repeats the same choices without Claude (201) |
 | DELETE | `/api/investigations/{id}` | | 204, once it has ended. Its experiments stay |
