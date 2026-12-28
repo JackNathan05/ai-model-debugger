@@ -198,7 +198,7 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 ### 1.11 The research agent often finds no answer, and Claude did not do better than the app's ranking
 
-**Source:** ADR-011; `experiments/results/agent_check_rule.json` and `agent_check_claude.json`.
+**Source:** ADR-011; `experiments/results/agent_check_rule.json` and `agent_check_claude.json`, `agent_unattended.json`.
 
 - **Tested so far:** 8 questions on Qwen3 0.6B, once with each. Of the 6 that have an answer, the app's ranking answered 3 and Claude 2. Neither claimed an
   answer to the other 2. This is a small check: it does not show that Claude is worse.
@@ -207,7 +207,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
 - **Changed since that check:** a supported "acts mostly directly" test can now be checked on other prompts, and Claude can have a tested feature described. Whether
   this leads to more answers has not been measured.
-- **Running without asking you** has only been tried with the pretend model, not on a real one.
+- **Running without asking you** has been tried 3 times on the real model, on 2 questions, with the app's ranking. Never with Claude.
+- **The default limit of 8 tests can be too small** for the check on other prompts: for one question, the supported result came too late. You can raise the limit in the setup.
 - **What would lift it:** a check with more questions.
 
 ## 2. Models and hardware

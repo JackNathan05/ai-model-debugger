@@ -9,7 +9,7 @@ transcoders. The development model is Qwen3 0.6B with the `qwen3-0.6b-plt-lowl0`
 transcoders, which fit on a 6 GB GPU; Gemma 2 2B with Gemma Scope is the reference model
 (see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
 
-**Status:** early, version 0.1.0. Level 1 (manual investigations) and Phases 2.1–2.4 of the
+**Status:** early, version 0.1.0. Level 1 (manual investigations) and Phases 2.1–2.5 of the
 [PRD](PRD_and_Documentation/PRD.md) are done. Nobody other than the author has tested it yet. Progress is tracked in the
 [PRD checklist](PRD_and_Documentation/PRD%20Checklist.md). A worked example, tracing how the
 model answers "the currency of the country containing Tokyo is the" with " yen", is in

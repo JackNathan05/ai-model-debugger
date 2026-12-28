@@ -14,7 +14,7 @@
 - **The app is in charge, and Claude only chooses.** At each step the app lists what is possible, and Claude picks from
   that list and says why. It cannot invent a feature, a test or a number.
 - Every investigation has fixed limits, can be stopped at any moment, and shows each step.
-- All 4 steps of the build order are built. Steps 1 to 3 were also checked on the real model; step 4, running unattended, only with a pretend model. See "What is built" near the end.
+- All 4 steps of the build order are built and were run on the real model. See "What is built" near the end.
 
 ## Problem
 
@@ -300,7 +300,6 @@ saved step: no job ran twice.
 - The record and the report say that the tests were approved in advance.
 
 **Not done yet**
-- An unattended investigation on the real model.
 - **Known gap:** if the API stops in the instant between the worker accepting a job and the API saving it, that job can run a second time.
 
 ## Checked on the real model (2026-12-27)
@@ -362,6 +361,24 @@ criterion and limits. Only the choice of tests differs.
 - **Missing from the list, added afterwards (Jack, 2026-12-27):** for Italy, Claude wanted to describe a tested feature and check it on other prompts. The app offered neither.
   A supported "acts mostly directly" test can now be checked on other prompts too, by the ranking as well. That check only tests whether the answer needs the feature there. Claude can now also have
   a feature described after a test of it was supported or partially supported. The 8 questions have not been run again with this.
+
+## Unattended on the real model (2026-12-27)
+
+Qwen3 0.6B on a rented GPU, tests chosen by the app's ranking, nothing sent to Claude. Each setup had 5 other prompts. Everything is in `experiments/results/agent_unattended.json`.
+
+| Question about | Test limit | Tests | Conclusion |
+|---|---|---|---|
+| Italy → Rome | 8 (default) | 8 | Found on this prompt |
+| Paris → France | 8 (default) | 5 | Repeated on several prompts (5 of 5) |
+| Italy → Rome, again | 12 | 9 | Repeated on several prompts (5 of 5) |
+
+- **Nothing was asked after the setup.** All 3 ran to a report. All 62 test jobs were created after the approval of their test was saved, and none ran twice. The 12 checked numbers match
+  the raw results, and no link is dead.
+- **Approving in advance changed no result:** all 21 tests that the same questions had before, with approval by round, gave the same numbers and verdicts.
+- **First check on other prompts after an "acts mostly directly" test:** the feature L22:62435 is needed for the capitals of Spain, Egypt, Japan, Russia and Germany (8.7 to 21.8 points).
+  It was compared with only 4 to 9 similar features there, instead of 10. Nothing shows yet what the feature stands for.
+- **Found: the default limit can be too small.** For Italy, the supported test was among the last of the 8, so no test was left for the check on other prompts. That is why it was run
+  again with 12. The higher limit was chosen after seeing the first result, so the third row shows that the step works, not how often the agent finds an answer.
 
 ## Revisit If
 
