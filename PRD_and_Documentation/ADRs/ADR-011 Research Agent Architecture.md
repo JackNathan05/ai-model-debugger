@@ -351,8 +351,9 @@ criterion and limits. Only the choice of tests differs.
   reasons why the circuit was only partially supported.
 - **Use:** 39 questions to Claude, none with an unusable answer, about 152,000 tokens in and 19,000 out.
 - **Fixed:** a new feature description was not seen by the test planner and the reports until the app was restarted. In this check, that affected the report on Paris.
-- **Missing from the list:** for Italy, Claude wanted to describe a tested feature and check it on other prompts. The app offered neither. Prompt checks only follow tests of the
-  kind "is needed", and descriptions are only offered for features with an open test.
+- **Missing from the list, added afterwards (Jack, 2026-12-27):** for Italy, Claude wanted to describe a tested feature and check it on other prompts. The app offered neither.
+  A supported "acts mostly directly" test can now be checked on other prompts too, by the ranking as well. That check only tests whether the answer needs the feature there. Claude can now also have
+  a feature described after a test of it was supported or partially supported. The 8 questions have not been run again with this.
 
 ## Revisit If
 

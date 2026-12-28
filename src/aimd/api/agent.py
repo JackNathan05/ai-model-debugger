@@ -590,11 +590,11 @@ class Agent:
         own = len(self.experiments(inv)) - 1
         for t in tests:
             p, verdict = t["plan"], (t["view"].get("verdict") or {}).get("id")
-            if p.spec.template not in ("needed", "unexpected") or p.experiment_id != inv.experiment_id:
+            if p.spec.template not in verdicts.REPEATABLE or p.experiment_id != inv.experiment_id:
                 continue
             f, full = p.spec.features[0], waiting >= tpl.MAX_OPEN
             name = f"L{f.layer}:{f.feature}"
-            if verdict in ("supported", "partial") and not full:
+            if verdict in ("supported", "partial") and not full and p.spec.template != "direct":
                 for kind, what in (("amplify", "the same feature raised instead of switched off"),
                                    ("other_words", "the same feature at its other words in this prompt")):
                     if (kind, p.id) not in tried:
@@ -605,21 +605,24 @@ class Agent:
                     and room["tests"] >= 1 and (own >= verdicts.MIN_PROMPTS or room["prompts"] >= verdicts.MIN_PROMPTS)):
                 out.append({"id": f"PROMPTS_{t['id']}", "action": {"do": "across", "plan_id": p.id}, "text": (
                     f"Prepare a check of {t['id']} ({name}) on several other prompts of the same kind. Only this can show that a result is "
-                    "repeated. " + ("Uses the prompts the user already approved." if own else
+                    "repeated. " + ("It tests whether the answer needs the feature there too, not whether it acts directly. " if p.spec.template == "direct" else "")
+                    + ("Uses the prompts the user already approved." if own else
                                     f"Give {verdicts.MIN_PROMPTS} to {min(tpl.MAX_PROMPTS, room['prompts'])} prompts; the user approves them."))})
         more = last(steps, "done", what="suggest")
         if waiting == 0 and more is not None and more.data["new"] > 0:
             out.append({"id": "MORE", "text": "Look for more tests in the same graph. Runs nothing on the model.", "action": {"do": "suggest"}})
         if inv.chooser == "claude":
-            out += self._claude_only(inv, steps, plans, room)
+            out += self._claude_only(inv, steps, tests, plans, room)
         out.append({"id": "FINISH", "text": "Finish: no listed test could change the conclusion.", "action": {"do": "finish"}})
         return out
 
-    def _claude_only(self, inv: Investigation, steps: Steps, plans: list[ExperimentPlan], room: dict) -> list[Option]:
+    def _claude_only(self, inv: Investigation, steps: Steps, tests: list[dict], plans: list[ExperimentPlan], room: dict) -> list[Option]:
         out: list[Option] = []
         described = {(a["layer"], a["feature"]) for c in every(steps, "choice") for a in c.data["actions"] if a["do"] == "describe"}
         if self.features is not None and len(described) < MAX_DESCRIBE and room["questions"] > LAST_QUESTIONS + 3:
-            seen = dict.fromkeys((f.layer, f.feature) for p in plans for f in p.spec.features if len(p.spec.features) <= 2)
+            # First the features a test already spoke for: without a description, nobody knows what such a result means.
+            spoke = [t["plan"] for t in tests if (t["view"].get("verdict") or {}).get("id") in ("supported", "partial")]
+            seen = dict.fromkeys((f.layer, f.feature) for p in [*spoke, *plans] for f in p.spec.features if len(p.spec.features) <= 2)
             for layer, feature in seen:
                 if (layer, feature) not in described and self.features.can_describe(inv.setup.load.transcoder_set_id, layer, feature):
                     out.append({"id": f"DESCRIBE_{layer}_{feature}", "action": {"do": "describe", "layer": layer, "feature": feature},

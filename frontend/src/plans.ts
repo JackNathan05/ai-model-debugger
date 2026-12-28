@@ -77,7 +77,7 @@ export function canVary(spec: PlanSpec): boolean {
 
 /** A supported result about one feature can be checked on other prompts. */
 export function canCheckAcross(p: ExperimentPlan): boolean {
-  return canVary(p.spec) && p.status === "approved" && p.verdict?.id === "supported";
+  return (canVary(p.spec) || p.spec.template === "direct") && p.status === "approved" && p.verdict?.id === "supported";
 }
 
 /** Every run of the plan that has a result, first tests before second runs. */

@@ -24,7 +24,7 @@ describe("suggested experiments", () => {
 
   it("offers other prompts only for a supported test of one feature", () => {
     const p = (id: string, template: string) => ({ status: "approved", spec: { template }, verdict: { id } }) as unknown as ExperimentPlan;
-    expect([p("supported", "needed"), p("partial", "needed"), p("supported", "contributes")].map(canCheckAcross)).toEqual([true, false, false]);
+    expect([p("supported", "needed"), p("partial", "needed"), p("supported", "contributes"), p("supported", "direct")].map(canCheckAcross)).toEqual([true, false, false, true]);
   });
 
   it("lists the second run only when it ran", () => {

@@ -36,6 +36,7 @@ FAIR = (f"This experiment supports the hypothesis on this prompt, against {CONTR
         "show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.")
 ALONE = "This is about the feature alone. Its group may still matter."
 SINGLE = ("needed", "unexpected", "direct", "amplify")
+REPEATABLE = ("needed", "unexpected", "direct")  # their first run switches one feature off, which a check on other prompts repeats
 STRICT = ("needed", "unexpected", "contributes", "amplify", "together")  # comparable features exist for these
 
 

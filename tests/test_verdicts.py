@@ -450,11 +450,12 @@ def test_a_failed_second_run_can_be_started_again(ready, passes, monkeypatch):  
     assert good["state"] == "done" and good["verdict"]["id"] == "supported" and good["job_ids"] == bad["job_ids"]
 
 
-def test_checking_a_supported_result_on_other_prompts(ready, passes, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("template", ["needed", "direct"])
+def test_checking_a_supported_result_on_other_prompts(ready, passes, monkeypatch, template):  # noqa: F811
     from aimd.api.plan_routes import PlanSupport
 
     api, exp, graph_id, _ = ready  # noqa: F811
-    p = next(p for p in _suggest(api, exp, graph_id)["plans"] if p["spec"]["template"] == "needed")
+    p = next(p for p in _suggest(api, exp, graph_id)["plans"] if p["spec"]["template"] == template)
     assert api.get(f"/api/plans/{p['id']}/prompts").status_code == 409  # not run yet
     api.post(f"/api/plans/{p['id']}/approve", json={"fingerprint": p["fingerprint"]})
     _settle(api, exp, p["id"])
@@ -479,6 +480,7 @@ def test_checking_a_supported_result_on_other_prompts(ready, passes, monkeypatch
     assert r.status_code == 201, r.text
     new = next(x for x in r.json()["plans"] if x["spec"]["template"] == "across")
     assert new["state"] == "suggested" and (len(new["spec"]["tests"]), len(new["spec"]["absent"])) == (4, 1)
+    assert all(len(t["params"]["interventions"]) == 1 and t["params"]["controls"] for t in new["spec"]["tests"])  # nothing held, all compared
     assert api.post(f"/api/plans/{p['id']}/across", json={"experiment_ids": others}).status_code == 409
     api.post(f"/api/plans/{new['id']}/approve", json={"fingerprint": new["fingerprint"]})
     done = _settle(api, exp, new["id"])

@@ -187,7 +187,7 @@ The panel counts failures along with passes, because the more ideas you test, th
 
 **Suggest raising it** and **Suggest its other words** add more tests of the same feature.
 
-**Check on other prompts** appears on a supported test of one feature. Pick 5 to 10 other prompts that ask the same kind of
+**Check on other prompts** appears on a supported test that switches off one feature, also if that test was about acting directly on the answer. The check only shows whether the feature is needed there. Pick 5 to 10 other prompts that ask the same kind of
 question. Each needs an attribution graph on the same model. The result counts as robust when at least 4 of 5 support it.
 Each of those prompts needs at least 4 similar features to compare with.
 

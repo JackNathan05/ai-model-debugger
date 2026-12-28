@@ -684,3 +684,28 @@ def test_claude_can_have_a_feature_described_and_only_public_texts_are_sent(w, m
     assert v["status"] == "finished" and calls == ["collect", "describe", "l1"]
     assert any(s["kind"] == "done" and "Capital cities (test: not confirmed)" in s["data"]["text"] for s in v["steps"])
     assert v["used"]["questions"] == 1 + 1 + 2 + 1 + (len(c.sent) - 3)
+
+
+def test_a_supported_direct_test_can_be_followed_up(w, monkeypatch):
+    """The Italy question of the check with Claude: it wanted a description of the tested feature and other prompts, and got neither."""
+    from types import SimpleNamespace
+
+    w.agent.features = SimpleNamespace(can_describe=lambda *at: True, cancel=lambda *a: None)
+    v = w.go(w.start())
+    inv = w.store.get_investigation(v["id"])
+    steps = w.store.list_steps(inv.id)
+    plan = next(p for p in w.store.list_plans(inv.experiment_id) if p.spec.template == "direct")
+    f = plan.spec.features[0]
+    mine, describe = "PROMPTS_T1", f"DESCRIBE_{f.layer}_{f.feature}"
+
+    def offered(verdict, chooser="claude"):
+        test = {"id": "T1", "plan": plan, "view": {"verdict": {"id": verdict}, "spec": plan.spec.model_dump(mode="json")}}
+        monkeypatch.setattr(w.agent, "open_plans", lambda *a: [])  # no test of this feature is open any more
+        return {o["id"]: o["text"] for o in w.agent.options(inv.model_copy(update={"chooser": chooser}), steps, [test])}
+    good = offered("supported")
+    assert mine in good and "not whether it acts directly" in good[mine] and describe in good
+    assert not any(k.startswith(("RAISE", "WORDS")) for k in good)
+    assert mine in offered("supported", "rule") and describe not in offered("supported", "rule")
+    weak, failed = offered("partial"), offered("not_supported")
+    assert mine not in weak and describe in weak
+    assert mine not in failed and describe not in failed

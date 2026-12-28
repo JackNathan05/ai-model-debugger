@@ -341,7 +341,7 @@ class PlanSupport:
 
     # -- several prompts (level 3) -----------------------------------------------------------------
     def _across_base(self, plan: ExperimentPlan) -> None:
-        if plan.spec.template not in ("needed", "unexpected") or (self.view(plan)["verdict"] or {}).get("id") != "supported":
+        if plan.spec.template not in verdicts.REPEATABLE or (self.view(plan)["verdict"] or {}).get("id") != "supported":
             raise _bad("Only a supported test that switches one feature off can be checked on other prompts.", status=409)
 
     def prompts(self, plan: ExperimentPlan) -> list[dict]:

@@ -205,9 +205,9 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
 - **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
-- **Some follow-ups are missing.** If the supported test was of the kind "acts mostly directly on the answer", the app offers no check on other prompts. A
-  feature can only be described while a test of it is still open.
-- **What would lift it:** adding those follow-ups, and a check with more questions.
+- **Changed since that check:** a supported "acts mostly directly" test can now be checked on other prompts, and Claude can have a tested feature described. Whether
+  this leads to more answers has not been measured.
+- **What would lift it:** a check with more questions.
 
 ## 2. Models and hardware
 
