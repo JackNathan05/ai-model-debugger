@@ -21,10 +21,14 @@ Notes, written before the run:
   - The app has no rule for a model that is only guessing. That question can fail limit 1.
   - The app puts a start marker before a prompt, which the quick check for ADR-013 did not. With it, "29 + 34 = 6" and "56 + 17 = 7" no longer get
     the answers named there, so both were replaced before the run (command prompts, results/level2_prompts.json).
+  - One kind of test compares a prompt with other prompts saved in the same data. A repeat finds other saved prompts there, so it may not offer that
+    test again (seen in a rehearsal with fake results). Such a test counts as not repeated, never as the same.
 
     python experiments/check_agent.py api level2 8031   # the API on its own data (AIMD_CHECK_DIR, AIMD_WORKER_URL)
     python experiments/level2_check.py prompts          # what the model says to every prompt, no investigation (HF_HUB_OFFLINE=1)
     python experiments/level2_check.py run              # needs AIMD_API. Stops after AIMD_CHECK_MINUTES, goes on when started again
+    python experiments/level2_check.py repeat           # the same data with a worker on another kind of GPU
+    python experiments/level2_check.py gemma            # needs a worker with 16 GB or more. Dallas -> Austin on Gemma 2 2B
     python experiments/level2_check.py summary
 """
 from __future__ import annotations
@@ -93,6 +97,8 @@ UNANSWERABLE = [
 ]
 QUESTIONS = [(*q, True) for q in ANSWERABLE] + UNANSWERABLE
 REPEAT = ("gold", "carry", "car")  # on the other GPU
+GEMMA = ("gemma", "known example", "How does the model get from Dallas to Austin?", "Fact: the capital of the state containing Dallas is", " Austin", [], True)
+GEMMA_LOAD = {**k.LOAD, "model_id": "gemma-2-2b", "transcoder_set_id": "gemma-scope-plt-16k"}
 BY_HAND = "gold"  # Jack does this one by hand first, so its report is not among the 6
 
 
@@ -152,7 +158,7 @@ def save(data: dict) -> None:
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
-def investigate(q: tuple, data: dict) -> dict:
+def investigate(q: tuple, data: dict, model: dict = k.LOAD) -> dict:
     """One investigation to its end. The script only does what a user would do in the browser: fill in the setup and answer what it asks."""
     key, _, question, prompt, answer, others, fits = q
     if data["going"] is None or data["going"]["key"] != key:
@@ -174,7 +180,7 @@ def investigate(q: tuple, data: dict) -> dict:
             continue
         w = d["waiting"]
         if w["kind"] == "setup":
-            k.call(f"/investigations/{i}/setup", {"prompt": prompt, "answer": answer, "load": k.LOAD, "criterion": k.CRITERION, "limits": LIMITS,
+            k.call(f"/investigations/{i}/setup", {"prompt": prompt, "answer": answer, "load": model, "criterion": k.CRITERION, "limits": LIMITS,
                                                   "unattended": True, "other_prompts": others, "fits_question": fits})
             continue
         going["asked"].append(w["kind"])
@@ -203,6 +209,55 @@ def run(minutes: float) -> None:
         save(data)
         print(f"{r['seconds']:5d}s {key}: {r['conclusion']['label']} ({r['used']['tests']} tests, {r['used']['jobs']} jobs)"
               + (f" PROBLEMS: {r['problems']}" if r["problems"] else ""), flush=True)
+
+
+def repeat() -> None:
+    """Limit 3. A repeat asks for every round, so this approves what the first run tested."""
+    rows, out, path = load()["investigations"], {}, OUT.with_name("level2_repeat.json")
+    for key in REPEAT:
+        old = rows[key]["id"]
+        differs = [r for r in k.call(f"/investigations/{old}/replay-check")["rows"] if not r["same"]]
+        i, t = k.call(f"/investigations/{old}/replay", {})["id"], time.time()
+        while (d := k.settle(i))["status"] not in ("finished", "stopped"):
+            if d["status"] == "paused":
+                raise SystemExit(f"Stopped at {key}: {d['message']} {d['hint'] or ''}")
+            w = d["waiting"]
+            body = {"round": lambda: {"approve": {p["id"]: p["fingerprint"] for p in w["plans"]}}, "wrong_answer": lambda: {"do": "stop"},
+                    "prompts": lambda: {"prompts": w["prompts"]} if w.get("prompts") else {"skip": True}}[w["kind"]]()
+            k.call(f"/investigations/{i}/decide", {"step": w["step"], **body})
+        c = d["compared"]
+        out[key] = {"id": i, "seconds": round(time.time() - t), "setup_differs": differs, "before": rows[key]["conclusion"]["label"],
+                    "now": d["conclusion"]["label"], "tests": c}
+        path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"{key}: {out[key]['before']} -> {out[key]['now']}; same verdict {sum(x['same'] is True for x in c)} of {len(c)}; "
+              f"largest difference {max((x['max_diff'] or 0 for x in c), default=0):.7f}", flush=True)
+
+
+def gemma() -> None:
+    """ADR-013 decision 4: at least 3 of the 18 published features, from at least 2 groups, are in the circuit of 20, and at least one test of a
+    published feature is supported or partly supported."""
+    from validate_dallas import GROUPS
+
+    data = load()
+    d = investigate(GEMMA, data, GEMMA_LOAD)
+    going, data["going"] = data["going"], None
+    save(data)
+    FULL.mkdir(parents=True, exist_ok=True)
+    (FULL / "gemma.json").write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+    for kind in ("md", "html"):
+        (FULL / f"gemma.{kind}").write_text(k.get(f"/investigations/{d['id']}/report?format={kind}"), encoding="utf-8")
+    group = {f: name for name, features in GROUPS.items() for f in features}
+    jobs = [s["data"]["job_id"] for s in d["steps"] if s["kind"] == "done" and s["data"].get("what") == "circuit"]
+    circuit = [(f["layer"], f["position"], f["feature"]) for f in k.call(f"/jobs/{jobs[-1]}/result").get("features", [])] if jobs else []
+    inside = [f for f in circuit if f in group]
+    tested = {t["ref"]: (t["verdict"] or {}).get("id") for t in d["tests"]
+              if any((f["layer"], f["position"], f["feature"]) in group for f in t["spec"]["features"])}
+    passed = len(inside) >= 3 and len({group[f] for f in inside}) >= 2 and any(v in ("supported", "partial") for v in tested.values())
+    r = {"passed": passed, "published_in_circuit": [[*f, group[f]] for f in inside], "circuit": circuit, "tests_of_published": tested,
+         "id": d["id"], **k.record(d), "seconds": going["seconds"], "asked": going["asked"], "paused": going["paused"]}
+    OUT.with_name("level2_gemma.json").write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"{'PASSED' if passed else 'NOT PASSED'}: {len(inside)} published features in the circuit, tests of them: {tested}. "
+          f"{d['conclusion']['label']}: {d['conclusion']['text']}")
 
 
 def summary() -> None:
@@ -236,5 +291,9 @@ if __name__ == "__main__":
         run(float(os.environ.get("AIMD_CHECK_MINUTES", "60")))
     elif sys.argv[1:2] == ["prompts"]:
         prompts()
+    elif sys.argv[1:2] == ["repeat"]:
+        repeat()
+    elif sys.argv[1:2] == ["gemma"]:
+        gemma()
     else:
         summary()
