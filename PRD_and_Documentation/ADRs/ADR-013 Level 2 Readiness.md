@@ -192,7 +192,7 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 |---|---|
 | Claims without evidence | **Passed.** None of the 5 was answered. For the guessing question the app found "a lead, not an answer" |
 | Numbers | **Passed.** 75 numbers match the raw results, every link works |
-| Repeating on the other GPU | Not run yet |
+| Repeating on the other GPU | **Passed, after two fixes in the app.** 34 of 34 verdicts the same on a V100, numbers within 0.000014, the same 3 conclusions |
 | Running alone | **Passed.** 16 of 16 reached a report, never paused |
 | Too strong | Waiting for Jack's reading |
 | Dallas on Gemma | **Passed.** 7 of the 18 published features in the circuit, from 3 groups. A test of one (L21:5943, "say a capital") was supported alone |
@@ -204,6 +204,11 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 - **Neither wrong answer was explained.** Both ended with a lead.
 - The findings name 9 features. Only 2 have a description, and only one of those passed its check in full (L22:498, "Inside or near Spanish/Hispanic proper names", for Madrid). So a report often cannot say what a feature stands for.
 - The two language questions share a feature (L24:10794), and so do the two refusal questions (L23:121490). They are not fully independent.
+
+**What the repeats found.** They ran on a rented V100, because the PC ran out of memory twice.
+- **First round:** the 22 tests that ran gave the same verdicts, within 0.000007. But 12 of 34 were not run, and "car" ended as a lead instead of "found". The app recognised a test by values rounded to 3 decimals, and a tiny difference between GPUs can change the last digit. It now compares them with a tolerance of 0.1%. It also no longer mixes up two tests that change the same feature but measure a different one.
+- **Second round:** gold was the same in 11 of 11. Then the app stopped at "carry": a result could not be read for a moment, and the app tried to approve a running test again. It now looks again first.
+- After that, carry and car were the same in 11 of 11 and 12 of 12. The first round is kept in `level2_repeat_first.json`, the final one in `level2_repeat.json`.
 
 ## Reasoning
 

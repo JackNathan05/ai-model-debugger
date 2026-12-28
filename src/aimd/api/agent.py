@@ -7,6 +7,7 @@ a crash at any point: a choice is saved before it is carried out, and a job is a
 from __future__ import annotations
 
 import logging
+import math
 import threading
 import time
 import uuid
@@ -50,6 +51,7 @@ DRY_SPELL = 4  # finished tests in a row without support: time to stop
 MAX_DESCRIBE = 10
 WORKER_WAIT_S = 600
 LAST_QUESTIONS = 2  # kept for writing the report
+SAME_VALUE = 1e-3  # two runs of the same test: how far a held value may differ, as a share of it (GPUs differ by about 0.00001)
 LUCK = 1 / 23  # ADR-010: random features that passed the first test
 ENDED = ("stopped", "finished")
 BUSY = (JobStatus.queued, JobStatus.running)
@@ -86,10 +88,20 @@ def every(steps: Steps, *kinds: str, **match: Any) -> Steps:
     return [s for s in steps if s.kind in kinds and all(s.data.get(k) == v for k, v in match.items())]
 
 
-def signature(plan: ExperimentPlan) -> str:
-    """The same for the same test in another investigation: unlike ``test_key`` it leaves out which experiment it ran in."""
-    s = plan.spec
-    return tpl._hash([s.template, s.target.token_id, [[t.params.prompt, tpl._changes(t.params)] for t in s.tests]])
+def same_elsewhere(a: ExperimentPlan, b: ExperimentPlan) -> bool:
+    """Whether two plans are the same test in two investigations: unlike ``test_key`` it leaves out which experiment they ran in.
+    A held feature gets the value measured in its own run. Another GPU gives a slightly different one, so values are compared with
+    a tolerance: rounded values can still differ in the last digit."""
+    def parts(p: ExperimentPlan) -> tuple[list, list[float]]:
+        key, values = [p.spec.template, p.spec.target.token_id], []
+        for t in p.spec.tests:
+            ivs = sorted(t.params.interventions, key=lambda i: (i.layer, i.position, i.feature, i.op or "set", i.scale or 0))
+            key.append([t.params.prompt, [(i.layer, i.position, i.feature, i.op or "set", i.scale or 0) for i in ivs],
+                        sorted(tpl.site(w) for w in t.params.watch)])
+            values += [i.value if i.op in (None, "set") else 0.0 for i in ivs]
+        return key, values
+    (key_a, values_a), (key_b, values_b) = parts(a), parts(b)
+    return key_a == key_b and all(math.isclose(x, y, rel_tol=SAME_VALUE, abs_tol=SAME_VALUE) for x, y in zip(values_a, values_b))
 
 
 def luck(n: int) -> int:
@@ -703,10 +715,8 @@ class Agent:
         if i >= len(old):
             return self._save_choice(inv, options, ["FINISH"], "app", "Every saved choice was repeated.", [{"do": "finish"}])
         c, chosen, missing = old[i], [], 0
-        here = {}
-        for o in options:
-            if o["action"].get("plan_id"):
-                here[o["action"]["do"], o["action"].get("kind"), signature(self.store.get_plan(o["action"]["plan_id"]))] = o["id"]
+        here = [(o["action"]["do"], o["action"].get("kind"), self.store.get_plan(o["action"]["plan_id"]), o["id"])
+                for o in options if o["action"].get("plan_id")]
         decided = last(theirs, "decision", choice=c.n)
         for a in c.data["actions"]:
             if a["do"] == "suggest":
@@ -715,7 +725,8 @@ class Agent:
                 if a["do"] == "test" and (decided is None or a["plan_id"] not in decided.data.get("approve", {})):
                     continue  # it was not run
                 try:
-                    x = here.get((a["do"], a.get("kind"), signature(self.store.get_plan(a["plan_id"]))))
+                    plan = self.store.get_plan(a["plan_id"])
+                    x = next((i for do, kind, p, i in here if (do, kind) == (a["do"], a.get("kind")) and same_elsewhere(p, plan)), None)
                 except NotFoundError:
                     x = None
             chosen += [x] if x else []
@@ -942,7 +953,9 @@ class Agent:
             if lost or codes & {ErrorCode.out_of_memory, ErrorCode.does_not_fit}:
                 if self._may_retry(steps, plan.id, lost):
                     self.store.add_step(inv.id, "retry", {"key": plan.id, "why": view["message"]})
-                    self.plans.approve(self.plans.plan(plan.id), plan.fingerprint)
+                    again = self.plans.plan(plan.id)
+                    if self.plans.view(again)["state"] == "failed":  # not when a result only could not be read for a moment
+                        self.plans.approve(again, plan.fingerprint)
                     return
                 hint = next((j.error.hint for j in jobs if j.error and j.error.hint), None)
                 raise Paused(view["message"] or "A test did not finish.", hint or "Continue to run it again.", plan.id)

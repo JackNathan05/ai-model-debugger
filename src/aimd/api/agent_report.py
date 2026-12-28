@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 
 from aimd.api import agent_claude as cl
-from aimd.api.agent import ENDED, Agent, every, last, signature
+from aimd.api.agent import ENDED, Agent, every, last, same_elsewhere
 from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
 from aimd.api.report import OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
 from aimd.contracts import Investigation
@@ -89,10 +89,9 @@ def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] |
         agent.store.get_investigation(inv.replay_of)
     except NotFoundError:
         return None
-    mine = {signature(t["plan"]): t for t in tests}
     out = []
     for t in theirs:
-        m = mine.get(signature(t["plan"]))
+        m = next((x for x in tests if same_elsewhere(x["plan"], t["plan"])), None)
         same = None if m is None else (t["view"].get("verdict") or {}).get("id") == (m["view"].get("verdict") or {}).get("id")
         diff = None if m is None else difference(agent, t["view"], m["view"])
         out.append({"id": t["id"], "hypothesis": t["view"]["spec"]["hypothesis"], "before": cl.test_value(t["view"]),

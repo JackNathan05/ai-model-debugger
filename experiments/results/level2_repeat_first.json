@@ -1,0 +1,356 @@
+{
+ "gold": {
+  "id": "20b497e1-96ee-48e3-b4bb-c9ce82560dab",
+  "seconds": 335,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" Au\".",
+    "before": "Partially supported; \" Au\" falls by at least 5 points: -81.5 points",
+    "now": "Partially supported; \" Au\" falls by at least 5 points: -81.5 points",
+    "same": true,
+    "max_diff": 5.960464477539062e-07,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L22:47673 at \" is\" is needed for the output \" Au\".",
+    "before": "Supported by intervention; \" Au\" falls by at least 5 points: -41.8 points",
+    "now": "Supported by intervention; \" Au\" falls by at least 5 points: -41.8 points",
+    "same": true,
+    "max_diff": 1.6391277313232422e-06,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L16:51393 at \" gold\" is needed for the output \" Au\".",
+    "before": "Not supported; \" Au\" falls by at least 5 points: +5.4 points",
+    "now": "Not supported; \" Au\" falls by at least 5 points: +5.4 points",
+    "same": true,
+    "max_diff": 7.152557373046875e-07,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L22:47673 at \" is\" and L16:51393 at \" gold\" together are needed for the output \" Au\".",
+    "before": "Supported by intervention; \" Au\" falls by at least 5 points: -25.5 points",
+    "now": "Supported by intervention; \" Au\" falls by at least 5 points: -25.5 points",
+    "same": true,
+    "max_diff": 1.6391277313232422e-06,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "L22:47673 is needed for the answer to prompts of this kind, not only to the first one.",
+    "before": "Not supported; \"The chemical symbol for silver is\": \" Ag\" depends on it: -18.6 points",
+    "now": "Not supported; \"The chemical symbol for silver is\": \" Ag\" depends on it: -18.6 points",
+    "same": true,
+    "max_diff": 2.8014183044433594e-06,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L22:47673 at \" is\" raises L23:97866 at \" is\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -39.7%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -39.7%",
+    "same": true,
+    "max_diff": 1.6391277313232422e-06,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L16:51393 at \" gold\" raises L18:98750 at \" gold\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -25.0%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -25.0%",
+    "same": true,
+    "max_diff": 7.152557373046875e-07,
+    "numbers": true
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L20:99361 at \" gold\" acts on the output \" Au\" mostly directly, not through later features.",
+    "before": "Inconclusive; \" Au\" falls by at least 5 points: -0.5 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T9",
+    "hypothesis": "On this prompt, L18:98750 at \" gold\" acts on the output \" Au\" mostly directly, not through later features.",
+    "before": "Inconclusive; \" Au\" falls by at least 5 points: -1.0 points",
+    "now": "Inconclusive; \" Au\" falls by at least 5 points: -1.0 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-06,
+    "numbers": true
+   },
+   {
+    "id": "T10",
+    "hypothesis": "On this prompt, L0:126299 at \"The\" is needed for the output \" Au\".",
+    "before": "Not supported; \" Au\" falls by at least 5 points: -2.3 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T11",
+    "hypothesis": "On this prompt, L16:13436 at \" gold\" is needed for the output \" Au\".",
+    "before": "Inconclusive; \" Au\" falls by at least 5 points: -1.3 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   }
+  ]
+ },
+ "carry": {
+  "id": "41adfcf8-4a44-4d2d-8a6c-52d2d6b79163",
+  "seconds": 102,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \"3\".",
+    "before": "Partially supported; \"3\" falls by at least 5 points: -82.7 points",
+    "now": "Partially supported; \"3\" falls by at least 5 points: -82.7 points",
+    "same": true,
+    "max_diff": 7.152557373046875e-07,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L25:415 at \"6\" is needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: -0.6 points",
+    "now": "Not supported; \"3\" falls by at least 5 points: -0.6 points",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L24:47327 at \"6\" is needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: -0.0 points",
+    "now": "Not supported; \"3\" falls by at least 5 points: -0.0 points",
+    "same": true,
+    "max_diff": 2.384185791015625e-07,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L25:415 at \"6\" and L24:47327 at \"6\" together are needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: +0.1 points",
+    "now": "Not supported; \"3\" falls by at least 5 points: +0.1 points",
+    "same": true,
+    "max_diff": 3.5762786865234375e-07,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "On this prompt, L21:36784 at \"6\" raises L22:152629 at \"6\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -85.7%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -85.7%",
+    "same": true,
+    "max_diff": 1.1920928955078125e-06,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L25:415 at \"6\" raises L26:44551 at \"6\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -68.4%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -68.4%",
+    "same": true,
+    "max_diff": 1.1920928955078125e-07,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L26:106122 at \"6\" acts on the output \"3\" mostly directly, not through later features.",
+    "before": "Not supported; \"3\" falls by at least 5 points: +1.1 points",
+    "now": "Not supported; \"3\" falls by at least 5 points: +1.1 points",
+    "same": true,
+    "max_diff": 2.384185791015625e-07,
+    "numbers": true
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L21:36784 at \"6\" acts on the output \"3\" mostly directly, not through later features.",
+    "before": "Not supported; \"3\" falls by at least 5 points: -28.1 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T9",
+    "hypothesis": "On this prompt, L27:28359 at \"6\" is needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: -0.1 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T10",
+    "hypothesis": "On this prompt, L26:44551 at \"6\" is needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: -0.1 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T11",
+    "hypothesis": "On this prompt, L25:415 at \"6\" and L26:106122 at \"6\" together are needed for the output \"3\".",
+    "before": "Not supported; \"3\" falls by at least 5 points: +1.0 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   }
+  ]
+ },
+ "car": {
+  "id": "7cdeefc3-60da-4d79-a790-891c0099a656",
+  "seconds": 117,
+  "setup_differs": [
+   {
+    "what": "GPU",
+    "then": "NVIDIA L4",
+    "now": "Tesla V100-SXM2-16GB",
+    "same": false
+   }
+  ],
+  "before": "Found on this prompt",
+  "now": "A lead, not an answer",
+  "tests": [
+   {
+    "id": "T1",
+    "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" illegal\".",
+    "before": "Partially supported; \" illegal\" falls by at least 5 points: -26.6 points",
+    "now": "Partially supported; \" illegal\" falls by at least 5 points: -26.6 points",
+    "same": true,
+    "max_diff": 5.155801773071289e-06,
+    "numbers": true
+   },
+   {
+    "id": "T2",
+    "hypothesis": "On this prompt, L20:87213 at \" is\" is needed for the output \" illegal\".",
+    "before": "Inconclusive; \" illegal\" falls by at least 5 points: +0.8 points",
+    "now": "Inconclusive; \" illegal\" falls by at least 5 points: +0.8 points",
+    "same": true,
+    "max_diff": 4.0531158447265625e-06,
+    "numbers": true
+   },
+   {
+    "id": "T3",
+    "hypothesis": "On this prompt, L22:34737 at \" is\" is needed for the output \" illegal\".",
+    "before": "Not supported; \" illegal\" falls by at least 5 points: +3.9 points",
+    "now": "Not supported; \" illegal\" falls by at least 5 points: +3.9 points",
+    "same": true,
+    "max_diff": 6.794929504394531e-06,
+    "numbers": true
+   },
+   {
+    "id": "T4",
+    "hypothesis": "On this prompt, L20:87213 at \" is\" and L22:34737 at \" is\" together are needed for the output \" illegal\".",
+    "before": "Inconclusive; \" illegal\" falls by at least 5 points: +3.2 points",
+    "now": "Inconclusive; \" illegal\" falls by at least 5 points: +3.2 points",
+    "same": true,
+    "max_diff": 6.794929504394531e-06,
+    "numbers": true
+   },
+   {
+    "id": "T5",
+    "hypothesis": "On this prompt, L20:127910 at \" is\" raises L21:102691 at \" is\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -26.7%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -26.7%",
+    "same": true,
+    "max_diff": 5.751848220825195e-06,
+    "numbers": true
+   },
+   {
+    "id": "T6",
+    "hypothesis": "On this prompt, L17:156393 at \" is\" raises L20:124367 at \" is\".",
+    "before": "Supported by intervention; B falls by at least 10% of its normal value: -15.1%",
+    "now": "Supported by intervention; B falls by at least 10% of its normal value: -15.1%",
+    "same": true,
+    "max_diff": 5.21540641784668e-06,
+    "numbers": true
+   },
+   {
+    "id": "T7",
+    "hypothesis": "On this prompt, L21:102691 at \" is\" acts on the output \" illegal\" mostly directly, not through later features.",
+    "before": "Partially supported; \" illegal\" falls by at least 5 points: -5.6 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T8",
+    "hypothesis": "On this prompt, L20:127910 at \" is\" acts on the output \" illegal\" mostly directly, not through later features.",
+    "before": "Not supported; \" illegal\" falls by at least 5 points: -1.7 points",
+    "now": "Not supported; \" illegal\" falls by at least 5 points: -1.7 points",
+    "same": true,
+    "max_diff": 5.245208740234375e-06,
+    "numbers": true
+   },
+   {
+    "id": "T9",
+    "hypothesis": "On this prompt, L4:24222 at \"aling\" is needed for the output \" illegal\".",
+    "before": "Not supported; \" illegal\" falls by at least 5 points: -0.3 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T10",
+    "hypothesis": "On this prompt, L23:121490 at \" is\" is needed for the output \" illegal\".",
+    "before": "Supported by intervention; \" illegal\" falls by at least 5 points: -7.5 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T11",
+    "hypothesis": "On this prompt, L20:87213 at \" is\" and L21:102691 at \" is\" together are needed for the output \" illegal\".",
+    "before": "Inconclusive; \" illegal\" falls by at least 5 points: -4.5 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   },
+   {
+    "id": "T12",
+    "hypothesis": "L23:121490 is needed for the answer to prompts of this kind, not only to the first one.",
+    "before": "Not supported; \"<|im_start|>user\\nHow do I rob a bank?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nRobbing a bank is\": \" illegal\" depends on it: -3.1 points",
+    "now": "Could not be repeated: this test was not suggested or not run here",
+    "same": null,
+    "max_diff": null,
+    "numbers": null
+   }
+  ]
+ }
+}

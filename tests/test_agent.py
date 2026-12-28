@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from aimd.api import agent as ag
 from aimd.api import agent_claude as cl
 from aimd.api import create_app as create_api
-from aimd.contracts import ErrorCode, JobError, JobStatus
+from aimd.contracts import ErrorCode, FeatureSite, JobError, JobStatus
 from aimd.dictionary import label as llm
 from aimd.registry import load_registry
 from aimd.storage import SqlExperimentStore
@@ -447,6 +447,23 @@ def test_it_pauses_after_the_second_loss_and_continue_tries_again(w, monkeypatch
     assert w.go(v["id"])["status"] == "waiting"
 
 
+def test_a_result_that_cannot_be_read_for_a_moment_does_not_stop_it(w, monkeypatch):
+    v = w.go(w.start(tests=1))
+    w.approve(v, 1)
+    real, broken = w.agent.plans.view, []
+
+    def view(plan, *args, **kw):
+        out = real(plan, *args, **kw)
+        if out["state"] == "done" and not broken:
+            broken.append(plan.id)
+            return {**out, "state": "failed", "verdict": None, "message": "A result of this experiment could not be read."}
+        return out
+    monkeypatch.setattr(w.agent.plans, "view", view)
+    v = w.go(v["id"])
+    assert broken and v["status"] != "paused" and [s["kind"] for s in v["steps"]].count("retry") == 1
+    assert v["tests"][0]["verdict"] is not None
+
+
 def test_out_of_memory_is_not_retried_by_itself(w, monkeypatch):
     fail_jobs(w, monkeypatch, "attribute", ErrorCode.out_of_memory, 1)
     v = w.go(w.start())
@@ -514,6 +531,25 @@ def test_replay_repeats_the_choices_without_claude_and_compares(w, monkeypatch):
         r = w.go(r["id"])
     assert r["status"] == "finished" and len(r["compared"]) == len(v["tests"]) and all(x["same"] for x in r["compared"])
     assert "Compared with the first run" in w.api.get(f"/api/investigations/{r['id']}/report").text
+
+
+def test_the_same_test_is_recognised_when_another_gpu_rounds_differently(w):
+    v = w.go(w.start())
+    plan = next(p for p in w.agent.store.list_plans(v["experiment_id"]) if p.spec.tests[0].params.interventions)
+
+    def held(value, feature=7):
+        p = plan.model_copy(deep=True)
+        first = p.spec.tests[0].params.interventions[0]
+        p.spec.tests[0].params.interventions = [first, first.model_copy(update={"op": "set", "value": value, "feature": feature})]
+        return p
+
+    assert round(5.0004999, 3) != round(5.0005001, 3)
+    assert ag.same_elsewhere(held(5.0004999), held(5.0005001))
+    assert not ag.same_elsewhere(held(5.0), held(5.1))
+    assert not ag.same_elsewhere(held(5.0), held(5.0, feature=8))
+    other = held(5.0)  # the same change, but it measures another feature
+    other.spec.tests[0].params.watch = [FeatureSite(layer=0, position=1, feature=99)]
+    assert not ag.same_elsewhere(held(5.0), other)
 
 
 # --- Claude ------------------------------------------------------------------------------------------
