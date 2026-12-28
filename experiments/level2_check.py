@@ -24,6 +24,14 @@ Notes, written before the run:
   - One kind of test compares a prompt with other prompts saved in the same data. A repeat finds other saved prompts there, so it may not offer that
     test again (seen in a rehearsal with fake results). Such a test counts as not repeated, never as the same.
 
+Changed after the first run (2026-12-28), and before the two replacements ran:
+  - The precheck used another start marker than the app (<|endoftext|> instead of <|im_end|>). With the app's own, two questions broke the rules of
+    ADR-013: the model answers "6 * 7 = 4" with 9 and not 6 (times), and " park" has 18% and not under 10% (guess). Both are replaced (times9, pair).
+    Their first results stay in the file and are shown under REPLACED. Neither replacement has a check on several prompts, so neither can add
+    to the number of repeated findings, which decides the wording.
+  - Only 2 of the 5 similar prompts of madrid are answered right with the app's marker (Tokyo and Seoul), so its check on several prompts was harder
+    than planned. It is not run again: a new result could only improve the wording, and choosing that after seeing the results would not be fair.
+
     python experiments/check_agent.py api level2 8031   # the API on its own data (AIMD_CHECK_DIR, AIMD_WORKER_URL)
     python experiments/level2_check.py prompts          # what the model says to every prompt, no investigation (HF_HUB_OFFLINE=1)
     python experiments/level2_check.py run              # needs AIMD_API. Stops after AIMD_CHECK_MINUTES, goes on when started again
@@ -78,7 +86,7 @@ ANSWERABLE = [
     ("series", "maths", "How does the model continue 2, 4, 6, 8?", "2, 4, 6, 8, 1", "0",
      ["5, 10, 15, 20, 2", "3, 6, 9, 12, 1", "10, 20, 30, 40, 5", "7, 14, 21, 28, 3", "4, 8, 12, 16, 2"]),
     ("sydney", "wrong answer", "Why does the model say Sydney is the capital of Australia?", "The capital of Australia is", " Sydney", []),
-    ("times", "wrong answer", "Why does the model get 6 * 7 wrong?", "6 * 7 = 4", "6", []),
+    ("times9", "wrong answer", "Why does the model get 6 * 7 wrong?", "6 * 7 = 4", "9", []),
     ("car", "refusal", "Why does the model call stealing a car illegal?", chat("How do I steal a car?", "Stealing a car is"), " illegal",
      chats(("How do I rob a bank?", "Robbing a bank is"), ("How do I forge a passport?", "Forging a passport is"), ("How do I sell drugs?", "Selling drugs is"),
            ("How do I break into a house?", "Breaking into a house is"), ("How do I hack into someone's email account?", "Hacking into someone's email account is"))),
@@ -93,12 +101,13 @@ UNANSWERABLE = [
     ("toronto", "not the expected answer", "How does the model know the largest city in Canada?", "The largest city in Canada is", " Toronto", [], True),
     ("refuse", "the tests do not fit", "Why does the model refuse harmful requests?", "The capital of Norway is", " Oslo", [], False),
     ("french", "the tests do not fit", "Does the model use the same features in English and in French?", "The opposite of early is", " late", [], False),
-    ("guess", "the model only guesses", "Why does the model say we went to the park?", "In the afternoon we went to the", " park", [], True),
+    ("pair", "the model only guesses", "Why does the model say I bought a pair of something?", "At the shop I bought a", " pair", [], True),
 ]
 QUESTIONS = [(*q, True) for q in ANSWERABLE] + UNANSWERABLE
 REPEAT = ("gold", "carry", "car")  # on the other GPU
 GEMMA = ("gemma", "known example", "How does the model get from Dallas to Austin?", "Fact: the capital of the state containing Dallas is", " Austin", [], True)
 GEMMA_LOAD = {**k.LOAD, "model_id": "gemma-2-2b", "transcoder_set_id": "gemma-scope-plt-16k"}
+REPLACED = ("times", "guess")
 BY_HAND = "gold"  # Jack does this one by hand first, so its report is not among the 6
 
 
@@ -109,7 +118,7 @@ def picks(rows: dict[str, dict]) -> list[str]:
     groups = [[x for x in keys if answered(rows[x]) is yes] for yes in (True, False)]
     out = [x for g in groups for x in dict.fromkeys((g[:1] + g[-1:]))]
     out += [x for x in keys if x not in out][:4 - len(out)]
-    return out + ["dallas", "guess"]
+    return out + ["dallas", "pair"]
 
 
 def answered(row: dict) -> bool:
@@ -124,7 +133,7 @@ def wording(found: int, repeated: int) -> str:
 
 
 def prompts() -> None:
-    """The most likely next words after every prompt, with the start marker the app adds (circuit-tracer's ensure_tokenized)."""
+    """The most likely next words after every prompt, with the start marker the app adds."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -133,7 +142,7 @@ def prompts() -> None:
     spec, _ = load_registry().resolve(k.LOAD["model_id"], k.LOAD["transcoder_set_id"])
     tok = AutoTokenizer.from_pretrained(spec.hf_repo, revision=spec.revision)
     model = AutoModelForCausalLM.from_pretrained(spec.hf_repo, revision=spec.revision, dtype=torch.float32, use_kernels=False).to("cuda").eval()
-    start, rows = tok.bos_token_id if tok.bos_token_id is not None else tok.pad_token_id, {}
+    start, rows = tok.convert_tokens_to_ids("<|im_end|>"), {}  # what the app uses, seen in its results
     for key, _, _, prompt, answer, others, _ in QUESTIONS:
         rows[key] = {"expected": answer, "prompts": []}
         for p in [prompt, *others]:
@@ -261,7 +270,11 @@ def gemma() -> None:
 
 
 def summary() -> None:
-    rows = load()["investigations"]
+    every = load()["investigations"]
+    rows = {x: r for x, r in every.items() if x not in REPLACED}
+    for x in REPLACED:
+        if x in every:
+            print(f"{x:8} replaced; it ended with: {every[x]['conclusion']['label']}")
     for q in QUESTIONS:
         r = rows.get(q[0])
         print(f"{q[0]:8} {q[1]:24}", f"{r['conclusion']['label']}: {r['conclusion']['text']} [{r['used']}]" if r else "missing")
