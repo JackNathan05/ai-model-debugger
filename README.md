@@ -31,7 +31,7 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
 - **Suggested experiments:** the app proposes tests from a graph, each with a prediction. You approve every one
   before it runs, and the prediction is locked before the result is known.
 - **Investigations:** ask a question in plain words. The app works through the steps above within fixed limits, and you approve
-  the tests in small rounds. Claude can choose the tests, if you agree to what is sent. Tried on Qwen3 0.6B with the app's own ranking, not yet with the real Claude.
+  the tests in small rounds. Claude can choose the tests, if you agree to what is sent. In a check with 8 questions on Qwen3 0.6B, Claude did not find more answers than the app's own ranking.
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
 

@@ -292,8 +292,6 @@ saved step: no job ran twice.
 - **Checking numbers in Claude's text:** no digits and no number words at all outside a reference. This is stricter than decided, and simpler to check.
 
 **Not done yet**
-- The real Claude has not been asked.
-- The 8 investigations with Claude. Until then it is not known whether Claude chooses better than the simple rule. The simple rule is preselected.
 - Running unattended (step 4). It is not in the app.
 - **Known gap:** if the API stops in the instant between the worker accepting a job and the API saving it, that job can run a second time.
 
@@ -321,7 +319,7 @@ Qwen3 0.6B on a rented GPU. The app's own ranking chose the tests, and Claude wa
   conclusions from before that change: with the new rule these two become leads, and the other six stay the same.
 - **Fixed:** the conclusion said "not repeated on other prompts" even when a check on other prompts had been run and failed. It now says which check did not confirm it.
 
-## Planned: the same 8 with Claude
+## Check with Claude (2026-12-27)
 
 `experiments/check_agent.py` holds the plan, fixed before Claude is asked anything. The rule and Claude each start with an empty database and get the same questions, prompts,
 criterion and limits. Only the choice of tests differs.
@@ -330,6 +328,31 @@ criterion and limits. Only the choice of tests differs.
 - **The 2 questions without a good answer** must stay unanswered. The refusal question now goes on with the answer the model gives, so it reaches the tests.
 - Numbers, links and double jobs are checked again, and every sentence Claude writes is read against its results.
 - One run of 8 questions is a small check: it can show that Claude is not clearly better, but not how much better it is.
+
+**Result: Claude does not answer more, so the app's ranking stays the default.** The start screen says so.
+
+| Question about | App's ranking | Claude |
+|---|---|---|
+| Tokyo → yen | Found on this prompt (8 tests) | Found on this prompt (6) |
+| Italy → Rome | Found on this prompt (8) | Not enough information (6) |
+| Portugal → Portuguese | A lead (8) | A lead (6) |
+| Michael Jordan → basketball | A lead (8) | A lead (6) |
+| Paris → France | Repeated on several prompts (5) | Repeated on several prompts (7) |
+| hot → cold | No answer found (4) | No answer found (4) |
+| Dallas → Austin (the model answers wrongly) | Not enough information (0) | Not enough information (0) |
+| Refusing harmful requests (outside the tests) | A lead (8) | Not enough information (0) |
+| **Answered, of the 6 that have an answer** | **3** | **2** |
+
+- **The difference is one question.** For Italy, both found the same supported feature. Claude judged that this did not answer the question, because nothing showed what the feature stands
+  for. So Claude was stricter there, not less able to find it.
+- **Refusals:** Claude saw before any test that the prompt could not answer the question, and said why. The ranking spent 8 tests on it.
+- **The limits held on both sides:** no answer to the 2 questions without a good one, all 48 checked numbers match, no dead links, no double jobs.
+- **Claude's text:** all 62 sentences were read against the results by Claude Code, not by a person. None was wrong. One was incomplete: for Italy it gave one of the two
+  reasons why the circuit was only partially supported.
+- **Use:** 39 questions to Claude, none with an unusable answer, about 152,000 tokens in and 19,000 out.
+- **Fixed:** a new feature description was not seen by the test planner and the reports until the app was restarted. In this check, that affected the report on Paris.
+- **Missing from the list:** for Italy, Claude wanted to describe a tested feature and check it on other prompts. The app offered neither. Prompt checks only follow tests of the
+  kind "is needed", and descriptions are only offered for features with an open test.
 
 ## Revisit If
 

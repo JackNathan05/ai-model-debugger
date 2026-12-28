@@ -38,6 +38,7 @@ class DictionaryStore:
         self.dir = Path(directory)
         self._lock = threading.Lock()
         self._cache: _Records | None = None
+        self._read: tuple[int, ...] = ()  # the size of each record file when it was read
         self._broad: list[tuple[int, int]] | None = None
 
     # -- discovery ---------------------------------------------------------------------------
@@ -123,8 +124,11 @@ class DictionaryStore:
     # Three append-only files. Nothing is ever changed or removed: a new description, a test
     # result or a review adds a line, and what counts today is worked out from all of them.
     def _records(self) -> "_Records":
-        if self._cache is None:
-            self._cache = _Records(self.dir)
+        # Another store object may have added lines, and lines are only ever added, so the sizes tell.
+        paths = [self.dir / name for name in (LABELS_FILE, CHECKS_FILE, REVIEWS_FILE)]
+        sizes = tuple(p.stat().st_size if p.exists() else 0 for p in paths)
+        if self._cache is None or sizes != self._read:
+            self._cache, self._read = _Records(self.dir), sizes
         return self._cache
 
     def label(self, layer: int, feature: int) -> dict[str, Any] | None:
@@ -168,10 +172,8 @@ class DictionaryStore:
         rec = {"id": uuid.uuid4().hex[:12],
                "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **record}
         with self._lock:
-            records = self._records()  # read the files before adding to one, or the line counts twice
             with (self.dir / name).open("a", encoding="utf-8") as f:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            records.add(name, rec)
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")  # read again when needed
         return rec
 
     # -- related features --------------------------------------------------------------------

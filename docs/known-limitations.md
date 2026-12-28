@@ -196,16 +196,18 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   two prompts of the same shape.
 - **What would lift it:** many more finished experiments.
 
-### 1.11 The research agent has not been tried with the real Claude
+### 1.11 The research agent often finds no answer, and Claude did not do better than the app's ranking
 
-**Source:** ADR-011.
+**Source:** ADR-011; `experiments/results/agent_check_rule.json` and `agent_check_claude.json`.
 
-- **Tested so far:** 8 investigations on Qwen3 0.6B, with tests chosen by the app's ranking. One result was repeated on several prompts, two were found
-  on one prompt only, two gave only a lead, and three gave no answer. Claude has only been tried as a pretend version, so it is not known whether it chooses better tests.
+- **Tested so far:** 8 questions on Qwen3 0.6B, once with each. Of the 6 that have an answer, the app's ranking answered 3 and Claude 2. Neither claimed an
+  answer to the other 2. This is a small check: it does not show that Claude is worse.
 - **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
 - **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
-- **What would lift it:** the same 8 investigations with Claude (ADR-011).
+- **Some follow-ups are missing.** If the supported test was of the kind "acts mostly directly on the answer", the app offers no check on other prompts. A
+  feature can only be described while a test of it is still open.
+- **What would lift it:** adding those follow-ups, and a check with more questions.
 
 ## 2. Models and hardware
 

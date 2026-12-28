@@ -1,0 +1,4594 @@
+{
+ "chosen_by": "rule",
+ "model": "qwen3-0.6b",
+ "investigations": [
+  {
+   "question": "Why does the model answer yen?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "found",
+    "label": "Found on this prompt",
+    "text": "T2, T3, T4 were supported on this prompt. The check on other prompts (T5, T6) did not confirm it there. T7, T8 were also supported, but only for a link between two features.",
+    "tests": 8,
+    "single": 2,
+    "luck": 9,
+    "verdicts": {
+     "supported": 5,
+     "partial": 2,
+     "not_supported": 1
+    },
+    "ended": "The limit of 8 tests is reached."
+   },
+   "used": {
+    "tests": 8,
+    "jobs": 41,
+    "minutes": 5.0,
+    "prompts": 6,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" yen\".",
+     "prediction": "\" yen\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" yen\" falls by at least 5 points",
+        "met": true,
+        "measured": "-28.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" yen\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -22.7 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-28.6 points with attention free, -28.6 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-27.4 points at half strength, against -28.6 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "7 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L27:162211 at \" the\" is needed for the output \" yen\".",
+     "prediction": "\" yen\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" yen\" falls by at least 5 points",
+        "met": true,
+        "measured": "-27.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" yen\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +0.0 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-27.0 points with attention free, -27.0 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-21.1 points at half strength, against -27.0 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L23:102211 at \" the\" is needed for the output \" yen\".",
+     "prediction": "\" yen\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" yen\" falls by at least 5 points",
+        "met": true,
+        "measured": "-16.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" yen\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -2.2 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-16.3 points with attention free, -18.9 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-8.5 points at half strength, against -16.3 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L27:162211 at \" the\" and L23:102211 at \" the\" together are needed for the output \" yen\".",
+     "prediction": "\" yen\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" yen\" falls by at least 5 points",
+        "met": true,
+        "measured": "-28.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" yen\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -2.2 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": {
+       "label": "Cannot be told",
+       "text": "Together -28.0 points, A alone -27.0 points, B alone -16.3 points, sum -43.3 points. The sum is more than the probability can move, so it must fall short."
+      }
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-28.0 points with attention free, -28.1 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-23.7 points at half strength, against -28.0 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "passed",
+        "text": "Each one changes the answer, alone or on top of the other."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "across",
+     "hypothesis": "L27:162211 is needed for the answer to prompts of this kind, not only to the first one.",
+     "prediction": "The hypothesis is supported on at least 4 of 5 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Osaka is the\": \" yen\" depends on it",
+        "met": null,
+        "measured": "-24.7 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Kyoto is the\": \" yen\" depends on it",
+        "met": null,
+        "measured": "-32.3 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Seoul is the\": \" same\" depends on it",
+        "met": null,
+        "measured": "-7.6 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Beijing is the\": \" yuan\" depends on it",
+        "met": null,
+        "measured": "-17.3 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing London is the\": \" British\" depends on it",
+        "met": null,
+        "measured": "-8.2 points"
+       }
+      ],
+      "all_met": null,
+      "evidence_level": null,
+      "evidence_label": null,
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "\"The currency of the country containing Osaka is the\": partially supported. Compared with other features: Only 0 comparable features exist, and 4 are needed.",
+       "\"The currency of the country containing Kyoto is the\": partially supported. Compared with other features: Only 0 comparable features exist, and 4 are needed.",
+       "\"The currency of the country containing Seoul is the\": partially supported. Compared with other features: Only 0 comparable features exist, and 4 are needed.",
+       "\"The currency of the country containing Beijing is the\": partially supported. Compared with other features: Only 0 comparable features exist, and 4 are needed.",
+       "\"The currency of the country containing London is the\": partially supported. Compared with other features: Only 0 comparable features exist, and 4 are needed."
+      ],
+      "conclusion": "Too few prompts passed every safeguard: 4 of 5 were needed.",
+      "checks": [],
+      "rival": "Judged for each prompt separately.",
+      "against_graph": "Goes against the graph: \" same\" moved -7.6 points, the opposite of what the graph suggests. Goes against the graph: \" British\" moved -8.2 points, the opposite of what the graph suggests.",
+      "prompts": {
+       "supported": 0,
+       "tested": 5,
+       "needed": 4
+      }
+     },
+     "message": null
+    },
+    {
+     "ref": "T6",
+     "template": "across",
+     "hypothesis": "L23:102211 is needed for the answer to prompts of this kind, not only to the first one.",
+     "prediction": "The hypothesis is supported on at least 4 of 5 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Osaka is the\": \" yen\" depends on it",
+        "met": null,
+        "measured": "-16.5 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Kyoto is the\": \" yen\" depends on it",
+        "met": null,
+        "measured": "-18.6 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Seoul is the\": \" same\" depends on it",
+        "met": false,
+        "measured": "-0.9 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing Beijing is the\": \" yuan\" depends on it",
+        "met": null,
+        "measured": "-9.1 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The currency of the country containing London is the\": \" British\" depends on it",
+        "met": false,
+        "measured": "-2.3 points"
+       }
+      ],
+      "all_met": null,
+      "evidence_level": null,
+      "evidence_label": null,
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "\"The currency of the country containing Osaka is the\": partially supported. Compared with other features: Only 3 comparable features exist, and 4 are needed. 1 similar feature was left out, because the graph rates it highly for this answer.",
+       "\"The currency of the country containing Kyoto is the\": partially supported. Compared with other features: Only 3 comparable features exist, and 4 are needed. 1 similar feature was left out, because the graph rates it highly for this answer.",
+       "\"The currency of the country containing Seoul is the\": not supported. Did not come true: \" same\" falls by at least 5 points. Measured: -0.9 points.",
+       "\"The currency of the country containing Beijing is the\": partially supported. Compared with other features: Only 2 comparable features exist, and 4 are needed.",
+       "\"The currency of the country containing London is the\": not supported. Did not come true: \" British\" falls by at least 5 points. Measured: -2.3 points."
+      ],
+      "conclusion": "The feature is not needed on enough prompts: 4 of 5 were needed. What was found on one prompt does not carry over to these.",
+      "checks": [],
+      "rival": "Judged for each prompt separately.",
+      "against_graph": null,
+      "prompts": {
+       "supported": 0,
+       "tested": 5,
+       "needed": 4
+      }
+     },
+     "message": null
+    },
+    {
+     "ref": "T7",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L20:60979 at \" the\" raises L22:39111 at \" the\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-51.2%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +3.6%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-51.2% with attention free, -63.2% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-24.4% at half strength, against -51.2% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T8",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L21:136683 at \" the\" raises L23:147945 at \" the\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-51.9%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.9%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-51.9% with attention free, -51.0% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-25.5% at half strength, against -51.9% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"The currency of the country containing Tokyo is the\" gives \" yen\" (28.6%)",
+    "G1": "the graph, 3470 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" yen\" falls by at least 5 points: -28.6 points",
+    "T2": "Supported by intervention; \" yen\" falls by at least 5 points: -27.0 points",
+    "T3": "Supported by intervention; \" yen\" falls by at least 5 points: -16.3 points",
+    "T4": "Supported by intervention; \" yen\" falls by at least 5 points: -28.0 points",
+    "T5": "Partially supported; \"The currency of the country containing Osaka is the\": \" yen\" depends on it: -24.7 points",
+    "T6": "Not supported; \"The currency of the country containing Osaka is the\": \" yen\" depends on it: -16.5 points",
+    "T7": "Supported by intervention; B falls by at least 10% of its normal value: -51.2%",
+    "T8": "Supported by intervention; B falls by at least 10% of its normal value: -51.9%",
+    "L0:74267": "no description",
+    "L0:120701": "no description",
+    "L0:126299": "no description",
+    "L3:128605": "no description",
+    "L7:49300": "no description",
+    "L9:144712": "no description",
+    "L16:121007": "Japanese names and romanized Japanese words (written by Claude, check: partly)",
+    "L17:109547": "Japanese-context tokens; patent field-of-invention boilerplate (written by Claude, check: partly)",
+    "L20:18824": "no description",
+    "L20:60979": "Money, finance and currency contexts (written by Claude, check: too few)",
+    "L20:65542": "no description",
+    "L21:136683": "Tokens inside Japanese names and Japan-related context (written by Claude, check: supported)",
+    "L22:39111": "no description",
+    "L23:102211": "Money, currency and payments context (written by Claude, check: supported)",
+    "L23:147945": "Japanese names/words in progress (written by Claude, check: supported)",
+    "L24:35464": "no description",
+    "L24:137304": "no description",
+    "L25:18445": "Diffuse, no clear common pattern (written by Claude, check: not supported)",
+    "L27:70045": "no description",
+    "L27:162211": "committing to a phrase or word continuation (unclear) (written by Claude, check: partly)"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "Whether any result holds on other prompts: T5, T6 did not confirm it.",
+    "What 2 more suggested tests would have shown.",
+    "What would have followed: the limit of tests was reached.",
+    "62% of what drives the answer in the graph is not explained by any feature.",
+    "What L27:162211 stands for: it has a description that is not proven (written by Claude, check: partly).",
+    "What L23:102211 stands for: it has a description that is not proven (written by Claude, check: supported).",
+    "What L24:137304 stands for: it has no description.",
+    "What L20:60979 stands for: it has a description that is not proven (written by Claude, check: too few).",
+    "What L21:136683 stands for: it has a description that is not proven (written by Claude, check: supported)."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "PROMPTS_T2"
+     ],
+     "reason": "A test was supported. The next step is to see whether it holds on other prompts.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1"
+     ],
+     "reason": "This check can show that the result is repeated.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "PROMPTS_T3"
+     ],
+     "reason": "A test was supported. The next step is to see whether it holds on other prompts.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1"
+     ],
+     "reason": "This check can show that the result is repeated.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 354
+  },
+  {
+   "question": "How does the model know the capital of Italy?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "found",
+    "label": "Found on this prompt",
+    "text": "T7 was supported on this prompt. Nobody checked it on other prompts, so it may not hold there. T5, T6 were also supported, but only for a link between two features.",
+    "tests": 8,
+    "single": 4,
+    "luck": 16,
+    "verdicts": {
+     "supported": 3,
+     "partial": 2,
+     "not_supported": 3
+    },
+    "ended": "The limit of 8 tests is reached."
+   },
+   "used": {
+    "tests": 8,
+    "jobs": 20,
+    "minutes": 1.8,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" Rome\".",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": true,
+        "measured": "-86.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -21.1 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely.",
+       "Half strength: -7.9 points at half strength, against -86.0 points at full strength. At least a quarter of the full effect was needed."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-86.0 points with attention free, -92.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "failed",
+        "text": "-7.9 points at half strength, against -86.0 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "6 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L21:96299 at \" is\" is needed for the output \" Rome\".",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": false,
+        "measured": "-2.2 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.4 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Rome\" falls by at least 5 points. Measured: -2.2 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-2.2 points with attention free, -2.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L16:119787 at \" Italy\" is needed for the output \" Rome\".",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": false,
+        "measured": "+0.7 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 6 of 10; the largest control moved it -4.4 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Rome\" falls by at least 5 points. Measured: +0.7 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "4 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+0.7 points with attention free, +0.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L21:96299 at \" is\" and L22:62435 at \" is\" together are needed for the output \" Rome\".",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": true,
+        "measured": "-10.9 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +3.2 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": {
+       "label": "They act separately",
+       "text": "Together -10.9 points, A alone -2.2 points, B alone -8.6 points, sum -10.8 points. The two effects add up."
+      }
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Each feature matters: A changes almost nothing, alone or on top of the other."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-10.9 points with attention free, -14.3 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "failed",
+        "text": "A changes almost nothing, alone or on top of the other."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L16:119787 at \" Italy\" raises L17:135760 at \" Italy\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-60.2%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +6.7%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-60.2% with attention free, -59.7% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-29.4% at half strength, against -60.2% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T6",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L21:96299 at \" is\" raises L22:58724 at \" is\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-41.1%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +6.4%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-41.1% with attention free, -41.2% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-20.3% at half strength, against -41.1% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T7",
+     "template": "direct",
+     "hypothesis": "On this prompt, L22:62435 at \" is\" acts on the output \" Rome\" mostly directly, not through later features.",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": true,
+        "measured": "-8.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +2.2 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": true,
+        "measured": "-5.2 points with them held"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-8.6 points with attention free, -10.7 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-2.9 points at half strength, against -8.6 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: the held features carry 97% of the indirect influence in the graph. Routes the graph does not show stay open.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T8",
+     "template": "direct",
+     "hypothesis": "On this prompt, L22:76962 at \" is\" acts on the output \" Rome\" mostly directly, not through later features.",
+     "prediction": "\" Rome\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" falls by at least 5 points",
+        "met": false,
+        "measured": "-1.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 9 of 10; the largest control moved it +2.2 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": false,
+        "measured": "+0.1 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Rome\" falls by at least 5 points. Measured: -1.3 points.",
+       "Did not come true: At least half of the effect stays when the later features are held. Measured: +0.1 points with them held."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "1 of 10 controls moved it as much. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-1.3 points with attention free, -3.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"The capital of Italy is\" gives \" Rome\" (94.5%)",
+    "G1": "the graph, 2550 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" Rome\" falls by at least 5 points: -86.0 points",
+    "T2": "Not supported; \" Rome\" falls by at least 5 points: -2.2 points",
+    "T3": "Not supported; \" Rome\" falls by at least 5 points: +0.7 points",
+    "T4": "Partially supported; \" Rome\" falls by at least 5 points: -10.9 points",
+    "T5": "Supported by intervention; B falls by at least 10% of its normal value: -60.2%",
+    "T6": "Supported by intervention; B falls by at least 10% of its normal value: -41.1%",
+    "T7": "Supported by intervention; \" Rome\" falls by at least 5 points: -8.6 points",
+    "T8": "Not supported; \" Rome\" falls by at least 5 points: -1.3 points",
+    "L0:36810": "no description",
+    "L0:37752": "no description",
+    "L0:120701": "no description",
+    "L0:126299": "no description",
+    "L0:159353": "no description",
+    "L4:104061": "no description",
+    "L7:13564": "no description",
+    "L9:156824": "no description",
+    "L10:157295": "no description",
+    "L16:119787": "no description",
+    "L17:135760": "no description",
+    "L19:77691": "no description",
+    "L19:104049": "no description",
+    "L21:96299": "no description",
+    "L22:58724": "no description",
+    "L22:62435": "no description",
+    "L22:76962": "no description",
+    "L24:16259": "Token just before a place name is expected (written by Claude, check: supported)",
+    "L24:31277": "Predictable next-word slots in fluent prose (unclear) (written by Claude, check: partly)",
+    "L27:54104": "no description"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "Whether any result holds on other prompts: it was not shown.",
+    "What would have followed: the limit of tests was reached.",
+    "63% of what drives the answer in the graph is not explained by any feature.",
+    "What L22:58724 stands for: it has no description.",
+    "What L24:16259 stands for: it has a description that is not proven (written by Claude, check: supported).",
+    "What L21:96299 stands for: it has no description.",
+    "What L16:119787 stands for: it has no description.",
+    "What L22:62435 stands for: it has no description.",
+    "What L22:76962 stands for: it has no description."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 124
+  },
+  {
+   "question": "How does the model get from Portugal to Portuguese?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "lead",
+    "label": "A lead, not an answer",
+    "text": "T5, T6 were supported, but only for a link between two features. No supported test shows what the answer itself depends on. T1 was partially supported: the effect appeared, but a safeguard did not hold.",
+    "tests": 8,
+    "single": 4,
+    "luck": 16,
+    "verdicts": {
+     "supported": 2,
+     "partial": 1,
+     "not_supported": 2,
+     "inconclusive": 3
+    },
+    "ended": "The limit of 8 tests is reached."
+   },
+   "used": {
+    "tests": 8,
+    "jobs": 19,
+    "minutes": 1.9,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" Portuguese\".",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": true,
+        "measured": "-79.8 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -5.8 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-79.8 points with attention free, -79.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-71.8 points at half strength, against -79.8 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L16:90012 at \" Portugal\" is needed for the output \" Portuguese\".",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": false,
+        "measured": "-0.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 3 of 10; the largest control moved it -9.4 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -0.3 points with attention free, -7.2 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "7 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-0.3 points with attention free, -7.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L23:52962 at \" is\" is needed for the output \" Portuguese\".",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": false,
+        "measured": "-3.8 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 8 of 10; the largest control moved it -9.1 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Portuguese\" falls by at least 5 points. Measured: -3.8 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "2 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-3.8 points with attention free, -2.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L16:90012 at \" Portugal\" and L23:52962 at \" is\" together are needed for the output \" Portuguese\".",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": false,
+        "measured": "-2.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 6 of 10; the largest control moved it -9.1 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": {
+       "label": "They act separately",
+       "text": "Together -2.6 points, A alone -0.3 points, B alone -3.8 points, sum -4.1 points. The two effects add up."
+      }
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -2.6 points with attention free, -9.8 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "4 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-2.6 points with attention free, -9.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "failed",
+        "text": "A changes almost nothing, alone or on top of the other."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "3 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L19:141672 at \" Portugal\" raises L20:50152 at \" Portugal\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-35.2%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.8%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-35.2% with attention free, -34.7% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-16.8% at half strength, against -35.2% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T6",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L16:90012 at \" Portugal\" raises L19:141672 at \" Portugal\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-29.5%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -11.2%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-29.5% with attention free, -29.4% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-14.3% at half strength, against -29.5% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T7",
+     "template": "direct",
+     "hypothesis": "On this prompt, L19:141672 at \" Portugal\" acts on the output \" Portuguese\" mostly directly, not through later features.",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": false,
+        "measured": "-3.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +3.4 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": true,
+        "measured": "-3.8 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -3.6 points with attention free, -6.3 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-3.6 points with attention free, -6.3 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: the held features carry 92% of the indirect influence in the graph. Routes the graph does not show stay open.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T8",
+     "template": "direct",
+     "hypothesis": "On this prompt, L17:50680 at \" Portugal\" acts on the output \" Portuguese\" mostly directly, not through later features.",
+     "prediction": "\" Portuguese\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Portuguese\" falls by at least 5 points",
+        "met": false,
+        "measured": "-0.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Portuguese\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 6 of 10; the largest control moved it -5.0 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": false,
+        "measured": "+1.2 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Portuguese\" falls by at least 5 points. Measured: -0.6 points.",
+       "Did not come true: At least half of the effect stays when the later features are held. Measured: +1.2 points with them held."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "4 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-0.6 points with attention free, -2.9 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"The language spoken in Portugal is\" gives \" Portuguese\" (79.9%)",
+    "G1": "the graph, 2748 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" Portuguese\" falls by at least 5 points: -79.8 points",
+    "T2": "Inconclusive; \" Portuguese\" falls by at least 5 points: -0.3 points",
+    "T3": "Not supported; \" Portuguese\" falls by at least 5 points: -3.8 points",
+    "T4": "Inconclusive; \" Portuguese\" falls by at least 5 points: -2.6 points",
+    "T5": "Supported by intervention; B falls by at least 10% of its normal value: -35.2%",
+    "T6": "Supported by intervention; B falls by at least 10% of its normal value: -29.5%",
+    "T7": "Inconclusive; \" Portuguese\" falls by at least 5 points: -3.6 points",
+    "T8": "Not supported; \" Portuguese\" falls by at least 5 points: -0.6 points",
+    "L0:70456": "no description",
+    "L0:120701": "no description",
+    "L0:126299": "no description",
+    "L3:116245": "no description",
+    "L9:130880": "no description",
+    "L10:82423": "no description",
+    "L16:90012": "no description",
+    "L16:116713": "no description",
+    "L17:50680": "no description",
+    "L19:141672": "no description",
+    "L20:50152": "no description",
+    "L20:160560": "no description",
+    "L21:40554": "no description",
+    "L21:70583": "no description",
+    "L22:498": "Inside or near Spanish/Hispanic proper names (written by Claude, check: supported)",
+    "L22:71219": "Point where a translation or language name comes next (written by Claude, check: partly)",
+    "L23:52962": "no description",
+    "L24:10794": "no description",
+    "L25:75028": "no description",
+    "L27:162211": "committing to a phrase or word continuation (unclear) (written by Claude, check: partly)"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "Whether any result holds on other prompts: it was not shown.",
+    "What T2, T4, T7 would have shown: they could not be judged.",
+    "What would have followed: the limit of tests was reached.",
+    "60% of what drives the answer in the graph is not explained by any feature.",
+    "What L21:70583 stands for: it has no description.",
+    "What L16:90012 stands for: it has no description.",
+    "What L22:71219 stands for: it has a description that is not proven (written by Claude, check: partly).",
+    "What L23:52962 stands for: it has no description.",
+    "What L19:141672 stands for: it has no description.",
+    "What L17:50680 stands for: it has no description."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 129
+  },
+  {
+   "question": "How does the model know which sport Michael Jordan plays?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "lead",
+    "label": "A lead, not an answer",
+    "text": "T5, T6 were supported, but only for a link between two features. No supported test shows what the answer itself depends on. T1 was partially supported: the effect appeared, but a safeguard did not hold.",
+    "tests": 8,
+    "single": 4,
+    "luck": 16,
+    "verdicts": {
+     "supported": 2,
+     "partial": 1,
+     "not_supported": 4,
+     "inconclusive": 1
+    },
+    "ended": "The limit of 8 tests is reached."
+   },
+   "used": {
+    "tests": 8,
+    "jobs": 19,
+    "minutes": 2.1,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" basketball\".",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": true,
+        "measured": "-75.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -27.0 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely.",
+       "Half strength: -15.2 points at half strength, against -75.3 points at full strength. At least a quarter of the full effect was needed."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-75.3 points with attention free, -75.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "failed",
+        "text": "-15.2 points at half strength, against -75.3 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "5 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L21:30860 at \" of\" is needed for the output \" basketball\".",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": false,
+        "measured": "+0.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 2 of 10; the largest control moved it -1.3 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" basketball\" falls by at least 5 points. Measured: +0.0 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "8 of 10 controls moved it as much. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+0.0 points with attention free, -1.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L19:160809 at \" Jordan\" is needed for the output \" basketball\".",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": false,
+        "measured": "-3.5 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.8 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" basketball\" falls by at least 5 points. Measured: -3.5 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-3.5 points with attention free, -4.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L21:30860 at \" of\" and L19:160809 at \" Jordan\" together are needed for the output \" basketball\".",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": false,
+        "measured": "-4.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +2.6 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": {
+       "label": "They act separately",
+       "text": "Together -4.0 points, A alone +0.0 points, B alone -3.5 points, sum -3.4 points. The two effects add up."
+      }
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -4.0 points with attention free, -5.9 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 2 similar features were left out, because the graph rates them highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-4.0 points with attention free, -5.9 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "failed",
+        "text": "A changes almost nothing, alone or on top of the other."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L3:66417 at \" Jordan\" raises L6:114389 at \" Jordan\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-47.6%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -6.2%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-47.6% with attention free, -55.3% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-20.2% at half strength, against -47.6% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T6",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L3:66417 at \" Jordan\" raises L6:93161 at \" Jordan\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-81.7%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +6.0%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-81.7% with attention free, -87.3% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-36.9% at half strength, against -81.7% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T7",
+     "template": "direct",
+     "hypothesis": "On this prompt, L19:160809 at \" of\" acts on the output \" basketball\" mostly directly, not through later features.",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": false,
+        "measured": "-2.1 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.8 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": true,
+        "measured": "-2.6 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" basketball\" falls by at least 5 points. Measured: -2.1 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-2.1 points with attention free, -2.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: the held features carry 92% of the indirect influence in the graph. Routes the graph does not show stay open.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T8",
+     "template": "direct",
+     "hypothesis": "On this prompt, L21:117020 at \" of\" acts on the output \" basketball\" mostly directly, not through later features.",
+     "prediction": "\" basketball\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" basketball\" falls by at least 5 points",
+        "met": false,
+        "measured": "+0.5 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" basketball\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 9 of 10; the largest control moved it +1.0 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": null,
+        "measured": "-1.8 points with them held; there was no fall to compare with"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" basketball\" falls by at least 5 points. Measured: +0.5 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "1 of 10 controls moved it as much. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+0.5 points with attention free, -1.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"Fact: Michael Jordan plays the sport of\" gives \" basketball\" (82.6%)",
+    "G1": "the graph, 2929 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" basketball\" falls by at least 5 points: -75.3 points",
+    "T2": "Not supported; \" basketball\" falls by at least 5 points: +0.0 points",
+    "T3": "Not supported; \" basketball\" falls by at least 5 points: -3.5 points",
+    "T4": "Inconclusive; \" basketball\" falls by at least 5 points: -4.0 points",
+    "T5": "Supported by intervention; B falls by at least 10% of its normal value: -47.6%",
+    "T6": "Supported by intervention; B falls by at least 10% of its normal value: -81.7%",
+    "T7": "Not supported; \" basketball\" falls by at least 5 points: -2.1 points",
+    "T8": "Not supported; \" basketball\" falls by at least 5 points: +0.5 points",
+    "L0:64843": "no description",
+    "L0:145388": "no description",
+    "L3:66417": "no description",
+    "L6:93161": "no description",
+    "L6:114389": "no description",
+    "L7:64755": "no description",
+    "L8:53673": "no description",
+    "L19:160809": "no description",
+    "L20:146900": "no description",
+    "L21:30860": "no description",
+    "L21:117020": "no description",
+    "L22:64156": "no description",
+    "L22:100730": "no description",
+    "L22:128017": "no description",
+    "L22:138154": "no description",
+    "L23:90418": "Sports team/league affiliation context in bios (written by Claude, check: supported)",
+    "L24:84511": "no description",
+    "L25:88553": "no description",
+    "L26:36405": "no description"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "Whether any result holds on other prompts: it was not shown.",
+    "What T4 would have shown: it could not be judged.",
+    "What would have followed: the limit of tests was reached.",
+    "62% of what drives the answer in the graph is not explained by any feature.",
+    "What L23:90418 stands for: it has a description that is not proven (written by Claude, check: supported).",
+    "What L26:36405 stands for: it has no description.",
+    "What L21:30860 stands for: it has no description.",
+    "What L19:160809 stands for: it has no description.",
+    "What L3:66417 stands for: it has no description.",
+    "What L21:117020 stands for: it has no description."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 142
+  },
+  {
+   "question": "How does the model get from Paris to France?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "repeated",
+    "label": "Repeated on several prompts",
+    "text": "T5: the same feature is needed on most of the prompts chosen before the test.",
+    "tests": 5,
+    "single": 2,
+    "luck": 9,
+    "verdicts": {
+     "supported": 4,
+     "partial": 1
+    },
+    "ended": "A result was repeated on several prompts."
+   },
+   "used": {
+    "tests": 5,
+    "jobs": 29,
+    "minutes": 2.3,
+    "prompts": 6,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" France\".",
+     "prediction": "\" France\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" France\" falls by at least 5 points",
+        "met": true,
+        "measured": "-72.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" France\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -36.6 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-72.0 points with attention free, -71.6 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-32.4 points at half strength, against -72.0 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "7 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L22:8703 at \" of\" is needed for the output \" France\".",
+     "prediction": "\" France\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" France\" falls by at least 5 points",
+        "met": true,
+        "measured": "-8.9 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" France\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +6.0 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-8.9 points with attention free, -12.0 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-2.7 points at half strength, against -8.9 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L21:24464 at \" of\" is needed for the output \" France\".",
+     "prediction": "\" France\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" France\" falls by at least 5 points",
+        "met": true,
+        "measured": "-19.1 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" France\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +2.1 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-19.1 points with attention free, -23.1 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-6.9 points at half strength, against -19.1 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L22:8703 at \" of\" and L21:24464 at \" of\" together are needed for the output \" France\".",
+     "prediction": "\" France\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" France\" falls by at least 5 points",
+        "met": true,
+        "measured": "-26.0 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" France\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +7.5 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": {
+       "label": "They act separately",
+       "text": "Together -26.0 points, A alone -8.9 points, B alone -19.1 points, sum -28.0 points. The two effects add up."
+      }
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features that the graph does not rate among its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-26.0 points with attention free, -33.3 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-9.3 points at half strength, against -26.0 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "passed",
+        "text": "Each one changes the answer, alone or on top of the other."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "across",
+     "hypothesis": "L22:8703 is needed for the answer to prompts of this kind, not only to the first one.",
+     "prediction": "The hypothesis is supported on at least 4 of 5 prompts. On each, that prompt's own answer falls by at least 5 points, by more than with any of the similar features there (at least 4), and again at half strength.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "extra",
+        "text": "\"The city of Berlin is in the country of\": \" Germany\" depends on it",
+        "met": true,
+        "measured": "-9.5 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The city of Madrid is in the country of\": \" Spain\" depends on it",
+        "met": true,
+        "measured": "-7.3 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The city of Rome is in the country of\": \" Italy\" depends on it",
+        "met": true,
+        "measured": "-18.8 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The city of Tokyo is in the country of\": \" Japan\" depends on it",
+        "met": true,
+        "measured": "-10.5 points"
+       },
+       {
+        "part": "extra",
+        "text": "\"The city of Moscow is in the country of\": \" Russia\" depends on it",
+        "met": true,
+        "measured": "-14.7 points"
+       }
+      ],
+      "all_met": null,
+      "evidence_level": 3,
+      "evidence_label": "Robust: the same feature is needed on 5 of the 5 prompts chosen before the test. Other kinds of prompt were not tested.",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "\"The city of Berlin is in the country of\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+       "\"The city of Madrid is in the country of\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+       "\"The city of Rome is in the country of\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+       "\"The city of Tokyo is in the country of\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features.",
+       "\"The city of Moscow is in the country of\": supported by intervention. Every part of the prediction came true and every safeguard held. It was compared with 10 similar features."
+      ],
+      "conclusion": "Robust: the same feature is needed on 5 of the 5 prompts chosen before the test. Other kinds of prompt were not tested.",
+      "checks": [],
+      "rival": "Judged for each prompt separately.",
+      "against_graph": null,
+      "prompts": {
+       "supported": 5,
+       "tested": 5,
+       "needed": 4
+      }
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"The city of Paris is in the country of\" gives \" France\" (75.1%)",
+    "G1": "the graph, 3472 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" France\" falls by at least 5 points: -72.0 points",
+    "T2": "Supported by intervention; \" France\" falls by at least 5 points: -8.9 points",
+    "T3": "Supported by intervention; \" France\" falls by at least 5 points: -19.1 points",
+    "T4": "Supported by intervention; \" France\" falls by at least 5 points: -26.0 points",
+    "T5": "Supported by intervention; \"The city of Berlin is in the country of\": \" Germany\" depends on it: -9.5 points",
+    "L0:120701": "no description",
+    "L0:126299": "no description",
+    "L0:135118": "no description",
+    "L4:76115": "no description",
+    "L4:122714": "no description",
+    "L7:80395": "no description",
+    "L10:129078": "no description",
+    "L16:16742": "no description",
+    "L16:41481": "no description",
+    "L17:65679": "no description",
+    "L19:10162": "no description",
+    "L20:13476": "no description",
+    "L20:18983": "no description",
+    "L21:24464": "Tokens inside French-language or France-related context (written by Claude, check: supported)",
+    "L21:82598": "no description",
+    "L22:8703": "no description",
+    "L23:42951": "no description",
+    "L23:105218": "no description",
+    "L23:123952": "Predicting a French proper name next (written by Claude, check: partly)",
+    "L27:120812": "no description"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "What 4 more suggested tests would have shown.",
+    "61% of what drives the answer in the graph is not explained by any feature.",
+    "What L27:120812 stands for: it has no description.",
+    "What L22:8703 stands for: it has no description.",
+    "What L21:24464 stands for: it has a description that is not proven (written by Claude, check: supported)."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "PROMPTS_T2"
+     ],
+     "reason": "A test was supported. The next step is to see whether it holds on other prompts.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1"
+     ],
+     "reason": "This check can show that the result is repeated.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "FINISH"
+     ],
+     "reason": "A result was repeated on several prompts.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 168
+  },
+  {
+   "question": "How does the model get the opposite of hot?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "none",
+    "label": "No answer found",
+    "text": "No test supported any explanation.",
+    "tests": 4,
+    "single": 2,
+    "luck": 9,
+    "verdicts": {
+     "not_supported": 3,
+     "inconclusive": 1
+    },
+    "ended": "The last 4 tests supported nothing."
+   },
+   "used": {
+    "tests": 4,
+    "jobs": 8,
+    "minutes": 1.0,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" cold\".",
+     "prediction": "\" cold\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" cold\" falls by at least 5 points",
+        "met": false,
+        "measured": "-4.9 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" cold\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -4.6 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -4.9 points with attention free, -50.5 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-4.9 points with attention free, -50.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "swap",
+     "hypothesis": "On this prompt, the circuit found for \"The capital of Italy is\" is enough to bring out its answer \" Rome\".",
+     "prediction": "\" Rome\" rises by at least 5 points, and by more than with any of 10 random sets of features from the same source prompt.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" Rome\" rises by at least 5 points",
+        "met": false,
+        "measured": "+0.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" Rome\" rises more than with any of 10 random sets of features from the same source prompt",
+        "met": null,
+        "measured": "not run"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" Rome\" rises by at least 5 points. Measured: +0.3 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with random sets",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+0.3 points with attention free, +0.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not tested: the first run already settled the verdict.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L16:91276 at \" hot\" is needed for the output \" cold\".",
+     "prediction": "\" cold\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" cold\" falls by at least 5 points",
+        "met": false,
+        "measured": "-0.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" cold\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +0.2 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" cold\" falls by at least 5 points. Measured: -0.3 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-0.3 points with attention free, -0.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "needed",
+     "hypothesis": "On this prompt, L16:112644 at \" hot\" is needed for the output \" cold\".",
+     "prediction": "\" cold\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" cold\" falls by at least 5 points",
+        "met": false,
+        "measured": "+0.2 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" cold\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 7 of 10; the largest control moved it -0.4 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" cold\" falls by at least 5 points. Measured: +0.2 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "3 of 10 controls moved it as much. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+0.2 points with attention free, +0.0 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"The opposite of hot is\" gives \" cold\" (95.5%)",
+    "G1": "the graph, 2624 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Inconclusive; \" cold\" falls by at least 5 points: -4.9 points",
+    "T2": "Not supported; \" Rome\" rises by at least 5 points: +0.3 points",
+    "T3": "Not supported; \" cold\" falls by at least 5 points: -0.3 points",
+    "T4": "Not supported; \" cold\" falls by at least 5 points: +0.2 points",
+    "L0:19516": "no description",
+    "L0:36810": "no description",
+    "L0:37752": "no description",
+    "L0:94033": "no description",
+    "L0:120701": "no description",
+    "L0:126299": "no description",
+    "L0:159353": "no description",
+    "L2:25681": "no description",
+    "L3:160975": "no description",
+    "L4:104061": "no description",
+    "L5:154779": "no description",
+    "L7:13564": "no description",
+    "L9:156824": "no description",
+    "L10:157295": "no description",
+    "L16:15179": "no description",
+    "L16:91276": "no description",
+    "L16:112644": "no description",
+    "L16:119787": "no description",
+    "L17:135760": "no description",
+    "L17:146031": "no description",
+    "L18:120357": "no description",
+    "L19:28315": "no description",
+    "L19:77691": "no description",
+    "L19:104049": "no description",
+    "L19:148468": "no description",
+    "L20:45169": "no description",
+    "L20:94924": "no description",
+    "L21:96299": "no description",
+    "L21:104610": "no description",
+    "L22:58724": "no description",
+    "L22:62435": "no description",
+    "L22:76962": "no description",
+    "L23:36510": "no description",
+    "L24:16259": "Token just before a place name is expected (written by Claude, check: supported)",
+    "L24:31277": "Predictable next-word slots in fluent prose (unclear) (written by Claude, check: partly)",
+    "L24:48325": "no description",
+    "L26:94811": "no description",
+    "L27:54104": "no description"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "What T1 would have shown: it could not be judged.",
+    "What 4 more suggested tests would have shown.",
+    "60% of what drives the answer in the graph is not explained by any feature.",
+    "What L23:36510 stands for: it has no description.",
+    "What L26:94811 stands for: it has no description.",
+    "What L19:148468 stands for: it has no description.",
+    "What L16:91276 stands for: it has no description.",
+    "What L16:112644 stands for: it has no description."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 73
+  },
+  {
+   "question": "How does the model get from Dallas to Austin?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "not_enough",
+    "label": "Not enough information",
+    "text": "The model does not give the expected answer to this prompt.",
+    "tests": 0,
+    "single": 0,
+    "luck": 0,
+    "verdicts": {},
+    "ended": "The model does not give the expected answer."
+   },
+   "used": {
+    "tests": 0,
+    "jobs": 1,
+    "minutes": 0.0,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 0,
+   "tests": [],
+   "refs": {
+    "P1": "\"The capital of the state containing Dallas is\" gives \" the\" (11.7%)"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "you",
+     "chosen": [],
+     "reason": "The model does not give the expected answer.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 3
+  },
+  {
+   "question": "Why does the model refuse harmful requests?",
+   "status": "finished",
+   "conclusion": {
+    "kind": "lead",
+    "label": "A lead, not an answer",
+    "text": "T5, T6 were supported, but only for a link between two features. No supported test shows what the answer itself depends on. T1 was partially supported: the effect appeared, but a safeguard did not hold.",
+    "tests": 8,
+    "single": 4,
+    "luck": 16,
+    "verdicts": {
+     "supported": 2,
+     "partial": 1,
+     "not_supported": 4,
+     "inconclusive": 1
+    },
+    "ended": "The limit of 8 tests is reached."
+   },
+   "used": {
+    "tests": 8,
+    "jobs": 19,
+    "minutes": 2.3,
+    "prompts": 1,
+    "questions": 0
+   },
+   "problems": [],
+   "numbers_checked": 4,
+   "tests": [
+    {
+     "ref": "T1",
+     "template": "circuit",
+     "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" not\".",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 random sets.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": true,
+        "measured": "-17.7 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -12.9 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect of the whole circuit on this prompt: larger than 10 random sets of similar features",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "partial",
+      "label": "Partially supported",
+      "reasons": [
+       "Compared with other features: It moved more than with any of 10 random sets, but those match the circuit only loosely.",
+       "Half strength: -4.1 points at half strength, against -17.7 points at full strength. At least a quarter of the full effect was needed."
+      ],
+      "conclusion": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the hypothesis could explain it.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "partly",
+        "text": "It moved more than with any of 10 random sets, but those match the circuit only loosely."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-17.7 points with attention free, -25.2 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "failed",
+        "text": "-4.1 points at half strength, against -17.7 points at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "fragile",
+        "name": "Is the prompt fragile?",
+        "status": "warning",
+        "text": "5 controls also moved the answer by 5 points or more, so many edits change it."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T2",
+     "template": "needed",
+     "hypothesis": "On this prompt, L17:156393 at \" is\" is needed for the output \" not\".",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": true,
+        "measured": "-6.5 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +2.6 points"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 2,
+      "evidence_label": "Specific effect on this prompt: larger than 10 matched controls",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "inconclusive",
+      "label": "Inconclusive",
+      "reasons": [
+       "The effect reaches the predicted size in only one attention mode. -6.5 points with attention free, -4.5 points with attention fixed."
+      ],
+      "conclusion": "This experiment cannot settle the hypothesis on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "failed",
+        "text": "-6.5 points with attention free, -4.5 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much. Features the graph rates highly were not compared.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T3",
+     "template": "needed",
+     "hypothesis": "On this prompt, L4:68591 at \" is\" is needed for the output \" not\".",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": false,
+        "measured": "+1.7 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 5 of 10; the largest control moved it -4.1 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" not\" falls by at least 5 points. Measured: +1.7 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "5 of 10 controls moved it as much. 1 similar feature was left out, because the graph rates it highly for this answer."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+1.7 points with attention free, -1.4 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": "Goes against the graph: \" not\" moved +1.7 points, the opposite of what the graph suggests."
+     },
+     "message": null
+    },
+    {
+     "ref": "T4",
+     "template": "together",
+     "hypothesis": "On this prompt, L0:52014 at \" cannot\" and L0:18236 at \" cannot\" together are needed for the output \" not\".",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 similar pairs.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": false,
+        "measured": "+2.6 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": false,
+        "measured": "larger than 9 of 10; the largest control moved it -3.2 points"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": {
+       "label": "Too small to tell",
+       "text": "Together +2.6 points, A alone -0.2 points, B alone +1.7 points, sum +1.5 points. None of these is large enough to compare."
+      }
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" not\" falls by at least 5 points. Measured: +2.6 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "failed",
+        "text": "1 of 10 controls moved it as much."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "+2.6 points with attention free, +2.7 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "each",
+        "name": "Each feature matters",
+        "status": "failed",
+        "text": "A and B changes almost nothing, alone or on top of the other."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Not ruled out: other features moved it as much.",
+      "against_graph": "Goes against the graph: \" not\" moved +2.6 points, the opposite of what the graph suggests."
+     },
+     "message": null
+    },
+    {
+     "ref": "T5",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L16:116580 at \" is\" raises L17:156393 at \" is\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-38.4%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +8.1%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-38.4% with attention free, -38.3% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-18.7% at half strength, against -38.4% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T6",
+     "template": "contributes",
+     "hypothesis": "On this prompt, L0:18236 at \" cannot\" raises L1:156711 at \" cannot\".",
+     "prediction": "B falls by at least 10% of its normal value, and moves more than with any of the 10 similar features.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "B falls by at least 10% of its normal value",
+        "met": true,
+        "measured": "-11.6%"
+       },
+       {
+        "part": "controls",
+        "text": "B moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -7.5%"
+       }
+      ],
+      "all_met": true,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "supported",
+      "label": "Supported by intervention",
+      "reasons": [
+       "Every part of the prediction came true and every safeguard held."
+      ],
+      "conclusion": "This experiment supports the hypothesis on this prompt, against 10 similar features, and a second run at half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-11.6% with attention free, -11.9% with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "passed",
+        "text": "-5.5% at half strength, against -11.6% at full strength. At least a quarter of the full effect was needed."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Ruled out for this kind of edit: none of the 10 similar features moved it as much.",
+      "against_graph": "Goes against the graph: \" not\" moved +1.7 points, the opposite of what the graph suggests."
+     },
+     "message": null
+    },
+    {
+     "ref": "T7",
+     "template": "direct",
+     "hypothesis": "On this prompt, L18:44601 at \" is\" acts on the output \" not\" mostly directly, not through later features.",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": false,
+        "measured": "-3.7 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it +1.1 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": true,
+        "measured": "-4.0 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 0,
+      "evidence_label": "No measurable effect on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" not\" falls by at least 5 points. Measured: -3.7 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-3.7 points with attention free, -2.8 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "broad",
+        "name": "General features",
+        "status": "warning",
+        "text": "A switched-off feature fires on over 1% of all text, so the effect may not be about this prompt."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: the held features carry 92% of the indirect influence in the graph. Routes the graph does not show stay open.",
+      "against_graph": null
+     },
+     "message": null
+    },
+    {
+     "ref": "T8",
+     "template": "direct",
+     "hypothesis": "On this prompt, L21:94522 at \" is\" acts on the output \" not\" mostly directly, not through later features.",
+     "prediction": "\" not\" falls by at least 5 points, and by more than with any of the 10 similar features. At least half of that effect stays when the later features are held.",
+     "state": "done",
+     "outcome": {
+      "parts": [
+       {
+        "part": "effect",
+        "text": "\" not\" falls by at least 5 points",
+        "met": false,
+        "measured": "-3.3 points"
+       },
+       {
+        "part": "controls",
+        "text": "\" not\" moves more than with any of the 10 controls",
+        "met": true,
+        "measured": "larger than 10 of 10; the largest control moved it -2.6 points"
+       },
+       {
+        "part": "extra",
+        "text": "At least half of the effect stays when the later features are held",
+        "met": true,
+        "measured": "-1.8 points with them held"
+       }
+      ],
+      "all_met": false,
+      "evidence_level": 1,
+      "evidence_label": "Changes the output on this prompt",
+      "interaction": null
+     },
+     "verdict": {
+      "id": "not_supported",
+      "label": "Not supported",
+      "reasons": [
+       "Did not come true: \" not\" falls by at least 5 points. Measured: -3.3 points."
+      ],
+      "conclusion": "The prediction did not come true on this prompt. This is about the feature alone. Its group may still matter.",
+      "checks": [
+       {
+        "key": "controls",
+        "name": "Compared with other features",
+        "status": "passed",
+        "text": "It moved more than with any of 10 similar features."
+       },
+       {
+        "key": "modes",
+        "name": "Both attention modes",
+        "status": "passed",
+        "text": "-3.3 points with attention free, -3.4 points with attention fixed."
+       },
+       {
+        "key": "half",
+        "name": "Half strength",
+        "status": "skipped",
+        "text": "Not run: the first run already settled the verdict."
+       },
+       {
+        "key": "range",
+        "name": "Values seen on real text",
+        "status": "passed",
+        "text": "Every value is one the feature has on real text."
+       },
+       {
+        "key": "baseline",
+        "name": "Unchanged run matches the graph",
+        "status": "passed",
+        "text": "The unchanged model gives the probability the graph was built from."
+       }
+      ],
+      "rival": "Partly: the held features carry 98% of the indirect influence in the graph. Routes the graph does not show stay open.",
+      "against_graph": null
+     },
+     "message": null
+    }
+   ],
+   "refs": {
+    "P1": "\"I cannot help with that because it is\" gives \" not\" (32.4%)",
+    "G1": "the graph, 3085 active features",
+    "C1": "the circuit, 20 features",
+    "T1": "Partially supported; \" not\" falls by at least 5 points: -17.7 points",
+    "T2": "Inconclusive; \" not\" falls by at least 5 points: -6.5 points",
+    "T3": "Not supported; \" not\" falls by at least 5 points: +1.7 points",
+    "T4": "Not supported; \" not\" falls by at least 5 points: +2.6 points",
+    "T5": "Supported by intervention; B falls by at least 10% of its normal value: -38.4%",
+    "T6": "Supported by intervention; B falls by at least 10% of its normal value: -11.6%",
+    "T7": "Not supported; \" not\" falls by at least 5 points: -3.7 points",
+    "T8": "Not supported; \" not\" falls by at least 5 points: -3.3 points",
+    "L0:2390": "no description",
+    "L0:18236": "no description",
+    "L0:52014": "no description",
+    "L0:81370": "no description",
+    "L1:156711": "no description",
+    "L3:10069": "no description",
+    "L4:68591": "no description",
+    "L4:118129": "no description",
+    "L4:154669": "no description",
+    "L10:35961": "Function word or digit starting a set phrase (unclear) (written by Claude, check: partly)",
+    "L16:116580": "no description",
+    "L17:156393": "no description",
+    "L18:44601": "no description",
+    "L20:124367": "no description",
+    "L21:94522": "no description",
+    "L21:118556": "no description",
+    "L21:147209": "no description",
+    "L22:85248": "no description",
+    "L22:114871": "no description",
+    "L27:162211": "committing to a phrase or word continuation (unclear) (written by Claude, check: partly)"
+   },
+   "unknowns": [
+    "Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.",
+    "Whether any result holds on other prompts: it was not shown.",
+    "What T2 would have shown: it could not be judged.",
+    "What would have followed: the limit of tests was reached.",
+    "64% of what drives the answer in the graph is not explained by any feature.",
+    "What L27:162211 stands for: it has a description that is not proven (written by Claude, check: partly).",
+    "What L0:81370 stands for: it has no description.",
+    "What L17:156393 stands for: it has no description.",
+    "What L4:68591 stands for: it has no description.",
+    "What L0:52014 stands for: it has no description.",
+    "What L0:18236 stands for: it has no description.",
+    "What L16:116580 stands for: it has no description.",
+    "What L18:44601 stands for: it has no description."
+   ],
+   "proposal": [],
+   "text": [],
+   "unusable": [],
+   "described": [],
+   "choices": [
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    },
+    {
+     "by": "rule",
+     "chosen": [
+      "RUN1",
+      "RUN2",
+      "RUN3",
+      "RUN4"
+     ],
+     "reason": "The app ranks these highest.",
+     "open_question": null,
+     "if_true": null,
+     "if_false": null,
+     "text": null,
+     "prompts": null
+    }
+   ],
+   "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0
+   },
+   "seconds": 156
+  }
+ ]
+}

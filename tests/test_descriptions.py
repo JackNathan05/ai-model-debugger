@@ -337,3 +337,14 @@ def test_api_errors(tmp_path):
     api.post(f"{BASE}/firings")
     worker.lost = True
     assert "restarted" in api.get(f"{BASE}/firings").json()["error"]["message"]
+
+
+def test_a_description_added_through_another_store_is_seen_at_once(store):
+    """The API keeps several stores of one dictionary: the page that adds a description, the planner and the reports."""
+    other = DictionaryStore(store.dir)
+    assert (other.label(24, 7) or {}).get("label") != "new one"
+    added = store.append_label({"layer": 24, "feature": 7, "label": "new one", "explanation": "", "source": "human"})
+    assert other.label(24, 7)["label"] == "new one"
+    other.append_review({"label_id": added["id"], "layer": 24, "feature": 7, "verdict": "rejected"})
+    assert [d["id"] for d in store.descriptions(24, 7)].count(added["id"]) == 1
+    assert (store.label(24, 7) or {}).get("id") != added["id"]

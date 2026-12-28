@@ -128,7 +128,7 @@ function StartForm({ consent, busy, start }: {
       <fieldset className="investigation-choice">
         <legend className="small"><strong>Who chooses the tests?</strong></legend>
         <label><input type="radio" name="chooser" checked={!claude} onChange={() => setClaude(false)} disabled={busy} /> The app's ranking. Nothing is sent anywhere. You fill in the prompt yourself.</label>
-        <label><input type="radio" name="chooser" checked={claude} onChange={() => setClaude(true)} disabled={busy} /> Claude. It also proposes the prompt and explains the result.</label>
+        <label><input type="radio" name="chooser" checked={claude} onChange={() => setClaude(true)} disabled={busy} /> Claude. It also proposes the prompt and explains the result. In a check with 8 questions it did not find more answers than the app's ranking.</label>
       </fieldset>
       {claude && (
         <div className="small investigation-choice">
