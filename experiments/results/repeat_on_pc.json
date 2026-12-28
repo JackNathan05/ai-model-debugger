@@ -1,0 +1,152 @@
+{
+ "what": "ADR-012 check 4: an investigation made on a rented NVIDIA L4, opened from a project file and repeated on an RTX 2060",
+ "date": "2026-12-27",
+ "question": "How does the model know the capital of Italy?",
+ "prompt": "The capital of Italy is",
+ "limit": 0.0001,
+ "setup_differences": [
+  {
+   "what": "Model version",
+   "then": "c1899de289a04d12100db370d81485cdf75e47ca",
+   "now": "c1899de289a04d12100db370d81485cdf75e47ca",
+   "same": true
+  },
+  {
+   "what": "Features version",
+   "then": "f28e5268fa1f3f685e028a8ba64a553e862dc7c3",
+   "now": "f28e5268fa1f3f685e028a8ba64a553e862dc7c3",
+   "same": true
+  },
+  {
+   "what": "GPU",
+   "then": "NVIDIA L4",
+   "now": "NVIDIA GeForce RTX 2060",
+   "same": false
+  },
+  {
+   "what": "python",
+   "then": "3.11.18",
+   "now": "3.11.9",
+   "same": false
+  },
+  {
+   "what": "torch",
+   "then": "2.14.1+cu126",
+   "now": "2.14.1+cu126",
+   "same": true
+  },
+  {
+   "what": "cuda",
+   "then": "12.6",
+   "now": "12.6",
+   "same": true
+  },
+  {
+   "what": "transformers",
+   "then": "5.27.1",
+   "now": "5.27.1",
+   "same": true
+  },
+  {
+   "what": "transformer lens",
+   "then": "3.9.0",
+   "now": "3.9.0",
+   "same": true
+  },
+  {
+   "what": "circuit tracer",
+   "then": "0.5.5",
+   "now": "0.5.5",
+   "same": true
+  }
+ ],
+ "conclusion": "Repeated on several prompts",
+ "minutes_of_gpu": {
+  "L4": 2.8,
+  "RTX 2060": 20.4
+ },
+ "largest_difference": 3.159046173095703e-06,
+ "tests": [
+  {
+   "id": "T1",
+   "hypothesis": "On this prompt, the circuit of 20 features found in this graph is needed for the output \" Rome\".",
+   "before": "Partially supported; \" Rome\" falls by at least 5 points: -86.0 points",
+   "now": "Partially supported; \" Rome\" falls by at least 5 points: -86.0 points",
+   "same": true,
+   "max_diff": 8.493661880493164e-07,
+   "numbers": true
+  },
+  {
+   "id": "T2",
+   "hypothesis": "On this prompt, L21:96299 at \" is\" is needed for the output \" Rome\".",
+   "before": "Not supported; \" Rome\" falls by at least 5 points: -2.2 points",
+   "now": "Not supported; \" Rome\" falls by at least 5 points: -2.2 points",
+   "same": true,
+   "max_diff": 7.152557373046875e-07,
+   "numbers": true
+  },
+  {
+   "id": "T3",
+   "hypothesis": "On this prompt, L16:119787 at \" Italy\" is needed for the output \" Rome\".",
+   "before": "Not supported; \" Rome\" falls by at least 5 points: +0.7 points",
+   "now": "Not supported; \" Rome\" falls by at least 5 points: +0.7 points",
+   "same": true,
+   "max_diff": 2.980232238769531e-07,
+   "numbers": true
+  },
+  {
+   "id": "T4",
+   "hypothesis": "On this prompt, L21:96299 at \" is\" and L22:62435 at \" is\" together are needed for the output \" Rome\".",
+   "before": "Partially supported; \" Rome\" falls by at least 5 points: -10.9 points",
+   "now": "Partially supported; \" Rome\" falls by at least 5 points: -10.9 points",
+   "same": true,
+   "max_diff": 8.940696716308594e-07,
+   "numbers": true
+  },
+  {
+   "id": "T5",
+   "hypothesis": "On this prompt, L16:119787 at \" Italy\" raises L17:135760 at \" Italy\".",
+   "before": "Supported by intervention; B falls by at least 10% of its normal value: -60.2%",
+   "now": "Supported by intervention; B falls by at least 10% of its normal value: -60.2%",
+   "same": true,
+   "max_diff": 2.980232238769531e-07,
+   "numbers": true
+  },
+  {
+   "id": "T6",
+   "hypothesis": "On this prompt, L21:96299 at \" is\" raises L22:58724 at \" is\".",
+   "before": "Supported by intervention; B falls by at least 10% of its normal value: -41.1%",
+   "now": "Supported by intervention; B falls by at least 10% of its normal value: -41.1%",
+   "same": true,
+   "max_diff": 7.152557373046875e-07,
+   "numbers": true
+  },
+  {
+   "id": "T7",
+   "hypothesis": "On this prompt, L22:62435 at \" is\" acts on the output \" Rome\" mostly directly, not through later features.",
+   "before": "Supported by intervention; \" Rome\" falls by at least 5 points: -8.6 points",
+   "now": "Supported by intervention; \" Rome\" falls by at least 5 points: -8.6 points",
+   "same": true,
+   "max_diff": 7.748603820800781e-07,
+   "numbers": true
+  },
+  {
+   "id": "T8",
+   "hypothesis": "On this prompt, L22:76962 at \" is\" acts on the output \" Rome\" mostly directly, not through later features.",
+   "before": "Not supported; \" Rome\" falls by at least 5 points: -1.3 points",
+   "now": "Not supported; \" Rome\" falls by at least 5 points: -1.3 points",
+   "same": true,
+   "max_diff": 9.5367431640625e-07,
+   "numbers": true
+  },
+  {
+   "id": "T9",
+   "hypothesis": "L22:62435 is needed for the answer to prompts of this kind, not only to the first one.",
+   "before": "Supported by intervention; \"The capital of Spain is\": \" Madrid\" depends on it: -8.7 points",
+   "now": "Supported by intervention; \"The capital of Spain is\": \" Madrid\" depends on it: -8.7 points",
+   "same": true,
+   "max_diff": 3.159046173095703e-06,
+   "numbers": true
+  }
+ ]
+}

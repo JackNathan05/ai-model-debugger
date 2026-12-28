@@ -28,7 +28,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.3 Automated experiment generation | ✅ | ✅ | [ADR-009](ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md) accepted and built 2026-12-26: suggestions from a graph, review, approval, locked predictions, results, tally, report. Suggestions checked on four real graphs. "A affects B" and "direct or not" each run once on the real model: one came true, one did not |
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted, built and checked with 36 more experiments: luck fell to 1.9%. The swap comparison is still weak |
 | | 2.5 Automated research agent | ✅ | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU: a stop, a restart, and 8 investigations each with the app's ranking and with Claude. Claude did not answer more, so the ranking stays the default. Running unattended is built, and ran 3 times on the real model without a question |
-| | 2.6 Research workspace & reporting | 🟨 | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. 4 of 5 checks passed. **Open:** repeat one investigation from the rented GPU on the PC |
+| | 2.6 Research workspace & reporting | ✅ | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. All 5 checks passed. An investigation from the rented L4, repeated on the RTX 2060, gave the same 9 verdicts and numbers within 0.0000032 |
 | | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
 | | 3.2 Automated feature discovery | ⬜ | ⬜ | |
@@ -863,7 +863,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] The present database opens in the new version and every report has the same numbers
 - [x] A project is saved, opened in an empty installation and saved again, all equal
 - [x] At least 20 harmful files refused, nothing left behind _(37)_
-- [ ] One investigation made on the rented GPU is repeated on the PC _(needs about 3.5 GB of free memory)_
+- [x] One investigation made on the rented GPU is repeated on the PC _(9 of 9 tests the same)_
 - [x] No key, computer name or folder path in a project file
 
 ### 🚦 Decision Gate 2.6: Research Data and Collaboration

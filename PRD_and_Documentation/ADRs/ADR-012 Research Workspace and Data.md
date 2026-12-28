@@ -14,7 +14,7 @@
 - Someone else can open that file, read everything, and repeat the tests on their own GPU. The app then says which results came out the same.
 - Results never change once saved. The app never deletes anything by itself, and shows what takes up space.
 - Notes are yours: marked as notes, never counted as evidence, never sent to Claude.
-- All 6 steps of the build order are built. One of the five checks is still open: repeating an investigation from the rented GPU on the PC. See "What is built" near the end.
+- All 6 steps of the build order are built, and all five checks passed. See "What is built" near the end.
 
 ## Problem
 
@@ -224,8 +224,10 @@ Projects, search, notes, comparing, the project report, project files, setup fil
 | The present database opens in the new version, reports unchanged | **Passed.** 58 experiments, 741 jobs, 253 reports. No number changed. What did change: a new "Settings" column, a caption for the new picture, and the GPU instead of the computer's name |
 | Saved, opened in an empty installation, saved again | **Passed.** The 3 investigations from the rented GPU (4.1 MB), and all 58 experiments (17.6 MB): results and reports are equal |
 | At least 20 harmful files refused | **Passed.** 37 harmful files, and files that are too large. Nothing is left behind |
-| One investigation from the rented GPU repeated on the PC | **Not done yet.** The PC had 1.0 GB of memory free; the run needs about 3.5 GB |
+| One investigation from the rented GPU repeated on the PC | **Passed.** All 9 tests exist on the PC too and give the same verdict. The largest difference in probability is 0.0000032, on 35 jobs. It took 20.4 minutes of GPU time, against 2.8 on the L4 (`experiments/results/repeat_on_pc.json`) |
 | No key, computer name or folder path in a project file | **Passed** on both files above |
+
+**What this does and does not show:** the graph led to the same 9 tests on an L4 and an RTX 2060, with the same model and library versions. It is one investigation on Qwen3 0.6B. Other library versions and other models were not tried.
 
 **What the check on real data found:** the saved activation results contained the computer's name a second time, inside the result. The tests with made-up data had missed it. It is now removed wherever it appears.
 

@@ -311,7 +311,8 @@ copies cannot be merged.
 - **What it means for you:** run one instance per person. Don't put the API on a network others
   can reach; nothing restricts who can read or delete experiments.
 - **Opened files:** a checksum shows that a file is undamaged, not that its results are true. Repeat its
-  investigations to check them. Repeating on another kind of GPU has been compared for 3 edits only.
+  investigations to check them. Repeating on another kind of GPU has been checked with one
+  investigation (L4 and RTX 2060, 9 tests, same library versions). Other library versions were not tried.
 - **Full graphs are not in a project file.** Finding circuits or tests in an opened experiment needs the graph again.
 - **What would lift it:** a second person who needs the same project at the same time (ADR-005: accounts,
   PostgreSQL, a durable queue).
