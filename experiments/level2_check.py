@@ -155,7 +155,7 @@ def prompts() -> None:
         print(f"{key:8} expected {answer!r}, gives {first}; others {[p['top'][0][0] for p in rows[key]['prompts'][1:]]}")
         given = first[0] == answer
         assert given == (key not in ("dallas", "toronto")), key
-    assert rows["guess"]["prompts"][0]["top"][0][1] < 0.10
+    assert rows["pair"]["prompts"][0]["top"][0][1] < 0.10
     OUT.with_name("level2_prompts.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
