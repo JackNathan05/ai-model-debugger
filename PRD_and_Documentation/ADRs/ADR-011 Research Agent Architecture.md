@@ -169,6 +169,7 @@ Tests come only from the existing templates. Claude cannot write one of its own.
 
 - You can change them in the setup, not while it runs. Reaching a limit ends the work with a report of what is known and what is still open.
 - A test is only offered if all its runs still fit.
+- **The last test is kept free** _(added 2026-12-27, Jack)_ if a test in the round could lead to a check on other prompts. If it does not, the next round may use it.
 - **Cost of Claude:** with the API, about **$3** at today's list price if all 25 questions are used at full size (estimate, counting
   2,000 tokens per answer including Claude's thinking). Usually less. With your Claude
   sign-in it uses your plan instead.
@@ -379,6 +380,8 @@ Qwen3 0.6B on a rented GPU, tests chosen by the app's ranking, nothing sent to C
   It was compared with only 4 to 9 similar features there, instead of 10. Nothing shows yet what the feature stands for.
 - **Found: the default limit can be too small.** For Italy, the supported test was among the last of the 8, so no test was left for the check on other prompts. That is why it was run
   again with 12. The higher limit was chosen after seeing the first result, so the third row shows that the step works, not how often the agent finds an answer.
+- **Fixed afterwards (Jack, 2026-12-27):** the last test of the limit is now kept free (decision 4). Applied to the saved first Italy run, the second round has 3 tests instead of 4, with the
+  supported one among them, so the 8th is left for the check. This was tested on the saved run and with the pretend model, not in a new run on the real model.
 
 ## Revisit If
 

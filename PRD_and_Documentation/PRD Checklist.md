@@ -810,6 +810,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] Links between features alone no longer count as "Found on this prompt" (decided by Jack, 2026-12-27)
 - [x] Running a whole investigation without approval (2026-12-27, tested with a pretend model)
 - [x] One such investigation on the real model (2026-12-27: 3 on Qwen3 0.6B, nothing asked after the setup)
+- [x] The last test of the limit is kept free for the check on other prompts (2026-12-27)
 
 ### 🚦 Decision Gate 2.5: Agent Architecture
 - [x] 1. Single orchestrator or specialized agents?

@@ -219,6 +219,48 @@ def test_the_limit_of_tests_ends_it(w, monkeypatch):
     assert v["status"] == "finished" and v["used"]["tests"] == 1 and "limit of 1 tests" in v["conclusion"]["ended"]
 
 
+def rounds(v):
+    return [len(s["data"]["actions"]) for s in v["steps"] if s["kind"] == "choice" and s["data"]["actions"][0]["do"] == "test"]
+
+
+def test_the_last_test_is_kept_for_the_check_on_other_prompts(w, monkeypatch):
+    """The Italy question: the supported test came among the last ones, and no test was left for the check."""
+    verdicts_as(w, monkeypatch, "partial", "partial", "supported")
+    carried = []
+    monkeypatch.setattr(w.agent.plans, "across", lambda plan, ids: carried.append(ids))
+    v = w.go(w.start(tests=4))
+    assert len(v["waiting"]["plans"]) == 3
+    w.approve(v)
+    v = w.go(v["id"])
+    assert v["used"]["tests"] == 3 and v["waiting"]["kind"] == "prompts"
+    w.post(f"/{v['id']}/decide", {"step": v["waiting"]["step"], "prompts": OTHERS})
+    w.go(v["id"], until=lambda steps: carried)
+    assert len(carried[0]) == 5
+
+
+def test_the_kept_test_is_used_when_there_is_nothing_to_check(w, monkeypatch):
+    verdicts_as(w, monkeypatch, "partial")
+    v = w.go(w.start(tests=4))
+    while v["status"] == "waiting":
+        w.approve(v)
+        v = w.go(v["id"])
+    assert rounds(v) == [3, 1] and v["used"]["tests"] == 4 and "limit of 4 tests" in v["conclusion"]["ended"]
+
+
+def test_no_test_is_kept_when_that_check_is_impossible(w, monkeypatch):
+    for limits in ({"prompts": 5}, {"jobs": 18}):  # the question itself uses 1 prompt; 4 jobs are used by the first steps
+        v = w.go(w.start(tests=4, **limits))
+        assert len(v["waiting"]["plans"]) == 4
+    v = w.go(w.start(tests=8))
+    assert len(v["waiting"]["plans"]) == ag.ROUND  # far from the limit nothing changes
+    inv, steps = w.store.get_investigation(v["id"]), w.store.list_steps(v["id"])
+    links = [p for p in w.store.list_plans(inv.experiment_id) if p.spec.template == "contributes"][:2]
+    assert len(links) == 2
+    monkeypatch.setattr(w.agent, "_room", lambda *a: {"tests": 2, "jobs": 60, "seconds": 3600, "prompts": 9, "questions": 0})
+    options = [{"id": f"RUN{n}", "action": {"do": "test", "plan_id": p.id}} for n, p in enumerate(links)]
+    assert len(w.agent._pick_tests(inv, steps, options, ["RUN0", "RUN1"])) == 2  # links between features are not checked on other prompts
+
+
 def test_a_job_that_passes_the_time_limit_is_stopped_and_the_report_follows(w):
     i = w.start(minutes=1)
     w.runtime.delay_s = 5

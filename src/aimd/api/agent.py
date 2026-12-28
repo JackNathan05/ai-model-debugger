@@ -586,7 +586,6 @@ class Agent:
                 for i, p in enumerate(plans)]
         tried = {(a.get("kind"), a.get("plan_id")) for c in every(steps, "choice") for a in c.data["actions"] if a["do"] in ("vary", "across")}
         waiting = sum(p.status == "suggested" for p in self.store.list_plans(inv.experiment_id))
-        skipped = last(steps, "decision", kind="prompts", skip=True) is not None
         own = len(self.experiments(inv)) - 1
         for t in tests:
             p, verdict = t["plan"], (t["view"].get("verdict") or {}).get("id")
@@ -601,8 +600,7 @@ class Agent:
                         out.append({"id": f"{'RAISE' if kind == 'amplify' else 'WORDS'}_{t['id']}",
                                     "text": f"Prepare a test of {what} ({name}, follows {t['id']}). Runs nothing yet.",
                                     "action": {"do": "vary", "kind": kind, "plan_id": p.id}})
-            if (verdict == "supported" and (None, p.id) not in tried and not skipped and not full and room["jobs"] >= ACROSS_ROOM
-                    and room["tests"] >= 1 and (own >= verdicts.MIN_PROMPTS or room["prompts"] >= verdicts.MIN_PROMPTS)):
+            if (verdict == "supported" and (None, p.id) not in tried and not full and self._can_repeat(inv, steps, room)):
                 out.append({"id": f"PROMPTS_{t['id']}", "action": {"do": "across", "plan_id": p.id}, "text": (
                     f"Prepare a check of {t['id']} ({name}) on several other prompts of the same kind. Only this can show that a result is "
                     "repeated. " + ("It tests whether the answer needs the feature there too, not whether it acts directly. " if p.spec.template == "direct" else "")
@@ -635,14 +633,25 @@ class Agent:
                     "text": "Finish: these kinds of test cannot answer the question."})
         return out
 
+    def _can_repeat(self, inv: Investigation, steps: Steps, room: dict) -> bool:
+        """Whether the limits and the user still allow a check on other prompts."""
+        return (last(steps, "decision", kind="prompts", skip=True) is None and room["jobs"] >= ACROSS_ROOM and room["tests"] >= 1
+                and (len(self.experiments(inv)) - 1 >= verdicts.MIN_PROMPTS or room["prompts"] >= verdicts.MIN_PROMPTS))
+
     def _pick_tests(self, inv: Investigation, steps: Steps, options: list[Option], wanted: list[str]) -> list[str]:
-        """As many of the wanted tests as fit together in one round."""
+        """As many of the wanted tests as fit together in one round. The round leaves the last test of the limit free if one of its
+        tests could call for a check on other prompts. If none does, the next round may use it."""
         room, picked = self._room(inv, steps), []
         by_id = {o["id"]: o["action"] for o in options}
+        plans = {x: self.store.get_plan(by_id[x]["plan_id"]) for x in wanted}
+        most = min(ROUND, room["tests"])
+        if most == room["tests"] and self._can_repeat(inv, steps, room) and any(
+                plans[x].spec.template in verdicts.REPEATABLE and plans[x].experiment_id == inv.experiment_id for x in wanted[:most - 1]):
+            most -= 1
         jobs = seconds = 0
         for x in wanted:
-            j, s = self._cost(self.store.get_plan(by_id[x]["plan_id"]))
-            if len(picked) < min(ROUND, room["tests"]) and jobs + j <= room["jobs"] and seconds + s <= room["seconds"]:
+            j, s = self._cost(plans[x])
+            if len(picked) < most and jobs + j <= room["jobs"] and seconds + s <= room["seconds"]:
                 picked.append(x)
                 jobs, seconds = jobs + j, seconds + s
         return picked

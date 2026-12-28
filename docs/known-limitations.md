@@ -208,7 +208,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **Changed since that check:** a supported "acts mostly directly" test can now be checked on other prompts, and Claude can have a tested feature described. Whether
   this leads to more answers has not been measured.
 - **Running without asking you** has been tried 3 times on the real model, on 2 questions, with the app's ranking. Never with Claude.
-- **The default limit of 8 tests can be too small** for the check on other prompts: for one question, the supported result came too late. You can raise the limit in the setup.
+- **A result can still come too late to be checked on other prompts.** The app keeps the last test free for that check, but if nothing was supported by then, it uses that test for
+  something else. You can raise the limit of 8 tests in the setup.
 - **What would lift it:** a check with more questions.
 
 ## 2. Models and hardware

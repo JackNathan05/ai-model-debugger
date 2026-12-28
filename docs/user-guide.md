@@ -197,7 +197,7 @@ Click **Investigations** to let the app work on a question by itself, within lim
 
 1. Type your question. Choose who picks the tests: the app's ranking (nothing is sent anywhere) or Claude (you see what is sent and must agree).
 2. Check the setup: the prompt, the answer to explain, what would count as an answer, the limits, and who approves the tests. Approving locks it.
-3. The app runs the prompt, graph and circuit. Then it proposes up to 4 tests at a time. Untick what you do not want and approve the rest.
+3. The app runs the prompt, graph and circuit. Then it proposes up to 4 tests at a time, and keeps the last one of your limit free for step 4 if it may be needed. Untick what you do not want and approve the rest.
 4. If a test of one feature is supported, it asks for 5 to 9 other prompts, to see whether the result holds there. You can skip this.
 5. At the end you get a conclusion, a list of what is still unknown, and a report.
 
