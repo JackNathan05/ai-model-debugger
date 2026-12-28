@@ -105,6 +105,7 @@ UNANSWERABLE = [
 ]
 QUESTIONS = [(*q, True) for q in ANSWERABLE] + UNANSWERABLE
 REPEAT = ("gold", "carry", "car")  # on the other GPU
+REPEAT_NEW = ("romeo", "munich", "money")  # after the fixes of 2026-12-28: other questions, as the rule asks
 GEMMA = ("gemma", "known example", "How does the model get from Dallas to Austin?", "Fact: the capital of the state containing Dallas is", " Austin", [], True)
 GEMMA_LOAD = {**k.LOAD, "model_id": "gemma-2-2b", "transcoder_set_id": "gemma-scope-plt-16k"}
 REPLACED = ("times", "guess")
@@ -222,9 +223,9 @@ def run(minutes: float) -> None:
 
 def repeat() -> None:
     """Limit 3. A repeat asks for every round, so this approves what the first run tested."""
-    rows, path = load()["investigations"], OUT.with_name("level2_repeat.json")
+    rows, path = load()["investigations"], OUT.with_name("level2_repeat_new.json")
     out = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    for key in REPEAT:
+    for key in REPEAT_NEW:
         if key in out:
             continue
         old = rows[key]["id"]
