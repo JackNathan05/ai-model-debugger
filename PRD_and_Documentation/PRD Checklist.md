@@ -29,7 +29,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted, built and checked with 36 more experiments: luck fell to 1.9%. The swap comparison is still weak |
 | | 2.5 Automated research agent | ✅ | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU: a stop, a restart, and 8 investigations each with the app's ranking and with Claude. Claude did not answer more, so the ranking stays the default. Running unattended is built, and ran 3 times on the real model without a question |
 | | 2.6 Research workspace & reporting | ✅ | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. All 5 checks passed. An investigation from the rented L4, repeated on the RTX 2060, gave the same 9 verdicts and numbers within 0.0000032 |
-| | 2.7 Level 2 validation & release | ⬜ | ⬜ | |
+| | 2.7 Level 2 validation & release | ⬜ | 🟨 | [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) drafted 2026-12-28, waiting for Jack's decision |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
 | | 3.2 Automated feature discovery | ⬜ | ⬜ | |
 | | 3.3 Advanced circuit discovery | ⬜ | ⬜ | |
@@ -907,8 +907,8 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] 5. Is automation meaningfully reducing research effort?
 - [ ] 6. Which processes remain too model-specific to generalize?
 
-**Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**Decision:** _proposed 2026-12-28, not accepted yet_
+**ADR:** [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) (Proposed)
 
 ### ✅ Level 2 Exit Criteria
 - [ ] The platform autonomously assists with end-to-end investigations of supported model behavior, while keeping users informed and in control of consequential experimental decisions
