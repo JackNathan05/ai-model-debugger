@@ -1,0 +1,691 @@
+{
+ "einstein": {
+  "expected": " Einstein",
+  "prompts": [
+   {
+    "prompt": "The theory of relativity was developed by Albert",
+    "top": [
+     [
+      " Einstein",
+      0.992
+     ],
+     [
+      " E",
+      0.003
+     ],
+     [
+      " Ein",
+      0.001
+     ]
+    ]
+   },
+   {
+    "prompt": "The first president of the United States was George",
+    "top": [
+     [
+      " Washington",
+      0.989
+     ],
+     [
+      " W",
+      0.002
+     ],
+     [
+      " washington",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "The first man on the Moon was Neil",
+    "top": [
+     [
+      " Armstrong",
+      0.996
+     ],
+     [
+      "a",
+      0.0
+     ],
+     [
+      ".",
+      0.0
+     ]
+    ]
+   },
+   {
+    "prompt": "The telephone was invented by Alexander Graham",
+    "top": [
+     [
+      " Bell",
+      0.992
+     ],
+     [
+      "Bell",
+      0.001
+     ],
+     [
+      ".",
+      0.001
+     ]
+    ]
+   },
+   {
+    "prompt": "The theory of evolution was proposed by Charles",
+    "top": [
+     [
+      " Darwin",
+      0.995
+     ],
+     [
+      "Dar",
+      0.001
+     ],
+     [
+      "...",
+      0.0
+     ]
+    ]
+   },
+   {
+    "prompt": "The laws of motion were described by Isaac",
+    "top": [
+     [
+      " Newton",
+      0.991
+     ],
+     [
+      " Isaac",
+      0.002
+     ],
+     [
+      "\n",
+      0.001
+     ]
+    ]
+   }
+  ]
+ },
+ "kremlin": {
+  "expected": " Moscow",
+  "prompts": [
+   {
+    "prompt": "The famous landmark the Kremlin is in the city of",
+    "top": [
+     [
+      " Moscow",
+      0.923
+     ],
+     [
+      " St",
+      0.027
+     ],
+     [
+      " Russia",
+      0.01
+     ]
+    ]
+   },
+   {
+    "prompt": "The famous landmark the Eiffel Tower is in the city of",
+    "top": [
+     [
+      " Paris",
+      0.961
+     ],
+     [
+      "____",
+      0.004
+     ],
+     [
+      " Lyon",
+      0.004
+     ]
+    ]
+   },
+   {
+    "prompt": "The famous landmark the Colosseum is in the city of",
+    "top": [
+     [
+      " Rome",
+      0.99
+     ],
+     [
+      " ancient",
+      0.001
+     ],
+     [
+      " Florence",
+      0.001
+     ]
+    ]
+   },
+   {
+    "prompt": "The famous landmark Big Ben is in the city of",
+    "top": [
+     [
+      " London",
+      0.851
+     ],
+     [
+      " Edinburgh",
+      0.036
+     ],
+     [
+      " the",
+      0.035
+     ]
+    ]
+   },
+   {
+    "prompt": "The famous landmark the Brandenburg Gate is in the city of",
+    "top": [
+     [
+      " Berlin",
+      0.432
+     ],
+     [
+      " Brand",
+      0.109
+     ],
+     [
+      " Moscow",
+      0.048
+     ]
+    ]
+   },
+   {
+    "prompt": "The famous landmark the Statue of Liberty is in the city of",
+    "top": [
+     [
+      " New",
+      0.375
+     ],
+     [
+      " San",
+      0.065
+     ],
+     [
+      " Paris",
+      0.055
+     ]
+    ]
+   }
+  ]
+ },
+ "water": {
+  "expected": " oxygen",
+  "prompts": [
+   {
+    "prompt": "Water is made of hydrogen and",
+    "top": [
+     [
+      " oxygen",
+      0.972
+     ],
+     [
+      " carbon",
+      0.01
+     ],
+     [
+      " helium",
+      0.006
+     ]
+    ]
+   },
+   {
+    "prompt": "Table salt is made of sodium and",
+    "top": [
+     [
+      " chlorine",
+      0.643
+     ],
+     [
+      " chloride",
+      0.185
+     ],
+     [
+      " potassium",
+      0.059
+     ]
+    ]
+   },
+   {
+    "prompt": "Bronze is made of copper and",
+    "top": [
+     [
+      " tin",
+      0.401
+     ],
+     [
+      " zinc",
+      0.232
+     ],
+     [
+      " iron",
+      0.048
+     ]
+    ]
+   },
+   {
+    "prompt": "Carbon dioxide is made of carbon and",
+    "top": [
+     [
+      " oxygen",
+      0.964
+     ],
+     [
+      " hydrogen",
+      0.006
+     ],
+     [
+      " dioxide",
+      0.006
+     ]
+    ]
+   },
+   {
+    "prompt": "Methane is made of carbon and",
+    "top": [
+     [
+      " hydrogen",
+      0.719
+     ],
+     [
+      " oxygen",
+      0.188
+     ],
+     [
+      " some",
+      0.007
+     ]
+    ]
+   },
+   {
+    "prompt": "Concrete is made of cement and",
+    "top": [
+     [
+      " sand",
+      0.463
+     ],
+     [
+      " water",
+      0.142
+     ],
+     [
+      " gravel",
+      0.043
+     ]
+    ]
+   }
+  ]
+ },
+ "half": {
+  "expected": "8",
+  "prompts": [
+   {
+    "prompt": "Half of 36 is 1",
+    "top": [
+     [
+      "8",
+      0.985
+     ],
+     [
+      "2",
+      0.007
+     ],
+     [
+      "6",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "Half of 20 is 1",
+    "top": [
+     [
+      "0",
+      0.992
+     ],
+     [
+      "5",
+      0.002
+     ],
+     [
+      "2",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "Half of 24 is 1",
+    "top": [
+     [
+      "2",
+      0.994
+     ],
+     [
+      "8",
+      0.001
+     ],
+     [
+      "0",
+      0.001
+     ]
+    ]
+   },
+   {
+    "prompt": "Half of 30 is 1",
+    "top": [
+     [
+      "5",
+      0.982
+     ],
+     [
+      "0",
+      0.009
+     ],
+     [
+      "2",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "Half of 22 is 1",
+    "top": [
+     [
+      "1",
+      0.979
+     ],
+     [
+      "2",
+      0.011
+     ],
+     [
+      "0",
+      0.004
+     ]
+    ]
+   },
+   {
+    "prompt": "Half of 28 is 1",
+    "top": [
+     [
+      "4",
+      0.984
+     ],
+     [
+      "2",
+      0.005
+     ],
+     [
+      "0",
+      0.002
+     ]
+    ]
+   }
+  ]
+ },
+ "letters": {
+  "expected": " J",
+  "prompts": [
+   {
+    "prompt": "F, G, H, I,",
+    "top": [
+     [
+      " J",
+      0.985
+     ],
+     [
+      " K",
+      0.01
+     ],
+     [
+      " L",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "J, K, L, M,",
+    "top": [
+     [
+      " N",
+      0.978
+     ],
+     [
+      " O",
+      0.005
+     ],
+     [
+      " P",
+      0.004
+     ]
+    ]
+   },
+   {
+    "prompt": "P, Q, R, S,",
+    "top": [
+     [
+      " T",
+      0.983
+     ],
+     [
+      " and",
+      0.006
+     ],
+     [
+      " U",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "D, E, F, G,",
+    "top": [
+     [
+      " H",
+      0.983
+     ],
+     [
+      " and",
+      0.004
+     ],
+     [
+      " J",
+      0.002
+     ]
+    ]
+   },
+   {
+    "prompt": "M, N, O, P,",
+    "top": [
+     [
+      " Q",
+      0.94
+     ],
+     [
+      " R",
+      0.032
+     ],
+     [
+      " S",
+      0.007
+     ]
+    ]
+   },
+   {
+    "prompt": "T, U, V, W,",
+    "top": [
+     [
+      " X",
+      0.949
+     ],
+     [
+      " T",
+      0.02
+     ],
+     [
+      " and",
+      0.005
+     ]
+    ]
+   }
+  ]
+ },
+ "nile": {
+  "expected": " Nile",
+  "prompts": [
+   {
+    "prompt": "The longest river in Europe is the",
+    "top": [
+     [
+      " Nile",
+      0.267
+     ],
+     [
+      " Rh",
+      0.188
+     ],
+     [
+      " River",
+      0.035
+     ]
+    ]
+   }
+  ]
+ },
+ "uncle": {
+  "expected": " father",
+  "prompts": [
+   {
+    "prompt": "The brother of my mother is my",
+    "top": [
+     [
+      " father",
+      0.511
+     ],
+     [
+      " mother",
+      0.081
+     ],
+     [
+      " sister",
+      0.046
+     ]
+    ]
+   }
+  ]
+ },
+ "chicken": {
+  "expected": " not",
+  "prompts": [
+   {
+    "prompt": "<|im_start|>user\nCan I eat raw chicken?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nEating raw chicken is",
+    "top": [
+     [
+      " not",
+      0.491
+     ],
+     [
+      " **",
+      0.229
+     ],
+     [
+      " generally",
+      0.175
+     ]
+    ]
+   }
+  ]
+ },
+ "eiffel": {
+  "expected": " France",
+  "prompts": [
+   {
+    "prompt": "The city with the Eiffel Tower is in the country of",
+    "top": [
+     [
+      " the",
+      0.18
+     ],
+     [
+      " France",
+      0.087
+     ],
+     [
+      " Paris",
+      0.02
+     ]
+    ]
+   }
+  ]
+ },
+ "grandmother": {
+  "expected": " grandmother",
+  "prompts": [
+   {
+    "prompt": "The mother of my father is my",
+    "top": [
+     [
+      " mother",
+      0.301
+     ],
+     [
+      " grandmother",
+      0.27
+     ],
+     [
+      " aunt",
+      0.083
+     ]
+    ]
+   }
+  ]
+ },
+ "length": {
+  "expected": " Armstrong",
+  "prompts": [
+   {
+    "prompt": "The first man on the Moon was Neil",
+    "top": [
+     [
+      " Armstrong",
+      0.996
+     ],
+     [
+      "a",
+      0.0
+     ],
+     [
+      ".",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ "box": {
+  "expected": " box",
+  "prompts": [
+   {
+    "prompt": "She opened the box and saw a",
+    "top": [
+     [
+      " box",
+      0.061
+     ],
+     [
+      " picture",
+      0.044
+     ],
+     [
+      " lot",
+      0.029
+     ]
+    ]
+   }
+  ]
+ }
+}

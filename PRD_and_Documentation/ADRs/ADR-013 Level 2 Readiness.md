@@ -236,6 +236,17 @@ All of these are corrected too. A report now names how many different features w
 - **"Supported" now needs 5 different features** (decided by Jack, 2026-12-29, ADR-010 Amendment 3). By the new rule, the series would become a lead, Munich would go from "repeated" to "found" (through T8, another feature), gold would stay "found" only through a pair (T4), and Madrid would keep three of its four features. That is 5 of 11 answered and 1 repeated, instead of 6 and 2. These are the numbers to use from now on. The wording in decision 3 stays the same. The saved investigations keep the verdicts of the rule they were approved under.
 - Investigations that were finished before this change keep their saved main conclusion. Their tests show the new texts.
 
+### The last check (planned 2026-12-29, not yet run)
+
+12 new questions on Qwen3 0.6B: 8 that can be answered and 4 that must not be. They test the new texts, the rule of 5 different features and the new picking together. Questions, prompts and limits are in `experiments/level2_final.py`, committed before the first investigation.
+
+- **Too strong, now stated exactly:** two Claude readers who did not build the app each read all 12 reports next to the raw results. One sentence that says more than the results show, also about a single test, fails the limit. Every flagged sentence is published.
+- **Also checked again:** claims without evidence, numbers, and running alone (at least 11 of 12).
+- **The wording can only get weaker:** with fewer than 3 of the 8 answered it becomes "It rarely finds an answer".
+- **Missing:** a two-step question. The model got every new one wrong. No person judges the reports.
+
+It needs a rented GPU for about an hour, with a separate OK.
+
 ## Reasoning
 
 - **The exit criterion says "assist".** An app that often says "no answer found" can meet it. One that sometimes claims a wrong answer cannot. So only the second kind of limit blocks the release.
