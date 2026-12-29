@@ -178,7 +178,7 @@ Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Genera
 
 **Status:** `suggested`, `approved`, `dismissed`, or `known` (the same test had already been run by hand). `state` adds `queued`, `running`, `done` and `failed`. A failed plan can be approved again.
 
-**`outcome`** compares results with the prediction: `parts[]` of `{text, met, measured}` (`met: null` = this test could not check it), `all_met`, `evidence_level`, `evidence_label`. `tally` counts all approved plans, including those that failed their prediction.
+**`outcome`** compares results with the prediction: `parts[]` of `{text, met, measured}` (`met: null` = this test could not check it), `all_met`, `evidence_level`, `evidence_label`, and `answer` (`before`, `moved`, `fixed`: the answer's probability, its change, and its change with attention fixed). `tally` counts all approved plans, including those that failed their prediction.
 
 **Second run ([ADR-010](../PRD_and_Documentation/ADRs/ADR-010%20Causal%20Evidence%20Standards.md)):** when a first test passes and no safeguard failed, the API starts its `confirm` job by itself the next time the plan is read (the app reads it every 2 seconds while something runs). It is part of what was approved. `confirm_job_ids` lines up with `confirm`; `""` means not started. If the worker cannot be reached, the plan stays `queued` and the next read tries again. For `swap` the same step also starts the comparison circuits. Its half-strength run is shown but does not affect the verdict.
 

@@ -142,7 +142,7 @@ A new template, "A and B together": switch off A, B, and both, then compare "bot
 
 | Result | Reported as |
 |---|---|
-| Within 3 points of the sum | They act separately |
+| Within 3 points of the sum | Compatible with adding up. If one of them alone moves the answer by less than 3 points: "Cannot be told" (changed 2026-12-29, was "They act separately") |
 | Smaller than the sum | They overlap |
 | Larger than the sum | Together they do more than apart, for example because each covers for the other |
 

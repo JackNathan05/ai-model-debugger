@@ -773,7 +773,7 @@ def plan_sections(p: dict) -> list[Section]:
         return ", ".join(f"L{f['layer']}:{f['feature']} at {tok(f['word'])}" + (f" ({f['label']}; {f['label_status']})" if f.get("label") else "")
                          for f in features)
 
-    hypothesis = Section("Hypothesis", tag=OBSERVED).add("p", spec["hypothesis"])
+    hypothesis = Section("Hypothesis").add("p", spec["hypothesis"])
     graph = Section("Original graph", tag=ESTIMATED).add("kv", [
         ("Graph job", spec["graph_job_id"]),
         ("Why it was suggested (an estimate, not evidence)", spec["why_suggested"]["text"])], tag=ESTIMATED)
@@ -781,10 +781,10 @@ def plan_sections(p: dict) -> list[Section]:
             for t, j in zip(spec["tests"], [*p["job_ids"], *[""] * len(spec["tests"])])]
     runs += [[t["name"], "none", j or "not needed"]
              for t, j in zip(spec.get("confirm") or [], [*(p.get("confirm_job_ids") or []), *[""] * len(spec.get("confirm") or [])])]
-    settings = Section("Intervention details", tag=OBSERVED).add("kv", [("Features", names(spec["features"]))] + (
+    settings = Section("Intervention details").add("kv", [("Features", names(spec["features"]))] + (
         [("Watched", names(spec["watch"]))] if spec["watch"] else []))
     settings.add("table", runs, headers=["Run", "Controls", "Job"])
-    expected = Section("Expected result", tag=OBSERVED).add("kv", [
+    expected = Section("Expected result").add("kv", [
         ("Prediction", f"{spec['prediction']['text']} {when}"), ("If it fails", spec["if_not"]), ("Other explanation", spec["rival"])])
 
     observed = Section("Observed result", tag=OBSERVED)
@@ -795,6 +795,10 @@ def plan_sections(p: dict) -> list[Section]:
         said = {True: "yes", False: "no", None: "could not be checked"}
         observed.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
                      headers=["Predicted", "Measured", "Came true"])
+        if a := out.get("answer"):
+            share = f", which is {-a['moved'] / a['before'] * 100:.0f}% of it" if a["moved"] <= -0.0005 and a["before"] > 0 else ""
+            observed.add("p", f"The answer {tok(spec['target']['token'])} had {pct(a['before'])} before the change. It moved {a['moved'] * 100:+.1f} points{share}"
+                         + (f" ({a['fixed'] * 100:+.1f} points with attention fixed)" if a["fixed"] is not None else "") + ".")
         if out.get("interaction"):
             observed.add("p", f"{out['interaction']['label']}. {out['interaction']['text']}")
         if out["evidence_level"] is not None:
@@ -804,9 +808,13 @@ def plan_sections(p: dict) -> list[Section]:
     if v and v["checks"]:
         comparison.add("table", [[c["name"], CHECK_WORDS[c["status"]], c["text"]] for c in v["checks"]], headers=["Check", "Result", "Details"])
     comparison.add("kv", [("Other explanation ruled out?", v["rival"] if v else spec["rival_ruled_out"])])
-    limits = Section("Limitations", tag=OBSERVED).add("list", [
-        *spec["checks"]["notes"], "The cut-offs behind the verdict are provisional (ADR-010).",
-        "Only the listed prompts were tested." if spec["template"] == "across" else "Only this prompt was tested."])
+    limits = Section("Limitations").add("list", [
+        *(n for n in spec["checks"]["notes"] if not n.startswith("It also shows whether")), "The cut-offs behind the verdict are provisional (ADR-010).",
+        *(["Only the listed prompts were tested.",
+           "Each prompt was tested with the answer that is shown for it. Where that is another kind of answer than on the first prompt, the "
+           "result says little about the question."] if spec["template"] == "across" else ["Only this prompt was tested."]),
+        *(["\"Again at half strength\" in the prediction means at least a quarter of the full effect, not the full size again."]
+          if "again at half strength" in spec["prediction"]["text"] else [])])
     end = Section("Conclusion", tag=OBSERVED)
     if v:
         end.add("p", f"{v['label']}. {v['conclusion']}").add("list", v["reasons"])

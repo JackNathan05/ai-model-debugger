@@ -15,29 +15,50 @@ MATCH = 0.01  # the unchanged run may differ this much from the graph's probabil
 HALF_KEEPS = 0.25  # at half strength, at least this share of the full effect (provisional)
 FRAGILE = 3  # this many controls reaching 5 points: many edits change this answer (provisional)
 AGAINST = 0.01  # a move of 1 point against the graph is reported
+FEW = 5  # comparisons with fewer different features than this get a warning (provisional, ADR-013)
 MIN_PROMPTS = 5
 ROBUST_SHARE = 0.8  # 4 of 5 prompts (provisional)
 
 LABELS = {"supported": "Supported by intervention", "partial": "Partially supported", "not_supported": "Not supported",
           "inconclusive": "Inconclusive", "invalid": "Invalid experiment"}
 CONCLUSIONS = {
-    "supported": f"This experiment supports the hypothesis on this prompt, against {CONTROLS} similar features, and a second run at "
+    "supported": "This experiment supports the hypothesis on this prompt, against {alike}, and a second run at "
                  "half strength agreed. That is evidence, not proof, and it says nothing about other prompts.",
-    "partial": "The predicted effect appeared on this prompt, but at least one safeguard did not hold. Something other than the "
-               "hypothesis could explain it.",
+    "partial": "The change was as large as predicted on this prompt, but at least one part of the prediction or one safeguard did not "
+               "hold or could not be checked. Something other than the hypothesis could explain it.",
     "not_supported": "The prediction did not come true on this prompt.",
     "inconclusive": "This experiment cannot settle the hypothesis on this prompt.",
     "invalid": "The experiment itself did not work, so it says nothing about the hypothesis.",
 }
 SWAPPED = (f"This experiment supports the hypothesis on this prompt: the circuits of {CONTROLS} other prompts, put in the same way, did "
            "less. That is evidence, not proof, and it says nothing about other prompts.")
-FAIR = (f"This experiment supports the hypothesis on this prompt, against {CONTROLS} similar features that the graph does not rate among "
+FAIR = ("This experiment supports the hypothesis on this prompt, against {alike} that the graph does not rate among "
         "its 10 most important ones for this answer, and a second run at half strength agreed. That is evidence, not proof. It does not "
         "show that the feature matters more than its strongest neighbours, and it says nothing about other prompts.")
+NOT_DIRECT = "The fall itself was as large as predicted. Only the part about acting directly did not come true."
 ALONE = "This is about the feature alone. Its group may still matter."
 SINGLE = ("needed", "unexpected", "direct", "amplify")
 REPEATABLE = ("needed", "unexpected", "direct")  # their first run switches one feature off, which a check on other prompts repeats
 STRICT = ("needed", "unexpected", "contributes", "amplify", "together")  # comparable features exist for these
+
+
+def compared(spec: PlanSpec, result: dict) -> dict:
+    """What the comparisons really were. When too few similar features are active, the worker switches the same one off at several words
+    (ADR-004 Amendment 1), so ten comparisons can be three features."""
+    controls = [c.get("interventions") or [] for c in result.get("controls") or []]
+    words = {i.position for i in spec.tests[0].params.interventions}
+    return {"runs": len(controls), "different": len({tuple(sorted((i["layer"], i["feature"]) for i in c)) for c in controls if c}) or len(controls),
+            "at_word": sum(bool(c) and all(i["position"] in words for i in c) for c in controls), "known": all(controls)}
+
+
+def alike(spec: PlanSpec, result: dict) -> str:
+    n, what = compared(spec, result), "pairs of features" if spec.template == "together" else "features"
+    if not n["known"] or n["runs"] == 0:
+        return f"{n['runs'] or CONTROLS} similar {what}"
+    if n["different"] == n["runs"]:
+        return f"{n['runs']} similar {what} ({n['at_word']} of them at the tested word)"
+    what = what if n["different"] > 1 else "feature"
+    return f"{n['runs']} comparisons that use only {n['different']} different similar {what}, at different words ({n['at_word']} of the {n['runs']} at the tested word)"
 
 
 def _check(key: str, name: str, status: str, text: str) -> dict:
@@ -135,11 +156,14 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
         out.append(_check("controls", "Compared with other features", "failed",
                           f"{sum(abs(effect) <= abs(m) for m in moves)} of {len(moves)} controls moved it as much."))
     elif spec.template in STRICT or spec.template == "direct":
-        out.append(_check("controls", "Compared with other features", "passed", f"It moved more than with any of {len(moves)} similar features."))
+        out.append(_check("controls", "Compared with other features", "passed", f"It moved more than with any of {alike(spec, first)}."))
     else:
         out.append(_check("controls", "Compared with other features", "partly",
                           f"It moved more than with any of {len(moves)} random sets, but those match the circuit only loosely."))
 
+    few = compared(spec, first)
+    if few["known"] and out[-1]["status"] == "passed" and few["different"] < FEW and spec.template in (*STRICT, "direct"):
+        out[-1]["text"] += f" Only {few['different']} different {'feature was' if few['different'] == 1 else 'features were'} available, so this comparison is weak."
     if n := len(first.get("controls_left_out") or []):
         out[-1]["text"] += (f" {n} similar feature{'s were' if n != 1 else ' was'} left out, because the graph rates "
                             f"{'them' if n != 1 else 'it'} highly for this answer.")
@@ -151,7 +175,9 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
     else:
         same = (sign * effect >= need) == (sign * other >= need)
         out.append(_check("modes", "Both attention modes", "passed" if same else "failed",
-                          f"{_say(spec, effect)} with attention free, {_say(spec, other)} with attention fixed."))
+                          f"{_say(spec, effect)} with attention free, {_say(spec, other)} with attention fixed." + (
+                              "" if not same else " Both reach the predicted size." if sign * effect >= need else
+                              " Neither reaches the predicted size.")))
 
     if half is None:
         out.append(_check("half", "Half strength", "skipped", "Not run: the first run already settled the verdict."))
@@ -177,13 +203,13 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
     elif any(a.get("reference_max") is None for a in raised):
         out.append(_check("range", "Values seen on real text", "not_possible", "The normal range of a raised feature is not known."))
     else:
-        out.append(_check("range", "Values seen on real text", "passed", "Every value is one the feature has on real text."))
+        out.append(_check("range", "Values seen on real text", "passed", "No value was raised beyond what the feature reaches on real text or on this prompt."))
 
     if spec.template == "together":
         both, a, b = (abs(float(free_run(r)["delta_target_prob"])) for r in results[:3])
         idle = [n for n, alone, rest in (("A", a, b), ("B", b, a)) if alone < ADDS_UP and both - rest < ADDS_UP]
         out.append(_check("each", "Each feature matters", "failed" if idle else "passed",
-                          f"{' and '.join(idle)} changes almost nothing, alone or on top of the other." if idle else
+                          f"With attention free, {' and '.join(idle)} {'each change' if len(idle) > 1 else 'changes'} the answer by less than {points(ADDS_UP)}, alone and on top of the other." if idle else
                           "Each one changes the answer, alone or on top of the other."))
 
     big = sum(abs(float(c["delta_target_prob"])) >= MIN_CHANGE for c in first.get("controls") or [])
@@ -206,8 +232,10 @@ def _against_graph(spec: PlanSpec, result: dict, sign: int) -> str | None:
     return None
 
 
-def _rival(spec: PlanSpec, checks: list[dict], fair: bool) -> str:
+def _rival(spec: PlanSpec, checks: list[dict], fair: bool, appeared: bool, others: str) -> str:
     controls = next(c for c in checks if c["key"] == "controls")
+    if not appeared and controls["status"] in ("passed", "partly"):
+        return "Does not apply: the predicted effect did not appear, so there is nothing to explain."
     if _by_circuits(spec):
         new = spec.template_version >= 4
         return {"failed": f"Not ruled out: {'a random set' if new else 'another circuit'} raised it as much.",
@@ -221,7 +249,7 @@ def _rival(spec: PlanSpec, checks: list[dict], fair: bool) -> str:
         return "Not ruled out: there was not enough to compare with."
     if controls["status"] == "partly" or spec.template not in STRICT:
         return spec.rival_ruled_out
-    return f"Ruled out for this kind of edit: none of the {CONTROLS} similar features moved it as much." + (
+    return f"Ruled out for this kind of edit: none of {others} moved it as much." + (
         " Features the graph rates highly were not compared." if fair else "")
 
 
@@ -258,14 +286,15 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
         if half is None and len(weak) > 1:
             weak = [c for c in weak if c["key"] != "half"]  # it was skipped because of the others
         verdict, reasons = ("partial", [f"{c['name']}: {c['text']}" for c in weak]) if weak else (
-            "supported", ["Every part of the prediction came true and every safeguard held."])
+            "supported", ["Every part of the prediction came true, and every safeguard that decides the verdict held."])
+        reasons += [f"Warning, {c['name'].lower()}: {c['text']}" for c in checks if c["status"] == "warning" and c["key"] != "half" and verdict == "supported"]
     conclusion = CONCLUSIONS[verdict]
     if verdict == "supported":
-        conclusion = SWAPPED if _by_circuits(spec) else FAIR if _fair(results[0]) else conclusion
+        conclusion = SWAPPED if _by_circuits(spec) else (FAIR if _fair(results[0]) else conclusion).replace("{alike}", alike(spec, results[0]))
     if verdict == "not_supported" and spec.template in (*SINGLE, "contributes"):
-        conclusion = f"{conclusion} {ALONE}"
-    return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusion, "checks": checks,
-            "rival": _rival(spec, checks, _fair(results[0])), "against_graph": _against_graph(spec, results[0], sign)}
+        conclusion = f"{conclusion} {NOT_DIRECT if spec.template == 'direct' and main[0]['met'] else ALONE}"
+    return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusion, "checks": checks, "compared": compared(spec, results[0]),
+            "rival": _rival(spec, checks, _fair(results[0]), main[0]["met"] is True, alike(spec, results[0])), "against_graph": _against_graph(spec, results[0], sign)}
 
 
 def failed_run(message: str | None) -> dict:
@@ -311,14 +340,22 @@ def assess_across(spec: PlanSpec, results: list[dict], halves: list[dict | None]
                      "Other kinds of prompt were not tested.",
         "partial": f"Too few prompts passed every safeguard: {need} of {n} were needed.",
         "inconclusive": f"Too many prompts could not be judged to say whether {need} of {n} support it.",
-        "not_supported": f"The feature is not needed on enough prompts: {need} of {n} were needed. What was found on one prompt does "
-                         "not carry over to these.",
+        "not_supported": f"The feature was shown to be needed on {count['supported']} of the {n} prompts, and {need} were needed. So it does not hold "
+                         "for these prompts in general.",
     }
-    reasons = [f"{show(t.params.prompt)}: {v['label'].lower()}. {v['reasons'][0]}" + (
-        f" It was compared with {len(r.get('controls') or [])} similar features." if v["id"] == "supported" and spec.template_version >= 3 else "")
-        for t, r, v in zip(spec.tests, results, each)]
-    reasons += [f"{show(p)}: not supported. The feature is not in this prompt's graph." for p in spec.absent]
+
+    def why(t: PlanTest, r: dict, h: dict | None, v: dict) -> str:
+        if v["id"] != "supported" or h is None:
+            return v["reasons"][0]
+        full, weak = (signed(float(free_run(x)["delta_target_prob"])) for x in (r, h))
+        return f"The answer moved {full}, and {weak} at half strength, where at least a quarter of the full effect was needed."
+
+    reasons = [f"{show(t.params.prompt)}: {v['label'].lower()}. {why(t, r, h, v)}" + (
+        f" It moved more than with any of {alike(one_prompt(spec, t), r)}." if v["id"] == "supported" and spec.template_version >= 3 else "")
+        for t, r, h, v in zip(spec.tests, results, halves, each)]
+    reasons += [f"{show(p)}: not tested, and counted against the hypothesis. The feature is not in this prompt's graph." for p in spec.absent]
     against = [v["against_graph"] for v in each if v["against_graph"]]
-    return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusions[verdict], "checks": [],
+    weakest = min((v["compared"] for v in each if v["id"] == "supported"), key=lambda c: c["different"], default=None)
+    return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusions[verdict], "checks": [], "compared": weakest,
             "rival": "Judged for each prompt separately.", "against_graph": " ".join(against) or None,
             "prompts": {"supported": count["supported"], "tested": n, "needed": need}}

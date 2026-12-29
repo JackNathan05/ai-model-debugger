@@ -113,15 +113,59 @@ def were(ids: list[str]) -> str:
     return f"{', '.join(ids)} {'was' if len(ids) == 1 else 'were'}"
 
 
+def feature_names(t: dict) -> set[str]:
+    return {f"L{f['layer']}:{f['feature']}" for f in t["view"]["spec"].get("features", [])}
+
+
+def one(t: dict) -> str | None:
+    """The feature, when the test changed exactly one."""
+    names = feature_names(t)
+    return next(iter(names)) if len(names) == 1 else None
+
+
+def on_prompts(t: dict) -> str:
+    n, absent = (t["view"].get("verdict") or {}).get("prompts"), len(t["view"]["spec"].get("absent") or [])
+    return t["id"] + (f": {n['supported']} of {n['tested']} prompts, {n['needed']} needed" if n else "") + (
+        f", {absent} not run because the feature is not in their graph" if absent else "")
+
+
+def size(t: dict) -> str:
+    a = (t["view"].get("outcome") or {}).get("answer")
+    return t["id"] + (f": {a['moved'] * 100:+.1f} of {a['before'] * 100:.1f} points" if a else "")
+
+
+def weak_comparisons(done: list[tuple], ids: list[str]) -> str:
+    few = [(t["id"], c["different"]) for t, _ in done if t["id"] in ids
+           and (c := (t["view"].get("verdict") or {}).get("compared")) and c["known"] and c["runs"] and c["different"] < verdicts.FEW]
+    return "" if not few else (" The comparison is weak where few different features were available: " + ", ".join(
+        f"{i} had {n}" for i, n in few) + ".")
+
+
+def side_effects(done: list[tuple], answers: list[str]) -> str:
+    """A link test also shows what happened to the answer. That was not its prediction, so it is a hint and never a finding."""
+    known, out = {one(t) for t, _ in done if t["id"] in answers}, []
+    for t, v in done:
+        a = (t["view"].get("outcome") or {}).get("answer")
+        if t["view"]["spec"]["template"] == "contributes" and v != "invalid" and a and one(t) and one(t) not in known and \
+                max(a["moved"], a["fixed"] if a["fixed"] is not None else a["moved"]) <= -tpl.MIN_CHANGE:
+            half = f" ({a['half'] * 100:+.1f} points at half strength)" if a.get("half") is not None else ""
+            tested = [f"{x['id']} tested that: {verdicts.LABELS[w].lower()}." for x, w in done
+                      if x["view"]["spec"]["template"] in verdicts.SINGLE and one(x) == one(t)]
+            out.append(f"In {t['id']}, switching off {one(t)} also lowered the answer by {-a['moved'] * 100:.1f} of its {a['before'] * 100:.1f} points{half}. "
+                       + (" ".join(tested) or "No test predicted that, so it is a hint to test, not a finding."))
+    return " ".join(out)
+
+
 def depends_on(tests: list[dict], ids: list[str], setup: InvestigationSetup) -> str:
     """What was found, about this prompt and this answer. The app cannot know whether that answers the question as it was typed (ADR-013)."""
-    names = {}
+    names, alone = {}, {one(t) for t in tests if t["id"] in ids}
     for t in tests:
-        if t["id"] in ids:
+        # A pair adds nothing here when one of the two was already enough alone. It is still listed as supported.
+        if t["id"] in ids and (one(t) or not alone & feature_names(t)):
             found = " with ".join(dict.fromkeys(f"L{f['layer']}:{f['feature']}" for f in t["view"]["spec"]["features"])) or "the tested features"
-            names.setdefault(found, []).append(t["id"])
+            names.setdefault(found, []).append(size(t))
     return f'On the prompt "{setup.prompt}", the answer "{setup.answer}" depends on ' + ", and on ".join(
-        f"{k} ({', '.join(v)})" for k, v in names.items()) + ". "
+        f"{k} ({'; '.join(v)})" for k, v in names.items()) + ". "
 
 
 def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False, setup: InvestigationSetup | None = None) -> dict:
@@ -141,14 +185,24 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
             text += f" Along the way, {were(by['supported'])} supported on this prompt."
     elif repeated:
         kind, label = "repeated", "Repeated on several prompts"
-        text = depends_on(tests, repeated, setup) if setup else ""
-        text += f"{', '.join(repeated)}: the same feature is needed on most of the prompts chosen before the test."
+        across = {one(t) for t, _ in done if t["id"] in repeated}
+        first = [t["id"] for t, _ in done if t["id"] in answers and t["id"] not in repeated and one(t) in across]
+        text = depends_on(tests, first or repeated, setup) if setup else ""
+        text += "The same feature is needed on most of the other prompts chosen before the test (" + "; ".join(
+            on_prompts(t) for t, _ in done if t["id"] in repeated) + ")." + weak_comparisons(done, [*first, *repeated])
     elif answers:
         kind, label = "found", "Found on this prompt"
-        checked = [t["id"] for t, _ in done if t["view"]["spec"]["template"] == "across"]
+        checks = [t for t, _ in done if t["view"]["spec"]["template"] == "across"]
+        covered = {one(t) for t in checks}
+        unchecked = [t["id"] for t, _ in done if t["id"] in answers and one(t) not in covered]
         text = depends_on(tests, answers, setup) if setup else ""
-        text += f"{were(answers)} supported on this prompt. " + (
-            f"The check on other prompts ({', '.join(checked)}) did not confirm it there." if checked else
+        alone = {one(t) for t, _ in done if t["id"] in answers}
+        extra = [t["id"] for t, _ in done if t["id"] in answers and one(t) is None and alone & feature_names(t)]
+        text += f"{were(answers)} supported on this prompt." + (
+            f" {', '.join(extra)} adds no finding: it changed a feature that was already enough alone, together with another one." if extra else "") + (
+            weak_comparisons(done, answers)) + " " + (
+            f"The check on other prompts ({'; '.join(on_prompts(t) for t in checks)}) did not confirm it there." + (
+                f" No such test was run for {', '.join(unchecked)}." if unchecked else "") if checks else
             "Nobody checked it on other prompts, so it may not hold there.")
         if links:
             text += f" {were(links)} also supported, but only for a link between two features."
@@ -156,9 +210,11 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
         kind, label = "lead", "A lead, not an answer"
         text = " ".join(filter(None, [
             links and f"{were(links)} supported, but only for a link between two features. No supported test shows what the answer itself depends on.",
-            by["partial"] and f"{were(by['partial'])} partially supported: the effect appeared, but a safeguard did not hold."]))
+            by["partial"] and f"{were(by['partial'])} partially supported: the change was large enough, but a comparison or another check did not hold."]))
     else:
         kind, label, text = "none", "No answer found", "No test supported any explanation."
+    if kind != "not_enough" and (hint := side_effects(done, answers)):
+        text += f" {hint}"
     out = {"kind": kind, "label": label, "text": text, "tests": len(done), "single": singles, "luck": luck(singles),
            "verdicts": {k: len(v) for k, v in by.items() if v}}
     return out
@@ -443,8 +499,12 @@ class Agent:
     def _conclusion(self, inv: Investigation, steps: Steps) -> dict:
         wrong = last(steps, "decision", kind="wrong_answer")
         gave_up = last(steps, "choice")
+        ran = last(steps, "done", what="prompt")
+        says = f" Its most likely next word is {tpl.show(ran.data['top'][0]['token'])} ({ran.data['top'][0]['prob'] * 100:.1f}%)." if ran and ran.data.get("top") else ""
         out = conclude(self.tests(steps),
-                       "The model does not give the expected answer to this prompt." if wrong and wrong.data["do"] == "stop" else None,
+                       f"The model does not give the expected answer {tpl.show(inv.setup.answer)} to this prompt.{says}" if wrong and wrong.data["do"] == "stop" else
+                       "Nothing was tested, because you said that this kind of test does not answer your question."
+                       if gave_up and gave_up.data["by"] == "you" and gave_up.data["actions"][0]["do"] == "not_enough" else None,
                        gave_up is not None and gave_up.data["actions"][0]["do"] == "not_enough", inv.setup)
         out["ended"] = ("You stopped it." if last(steps, "stopped") else
                         gave_up.data["reason"] if gave_up and gave_up.data["actions"][0]["do"] in ("finish", "not_enough") else None)

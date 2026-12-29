@@ -194,7 +194,7 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 | Numbers | **Passed.** 75 numbers match the raw results, every link works |
 | Repeating on the other GPU | **Passed with new questions, after two fixes in the app.** Romeo and Juliet, Munich, counterfeit money on a V100: 29 of 29 verdicts and all 3 conclusions the same, within 0.000012 |
 | Running alone | **Passed.** 16 of 16 reached a report, never paused |
-| Too strong | **Failed (2026-12-29), read by Claude at Jack's request.** All 6 main conclusions hold. Some sentences about single tests say more than was shown (below) |
+| Too strong | **Failed twice (2026-12-29), read by Claude at Jack's request.** No main conclusion overstated a finding, but sentences about single tests did, in the first 6 reports and in the 12 others. The texts are corrected. **Not yet confirmed on new questions** (below) |
 | Dallas on Gemma | **Passed.** 7 of the 18 published features in the circuit, from 3 groups. A test of one (L21:5943, "say a capital") was supported alone |
 
 **Answered: 6 of 11, 2 of them repeated on several prompts.** So the wording is: "Sometimes finds one. Its main use is testing ideas and ruling them out."
@@ -223,7 +223,18 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
   - No report gives the probability the answer started with. For "pair" it is 8.5%, so a fall of 3.6 points is 42% of it.
   - times9 T6: switching off L25:88430 alone lowered "9" by 49 of 75 points. Only 7 controls exist, so it cannot count as supported, but the report does not mention it. It was the best lead on that question.
   - Madrid T5 and T6: the check failed on 3 prompts where the model does not answer with a language. It worked on the 2 where it does. The conclusion does not say so.
-- **Next, by the rule above:** correct the texts, then read reports that were not used here. The other 10 Qwen reports can be made again from saved results, without a GPU.
+
+**The second reading (2026-12-29).** The texts were corrected and the reports made again from saved results, without a model run. Two more Claude readers, who did not know what had changed, read the 12 Qwen reports that nobody had reviewed. All of them hold in their main finding, but these points failed again:
+- **"10 similar features" are often not 10 features.** When too few similar features are active, the app switches the same one off at several words (ADR-004, Amendment 1). Both readers found it on their own, and the raw results confirm it. For the main test of Munich it was 3 different features, for gold and Madrid T2 4, for the series 3. On one of Munich's other prompts it was 1. Most of the other tests behind an answer had 8 to 10. The effects were still larger than in every comparison, but the comparison is weaker than the text said.
+- "Only B matters here" (new in the first correction) and "The two effects add up" said more than a tolerance of 3 points allows.
+- Smaller points: "every safeguard held" beside a warning, "cannot settle this question" where nothing was tested, a hint that left out its half-strength run.
+
+All of these are corrected too. A report now names how many different features were compared and warns below 5 (provisional), gives the size of the effect in the main conclusion, and says how many prompts were not run. No verdict changed in any of the 17 investigations.
+
+**What is still open:**
+- **This limit is not passed.** By the rule above it needs new questions after a fix, and every Qwen report has now been read once.
+- **Should "supported" need a minimum number of different features?** Today it does not. The texts now show it, but the rule is unchanged, because it decides what counts as evidence (ADR-010). That is Jack's decision. With a minimum of 5, the answers for gold, the series and Munich would no longer count as supported by these tests; Madrid would keep three of its four features.
+- Investigations that were finished before this change keep their saved main conclusion. Their tests show the new texts.
 
 ## Reasoning
 

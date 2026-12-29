@@ -534,12 +534,14 @@ class PlanSupport:
         if many:
             out["verdict"] = verdicts.assess_across(spec, results, halves)
             each = [verdicts.assess(s, r, h)["id"] for (s, r), h in zip(singles, halves)]
-            out["outcome"] = tpl.outcome_across(spec, results, each)
+            out["outcome"] = tpl.outcome_across(spec, results, each, halves)
             if out["verdict"]["id"] == "supported":
                 out["outcome"] |= {"evidence_level": 3, "evidence_label": out["verdict"]["conclusion"]}
         else:
             others = [r for r in halves[1:] if r is not None]
             out["outcome"] = tpl.outcome(spec, results, others)
+            if halves[0] is not None:
+                out["outcome"]["answer"]["half"] = tpl.answer_move(halves[0])["moved"]
             out["verdict"] = verdicts.assess(spec, results, halves[0], others)
 
     @staticmethod

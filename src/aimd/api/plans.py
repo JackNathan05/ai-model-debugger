@@ -326,7 +326,7 @@ class Builder:
                 f"In the graph, they {meet}. {a.share * 100:.1f}% and {b.share * 100:.1f}% of the explained influence on "
                 f"{self.token} pass through them.")),
             self.checks([pa, pb], n, SECONDS_ONE + 2 * SECONDS_SHORT, notes=[
-                "It also shows whether the two act separately, overlap, or do more together than apart."]),
+                "It also shows whether the two effects add up, overlap, or do more together than apart."]),
             if_not=f"{self.token} does not depend on this pair on this prompt, or other features make up for both.",
             rival="Any two changes this strong at these layers would lower it.", ruled_out=self.controls_answer(n))
 
@@ -451,7 +451,7 @@ def across(base: PlanSpec, prompts: list[tuple[Experiment, TokenProb, list[Featu
         "template": "across", "template_version": 4, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
         "hypothesis": f"{name(f)} is needed for the answer to prompts of this kind, not only to the first one.",
         "prediction": base.prediction.model_copy(update={"text": str(n)}),
-        "if_not": "What was found on the first prompt does not carry over to these prompts.",
+        "if_not": "What was found on the first prompt does not hold for these prompts in general.",
         "rival": "The feature mattered on the first prompt by coincidence.",
         "rival_ruled_out": "Yes for these prompts, if enough of them agree. Other kinds of prompt stay open.",
         "why_suggested": PlanReason(share=0, text="You asked to check a supported result on prompts you picked."),
@@ -511,7 +511,7 @@ def with_text(spec: PlanSpec) -> PlanSpec:
         n = len(spec.tests) + len(spec.absent)
         rivals = f"the similar features there (at least {spec.min_controls})" if spec.template_version >= 3 else rivals
         text = (f"The hypothesis is supported on at least {-(-4 * n // 5)} of {n} prompts. On each, that prompt's own answer falls by "
-                f"at least {points(p.min_change)}, by more than with any of {rivals}, and again at half strength.")
+                f"at least {points(p.min_change)}, by more than with any of {rivals}, and at half strength by at least a quarter of that.")
     elif spec.template == "contributes":
         text = (f"B {falls} by at least {p.min_change * 100:.0f}% of its normal value, and moves more than with any of {rivals}.")
     elif spec.template == "direct":
@@ -600,9 +600,10 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
                            if rises else "not run", "controls"))
     if spec.template == "direct":
         held = float(free_run(results[1])["delta_target_prob"])
-        parts.append(_part("At least half of the effect stays when the later features are held",
-                           None if delta >= 0 else held <= delta / 2,
-                           f"{signed(held)} with them held" + ("; there was no fall to compare with" if delta >= 0 else "")))
+        fell = delta <= -p.min_change
+        parts.append(_part("At least half of the effect stays when the later features are held", held <= delta / 2 if fell else None,
+                           f"{signed(held)} with them held" + ("; there was no fall as large as predicted to compare with" if not fell else
+                               "; that is more than without holding them, so the later features work against it" if held < delta - ADDS_UP else "")))
     if spec.template == "two_prompts":
         there = free_run(results[1])
         mine, theirs = (-float(r["delta_target_prob"]) / max(float(r["target_prob_before"]), 1e-9) for r in (first, there))
@@ -611,33 +612,61 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
     met = [x["met"] for x in parts]
     evidence = results[0].get("evidence") or {}
     return {"parts": parts, "all_met": False if False in met else None if None in met else True,
-            "evidence_level": evidence.get("level"), "evidence_label": evidence.get("label"),
+            "evidence_level": evidence.get("level"), "evidence_label": evidence_label(evidence, delta), "answer": answer_move(results[0]),
             "interaction": interaction(results) if spec.template == "together" else None}
+
+
+def answer_move(result: dict) -> dict:
+    """What happened to the answer itself: where it started, how far it moved, and how far with attention fixed."""
+    run = free_run(result)
+    fixed = next((r for r in result["runs"] if r["mode"] == "frozen"), None)
+    return {"before": float(run["target_prob_before"]), "moved": float(run["delta_target_prob"]),
+            "fixed": None if fixed is None else float(fixed["delta_target_prob"])}
+
+
+def evidence_label(evidence: dict, delta: float) -> str | None:
+    """The level in words that say what was below which cut-off (ADR-013: "changes the output" stood beside 0.0 points)."""
+    level = evidence.get("level")
+    if level == 0:
+        return f"Below the cut-offs: the answer moved by less than {points(MIN_CHANGE)}, and the rest of the output hardly changed"
+    if level == 1 and abs(delta) < MIN_CHANGE:
+        return f"The output changed on this prompt, but the answer itself moved by less than {points(MIN_CHANGE)}"
+    return evidence.get("label")
 
 
 def interaction(results: list[dict]) -> dict:
     """Two features switched off together, against the sum of each alone (ADR-010 decision 4)."""
     both, a, b = (float(free_run(r)["delta_target_prob"]) for r in results[:3])
     total, before = a + b, float(free_run(results[0])["target_prob_before"])
-    numbers = f"Together {signed(both)}, A alone {signed(a)}, B alone {signed(b)}, sum {signed(total)}."
+    numbers = f"With attention free: together {signed(both)}, A alone {signed(a)}, B alone {signed(b)}, sum {signed(total)}."
     if max(abs(both), abs(a), abs(b)) < ADDS_UP:
         return {"label": "Too small to tell", "text": f"{numbers} None of these is large enough to compare."}
     if not 0 <= before + total <= 1:
         return {"label": "Cannot be told", "text": f"{numbers} The sum is more than the probability can move, so it must fall short."}
     if abs(both - total) <= ADDS_UP:
-        return {"label": "They act separately", "text": f"{numbers} The two effects add up."}
+        if min(abs(a), abs(b)) < ADDS_UP:
+            small = "B" if abs(a) > abs(b) else "A"
+            if max(abs(a), abs(b)) < ADDS_UP:
+                return {"label": "Too small to tell", "text": f"{numbers} Neither is large enough alone to compare."}
+            return {"label": "Cannot be told", "text": f"{numbers} {small} alone moves the answer by less than {points(ADDS_UP)}, so "
+                                                                "this does not show how the two work together."}
+        return {"label": "Compatible with adding up", "text": f"{numbers} Together they come within {points(ADDS_UP)} of the sum. A smaller difference is not judged."}
+    if a * b < 0:
+        return {"label": "They pull in opposite directions", "text": f"{numbers} Together they do not come to the sum."}
     if abs(both) < abs(total):
         return {"label": "They overlap", "text": f"{numbers} Together they do less than the sum."}
     return {"label": "Together they do more than apart", "text": f"{numbers} For example, each may cover for the other."}
 
 
-def outcome_across(spec: PlanSpec, results: list[dict], verdicts: list[str]) -> dict:
-    """One row per prompt. ``verdicts`` are the verdicts of the tests, in order."""
+def outcome_across(spec: PlanSpec, results: list[dict], verdicts: list[str], halves: list[dict | None] = ()) -> dict:
+    """One row per prompt. ``verdicts`` are the verdicts of the tests, in order, and ``halves`` their second runs."""
     parts = []
-    for t, r, v in zip(spec.tests, results, verdicts):
+    for t, r, v, h in zip(spec.tests, results, verdicts, halves or [None] * len(results)):
         parts.append(_part(f"{show(t.params.prompt)}: {show((t.target or spec.target).token)} depends on it",
                            True if v == "supported" else False if v == "not_supported" else None,
-                           signed(float(free_run(r)["delta_target_prob"]))))
+                           f"{signed(float(free_run(r)['delta_target_prob']))}, from {float(free_run(r)['target_prob_before']) * 100:.1f}%" + (
+                               f" ({signed(float(free_run(h)['delta_target_prob']))} at half strength)" if h else "") + (
+                               f"; switched off at {len(t.params.interventions)} words" if len(t.params.interventions) > 1 else "")))
     parts += [_part(f"{show(p)}: the feature is in its graph", False, "not in the graph") for p in spec.absent]
     return {"parts": parts, "all_met": None, "evidence_level": None, "evidence_label": None, "interaction": None}
 

@@ -60,7 +60,7 @@ def spec_of(g, template="needed"):  # noqa: F811
 def test_the_rules(g, result, half, verdict, says):  # noqa: F811
     v = vd.assess(spec_of(g), [result], half)
     assert v["id"] == verdict and says in " ".join(v["reasons"]), v
-    assert v["label"] == vd.LABELS[verdict] and v["conclusion"].startswith(vd.CONCLUSIONS[verdict])
+    assert v["label"] == vd.LABELS[verdict] and v["conclusion"].startswith(vd.CONCLUSIONS[verdict].split("{alike}")[0])
     assert (vd.ALONE in v["conclusion"]) == (verdict == "not_supported")
 
 
@@ -110,7 +110,10 @@ def test_the_dallas_example_agrees_with_what_was_published(g, group, verdict):  
 
 def test_two_features_together(g):  # noqa: F811
     kind = lambda *d, before=0.5: tpl.interaction([res(x, before=before) for x in d])["label"]  # noqa: E731
-    assert kind(-0.2, -0.1, -0.12) == "They act separately"
+    assert kind(-0.2, -0.1, -0.12) == "Compatible with adding up"
+    assert kind(-0.036, 0.0, -0.036) == "Cannot be told"  # adding up means nothing when one of them does nothing
+    assert kind(-0.255, -0.418, 0.054) == "They pull in opposite directions"
+    assert kind(-0.04, -0.02, -0.02) == "Too small to tell"
     assert kind(-0.2, -0.2, -0.15) == "They overlap"
     assert kind(-0.3, -0.05, -0.05) == "Together they do more than apart"
     assert kind(-0.4, -0.3, -0.3) == "Cannot be told"  # 60 points cannot be lost from 50
@@ -123,12 +126,29 @@ def test_two_features_together(g):  # noqa: F811
     assert [len(t.params.interventions) for t in pair.tests] == [2, 1, 1] and len(pair.confirm) == 1
     assert "similar pairs" in pair.prediction.text
     out = tpl.outcome(pair, [res(-0.2), res(-0.1), res(-0.1)])
-    assert out["interaction"]["label"] == "They act separately"
+    assert out["interaction"]["label"] == "Compatible with adding up"
     pair = pair.model_copy(update={"target": pair.target.model_copy(update={"prob": 0.5})})
     judge = lambda *d: vd.assess(pair, [res(x) for x in d], res(d[0] / 2))  # noqa: E731
     assert judge(-0.2, -0.1, -0.1)["id"] == judge(-0.2, -0.2, -0.2)["id"] == judge(-0.2, 0.0, 0.0)["id"] == "supported"
     passenger = judge(-0.2, -0.2, -0.01)
-    assert passenger["id"] == "partial" and "B changes almost nothing" in passenger["reasons"][0]
+    assert passenger["id"] == "partial" and "B changes the answer by less than 3 points" in passenger["reasons"][0]
+
+
+def test_the_texts_do_not_say_more_than_was_measured(g):  # noqa: F811
+    small = vd.assess(spec_of(g), [res(-0.02)])
+    assert small["id"] == "not_supported" and small["rival"].startswith("Does not apply")
+    r = res(-0.2)
+    for i, c in enumerate(r["controls"]):  # the same three features, switched off at ten words
+        c["interventions"] = [{"layer": 1, "feature": i % 3, "position": 90 + i}]
+    v = vd.assess(spec_of(g), [r], res(-0.1))
+    assert v["id"] == "supported" and "10 comparisons that use only 3 different similar features, at different words (0 of the 10 at the tested word)" in v["conclusion"]
+    assert "Only 3 different features were available" in next(c["text"] for c in v["checks"] if c["key"] == "controls")
+    lost = vd.assess(spec_of(g), [res(-0.2, controls=[-0.3] + [0.0] * 9)], res(-0.1))
+    assert lost["id"] == "partial" and "at least one part of the prediction" in lost["conclusion"]
+    assert tpl.evidence_label({"level": 0, "label": "x"}, -0.043).startswith("Below the cut-offs")
+    assert "answer itself moved by less than 5 points" in tpl.evidence_label({"level": 1, "label": "x"}, 0.0)
+    assert tpl.evidence_label({"level": 1, "label": "x"}, -0.2) == tpl.evidence_label({"level": 2, "label": "x"}, -0.2) == "x"
+    assert tpl.outcome(spec_of(g), [res(-0.2)])["answer"]["moved"] == -0.2
 
 
 def test_half_strength_is_halfway_from_the_normal_value(g):  # noqa: F811
@@ -232,7 +252,7 @@ def test_the_verdict_says_when_the_graphs_top_features_were_not_compared(g):  # 
     assert v["id"] == "supported" and "strongest neighbours" in v["conclusion"] and "were not compared" in v["rival"]
     assert "1 similar feature was left out" in v["checks"][0]["text"]
     old = vd.assess(spec_of(g), [res(-0.2)], res(-0.1))  # a run that did not leave any out does not claim it
-    assert old["conclusion"] == vd.CONCLUSIONS["supported"] and "left out" not in old["checks"][0]["text"]
+    assert old["conclusion"] == vd.CONCLUSIONS["supported"].replace("{alike}", "10 similar features") and "left out" not in old["checks"][0]["text"]
 
 
 def test_the_source_of_a_swap_is_the_one_used_least():
@@ -282,7 +302,7 @@ def test_further_prompts_need_four_comparisons_each(g):  # noqa: F811
     assert [t.params.control_graph_job_id for t in s.tests] == [f"graph{i}" for i in range(5)]  # each prompt has its own top features
     few, less = res(-0.2, controls=(-0.01,) * 4), res(-0.2, controls=(-0.01,) * 3)
     good = vd.assess_across(s, [few] * 5, [h] * 5)
-    assert good["id"] == "supported" and "compared with 4 similar features" in good["reasons"][0]
+    assert good["id"] == "supported" and "with any of 4 similar features" in good["reasons"][0]
     assert vd.assess_across(s, [few] * 3 + [less] * 2, [h] * 5)["id"] == "partial"
     beaten = res(-0.2, controls=(-0.01, -0.01, -0.01, -0.3))
     assert vd.assess_across(s, [few] * 3 + [beaten] * 2, [h] * 5)["id"] == "partial"

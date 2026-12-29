@@ -750,9 +750,12 @@ def test_the_conclusion_names_the_prompt_and_the_answer_not_the_question():
         return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "spec": {"template": template, "features": [
             {"layer": 22, "feature": f} for f in features]}}}
     found = ag.conclude([t(1, "needed", 5), t(2, "direct", 5), t(3, "together", 6, 7), t(4, "needed", 8, verdict="partial")], setup=s)["text"]
-    assert found.startswith('On the prompt "The capital of Italy is", the answer " Rome" depends on L22:5 (T1, T2), and on L22:6 with L22:7 (T3). ')
+    assert found.startswith('On the prompt "The capital of Italy is", the answer " Rome" depends on L22:5 (T1; T2), and on L22:6 with L22:7 (T3). ')
     again = ag.conclude([t(1, "needed", 5), t(2, "across", 5)], setup=s)["text"]
-    assert "depends on L22:5 (T2). T2: the same feature" in again
+    assert "depends on L22:5 (T1). The same feature is needed on most of the other prompts chosen before the test (T2)." in again
+    # A pair says nothing new when one of the two was already enough alone, and a test on other prompts names what it did not cover.
+    pair = ag.conclude([t(1, "needed", 5), t(2, "together", 5, 6), t(3, "across", 5, verdict="not_supported")], setup=s)["text"]
+    assert "depends on L22:5 (T1). T1, T2 were supported" in pair and "No such test was run for T2." in pair
     for none in ([], [t(1, "needed", 5, verdict="not_supported")]):
         assert "depends on" not in ag.conclude(none, setup=s)["text"]
 
@@ -781,6 +784,19 @@ def test_a_link_between_features_is_not_an_answer():
     for template in ("needed", "together", "direct"):
         found = ag.conclude([link, t(2, "supported", template)])
         assert found["kind"] == "found" and found["text"].startswith("T2 was supported on this prompt.") and "T1 was also supported" in found["text"]
+
+
+def test_a_link_test_that_also_moved_the_answer_is_a_hint():
+    def t(i, verdict, template, feature, moved, fixed):
+        return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "outcome": {"answer": {"before": 0.749, "moved": moved, "fixed": fixed}},
+                                        "spec": {"template": template, "features": [{"layer": 25, "feature": feature}]}}}
+    big = ag.conclude([t(1, "partial", "contributes", 88430, -0.491, -0.527)])
+    assert big["kind"] == "lead" and "In T1, switching off L25:88430 also lowered the answer by 49.1 of its 74.9 points" in big["text"] and "not a finding" in big["text"]
+    known = ag.conclude([t(1, "partial", "contributes", 5, -0.281, -0.3), t(2, "not_supported", "direct", 5, -0.281, -0.3)])["text"]
+    assert "T2 tested that: not supported." in known and "hint to test" not in known
+    for quiet in ([t(1, "partial", "contributes", 5, -0.061, -0.01)],  # in one attention mode only
+                  [t(1, "partial", "contributes", 5, -0.2, -0.2), t(2, "supported", "needed", 5, -0.2, -0.2)]):  # already a finding
+        assert "also lowered" not in ag.conclude(quiet)["text"]
 
 
 def test_the_schemas_use_only_what_structured_outputs_allow(w):

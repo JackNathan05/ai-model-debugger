@@ -9,7 +9,7 @@ from datetime import datetime
 from aimd.api import agent_claude as cl
 from aimd.api.agent import ENDED, Agent, every, last, same_elsewhere
 from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
-from aimd.api.report import OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
+from aimd.api.report import MEASURED, OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
 from aimd.contracts import Investigation
 from aimd.ports import NotFoundError, WorkspaceStore
 
@@ -20,7 +20,7 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
     """What this investigation leaves open. Filled in by the app, never by Claude."""
     out = []
     views = [t["view"] for t in tests]
-    if inv.chooser != "claude":
+    if inv.chooser != "claude" and tests:
         out.append("Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.")
     if any((v.get("verdict") or {}).get("id") == "supported" for v in views) and not any(
             v["spec"]["template"] == "across" and (v.get("verdict") or {}).get("id") == "supported" for v in views):
@@ -140,10 +140,12 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
     steps = agent.store.list_steps(inv.id)
     tests = agent.tests(steps)
     c = inv.conclusion or agent._conclusion(inv, steps)
-    top = Section("Conclusion", tag=OBSERVED).add("p", f"{c['label']}. {c['text']}")
+    ran = last(steps, "done", what="prompt")
+    # Without a finished test nothing was observed through an intervention, only what the model answers (ADR-013).
+    top = Section("Conclusion", tag=OBSERVED if c["tests"] else MEASURED if ran else None).add("p", f"{c['label']}. {c['text']}")
     if c.get("ended"):
         top.add("p", f"Why it ended: {c['ended']}")
-    top.add("p", f"{c['tests']} {'test was' if c['tests'] == 1 else 'tests were'} finished. All are shown below, whatever their result."
+    top.add("p", "No test was finished." if not c["tests"] else f"{c['tests']} {'test was' if c['tests'] == 1 else 'tests were'} finished. All are shown below, whatever their result."
             + (f" With {c['single']} single-feature {'test' if c['single'] == 1 else 'tests'}, the chance that at least one passes its first run by luck is about "
                f"{c['luck']}%. The second run at half strength lowers this, but by how much is not known." if c["single"] else ""))
     sections = [top]
@@ -155,7 +157,7 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
         for sentence in [*text.data["answer"], *text.data["explanation"]]:
             s.add("linked", linked(sentence, refs))
         sections.append(s)
-    sections.append(Section("What we do not know", tag=OBSERVED).add("list", unknowns(agent, inv, steps, tests) or ["Nothing specific was recorded."]))
+    sections.append(Section("What we do not know").add("list", unknowns(agent, inv, steps, tests) or ["Nothing specific was recorded." if tests else "The whole question: nothing was tested."]))
     if (rows := compare(agent, inv, tests)) is not None:
         sections.append(Section("Compared with the first run", tag=OBSERVED).add("table", [
             [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]], difference_text(r)]
@@ -163,7 +165,7 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
     if inv.setup is not None:
         l, s = inv.setup.load, inv.setup
         used, limits = agent.used(inv, steps), s.limits.model_dump()
-        sections.append(Section("Setup, locked before the first test", tag=OBSERVED).add("kv", [
+        sections.append(Section("Setup, locked before the first test").add("kv", [
             ("Prompt", s.prompt), ("Answer to explain", tok(s.answer)), ("What counts as an answer", s.criterion),
             ("Would finding what this answer depends on answer the question?", {True: "Yes", False: "No", None: "Not asked"}[s.fits_question]
              + (", said by you before the first test" if s.fits_question is not None else "")),
@@ -181,7 +183,7 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
         by = {"app": "the app", "rule": "the simple rule", "claude": f"Claude ({s.data.get('model')})", "you": "you", "replay": "replay"}[s.data["by"]]
         does = "; ".join(sorted({a["do"].replace("_", " ") for a in s.data["actions"]}))
         rows.append([str(s.n), by, does + (f" ({len(s.data['actions'])})" if len(s.data["actions"]) > 1 else ""), s.data["reason"]])
-    record = Section("Every choice", tag=OBSERVED).add("table", rows, headers=["Step", "Chosen by", "Action", "Reason"])
+    record = Section("Every choice").add("table", rows, headers=["Step", "Chosen by", "Action", "Reason"])
     if inv.chooser == "claude":
         record.add("p", "Asking the same question again may lead to other choices, because Claude does not always answer the same way. Replay repeats these.")
     sections.append(record)

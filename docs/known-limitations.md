@@ -75,7 +75,7 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".
-- **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "act separately", 3 controls for "fragile
+- **Provisional cut-offs:** a quarter of the effect at half strength, 3 points for "compatible with adding up", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.
 - **What would lift it:** many more tested examples, and better comparison sets for circuits.
