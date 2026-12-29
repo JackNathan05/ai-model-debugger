@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, not yet checked on new questions
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). **Amendment 4 proposed, waiting for Jack**
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -500,6 +500,103 @@ supported to partially supported. The series becomes a lead, and Munich goes fro
 - The app cannot say before the run whether there are enough different features. A test may turn out "partially supported" for this reason alone.
 - Evidence level 2 (ADR-004) still counts comparisons, not different features.
 - Repeating an older investigation uses the new rule, and compares with other features, so a verdict can differ. The change of the answer itself is not affected.
+
+## Amendment 4 (proposed 2026-12-29): comparisons that can really win, and texts that only give numbers
+
+**Not accepted yet. Nothing of this is built.** The third Level 2 check failed on "claims too much" (ADR-013). One cause is in the texts, the other in the comparisons.
+Figures: `experiments/control_words.py`, from saved results and graphs, without a model run (`experiments/results/control_words.txt`).
+
+### In short
+
+- Compare a feature only with others **at the same word**. Take them from the same layer and up to 2 layers up or down, with a similar strength.
+- "Supported" needs at least 5 of those. Comparisons at other words no longer count.
+- The report gives numbers instead of "ruled out" and "specific effect".
+- Fewer things will probably be "supported". What is left means more.
+
+### A. Which features to compare with
+
+**Problem.** Today about 4 of 5 comparisons are at another word than the tested one. In 260 saved tests of one feature:
+
+| Comparison | Number | Typical effect | Moved the answer by 5 points or more |
+|---|---|---|---|
+| At the tested word | 559 | 1.01 points | 10.7% |
+| At another word | 1999 | 0.07 points | 1.8% |
+
+So a feature mostly has to beat changes that do nothing. That makes luck more likely. If a random comparison feature at the tested word is treated as if it were the tested one, it passes the first test this often:
+
+| Its comparisons at the tested word | Passes by luck |
+|---|---|
+| 0 or 1 | 8.9% of 247 |
+| 2 or 3 | 7.4% of 188 |
+| 4 or more | 2.4% of 124 |
+
+Of the 14 findings of one feature on Qwen in the two checks, 9 had 0 to 2 comparisons there, 3 had 3 or 4, and only 2 (car, money) had 5 or more. By the proposed count, all 14 would have had at least 6 to compare with. Whether they beat them is unknown.
+
+**Why not simply demand 5 in the same layer?** There are too few. For the 3 strongest features of layers 14 to 26 at the last word of 20 prompts:
+
+| Where to look, at the tested word | Typical number | 5 or more | 10 or more |
+|---|---|---|---|
+| Same layer, activation within 50% (today's match) | 2 | 6% | 0% |
+| Same layer, strength within 50% | 2 | 6% | 0% |
+| 1 layer up or down, strength within 50% | 7 | 88% | 26% |
+| **2 layers up or down, strength within 50%** | 12 | 97% | 75% |
+
+"Strength" is the activation times the length of the feature's output direction: how much switching it off changes the model's internal state. Across layers the activation alone cannot be compared.
+
+| Option | For | Against |
+|---|---|---|
+| 1. Leave it, only explain it | No work | "Supported" stays weak evidence |
+| 2. Same layer only, at least 5 | Closest match | Only 6% of features could ever be supported |
+| **3. Same word, up to 2 layers away, at least 5 (recommended)** | Every comparison can act. Enough features nearly always | A feature 2 layers away is less alike. How strong these comparisons are was never measured |
+| 4. Same word, any layer | Always enough | Early and late layers do very different work |
+
+**Proposed rule.**
+- 10 comparisons are run, nearest layer first, each with a different feature. If there are fewer, all of them. **At least 5** are needed for "supported", and 4 on each further prompt, as today.
+- Never used: the tested feature itself, the graph's 10 highest (Amendment 2), and anything that cannot reach what is measured.
+- **"Does A affect B":** comparisons at A's word, and only in layers before B's.
+- **Two features:** each half of a pair is replaced at its own word. No pair shares a feature with another.
+- Beating all comparisons stays necessary. No extra margin is asked for, but the report always names the closest one.
+- Whole circuits and swaps keep their random sets and stay at "partially supported" at most.
+- This replaces the 5 different features of Amendment 3, and the matching rule for level 2 in ADR-004.
+
+### B. What the report says
+
+| Today | Proposed |
+|---|---|
+| "Ruled out for this kind of edit: none of 10 similar features moved it as much." | "It did more than each of 10 similar features at the same word. The closest one: -6.4 points, against -8.3." |
+| "Specific effect on this prompt: larger than 10 matched controls" | "Larger than all 10 comparisons on this prompt" |
+| The same label where another check on the effect failed | The label names the failed check |
+| "Specific effect of the whole circuit" | "Larger than 10 random sets of features, which are only loosely alike" |
+| "Each one changes the answer, alone or on top of the other." | The two numbers, with attention free and with attention fixed |
+
+"Ruled out" disappears from the app. The smaller points from the reading are corrected too (`experiments/results/level2_final_reading.md`), among them: that the expected word was the model's second choice, and that a supported link does not show an effect on the answer.
+
+### C. How it would be introduced
+
+- Only new tests use it. Finished ones keep their verdict and get a line that says how many comparisons were at the tested word.
+- **Texts first, for free:** the 30 saved Qwen reports are made again and read by new Claude readers, until two of them find no sentence that says too much. Only then is a GPU rented.
+- **Then one check on the real model,** with the limits fixed now:
+  - at most 4% of random features pass the first test (the same limit as in Amendment 2);
+  - the comparisons are not too easy: typically they move the answer at least half as much as those from the same layer at the same word, in the same tests. A fixed number would not work: that
+    typical effect was 1.27 points in the first check and 0.22 in the third;
+  - the 14 earlier findings are tested again. How many still hold is reported, without a limit;
+  - then new questions, with the limits of ADR-013. What we say about the app follows from those.
+- **Cost:** probably one rental of 1 to 2 hours, about $0.85 to $1.70. It is asked again before anything is rented.
+
+### Weak points
+
+- **The app may drop to "It rarely finds an answer".** It is at the lowest number for "Sometimes" now.
+- I chose 2 layers after seeing the table. With 1 layer, 88% would still have 5.
+- Strength measures how large a change is, not whether it points in a similar direction.
+- Luck in groups: the 124 comparisons with 4 or more at the word come from few prompts, so 2.4% is a rough number.
+- Repeating older investigations uses the new comparisons, so their verdicts will differ more often.
+- All of this is one small model. Gemma's strengths were not measured.
+
+### For Jack to decide
+
+1. **Comparisons:** option 3, at the same word, up to 2 layers away, at least 5?
+2. **Texts:** numbers instead of "ruled out" and "specific effect"?
+3. **Order:** free reading rounds first, then one rental, which I ask about again?
 
 ## Revisit If
 

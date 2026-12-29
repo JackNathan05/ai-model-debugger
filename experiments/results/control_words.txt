@@ -1,0 +1,27 @@
+1. 260 tests of one feature
+   at the tested word: 559 comparisons, typical effect 1.01 points, exactly 0: 0.0%, 5 points or more either way: 10.7%, falls of 5 or more: 7.9%
+   at another word: 1999 comparisons, typical effect 0.07 points, exactly 0: 2.9%, 5 points or more either way: 1.8%, falls of 5 or more: 1.2%
+2. A random feature at the tested word falls 5 points or more: 7.9% of 559
+   and beats all its comparisons, with 0 or 1 of them at the tested word: 22 of 247 (8.9%)
+   and beats all its comparisons, with 2 or 3 of them at the tested word: 14 of 188 (7.4%)
+   and beats all its comparisons, with 4 or more of them at the tested word: 3 of 124 (2.4%)
+3. Similar features at the last word, for the 3 strongest of layers 14 to 26, 20 prompts
+   same layer, activation within 50% (today): typical 2.0, 5 or more for 6%, 10 or more for 0%
+   same layer, strength within 50%: typical 2.0, 5 or more for 6%, 10 or more for 0%
+   1 layer up or down, strength: typical 7.0, 5 or more for 88%, 10 or more for 26%
+   2 layers up or down, strength: typical 12.0, 5 or more for 97%, 10 or more for 75%
+4. Supported tests of one feature: comparisons at the tested word, then how many there could be with same layer, strength within 50%; 1 layer up or down, strength; 2 layers up or down, strength
+   first check, car T10 L23:121490 -7.5: 6 there, largest fall -4.3; could be [6, 15, 22]
+   first check, gold T2 L22:47673 -41.8: 2 there, largest fall -5.5; could be [2, 4, 7]
+   first check, madrid T2 L21:70583 -13.9: 1 there, largest fall -0.0; could be [1, 3, 6]
+   first check, madrid T3 L22:71219 -9.1: 2 there, largest fall -2.0; could be [3, 7, 10]
+   first check, madrid T10 L22:498 -6.9: 2 there, largest fall -2.0; could be [3, 7, 10]
+   first check, madrid T12 L24:10794 -8.0: 0 there, largest fall +0.0; could be [0, 4, 10]
+   first check, money T7 L23:121490 -9.2: 6 there, largest fall -2.6; could be [6, 14, 20]
+   first check, munich T7 L24:10794 -16.6: 2 there, largest fall -3.0; could be [2, 7, 11]
+   first check, munich T8 L22:71219 -7.5: 4 there, largest fall -2.4; could be [5, 11, 15]
+   first check, series T2 L25:7693 -9.3: 1 there, largest fall -1.5; could be [2, 5, 7]
+   third check, chicken T2 L22:137360 -8.1: 3 there, largest fall -4.7; could be [3, 9, 12]
+   third check, nile T2 L21:8942 -11.8: 1 there, largest fall +2.8; could be [2, 7, 9]
+   third check, nile T3 L21:43893 -8.0: 1 there, largest fall +2.8; could be [2, 8, 10]
+   third check, uncle T3 L19:53131 -8.3: 4 there, largest fall -6.4; could be [4, 9, 13]

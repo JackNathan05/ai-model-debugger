@@ -264,7 +264,7 @@ All of these are corrected too. A report now names how many different features w
   | The first check, with Gemma | 1.27 points, 10.6% of 142 | 0.05 points, 1.7% of 594 |
 
   About 4 of 5 comparisons are at other words. The findings here had 1 (both for the Nile), 3 (chicken) and 4 (uncle) at the tested word. The rule of 5 different features does not help against this, because it counts them all alike. So "supported" is weaker evidence than it was meant to be, for
-  the first check too. This is a question for ADR-004 and ADR-010.
+  the first check too. ADR-010 Amendment 4 proposes a change.
 - "Ruled out" and "specific effect" are too strong where the tested feature merely did most.
 - With the new picking, only one test missed "supported" just because of the 5 different features (kremlin T9), and its comparisons could not act either.
 
