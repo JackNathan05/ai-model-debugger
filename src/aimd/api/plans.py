@@ -192,7 +192,7 @@ class Builder:
              target: TokenProb | None = None) -> PlanSpec:
         checks = checks.model_copy(update={"estimated_seconds": checks.estimated_seconds + SECONDS_SHORT})
         spec = PlanSpec(
-            template_version=4, confirm=[half(tests[0])], baseline=self.found.target if target else None,
+            template_version=5, confirm=[half(tests[0])], baseline=self.found.target if target else None,
             graph_job_id=graph_job_id or self.found.graph_job_id, suggest_job_id=self.job_id, template=template,
             hypothesis=hypothesis, features=off, tests=tests, target=target or self.found.target, watch=list(watch),
             prediction=PlanPrediction(direction=direction, min_change=min_change, beats_controls=tests[0].params.controls > 0, text="-"),
@@ -448,7 +448,7 @@ def across(base: PlanSpec, prompts: list[tuple[Experiment, TokenProb, list[Featu
                     FeatureIntervention(layer=p.layer, position=p.position, feature=p.feature, op="suppress") for p in places]})))
     n = len(prompts)
     return with_text(base.model_copy(update={
-        "template": "across", "template_version": 4, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
+        "template": "across", "template_version": 5, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
         "hypothesis": f"{name(f)} is needed for the answer to prompts of this kind, not only to the first one.",
         "prediction": base.prediction.model_copy(update={"text": str(n)}),
         "if_not": "What was found on the first prompt does not hold for these prompts in general.",

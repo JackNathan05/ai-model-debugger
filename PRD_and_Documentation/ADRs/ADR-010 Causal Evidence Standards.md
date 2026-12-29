@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, not yet checked on new questions
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -477,6 +477,26 @@ committed before the run (`experiments/check_amendment2.py`). All results are in
   - if a set beats the circuit in half or more of the swaps, a swap says nothing about the circuit, and the test should be dropped.
 - **The luck note** keeps today's figure (1 in 23) until that check gives a new one.
 - **Cost:** a check of about the same size as the last one. It needs the real model, so a rented GPU or enough free memory on the PC.
+
+## Amendment 3 (accepted by Jack, 2026-12-29): enough different features
+
+**Problem.** "10 similar features" could be the same few features. When too few are active at the tested word, the worker adds the same
+features at other words (ADR-004 Amendment 1). In the Level 2 check, 3 or 4 different features stood behind several findings.
+
+**Rule.** "Supported" needs comparisons with at least **5 different** features. For two features together, 5 different pairs. In a check on several
+prompts, each further prompt needs 4, because only 4 comparisons are required there (Amendment 1). With fewer, a test is "partially
+supported" at most. The number 5 is provisional.
+
+**How it is introduced.** Only new experiments use it (`template_version` 5). Finished ones keep their verdict and show a warning.
+
+**Effect on the saved Level 2 investigations,** judged again without a model run (`experiments/results/level2_minimum.json`): 7 tests go from
+supported to partially supported. The series becomes a lead, and Munich goes from "repeated" to "found".
+
+**Known limits:**
+- The app cannot say before the run whether there are enough different features. A test may turn out "partially supported" for this reason alone.
+- The worker picks at random and does not prefer features it has not used yet, so it may compare with fewer different ones than there are.
+- Evidence level 2 (ADR-004) still counts comparisons, not different features.
+- Repeating an older investigation uses the new rule, so a verdict can differ although the numbers are the same.
 
 ## Revisit If
 

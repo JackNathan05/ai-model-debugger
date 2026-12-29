@@ -820,7 +820,7 @@ class PlanSpec(BaseModel):
     graph_job_id: str
     suggest_job_id: str
     template: PlanTemplate
-    template_version: int = 1  # 2: has a verdict (ADR-010). 3: Amendment 1. 4: Amendment 2
+    template_version: int = 1  # 2: has a verdict (ADR-010). 3: Amendment 1. 4: Amendment 2. 5: Amendment 3
     hypothesis: str
     features: list[PlanFeature]
     tests: list[PlanTest] = Field(min_length=1, max_length=10)

@@ -140,15 +140,31 @@ def test_the_texts_do_not_say_more_than_was_measured(g):  # noqa: F811
     r = res(-0.2)
     for i, c in enumerate(r["controls"]):  # the same three features, switched off at ten words
         c["interventions"] = [{"layer": 1, "feature": i % 3, "position": 90 + i}]
-    v = vd.assess(spec_of(g), [r], res(-0.1))
+    old = spec_of(g).model_copy(update={"template_version": 4})
+    v = vd.assess(old, [r], res(-0.1))  # approved before Amendment 3: a warning only
     assert v["id"] == "supported" and "10 comparisons that use only 3 different similar features, at different words (0 of the 10 at the tested word)" in v["conclusion"]
-    assert "Only 3 different features were available" in next(c["text"] for c in v["checks"] if c["key"] == "controls")
+    assert "Only 3 different features were compared" in next(c["text"] for c in v["checks"] if c["key"] == "controls")
     lost = vd.assess(spec_of(g), [res(-0.2, controls=[-0.3] + [0.0] * 9)], res(-0.1))
     assert lost["id"] == "partial" and "at least one part of the prediction" in lost["conclusion"]
     assert tpl.evidence_label({"level": 0, "label": "x"}, -0.043).startswith("Below the cut-offs")
     assert "answer itself moved by less than 5 points" in tpl.evidence_label({"level": 1, "label": "x"}, 0.0)
     assert tpl.evidence_label({"level": 1, "label": "x"}, -0.2) == tpl.evidence_label({"level": 2, "label": "x"}, -0.2) == "x"
     assert tpl.outcome(spec_of(g), [res(-0.2)])["answer"]["moved"] == -0.2
+
+
+@pytest.mark.parametrize("different, further, verdict", [
+    (4, False, "partial"), (5, False, "supported"), (10, False, "supported"),
+    (3, True, "partial"), (4, True, "supported")])  # a further prompt needs only 4 comparisons, so 4 different features
+def test_supported_needs_enough_different_features(g, different, further, verdict):  # noqa: F811
+    r, s = res(-0.2), spec_of(g)
+    s = s.model_copy(update={"min_controls": tpl.ACROSS_CONTROLS}) if further else s
+    for i, c in enumerate(r["controls"]):
+        c["interventions"] = [{"layer": 1, "feature": i % different, "position": 90 + i}]
+    v = vd.assess(s, [r], res(-0.1))
+    assert s.template_version == 5 and v["id"] == verdict
+    assert vd.wants_confirmation(s, [r])  # half strength still runs, so the report is complete
+    if verdict == "partial":
+        assert "are needed for \"supported\"" in v["reasons"][0] and v["rival"].startswith("Only partly")
 
 
 def test_half_strength_is_halfway_from_the_normal_value(g):  # noqa: F811
@@ -210,7 +226,7 @@ def _swap(g, n, **found):  # noqa: F811
 def test_a_swap_is_compared_with_random_sets_of_its_source(g, n, others, says):  # noqa: F811
     s, top = _swap(g, n)
     run = lambda d: res(d, (), before=0.01, top=top)  # noqa: E731
-    assert s.source_experiment_id == "e0" and s.template_version == 4
+    assert s.source_experiment_id == "e0" and s.template_version == 5
     assert len(s.confirm) == 1 + n and all(t.params.target_token_id == 90 and t.params.modes == ["free"] for t in s.confirm[1:])
     if n:
         # This prompt's own circuit is off in every comparison, as in the swap itself.

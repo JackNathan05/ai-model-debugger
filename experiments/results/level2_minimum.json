@@ -1,0 +1,135 @@
+{
+ "what": "The 18 saved Qwen investigations of ADR-013 judged again with a minimum of 5 different features (4 on each further prompt), ADR-010 Amendment 3. No model was run. test: [verdict before, verdict after, different features]",
+ "results": {
+  "car": {
+   "changed": {},
+   "before": "Found on this prompt",
+   "after": "Found on this prompt"
+  },
+  "carry": {
+   "changed": {
+    "T6": [
+     "supported",
+     "partial",
+     3
+    ]
+   },
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "dallas": {
+   "changed": {},
+   "before": "Not enough information",
+   "after": "Not enough information"
+  },
+  "french": {
+   "changed": {},
+   "before": "Not enough information",
+   "after": "Not enough information"
+  },
+  "gold": {
+   "changed": {
+    "T2": [
+     "supported",
+     "partial",
+     4
+    ],
+    "T6": [
+     "supported",
+     "partial",
+     4
+    ]
+   },
+   "before": "Found on this prompt",
+   "after": "Found on this prompt"
+  },
+  "guess": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "madrid": {
+   "changed": {
+    "T2": [
+     "supported",
+     "partial",
+     4
+    ]
+   },
+   "before": "Found on this prompt",
+   "after": "Found on this prompt"
+  },
+  "money": {
+   "changed": {},
+   "before": "Repeated on several prompts",
+   "after": "Repeated on several prompts"
+  },
+  "munich": {
+   "changed": {
+    "T7": [
+     "supported",
+     "partial",
+     3
+    ],
+    "T9": [
+     "supported",
+     "partial",
+     4
+    ]
+   },
+   "before": "Repeated on several prompts",
+   "after": "Found on this prompt"
+  },
+  "pair": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "refuse": {
+   "changed": {},
+   "before": "Not enough information",
+   "after": "Not enough information"
+  },
+  "romeo": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "series": {
+   "changed": {
+    "T2": [
+     "supported",
+     "partial",
+     3
+    ]
+   },
+   "before": "Found on this prompt",
+   "after": "A lead, not an answer"
+  },
+  "small": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "sydney": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "times": {
+   "changed": {},
+   "before": "Not enough information",
+   "after": "Not enough information"
+  },
+  "times9": {
+   "changed": {},
+   "before": "A lead, not an answer",
+   "after": "A lead, not an answer"
+  },
+  "toronto": {
+   "changed": {},
+   "before": "Not enough information",
+   "after": "Not enough information"
+  }
+ }
+}

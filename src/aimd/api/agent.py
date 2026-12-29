@@ -136,7 +136,7 @@ def size(t: dict) -> str:
 
 def weak_comparisons(done: list[tuple], ids: list[str]) -> str:
     few = [(t["id"], c["different"]) for t, _ in done if t["id"] in ids
-           and (c := (t["view"].get("verdict") or {}).get("compared")) and c["known"] and c["runs"] and c["different"] < verdicts.FEW]
+           and (c := (t["view"].get("verdict") or {}).get("compared")) and c["known"] and c["runs"] and c["different"] < c["needed"]]
     return "" if not few else (" The comparison is weak where few different features were available: " + ", ".join(
         f"{i} had {n}" for i, n in few) + ".")
 

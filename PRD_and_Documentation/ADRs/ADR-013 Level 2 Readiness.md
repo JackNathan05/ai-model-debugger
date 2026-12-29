@@ -229,11 +229,11 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 - "Only B matters here" (new in the first correction) and "The two effects add up" said more than a tolerance of 3 points allows.
 - Smaller points: "every safeguard held" beside a warning, "cannot settle this question" where nothing was tested, a hint that left out its half-strength run.
 
-All of these are corrected too. A report now names how many different features were compared and warns below 5 (provisional), gives the size of the effect in the main conclusion, and says how many prompts were not run. No verdict changed in any of the 17 investigations.
+All of these are corrected too. A report now names how many different features were compared and warns below 5 (provisional), gives the size of the effect in the main conclusion, and says how many prompts were not run. No verdict changed in any of the 18 investigations.
 
 **What is still open:**
 - **This limit is not passed.** By the rule above it needs new questions after a fix, and every Qwen report has now been read once.
-- **Should "supported" need a minimum number of different features?** Today it does not. The texts now show it, but the rule is unchanged, because it decides what counts as evidence (ADR-010). That is Jack's decision. With a minimum of 5, the series would become a lead, Munich would go from "repeated" to "found" (through T8, another feature), gold would stay "found" only through a pair (T4), and Madrid would keep three of its four features. That is 5 of 11 answered and 1 repeated, instead of 6 and 2. The wording in decision 3 would stay the same.
+- **"Supported" now needs 5 different features** (decided by Jack, 2026-12-29, ADR-010 Amendment 3). By the new rule, the series would become a lead, Munich would go from "repeated" to "found" (through T8, another feature), gold would stay "found" only through a pair (T4), and Madrid would keep three of its four features. That is 5 of 11 answered and 1 repeated, instead of 6 and 2. These are the numbers to use from now on. The wording in decision 3 stays the same. The saved investigations keep the verdicts of the rule they were approved under.
 - Investigations that were finished before this change keep their saved main conclusion. Their tests show the new texts.
 
 ## Reasoning

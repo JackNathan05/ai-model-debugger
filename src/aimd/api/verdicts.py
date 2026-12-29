@@ -15,7 +15,7 @@ MATCH = 0.01  # the unchanged run may differ this much from the graph's probabil
 HALF_KEEPS = 0.25  # at half strength, at least this share of the full effect (provisional)
 FRAGILE = 3  # this many controls reaching 5 points: many edits change this answer (provisional)
 AGAINST = 0.01  # a move of 1 point against the graph is reported
-FEW = 5  # comparisons with fewer different features than this get a warning (provisional, ADR-013)
+FEW = 5  # different features a comparison needs for "supported" (ADR-010 Amendment 3, provisional). Older tests only get a warning
 MIN_PROMPTS = 5
 ROBUST_SHARE = 0.8  # 4 of 5 prompts (provisional)
 
@@ -48,7 +48,12 @@ def compared(spec: PlanSpec, result: dict) -> dict:
     controls = [c.get("interventions") or [] for c in result.get("controls") or []]
     words = {i.position for i in spec.tests[0].params.interventions}
     return {"runs": len(controls), "different": len({tuple(sorted((i["layer"], i["feature"]) for i in c)) for c in controls if c}) or len(controls),
-            "at_word": sum(bool(c) and all(i["position"] in words for i in c) for c in controls), "known": all(controls)}
+            "at_word": sum(bool(c) and all(i["position"] in words for i in c) for c in controls), "known": all(controls), "needed": enough_different(spec)}
+
+
+def enough_different(spec: PlanSpec) -> int:
+    """Each further prompt needs only ``min_controls`` comparisons, so it cannot need more different features than that."""
+    return min(FEW, spec.min_controls)
 
 
 def alike(spec: PlanSpec, result: dict) -> str:
@@ -162,8 +167,11 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
                           f"It moved more than with any of {len(moves)} random sets, but those match the circuit only loosely."))
 
     few = compared(spec, first)
-    if few["known"] and out[-1]["status"] == "passed" and few["different"] < FEW and spec.template in (*STRICT, "direct"):
-        out[-1]["text"] += f" Only {few['different']} different {'feature was' if few['different'] == 1 else 'features were'} available, so this comparison is weak."
+    if few["known"] and out[-1]["status"] == "passed" and few["different"] < enough_different(spec) and spec.template in (*STRICT, "direct"):
+        rule = spec.template_version >= 5
+        out[-1]["status"] = "partly" if rule else "passed"
+        out[-1]["text"] += f" Only {few['different']} different {'feature was' if few['different'] == 1 else 'features were'} compared, " + (
+            f"and {enough_different(spec)} are needed for \"supported\"." if rule else "so this comparison is weak.")
     if n := len(first.get("controls_left_out") or []):
         out[-1]["text"] += (f" {n} similar feature{'s were' if n != 1 else ' was'} left out, because the graph rates "
                             f"{'them' if n != 1 else 'it'} highly for this answer.")
@@ -247,6 +255,8 @@ def _rival(spec: PlanSpec, checks: list[dict], fair: bool, appeared: bool, other
         return "Not ruled out: other features moved it as much."
     if controls["status"] == "not_possible":
         return "Not ruled out: there was not enough to compare with."
+    if controls["status"] == "partly" and spec.template in (*STRICT, "direct"):
+        return f"Only partly: none of {others} moved it as much, but those are too few different features."
     if controls["status"] == "partly" or spec.template not in STRICT:
         return spec.rival_ruled_out
     return f"Ruled out for this kind of edit: none of {others} moved it as much." + (
