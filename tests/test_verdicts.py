@@ -163,6 +163,8 @@ def test_supported_needs_enough_different_features(g, different, further, verdic
     v = vd.assess(s, [r], res(-0.1))
     assert s.template_version == 5 and v["id"] == verdict
     assert vd.wants_confirmation(s, [r])  # half strength still runs, so the report is complete
+    r["controls"][0]["interventions"] = [{"layer": f.layer, "feature": f.feature, "position": 80} for f in s.features]
+    assert vd.compared(s, r)["different"] == different - (different == 10)  # the tested feature at another word does not count
     if verdict == "partial":
         assert "are needed for \"supported\"" in v["reasons"][0] and v["rival"].startswith("Only partly")
 

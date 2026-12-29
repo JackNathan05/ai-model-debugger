@@ -156,7 +156,8 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
     whose clean activation is within ±50% of the target's, and applies the same relative change
     (value × target/original) at that feature's own token. Candidates at the same token come
     first; when there are too few (these transcoders have ~10 active features per layer and
-    token), candidates at the other prompt tokens in ``positions`` are added. A control feature
+    token), candidates at the other prompt tokens in ``positions`` are added: features that were not
+    compared yet first, then the same ones again at other tokens (ADR-010 Amendment 3). A control feature
     is used at most once per (layer, token) across all replicates, so replicates are distinct.
     Features in ``avoid`` are never used (ADR-010 Amendment 2: the ones the graph rates highest).
     Returns the plans and, if fewer than ``n`` could be matched, a plain explanation.
@@ -185,7 +186,11 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
                 if pos != iv.position:
                     other += matches(iv.layer, pos, lo, hi)
             rng.shuffle(other)
-            cands = same + other
+            seen, fresh, again = {iv.feature, *(f for _, f, _ in same)}, [], []
+            for c in other:
+                (again if c[1] in seen else fresh).append(c)
+                seen.add(c[1])
+            cands = same + fresh + again
         else:
             cands = []
         pools.append(cands)

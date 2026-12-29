@@ -487,16 +487,19 @@ features at other words (ADR-004 Amendment 1). In the Level 2 check, 3 or 4 diff
 prompts, each further prompt needs 4, because only 4 comparisons are required there (Amendment 1). With fewer, a test is "partially
 supported" at most. The number 5 is provisional.
 
-**How it is introduced.** Only new experiments use it (`template_version` 5). Finished ones keep their verdict and show a warning.
+**Picking** (accepted by Jack, 2026-12-29). The worker still starts with similar features at the tested word. At other words it now takes features
+it has not compared yet, and only then the same ones again. The tested feature itself at another word does not count as a different feature.
+How many more tests reach 5 this way is not known: that needs a run of the real model.
+
+**How it is introduced.** Only new experiments use the rule (`template_version` 5). Finished ones keep their verdict and show a warning.
 
 **Effect on the saved Level 2 investigations,** judged again without a model run (`experiments/results/level2_minimum.json`): 7 tests go from
 supported to partially supported. The series becomes a lead, and Munich goes from "repeated" to "found".
 
 **Known limits:**
 - The app cannot say before the run whether there are enough different features. A test may turn out "partially supported" for this reason alone.
-- The worker picks at random and does not prefer features it has not used yet, so it may compare with fewer different ones than there are.
 - Evidence level 2 (ADR-004) still counts comparisons, not different features.
-- Repeating an older investigation uses the new rule, so a verdict can differ although the numbers are the same.
+- Repeating an older investigation uses the new rule, and compares with other features, so a verdict can differ. The change of the answer itself is not affected.
 
 ## Revisit If
 

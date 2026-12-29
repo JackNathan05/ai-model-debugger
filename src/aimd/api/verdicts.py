@@ -46,8 +46,11 @@ def compared(spec: PlanSpec, result: dict) -> dict:
     """What the comparisons really were. When too few similar features are active, the worker switches the same one off at several words
     (ADR-004 Amendment 1), so ten comparisons can be three features."""
     controls = [c.get("interventions") or [] for c in result.get("controls") or []]
-    words = {i.position for i in spec.tests[0].params.interventions}
-    return {"runs": len(controls), "different": len({tuple(sorted((i["layer"], i["feature"]) for i in c)) for c in controls if c}) or len(controls),
+    tested = spec.tests[0].params.interventions
+    words = {i.position for i in tested}
+    # The tested feature at another word is not a different feature.
+    different = {tuple(sorted((i["layer"], i["feature"]) for i in c)) for c in controls if c} - {tuple(sorted((i.layer, i.feature) for i in tested))}
+    return {"runs": len(controls), "different": len(different) if all(controls) else len(controls),
             "at_word": sum(bool(c) and all(i["position"] in words for i in c) for c in controls), "known": all(controls), "needed": enough_different(spec)}
 
 

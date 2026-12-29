@@ -62,6 +62,16 @@ def test_close_controls_equal_what_the_worker_can_build():
     assert a.close_controls(1, 2, 1, 1.0) == len(plans) == 8
 
 
+def test_comparisons_use_different_features_before_the_same_one_again():
+    # At the tested word: feature 2. Elsewhere: 2 and 3 at three words, 4 at one word, and the tested feature 1 itself.
+    table = {(1, 2): {1: 1.0, 2: 1.0}, (1, 3): {1: 1.0, 2: 1.0, 3: 1.0}, (1, 4): {2: 1.0, 3: 1.0}, (1, 5): {2: 1.0, 3: 1.0, 4: 1.0}}
+    for seed in range(20):
+        plans, _ = pick_controls(applied((1, 2, 1, 1.0)), lambda l, p: table.get((l, p), {}), 9, seed, positions=[1, 2, 3, 4, 5])
+        picked = [p.interventions[0] for p in plans]
+        assert picked[0].position == 2 and {i.feature for i in picked[:3]} == {2, 3, 4}  # the tested word first, then new ones
+        assert len(plans) == 9 and len({(i.position, i.feature) for i in picked}) == 9  # none is lost
+
+
 def test_nothing_to_suggest_is_a_plain_error():
     with pytest.raises(JobFailure, match="nothing to test"):
         suggest(graph({("o0", "e0"): 1}, [(0, 1, 1)]), active((0, 1, 1, 1)), params())

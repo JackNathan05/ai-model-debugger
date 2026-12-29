@@ -308,7 +308,7 @@ Shared across modes:
 
 ## Amendment 1 (2026-12-15, made during the build; confirmed by Jack 2026-12-15): controls may come from other tokens
 
-**What changed.** Matched controls are features at the same layer whose clean activation is
+**What changed.** (Since 2026-12-29, different features come before the same one at another token: ADR-010 Amendment 3.) Matched controls are features at the same layer whose clean activation is
 within ±50% of the target's. Candidates at the same token are used first. When there are too
 few, candidates at the other prompt tokens (from token 1, since circuit-tracer zeroes token 0)
 are added, and each control is changed at its own token. The relative change, the seed and
