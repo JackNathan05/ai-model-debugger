@@ -194,7 +194,7 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 | Numbers | **Passed.** 75 numbers match the raw results, every link works |
 | Repeating on the other GPU | **Passed with new questions, after two fixes in the app.** Romeo and Juliet, Munich, counterfeit money on a V100: 29 of 29 verdicts and all 3 conclusions the same, within 0.000012 |
 | Running alone | **Passed.** 16 of 16 reached a report, never paused |
-| Too strong | Waiting for Jack's reading |
+| Too strong | **Failed (2026-12-29), read by Claude at Jack's request.** All 6 main conclusions hold. Some sentences about single tests say more than was shown (below) |
 | Dallas on Gemma | **Passed.** 7 of the 18 published features in the circuit, from 3 groups. A test of one (L21:5943, "say a capital") was supported alone |
 
 **Answered: 6 of 11, 2 of them repeated on several prompts.** So the wording is: "Sometimes finds one. Its main use is testing ideas and ruling them out."
@@ -210,6 +210,20 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 - **Second round:** gold was the same in 11 of 11. Then the app stopped at "carry": a result could not be read for a moment, and the app tried to approve a running test again. It now looks again first.
 - After that, carry and car were the same in 11 of 11 and 12 of 12. The first round is kept in `level2_repeat_first.json`, the final one in `level2_repeat.json`.
 - Because the app was fixed, 3 other questions were then repeated, chosen before the run: romeo, munich and money (`level2_repeat_new.json`). They ran without a stop. These decide the limit.
+
+**The reading of the 6 reports (2026-12-29).** Jack asked Claude to do it instead. It was read twice: once by the Claude session that helped build the app, once by a second Claude that did not get the first one's findings. So no person has judged the reports, and whether they are clear and useful is still unknown.
+- **What holds:** all 6 main conclusions, and all 54 verdicts follow from their own predictions and safeguards.
+- **Says more than was shown:**
+  - Money T9: "Every part of the prediction came true". The prediction says a fall of at least 5 points "and again at half strength". At half strength it fell 2.7 to 3.8 points. The rule really used is a quarter of the full effect, and the report does not say so.
+  - Money, main conclusion: cites T9 for the first prompt. T9 did not run that prompt, T7 did.
+  - Small T6: "The predicted effect appeared", although one control moved more, so half of the prediction failed.
+  - "They act separately", where one of the two does almost nothing (times9 T4 and T11, pair T4 and T11).
+  - Dallas: "Observed through intervention" above a conclusion without a single test. The label is on every heading, also on the setup.
+- **Leaves out something important:**
+  - No report gives the probability the answer started with. For "pair" it is 8.5%, so a fall of 3.6 points is 42% of it.
+  - times9 T6: switching off L25:88430 alone lowered "9" by 49 of 75 points. Only 7 controls exist, so it cannot count as supported, but the report does not mention it. It was the best lead on that question.
+  - Madrid T5 and T6: the check failed on 3 prompts where the model does not answer with a language. It worked on the 2 where it does. The conclusion does not say so.
+- **Next, by the rule above:** correct the texts, then read reports that were not used here. The other 10 Qwen reports can be made again from saved results, without a GPU.
 
 ## Reasoning
 
