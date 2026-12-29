@@ -72,6 +72,9 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   the 120 other circuits moved the answer by more than 0.3 points.
 - **Several prompts:** each extra prompt needs 4 similar features to compare with. A check on new prompts did not confirm that number:
   6.5% of random features passed the first test, above the limit of 5% set beforehand. After the change in the next point it was 1.9%, on 12 other prompts.
+- **Many comparisons are easy to beat.** About 4 of 5 comparison features are switched off at another word than the tested one, and there they
+  hardly ever move the answer (typically 0.02 to 0.05 points). Some cannot act at all: at a word after the measured one, or in the last layer. So
+  "supported" says less than "larger than 10 similar features" suggests. Look at how many were at the tested word; the report shows it.
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".

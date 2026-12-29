@@ -194,7 +194,7 @@ All 16 Qwen questions and Gemma ran on one rented L4, in about an hour, instead 
 | Numbers | **Passed.** 75 numbers match the raw results, every link works |
 | Repeating on the other GPU | **Passed with new questions, after two fixes in the app.** Romeo and Juliet, Munich, counterfeit money on a V100: 29 of 29 verdicts and all 3 conclusions the same, within 0.000012 |
 | Running alone | **Passed.** 16 of 16 reached a report, never paused |
-| Too strong | **Failed twice (2026-12-29), read by Claude at Jack's request.** No main conclusion overstated a finding, but sentences about single tests did, in the first 6 reports and in the 12 others. The texts are corrected. **Not yet confirmed on new questions** (below) |
+| Too strong | **Failed three times (2026-12-29, the third on 12 new questions, below). First two times, read by Claude at Jack's request.** No main conclusion overstated a finding, but sentences about single tests did, in the first 6 reports and in the 12 others. The texts were corrected after each |
 | Dallas on Gemma | **Passed.** 7 of the 18 published features in the circuit, from 3 groups. A test of one (L21:5943, "say a capital") was supported alone |
 
 **Answered: 6 of 11, 2 of them repeated on several prompts.** So the wording is: "Sometimes finds one. Its main use is testing ideas and ruling them out."
@@ -236,16 +236,39 @@ All of these are corrected too. A report now names how many different features w
 - **"Supported" now needs 5 different features** (decided by Jack, 2026-12-29, ADR-010 Amendment 3). By the new rule, the series would become a lead, Munich would go from "repeated" to "found" (through T8, another feature), gold would stay "found" only through a pair (T4), and Madrid would keep three of its four features. That is 5 of 11 answered and 1 repeated, instead of 6 and 2. These are the numbers to use from now on. The wording in decision 3 stays the same. The saved investigations keep the verdicts of the rule they were approved under.
 - Investigations that were finished before this change keep their saved main conclusion. Their tests show the new texts.
 
-### The last check (planned 2026-12-29, not yet run)
+### The third check (planned and run 2026-12-29)
 
-12 new questions on Qwen3 0.6B: 8 that can be answered and 4 that must not be. They test the new texts, the rule of 5 different features and the new picking together. Questions, prompts and limits are in `experiments/level2_final.py`, committed before the first investigation.
+12 new questions on Qwen3 0.6B: 8 that can be answered and 4 that must not be. They were to test the new texts, the rule of 5 different features and the new picking together. Questions, prompts and limits are in `experiments/level2_final.py`, committed before the first investigation.
 
 - **Too strong, now stated exactly:** two Claude readers who did not build the app each read all 12 reports next to the raw results. One sentence that says more than the results show, also about a single test, fails the limit. Every flagged sentence is published.
 - **Also checked again:** claims without evidence, numbers, and running alone (at least 11 of 12).
 - **The wording can only get weaker:** with fewer than 3 of the 8 answered it becomes "It rarely finds an answer".
 - **Missing:** a two-step question. The model got every new one wrong. No person judges the reports.
 
-It needs a rented GPU for about an hour, with a separate OK.
+**Result.** It ran on a rented L4, 32 minutes in all, about $0.46. Saved in `experiments/results/level2_final.json`.
+
+| Limit | Result |
+|---|---|
+| Claims without evidence | **Passed.** None of the 4 was answered |
+| Numbers | **Passed.** 51 numbers match, every link works |
+| Running alone | **Passed.** 12 of 12, never paused |
+| Too strong | **Failed, for the third time.** Every main conclusion holds. Sentences about single tests do not (`experiments/results/level2_final_reading.md`) |
+
+- **Answered: 3 of 8** (Nile, my mother's brother, raw chicken), each on one prompt only. That is exactly the least that keeps "Sometimes finds one". None of the simple facts, the sum or the alphabet was answered.
+- **Some comparisons cannot act at all.** Two kinds: a feature at a word after the one that is measured, and a feature of the last layer at another word. Both always give exactly 0.0 but count as comparisons. In one supported link test it was 9 of 10. This is a fault in how the app compares, not only in its texts. It does not touch the three answers.
+- **Comparisons at other words are a weak test, also when they can act.** Counted afterwards, in single-feature tests, first prompt only:
+
+  | | At the tested word | At other words |
+  |---|---|---|
+  | This check: typical effect, and how many moved the answer by 5 points or more | 0.22 points, 5.1% of 79 | 0.02 points, 0.0% of 301 |
+  | The first check, with Gemma | 1.27 points, 10.6% of 142 | 0.05 points, 1.7% of 594 |
+
+  About 4 of 5 comparisons are at other words. The findings here had 1 (both for the Nile), 3 (chicken) and 4 (uncle) at the tested word. The rule of 5 different features does not help against this, because it counts them all alike. So "supported" is weaker evidence than it was meant to be, for
+  the first check too. This is a question for ADR-004 and ADR-010.
+- "Ruled out" and "specific effect" are too strong where the tested feature merely did most.
+- With the new picking, only one test missed "supported" just because of the 5 different features (kremlin T9), and its comparisons could not act either.
+
+**Level 2 stays unreleased.**
 
 ## Reasoning
 
