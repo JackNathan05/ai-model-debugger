@@ -225,7 +225,7 @@ export function RunSettingsFields({
         <p className="small muted iv-settings-summary">
           Attention: {ATTENTION_CHOICES.find((c) => c.id === settings.attention)?.label ?? settings.attention}
           {" · "}
-          {settings.controls ? "checked against 10 matched controls" : "no matched controls (no evidence level 2)"}
+          {settings.controls ? "compared with 10 similar features" : "no comparisons (no evidence level 2)"}
           {" · "}
           {target ? (
             <>
@@ -238,7 +238,7 @@ export function RunSettingsFields({
           {settings.generate && " · also generating text"}
         </p>
       )}
-      <MoreOptions summary="More options: attention, controls, measured token, text" openInitially={changed}>
+      <MoreOptions summary="More options: attention, comparisons, measured token, text" openInitially={changed}>
       <div className="iv-field">
         <span className="small iv-label">
           Attention <Help term="attentionModes" />
@@ -265,7 +265,7 @@ export function RunSettingsFields({
       <div className="iv-field">
         <label className="small iv-check">
           <input type="checkbox" checked={settings.controls} onChange={(e) => set({ controls: e.target.checked })} disabled={disabled} />
-          Check against 10 matched controls <Help term="matchedControls" />
+          Compare with 10 similar features at the same word <Help term="matchedControls" />
         </label>
         {baselineTopK.length > 0 && (
           <label className="small iv-check">

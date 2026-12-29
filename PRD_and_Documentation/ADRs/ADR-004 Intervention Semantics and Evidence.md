@@ -210,7 +210,7 @@ Each result is classified at one of four levels. It is shown in words, never as 
 |---|---|---|
 | 0 No measurable effect | Target token's probability changes by less than 0.05 absolute **and** KL < 0.01 | "No measurable effect on this prompt" |
 | 1 Effect on this prompt | Above either threshold | "Changes the output on this prompt" |
-| 2 Specific effect | Level 1, **and** the change is in the direction the attribution graph predicts (when a graph exists), **and** it exceeds the same operation applied to each of 10 control features: features at the same layer with activation within ±50% of the target's, same token first, then other prompt tokens (Amendment 1), picked at random with a recorded seed | "Specific effect on this prompt: larger than 10 matched controls" |
+| 2 Specific effect (since 2026-12-29 named "Larger than all its comparisons", with the matching of ADR-010 Amendment 4) | Level 1, **and** the change is in the direction the attribution graph predicts (when a graph exists), **and** it exceeds the same operation applied to each of 10 control features: features at the same layer with activation within ±50% of the target's, same token first, then other prompt tokens (Amendment 1), picked at random with a recorded seed | "Specific effect on this prompt: larger than 10 matched controls" |
 | 3 Robust effect | Level 2 on most prompts of a prompt set that share the behavior | "Robust across N prompts". Level 2 (Phase 2.4) |
 
 Other rules:
@@ -308,7 +308,7 @@ Shared across modes:
 
 ## Amendment 1 (2026-12-15, made during the build; confirmed by Jack 2026-12-15): controls may come from other tokens
 
-**What changed.** (Since 2026-12-29, different features come before the same one at another token: ADR-010 Amendment 3.) Matched controls are features at the same layer whose clean activation is
+**What changed.** (**Replaced for new runs on 2026-12-29 by ADR-010 Amendment 4:** comparisons only at the same token, from up to 2 layers away, by strength, at least 5. The label is now "Larger than all N comparisons on this prompt".) Matched controls are features at the same layer whose clean activation is
 within ±50% of the target's. Candidates at the same token are used first. When there are too
 few, candidates at the other prompt tokens (from token 1, since circuit-tracer zeroes token 0)
 are added, and each control is changed at its own token. The relative change, the seed and

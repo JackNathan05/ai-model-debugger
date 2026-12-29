@@ -10,6 +10,7 @@ from aimd.api import agent_claude as cl
 from aimd.api.agent import ENDED, Agent, every, last, same_elsewhere
 from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
 from aimd.api.report import MEASURED, OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
+from aimd.api.plans import signed
 from aimd.contracts import Investigation
 from aimd.ports import NotFoundError, WorkspaceStore
 
@@ -28,7 +29,7 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
         tried = [s.data["text"] for s in every(steps, "done", what="across") if "prepared" not in s.data["text"]]
         checked = [t["id"] for t in tests if t["view"]["spec"]["template"] == "across"]
         out.append(" ".join(["Whether any result holds on other prompts: " + (
-            f"{', '.join(checked)} did not confirm it." if checked else "it was not shown."), *dict.fromkeys(tried)]))
+            f"{', '.join(checked)} did not show it for the feature tested there. No other result was tested on other prompts." if checked else "it was not tested."), *dict.fromkeys(tried)]))
     unsure = [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") in ("inconclusive", "invalid", None)]
     if unsure:
         out.append(f"What {', '.join(unsure)} would have shown: {'it' if len(unsure) == 1 else 'they'} could not be judged.")
@@ -52,13 +53,15 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
             out.append(f"{facts.circuit['share_unexplained'] * 100:.0f}% of what drives the answer in the graph is not explained by any feature.")
         weak = {}
         for t in tests:
-            for f in t["view"]["spec"]["features"][:3]:
+            for f in [*t["view"]["spec"]["features"][:3], *t["view"]["spec"].get("watch", [])]:
                 fact = facts.label(f["layer"], f["feature"])
                 if not fact.label:
                     weak[f"L{f['layer']}:{f['feature']}"] = "has no description"
                 elif "confirmed" not in fact.label_status and "person" not in fact.label_status and "passed" not in fact.label_status:
                     weak[f"L{f['layer']}:{f['feature']}"] = f"has a description that is not proven ({fact.label_status})"
-        out += [f"What {name} stands for: it {why}." for name, why in list(weak.items())[:8]]
+        out += [f"What {name} stands for: it {why}." for name, why in list(weak.items())]
+        if any(len(t["view"]["spec"]["features"]) > 3 for t in tests):
+            out.append("What the other features of the circuit tests stand for. Only the first 3 of each are listed here.")
     if (s := last(steps, "no_text")) is not None:
         out.append(f"Claude's explanation was left out, because it broke a rule twice: {s.data['why']}.")
     return out
@@ -136,6 +139,45 @@ def repeated_here(agent: Agent, inv: Investigation) -> dict:
     return {"state": state, "text": text, "by": mine[0].id}
 
 
+def alone_elsewhere(pair: dict, tests: list[dict]) -> str | None:
+    """Older pair tests ran each half only with attention free. Another test of this investigation may have the other number."""
+    v = pair["view"]
+    if v["spec"]["template"] != "together" or not (v.get("outcome") or {}).get("answer") or v["spec"]["template_version"] >= 6:
+        return None
+    def at(f: dict) -> tuple:
+        return f["layer"], f["position"], f["feature"]
+    found = []
+    for name, f in zip("AB", v["spec"]["features"]):
+        t = next((t for t in tests if len(t["view"]["spec"]["features"]) == 1 and at(t["view"]["spec"]["features"][0]) == at(f)
+                  and t["view"]["spec"]["template"] in ("needed", "unexpected", "direct", "contributes")
+                  and ((t["view"].get("outcome") or {}).get("answer") or {}).get("fixed") is not None), None)
+        if t is not None:
+            fixed = t["view"]["outcome"]["answer"]["fixed"]
+            found.append((f"{name} alone {signed(fixed)} ({t['id']})", fixed))
+    both = v["outcome"]["answer"]["fixed"]
+    if not found or both is None:
+        return None
+    adds = [f"{'A' if x[0] == 'B' else 'B'} does {signed(both - m)} on top of {x[0]}" for x, m in found]
+    little = f" So with attention fixed, {' and '.join(adds)}."
+    found = [x for x, _ in found]
+    return f"With attention fixed, from other tests of this investigation: {', '.join(found)}. Both together: {signed(both)}.{little}"
+
+
+def half_elsewhere(mine: dict, tests: list[dict]) -> str | None:
+    """A test that ended before its second run, when another test made the same change at half strength."""
+    v = mine["view"]
+    a = (v.get("outcome") or {}).get("answer")
+    if len(v["spec"]["features"]) != 1 or not a or a.get("half") is not None:
+        return None
+    f = v["spec"]["features"][0]
+    for t in tests:
+        other, w = (t["view"].get("outcome") or {}).get("answer") or {}, t["view"]["spec"]
+        if other.get("half") is not None and len(w["features"]) == 1 and w["template"] in ("needed", "unexpected", "direct", "contributes") and v["spec"]["template"] in (
+                "needed", "unexpected", "direct", "contributes") and all(w["features"][0][k] == f[k] for k in ("layer", "position", "feature")):
+            return f"The same change was made at half strength in {t['id']}: the answer moved {signed(other['half'])}, against {signed(a['moved'])} here."
+    return None
+
+
 def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_notes: bool = True) -> Report:
     steps = agent.store.list_steps(inv.id)
     tests = agent.tests(steps)
@@ -146,8 +188,9 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
     if c.get("ended"):
         top.add("p", f"Why it ended: {c['ended']}")
     top.add("p", "No test was finished." if not c["tests"] else f"{c['tests']} {'test was' if c['tests'] == 1 else 'tests were'} finished. All are shown below, whatever their result."
-            + (f" With {c['single']} single-feature {'test' if c['single'] == 1 else 'tests'}, the chance that at least one passes its first run by luck is about "
-               f"{c['luck']}%. The second run at half strength lowers this, but by how much is not known." if c["single"] else ""))
+            + (f" With {c['single']} {'test' if c['single'] == 1 else 'tests'} of a single feature, the chance that at least one passes its first run by luck is about "
+               f"{c['luck']}%. That comes from earlier saved tests, where about 1 in 23 random features passed. The second run at half strength lowers it, but by "
+               "how much is not known." + (" Tests of links, pairs, circuits and other prompts are not counted in it." if c["tests"] > c["single"] else "") if c["single"] else ""))
     sections = [top]
     text = last(steps, "text")
     if text is not None:
@@ -171,12 +214,16 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
              + (", said by you before the first test" if s.fits_question is not None else "")),
             ("Model", f"{l.model_id}, {l.dtype.value}"), ("Features", l.transcoder_set_id), ("Approval of tests", (
                 "All in advance, within the limits. You did not see the predictions first, but each was locked before its test ran."
-                if s.unattended else "By you, round by round."))]).add("table", [
+                if s.unattended and tests else "All in advance, but no test ran." if s.unattended else "By you, round by round."))]).add("table", [
                 [k, str(used[k]), str(limits[k])] for k in limits], headers=["Limit", "Used", "Allowed"]))
     for t in tests:
         v = t["view"]
         s = Section(f"{t['id']}: {v['spec']['hypothesis']}", anchor=t["id"], children=plan_sections(v)[2:])
         s.add("p", cl.test_value(v))
+        if (alone := alone_elsewhere(t, tests)) is not None:
+            s.add("p", alone)
+        if (again := half_elsewhere(t, tests)) is not None:
+            s.add("p", again)
         sections.append(s)
     rows = []
     for s in every(steps, "choice"):

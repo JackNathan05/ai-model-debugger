@@ -540,6 +540,12 @@ class FakeRuntime:
             if p.control_match == "loose":
                 plans, quality, note = ivx.pick_circuit_controls(
                     applied, active, p.controls, p.control_seed, positions=range(1, len(ids)), layers=range(n_layers))
+            elif p.control_match == "word":  # every fake decoder vector is as long as the next
+                avoid = rated_highest(self._circuit_graph(p.control_graph_job_id)[0], p.target_token_id) if p.control_graph_job_id else ()
+                plans, skipped, note = ivx.pick_word_controls(
+                    applied, active, p.controls, p.control_seed, lambda _, fs: dict.fromkeys(fs, 1.0),
+                    ivx.reaches(n_layers, len(ids), p.watch[0] if p.watch else None), avoid)
+                skipped = skipped if avoid else None
             else:
                 avoid = rated_highest(self._circuit_graph(p.control_graph_job_id)[0], p.target_token_id) if p.control_graph_job_id else ()
                 plans, note = ivx.pick_controls(applied, active, p.controls, p.control_seed,

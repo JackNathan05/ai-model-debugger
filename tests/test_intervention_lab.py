@@ -364,15 +364,15 @@ def test_evidence_level_2_then_record_gating(lab):
     ev = res["evidence"]
     assert ev["level"] == 1 and ev["label"] == "Changes the output on this prompt"
     assert ev["controls_run"] == 0 and ev["controls_beaten"] is None and ev["graph_direction"] == "no_graph"
-    assert any("Not level 2" in r and "fewer than 10" in r for r in ev["reasons"])
-    assert ev["thresholds"] == {"delta_target_prob": 0.05, "kl": 0.01, "controls_required": 10}
+    assert any("Not level 2" in r and "fewer than 5" in r for r in ev["reasons"])
+    assert ev["thresholds"] == {"delta_target_prob": 0.05, "kl": 0.01, "controls_required": 5}
     assert lab.patch(url, json={"validation_status": "supported"}).status_code == 409
 
     _, res = _run(lab, exp, {"kind": "intervene", "prompt": PROMPT, "modes": ["frozen", "free"], "controls": 10,
                              "interventions": [_iv(layer, pos, f, op="suppress")]})
     ev = res["evidence"]
     assert ev["level"] == 2 and ev["controls_run"] == 10 and ev["controls_beaten"] == 10
-    assert ev["label"] == "Specific effect on this prompt: larger than 10 matched controls"
+    assert ev["label"].startswith("Larger than all 10 comparisons on this prompt")
     r = lab.patch(url, json={"validation_status": "supported"})
     assert r.status_code == 200 and r.json()["validation_status"] == "supported"
 
@@ -528,7 +528,7 @@ def test_evidence_levels_from_crafted_results(client, worker):
     # Level 2 with no graph.
     ev = _evidence(client, _finish(client, worker, exp, "intervene", _iv_result(controls=[0.1] * 12)))
     assert ev["level"] == 2 and ev["graph_direction"] == "no_graph" and ev["controls_beaten"] == 12
-    assert ev["label"] == "Specific effect on this prompt: larger than 12 matched controls"
+    assert ev["label"] == "Larger than all 12 comparisons on this prompt"
     # A control that ties is not beaten.
     ev = _evidence(client, _finish(client, worker, exp, "intervene", _iv_result(controls=[0.1] * 9 + [-0.3])))
     assert ev["level"] == 1 and ev["controls_beaten"] == 9

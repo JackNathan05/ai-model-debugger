@@ -72,13 +72,15 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   the 120 other circuits moved the answer by more than 0.3 points.
 - **Several prompts:** each extra prompt needs 4 similar features to compare with. A check on new prompts did not confirm that number:
   6.5% of random features passed the first test, above the limit of 5% set beforehand. After the change in the next point it was 1.9%, on 12 other prompts.
-- **Many comparisons are easy to beat.** About 4 of 5 comparison features are switched off at another word than the tested one, and there they
-  hardly ever move the answer (typically 0.02 to 0.05 points). Some cannot act at all: at a word after the measured one, or in the last layer. So
-  "supported" says less than "larger than 10 similar features" suggests. Look at how many were at the tested word; the report shows it.
+- **Many comparisons in tests approved before 2026-12-29 were easy to beat.** About 4 of 5 were switched off at another word than the tested one,
+  and there they hardly ever move the answer. The report shows how many were at the tested word. Those tests keep their verdict.
+- **The new comparisons were not checked on the real model yet.** New tests compare only at the tested word, in the same layer or up to 2 layers away, with a
+  similar strength (ADR-010 Amendment 4). How often a random feature passes, and how strong these comparisons are, was not measured. "Similar" is about
+  how large the change is, not about what the feature stands for.
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".
-- **Provisional cut-offs:** 5 different features in a comparison, a quarter of the effect at half strength, 3 points for "compatible with adding up", 3 controls for "fragile
+- **Provisional cut-offs:** 5 comparisons at the tested word, 2 layers up or down, strength within 50%, a quarter of the effect at half strength, 3 points for "compatible with adding up", 3 controls for "fragile
   prompt" and 4 of 5 prompts are first guesses, not measured.
 - **Older results** have no verdict, and keep the evidence level they were saved with.
 - **What would lift it:** many more tested examples, and better comparison sets for circuits.
@@ -88,7 +90,7 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
 **Source:** ADR-004 decision 7 ("Thresholds are provisional"); constants `DELTA_THRESHOLD = 0.05`,
 `KL_THRESHOLD = 0.01`, `CONTROLS_REQUIRED = 10` in `src/aimd/api/intervention_routes.py`.
 
-The cut-offs (target probability change 0.05, KL 0.01, beat 10 matched controls) were set from
+The cut-offs (target probability change 0.05, KL 0.01, beat all comparisons) were set from
 runs on Qwen3 0.6B. On 2026-12-26 they were checked on Gemma 2 2B with the published Dallas → Austin
 example and sorted its known effects correctly ([Level 1 Validation](../PRD_and_Documentation/Research/Level%201%20Validation.md)).
 That is one prompt.
@@ -98,21 +100,18 @@ That is one prompt.
 - A single feature often scores level 0 even when its group matters (11 of 18 in that check).
 - **What would lift it:** checks on more prompts with known answers.
 
-### 1.5 Matched controls may come from other tokens at the same layer
+### 1.5 Comparisons may come from neighbouring layers, and in older results from other tokens
 
-**Source:** ADR-004 Amendment 1; DG-1.4 update (2026-12-15).
+**Source:** ADR-010 Amendment 4 (2026-12-29); before that ADR-004 Amendment 1 (2026-12-15).
 
-For level 2, an effect must beat 10 control features at the same layer with a similar activation
-(within ±50%). These transcoders are sparse (a median of 9 active features per layer and token on
-the Tokyo prompt), so there are rarely 10 matches at the same token. Same-token candidates are
-used first, then candidates at the other prompt tokens.
+For level 2, an effect must beat at least 5 similar features at the same token. These transcoders are sparse (a median of 9 active
+features per layer and token on the Tokyo prompt), so the same layer alone rarely has 5. Up to 2 layers above or below are therefore used
+too, nearest first, with a similar strength (activation times the length of the feature's output direction, within ±50%).
 
-- **What it means for you:** a control at another token is a weaker match: equally strong, same
-  layer, but in a different place. The result shows which token each control used. If fewer than
-  10 controls can be matched, the result cannot reach level 2 and `controls_note` says why (for
-  example, only 6 matched at layer 7 in the DG-1.4 runs).
-- **What would lift it:** ADR-004 says to revisit this if Gemma Scope, which has more active
-  features per token, makes same-token controls routinely available.
+- **What it means for you:** a feature 2 layers away is less alike than one in the same layer. If fewer than 5 can be found, the result
+  cannot reach level 2 and `controls_note` says why. Results from before 2026-12-29 used the same layer, but mostly other tokens,
+  where a change often does nothing.
+- **What would lift it:** a feature set with more active features per token.
 
 ### 1.6 Feature descriptions are suggestions, and their test is coarse
 

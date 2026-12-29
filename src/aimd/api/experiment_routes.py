@@ -90,7 +90,7 @@ def install_experiment_routes(app: FastAPI, store: ExperimentStore, reg: Registr
         if "activations" in kinds:
             candidates.append(data_dir / "activations" / f"{job.job_id}.parquet")
         if "graphs" in kinds:
-            candidates.append(data_dir / "graphs" / f"{job.job_id}.pt")
+            candidates += [data_dir / "graphs" / f"{job.job_id}{end}" for end in (".pt", ".lengths.npy")]
         if "jobs" in kinds:  # the worker's own copy of the job, with its prompt and result
             candidates += [data_dir / folder / f"{job.job_id}{end}" for folder in ("worker_jobs", "worker_jobs_dry_run")
                            for end in (".json", ".result.json")]

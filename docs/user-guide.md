@@ -110,8 +110,8 @@ though "Japan" is never written in the prompt?
    token. In the intervention laboratory, click **Run the group**. It takes about a minute
    and a half.
 6. **Compare the results.** " yen" drops from 51% to about 17% with attention fixed, and to
-   about 23% with attention free. The effect is larger than all 10 random control features,
-   so the result is marked **Evidence 2: specific effect on this prompt**. Tick two runs in
+   about 23% with attention free. If the effect is larger than all its
+   comparisons (up to 10 similar features at the same word), the result gets **Evidence 2**. Tick two runs in
    the history to compare them side by side.
 7. **Save the experiment.** Everything is saved as you go. In the research record, write
    your hypothesis ("Tokyo → Japan → yen") and set its status. **Supported** becomes
@@ -136,7 +136,7 @@ though "Japan" is never written in the prompt?
   |---|---|
   | 0 | No measurable effect |
   | 1 | Changes the output on this prompt |
-  | 2 | Specific effect: larger than 10 matched random features, and in the direction the graph predicts |
+  | 2 | Larger than all its comparisons (at least 5 similar features at the same word), and not against the direction the graph predicts |
   | 3 | Robust across many prompts (not assessed yet) |
 
   Each result also says why it got its level. A result marked **out of range** pushed a feature
@@ -174,7 +174,7 @@ does not use the GPU, and nothing runs until you approve it.
 
 | Verdict | What it means |
 |---|---|
-| Supported by intervention | Everything predicted came true, against 10 similar features, and the second run agreed. The features the graph rates highest are not among the 10 |
+| Supported by intervention | Everything predicted came true, the effect was larger than with each of 5 to 10 similar features at the same word, and the second run agreed. The features the graph rates highest are not among those compared |
 | Partially supported | The effect is there, but a safeguard did not hold. Switching off or swapping in a whole circuit cannot get further than this yet |
 | Not supported | The effect was too small or went the other way |
 | Inconclusive | The test cannot settle it |

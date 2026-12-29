@@ -148,7 +148,12 @@ def test_value(view: dict) -> str:
     v, out = view.get("verdict"), view.get("outcome")
     if not v:
         return f"not finished ({view.get('message') or view['state']})"
-    first = f"; {out['parts'][0]['text']}: {out['parts'][0]['measured']}" if out and out["parts"] else ""
+    parts = (out or {}).get("parts") or []
+    if parts and (n := v.get("prompts")):
+        return f"{v['label']}; {n['supported']} of {n['tested']} prompts support it, {n['needed']} were needed"
+    # The part that decided it: a failed test can have parts that came true.
+    p = next((p for p in parts if v["id"] == "not_supported" and p["met"] is False), parts[0] if parts else None)
+    first = f"; {p['text']}: {p['measured']}" if p else ""
     return f"{v['label']}{first}"
 
 

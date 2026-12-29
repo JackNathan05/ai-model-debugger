@@ -16,6 +16,7 @@ from aimd.contracts import (
     ControlQuality,
     ErrorCode,
     FeatureIntervention,
+    FeatureSite,
     SuggestCandidate,
     SuggestedSite,
     SuggestLink,
@@ -24,7 +25,7 @@ from aimd.contracts import (
 )
 from aimd.worker import JobFailure
 from aimd.worker.circuits import CircuitGraph, influence, traceable
-from aimd.worker.interventions import CONTROL_WINDOW, pick_circuit_controls
+from aimd.worker.interventions import ReachFn, pick_circuit_controls, reaches, word_pool
 
 CANDIDATES = 20
 MAX_FEEDS = 19  # with the feature itself, 20 features in one test (ADR-009 decision 6)
@@ -34,24 +35,23 @@ MIN_INPUT_SHARE = 0.05  # A supplies at least this much of B's input
 
 
 class ActiveFeatures:
-    """Every active feature of a prompt: ``sites`` is (n, 3) layer, position, feature."""
+    """Every active feature of a prompt: ``sites`` is (n, 3) layer, position, feature. ``lengths``: of their decoder vectors (None: all alike)."""
 
-    def __init__(self, sites: np.ndarray, values: np.ndarray):
+    def __init__(self, sites: np.ndarray, values: np.ndarray, lengths: np.ndarray | None = None):
         keep = (values > 0) & (sites[:, 1] >= 1)  # the first token is never changed or used as a control
         self.sites, self.values = sites[keep], values[keep]
+        self.lengths = np.ones(len(self.values)) if lengths is None else lengths[keep]
+        self._at: dict[tuple[int, int], dict[int, float]] = {}
+        self._length: dict[tuple[int, int], float] = {}
+        for (layer, pos, f), v, d in zip(self.sites.tolist(), self.values.tolist(), self.lengths.tolist()):
+            self._at.setdefault((layer, pos), {})[f] = v
+            self._length[layer, f] = d
 
-    def close_controls(self, layer: int, position: int, feature: int, value: float,
+    def close_controls(self, layer: int, position: int, feature: int, value: float, reach: ReachFn,
                        avoid: Iterable[tuple[int, int, int]] = ()) -> int:
-        """How many control runs the worker can build for this feature (interventions.pick_controls)."""
-        skip = {x for x in avoid if x[0] == layer and x != (layer, position, feature)}
-        if skip:
-            return self.close_controls(layer, position, feature, value) - sum(
-                bool(value * (1 - CONTROL_WINDOW) <= v <= value * (1 + CONTROL_WINDOW))
-                for s, v in zip(self.sites.tolist(), self.values.tolist()) if tuple(s) in skip)
-        s, v = self.sites, self.values
-        itself = (s[:, 1] == position) & (s[:, 2] == feature)
-        return int(((s[:, 0] == layer) & ~itself & (v >= value * (1 - CONTROL_WINDOW))
-                    & (v <= value * (1 + CONTROL_WINDOW))).sum())
+        """How many control runs the worker can build for this feature (interventions.pick_word_controls)."""
+        return len(word_pool((layer, position, feature), value, lambda x, pos: self._at.get((x, pos), {}),
+                             lambda x, fs: {f: self._length.get((x, f), 1.0) for f in fs}, reach, set(avoid))[0])
 
     def words_of(self, layer: int, feature: int) -> list[tuple[int, float]]:
         at = (self.sites[:, 0] == layer) & (self.sites[:, 2] == feature)
@@ -106,10 +106,15 @@ def suggest(g: CircuitGraph, active: ActiveFeatures, p: SuggestParams, other: Ac
         layer, position, feature = (int(x) for x in g.features[i])
         return layer, position, feature
 
-    def link(b: int, i: int) -> SuggestLink:
+    n_layers = g.n_errors // g.n_pos
+    reach = reaches(n_layers, g.n_pos)
+
+    def link(b: int, i: int, count: bool = False) -> SuggestLink:
         layer, position, feature = site(b)
+        to = FeatureSite(layer=layer, position=position, feature=feature)
         return SuggestLink(layer=layer, position=position, feature=feature, activation=float(g.activations[b]),
-                           weight=float(a[b, i]), input_share=float(w[b, i]))
+                           weight=float(a[b, i]), input_share=float(w[b, i]), close_controls=active.close_controls(
+                               *site(i), float(g.activations[i]), reaches(n_layers, g.n_pos, to)) if count else None)
 
     highest = {site(i) for i in top[:RATED_HIGHEST]}
     candidates = []
@@ -121,15 +126,15 @@ def suggest(g: CircuitGraph, active: ActiveFeatures, p: SuggestParams, other: Ac
         feeds = [b for b in np.argsort(-flow, kind="stable")[:MAX_FEEDS].tolist() if flow[b] > 0]
         candidates.append(SuggestCandidate(
             layer=layer, position=position, feature=feature, activation=value,
-            close_controls=active.close_controls(layer, position, feature, value),
-            fair_controls=active.close_controls(layer, position, feature, value, highest), rank=rank,
+            close_controls=active.close_controls(layer, position, feature, value, reach),
+            fair_controls=active.close_controls(layer, position, feature, value, reach, highest), rank=rank,
             share=float(through[i]) / explained, net=float(net[i]), direct=float(a[out, i]),
             direct_share=float(w[out, i] / inf[i]), feeds=[link(b, i) for b in feeds],
             feeds_share=float(flow[feeds].sum()) / indirect if indirect > 0 else 1.0,
-            supplies=[link(b, i) for b in top if w[b, i] >= MIN_INPUT_SHARE],
+            supplies=[link(b, i, True) for b in top if w[b, i] >= MIN_INPUT_SHARE],
             other_words=[SuggestedSite(layer=layer, position=q, feature=feature, activation=v,
-                                       close_controls=active.close_controls(layer, q, feature, v),
-                                       fair_controls=active.close_controls(layer, q, feature, v, highest))
+                                       close_controls=active.close_controls(layer, q, feature, v, reach),
+                                       fair_controls=active.close_controls(layer, q, feature, v, reach, highest))
                          for q, v in active.words_of(layer, feature) if q != position]))
     if not candidates:
         raise JobFailure(ErrorCode.invalid_request, "No feature after the first token carries influence on this output.",

@@ -205,7 +205,7 @@ export function describeCompensation(result: InterveneResult): string | null {
 export const EVIDENCE_LABELS = [
   "No measurable effect on this prompt",
   "Changes the output on this prompt",
-  "Specific effect on this prompt",
+  "Larger than all its comparisons on this prompt",
   "Robust across prompts",
 ] as const;
 
@@ -233,13 +233,13 @@ export function controlsBeaten(result: InterveneResult): { beaten: number; run: 
   return { beaten, run: n };
 }
 
-/** "The change is larger than 9 of 10 matched controls." */
+/** "The change is larger than 9 of 10 comparisons." */
 export function controlsSummary(result: InterveneResult): string | null {
   const c = controlsBeaten(result);
   if (!c) return null;
   if (result.circuit_job_id) return `The change is larger than ${c.beaten} of ${c.run} random sets of ${result.interventions?.length ?? "as many"} other features.`;
-  if (c.beaten === c.run) return `The change is larger than ${c.run > 1 ? `all ${c.run}` : "the"} matched control${c.run === 1 ? "" : "s"}.`;
-  return `The change is larger than ${c.beaten} of ${c.run} matched control${c.run === 1 ? "" : "s"}.`;
+  if (c.beaten === c.run) return `The change is larger than ${c.run > 1 ? `all ${c.run}` : "the"} comparison${c.run === 1 ? "" : "s"}.`;
+  return `The change is larger than ${c.beaten} of ${c.run} comparison${c.run === 1 ? "" : "s"}.`;
 }
 
 /** Highest evidence level among results; null when none carries evidence. */
@@ -253,7 +253,7 @@ export function maxEvidenceLevel(results: readonly InterveneResult[]): number | 
 }
 
 export const SUPPORTED_RULE =
-  "\"Supported\" needs at least one intervention in this experiment with a specific effect (evidence level 2: it changes the output, more than 10 matched controls, in the direction the graph predicts). Use \"Inconclusive\" or run the check with controls first.";
+  "\"Supported\" needs at least one intervention in this experiment at evidence level 2 (it moves the output at least 5 points, more than all its comparisons, and not against the graph). Use \"Inconclusive\" or run the check with controls first.";
 
 /** Why "Supported" is not allowed yet; null when it is. */
 export function supportedProblem(results: readonly InterveneResult[]): string | null {

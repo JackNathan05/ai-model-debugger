@@ -19,6 +19,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from aimd import activations as act
@@ -58,6 +59,7 @@ from aimd.registry import DType, Registry, load_registry
 from aimd.worker import JobFailure, JobStopped, ProgressFn, RunOutcome, resolve_load
 from aimd.worker.circuits import CircuitGraph, find_circuit
 from aimd.worker.suggest import ActiveFeatures, rated_highest, suggest
+from aimd.worker.torch_intervene import decoder_lengths
 from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
 
 log = logging.getLogger("aimd.worker.runtime")
@@ -217,6 +219,21 @@ def build_reserve(A: torch.Tensor, prune_nodes: torch.Tensor, prune_edges: torch
         top = torch.argsort(score, descending=True)[:max_edges]
         tgt, src, w = tgt[top], src[top], w[top]
     return tgt, src, w
+
+
+def lengths_path(graph_path: Path) -> Path:
+    """Beside a saved graph: the decoder lengths of its active features, in their order (ADR-010 Amendment 4)."""
+    return graph_path.with_suffix(".lengths.npy")
+
+
+def graph_lengths(graph, transcoders) -> np.ndarray:
+    sites = graph.active_features.cpu().numpy()
+    out = np.zeros(len(sites), dtype=np.float32)
+    for layer in np.unique(sites[:, 0]).tolist():
+        at = np.flatnonzero(sites[:, 0] == layer)
+        found = decoder_lengths(transcoders[layer], np.unique(sites[at, 2]).tolist())
+        out[at] = [found[f] for f in sites[at, 2].tolist()]
+    return out
 
 
 def circuit_graph(graph) -> CircuitGraph:
@@ -470,7 +487,7 @@ class TorchRuntime:
             progress(1.0, "done")
             return RunOutcome(result, self._repro(request, ids))
         if isinstance(p, SuggestParams):  # the same
-            result, ids = self._suggest(p, request.input_token_ids, progress)
+            result, ids = self._suggest(p, request.input_token_ids, progress, request.load)
             progress(1.0, "done")
             return RunOutcome(result, self._repro(request, ids))
         _, tc = resolve_load(self.registry, request.load)
@@ -674,6 +691,7 @@ class TorchRuntime:
             gpath = self.data_dir / "graphs" / f"{job_id}.pt"
             gpath.parent.mkdir(parents=True, exist_ok=True)
             graph.to_pt(str(gpath))
+            np.save(lengths_path(gpath), graph_lengths(graph, model.transcoders))
             storage_ref = gpath.as_posix()
 
         result = self._graph_to_result(graph, strs, storage_ref, prune_graph)
@@ -703,9 +721,10 @@ class TorchRuntime:
         return find_circuit(circuit_graph(graph), p), ids
 
     def _suggest(self, p: SuggestParams, token_ids: list[int] | None,
-                 progress: ProgressFn) -> tuple[SuggestResult, list[int]]:
-        def active(graph) -> ActiveFeatures:
-            return ActiveFeatures(graph.active_features.cpu().numpy(), graph.activation_values.float().cpu().numpy())
+                 progress: ProgressFn, load: LoadConfig) -> tuple[SuggestResult, list[int]]:
+        def active(graph, graph_job_id: str) -> ActiveFeatures:
+            return ActiveFeatures(graph.active_features.cpu().numpy(), graph.activation_values.float().cpu().numpy(),
+                                  self._lengths(graph, graph_job_id, load))
 
         def read(graph_job_id: str | None, what: str) -> ActiveFeatures | None:
             if not graph_job_id or not (path := self.data_dir / "graphs" / f"{graph_job_id}.pt").is_file():
@@ -713,13 +732,25 @@ class TorchRuntime:
             from circuit_tracer.graph import Graph
 
             progress(0.05, f"reading {what}")
-            return active(Graph.from_pt(str(path)))  # its large matrix is dropped before the next graph is read
+            return active(Graph.from_pt(str(path)), graph_job_id)  # its large matrix is dropped before the next graph is read
 
         other = read(p.other_graph_job_id, "the other prompt's graph")
         source = read(p.swap_graph_job_id, "the graph of a prompt of the same shape")
         graph, ids = self._saved_graph(p.graph_job_id, token_ids, progress)
         progress(0.5, "looking for experiments to suggest")
-        return suggest(circuit_graph(graph), active(graph), p, other, source), ids
+        return suggest(circuit_graph(graph), active(graph, p.graph_job_id), p, other, source), ids
+
+    def _lengths(self, graph, graph_job_id: str, load: LoadConfig) -> np.ndarray:
+        """Saved with the graph. For a graph from before that, read once from the feature set's files, without the model."""
+        path = lengths_path(self.data_dir / "graphs" / f"{graph_job_id}.pt")
+        if not path.is_file():
+            from circuit_tracer.utils.hf_utils import load_transcoder_from_hub
+
+            _, tc = resolve_load(self.registry, load)
+            transcoders, _ = load_transcoder_from_hub(pinned_transcoder_ref(tc), device=torch.device("cpu"), dtype=torch.float32,
+                                                      lazy_encoder=True, lazy_decoder=True)
+            np.save(path, graph_lengths(graph, transcoders))
+        return np.load(path)
 
     @staticmethod
     def _graph_to_result(graph, strs, storage_ref, prune_graph) -> AttributeResult:

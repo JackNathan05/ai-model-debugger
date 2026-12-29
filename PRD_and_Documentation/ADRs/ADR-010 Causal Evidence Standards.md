@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). **Amendment 4 proposed, waiting for Jack**
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its texts passed the reading, not checked on the real model yet
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -501,9 +501,9 @@ supported to partially supported. The series becomes a lead, and Munich goes fro
 - Evidence level 2 (ADR-004) still counts comparisons, not different features.
 - Repeating an older investigation uses the new rule, and compares with other features, so a verdict can differ. The change of the answer itself is not affected.
 
-## Amendment 4 (proposed 2026-12-29): comparisons that can really win, and texts that only give numbers
+## Amendment 4 (accepted by Jack 2026-12-29): comparisons that can really win, and texts that only give numbers
 
-**Not accepted yet. Nothing of this is built.** The third Level 2 check failed on "claims too much" (ADR-013). One cause is in the texts, the other in the comparisons.
+**Built 2026-12-29, not checked on the real model yet** (see "As built"). The third Level 2 check failed on "claims too much" (ADR-013). One cause is in the texts, the other in the comparisons.
 Figures: `experiments/control_words.py`, from saved results and graphs, without a model run (`experiments/results/control_words.txt`).
 
 ### In short
@@ -592,11 +592,24 @@ Of the 14 findings of one feature on Qwen in the two checks, 9 had 0 to 2 compar
 - Repeating older investigations uses the new comparisons, so their verdicts will differ more often.
 - All of this is one small model. Gemma's strengths were not measured.
 
-### For Jack to decide
+### Decided by Jack (2026-12-29)
 
-1. **Comparisons:** option 3, at the same word, up to 2 layers away, at least 5?
-2. **Texts:** numbers instead of "ruled out" and "specific effect"?
-3. **Order:** free reading rounds first, then one rental, which I ask about again?
+1. **Comparisons:** option 3, at the same word, up to 2 layers away, at least 5? **Yes.**
+2. **Texts:** numbers instead of "ruled out" and "specific effect"? **Yes.**
+3. **Order:** free reading rounds first, then one rental, which is asked about again? **Yes.**
+
+### As built
+
+- **Strength** needs the length of each feature's output direction. It is saved next to a new graph (`<id>.lengths.npy`). For an older graph it is read once from the feature set.
+- **Cannot reach:** the last layer at any word before the last one, and for "does A affect B" everything not in a layer before B or after B's word.
+- **A result that beat its comparisons but moved the wrong way** no longer counts that part as "came true".
+- **"Do they add up"** also runs each feature alone with attention fixed, so the report can give both numbers.
+- **Pairs, slightly stricter than accepted:** each of the two must *lower* the answer by 3 points, alone or on top of the other. A feature that raises it no longer counts as needed. This came
+  up while reading the reports (gold T4) and applies to new tests only.
+- **Repeats** of one older test use the comparisons it had. Replaying a whole investigation makes new tests, with the new comparisons. Plans approved before keep their rules and their verdict (`template_version` 6 is the new one).
+- **Too few or loose comparisons:** the text about the other explanation then says that they say little about it.
+- **Reading the 30 rebuilt reports:** failed in rounds 1 to 3, corrected each time, **passed in round 4**: none of four new Claude readers found a sentence that says too much. No verdict changed.
+  Smaller points that were left are listed in `experiments/results/amendment4_reading.md`. The texts were corrected on these same reports, so only new questions can show whether they hold in general.
 
 ## Revisit If
 

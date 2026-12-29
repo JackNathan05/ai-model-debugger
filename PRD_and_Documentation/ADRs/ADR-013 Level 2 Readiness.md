@@ -264,11 +264,17 @@ All of these are corrected too. A report now names how many different features w
   | The first check, with Gemma | 1.27 points, 10.6% of 142 | 0.05 points, 1.7% of 594 |
 
   About 4 of 5 comparisons are at other words. The findings here had 1 (both for the Nile), 3 (chicken) and 4 (uncle) at the tested word. The rule of 5 different features does not help against this, because it counts them all alike. So "supported" is weaker evidence than it was meant to be, for
-  the first check too. ADR-010 Amendment 4 proposes a change.
+  the first check too. ADR-010 Amendment 4 changes this (accepted and built 2026-12-29).
 - "Ruled out" and "specific effect" are too strong where the tested feature merely did most.
 - With the new picking, only one test missed "supported" just because of the 5 different features (kremlin T9), and its comparisons could not act either.
 
 **Level 2 stays unreleased.**
+
+### After ADR-010 Amendment 4 (2026-12-29)
+
+- The 30 saved reports were made again with the new texts and read in four rounds by new Claude readers. The fourth round passed: no sentence says too much (`experiments/results/amendment4_reading.md`).
+- **This does not pass the limit "Too strong".** The texts were corrected on these same reports. The limit is judged again on new questions.
+- **Next:** the check on the real model with the limits fixed in Amendment 4, then new questions. It needs a rented GPU, which Jack is asked about first.
 
 ## Reasoning
 

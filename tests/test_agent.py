@@ -287,7 +287,7 @@ def wait_quiet(w, i):
 def test_stop_leaves_nothing_running_and_starts_nothing_later(w):
     v = w.go(w.start())
     w.approve(v)
-    w.runtime.delay_s = 3
+    w.runtime.delay_s = 20
     w.go(v["id"], until=lambda steps: ag.last(steps, "started", what="test"))
     s = w.post(f"/{v['id']}/stop")
     assert s["status"] == "stopped" and s["conclusion"]["kind"] == "not_enough"
@@ -305,7 +305,7 @@ def test_stop_leaves_nothing_running_and_starts_nothing_later(w):
 def test_a_test_that_was_stopped_does_not_count_as_finished(w, monkeypatch):
     v = w.go(w.start())
     w.approve(v)
-    w.runtime.delay_s = 3
+    w.runtime.delay_s = 20
     w.go(v["id"], until=lambda steps: ag.last(steps, "started", what="test"))
     cancel = w.agent.cancel
 
@@ -325,7 +325,7 @@ def test_a_second_run_that_was_due_does_not_start_after_stop(w, monkeypatch):
 
     monkeypatch.setattr(verdicts, "wants_confirmation", lambda spec, results: True)
     v = w.go(w.start())
-    w.runtime.delay_s = 0.3  # so that nobody reads the plan after its first run and before the stop
+    w.runtime.delay_s = 20  # so that nobody reads the plan after its first run and before the stop
     w.approve(v, 1)
     w.go(v["id"], until=lambda steps: ag.last(steps, "started", what="test"))
     plan = w.store.get_plan(v["waiting"]["plans"][0]["id"])
@@ -666,12 +666,12 @@ def test_stop_works_while_claude_is_thinking(w, monkeypatch):
 
     def slow(schema):
         reached.set()
-        gate.wait(10)
+        gate.wait(60)
         return pick("RUN1")(schema)
     c, i = with_claude(w, monkeypatch, slow)
     t = threading.Thread(target=lambda: w.go(i))
     t.start()
-    assert reached.wait(10)
+    assert reached.wait(60)
     assert w.post(f"/{i}/stop")["status"] == "stopped"
     gate.set()
     t.join(10)
@@ -736,7 +736,7 @@ def test_the_words_of_the_conclusion_come_from_the_verdicts():
     assert ag.conclude([])["kind"] == "not_enough"
     assert ag.conclude([t(1, "partial"), t(2, "invalid")])["kind"] == "lead"
     tried = ag.conclude([t(1, "supported"), t(2, "partial", "across")])
-    assert tried["kind"] == "found" and "(T2) did not confirm it there" in tried["text"]
+    assert tried["kind"] == "found" and "(T2) did not show that it holds there" in tried["text"]
     assert "Nobody checked it on other prompts" in ag.conclude([t(1, "supported")])["text"]
     assert ag.conclude([t(1, "supported"), t(2, "supported", "across")])["kind"] == "repeated"
     assert ag.conclude([t(i, "not_supported") for i in range(8)])["luck"] == 30
@@ -752,7 +752,7 @@ def test_the_conclusion_names_the_prompt_and_the_answer_not_the_question():
     found = ag.conclude([t(1, "needed", 5), t(2, "direct", 5), t(3, "together", 6, 7), t(4, "needed", 8, verdict="partial")], setup=s)["text"]
     assert found.startswith('On the prompt "The capital of Italy is", the answer " Rome" depends on L22:5 (T1; T2), and on L22:6 with L22:7 (T3). ')
     again = ag.conclude([t(1, "needed", 5), t(2, "across", 5)], setup=s)["text"]
-    assert "depends on L22:5 (T1). The same feature is needed on most of the other prompts chosen before the test (T2)." in again
+    assert "depends on L22:5 (T1). On most of the other prompts chosen before the test, switching the same feature off also lowered" in again
     # A pair says nothing new when one of the two was already enough alone, and a test on other prompts names what it did not cover.
     pair = ag.conclude([t(1, "needed", 5), t(2, "together", 5, 6), t(3, "across", 5, verdict="not_supported")], setup=s)["text"]
     assert "depends on L22:5 (T1). T1, T2 were supported" in pair and "No such test was run for T2." in pair
@@ -793,7 +793,7 @@ def test_a_link_test_that_also_moved_the_answer_is_a_hint():
     big = ag.conclude([t(1, "partial", "contributes", 88430, -0.491, -0.527)])
     assert big["kind"] == "lead" and "In T1, switching off L25:88430 also lowered the answer by 49.1 of its 74.9 points" in big["text"] and "not a finding" in big["text"]
     known = ag.conclude([t(1, "partial", "contributes", 5, -0.281, -0.3), t(2, "not_supported", "direct", 5, -0.281, -0.3)])["text"]
-    assert "T2 tested that: not supported." in known and "hint to test" not in known
+    assert "T2 ran the same change to test whether it acts directly: not supported." in known and "hint to test" not in known
     for quiet in ([t(1, "partial", "contributes", 5, -0.061, -0.01)],  # in one attention mode only
                   [t(1, "partial", "contributes", 5, -0.2, -0.2), t(2, "supported", "needed", 5, -0.2, -0.2)]):  # already a finding
         assert "also lowered" not in ag.conclude(quiet)["text"]

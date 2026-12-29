@@ -185,7 +185,7 @@ class AttributeParams(BaseModel):
 
 InterventionOp = Literal["suppress", "scale", "set", "patch"]
 InterventionMode = Literal["frozen", "free"]
-ControlMatch = Literal["close", "loose"]
+ControlMatch = Literal["close", "loose", "word"]
 
 
 class PatchSource(BaseModel):
@@ -253,7 +253,8 @@ class InterveneParams(BaseModel):
     circuit_job_id: str | None = Field(
         default=None, description="The candidate circuit this tests (ADR-008): its features, all switched off")
     control_match: ControlMatch = Field(
-        default="close", description="API -> worker only: 'loose' for whole circuits (ADR-008 decision 9)")
+        default="close", description="'word': at the tested word, up to 2 layers away (ADR-010 Amendment 4). 'close': same layer, any word (before it). "
+                                     "'loose': whole circuits (ADR-008 decision 9). The API sets it for new runs")
     control_graph_job_id: str | None = Field(
         default=None, pattern=r"^[A-Za-z0-9_-]+$",
         description="A graph of this prompt: the 10 features it rates highest for the target are not used as controls "
@@ -640,6 +641,7 @@ class SuggestLink(FeatureSite):
     activation: float
     weight: float = Field(description="Signed: positive means A pushes B up")
     input_share: float = Field(description="A's share of B's whole input")
+    close_controls: int | None = Field(default=None, description="Of A: features at its word, in layers before B, that a control run could use")
 
 
 class SuggestCandidate(SuggestedSite):
@@ -820,7 +822,7 @@ class PlanSpec(BaseModel):
     graph_job_id: str
     suggest_job_id: str
     template: PlanTemplate
-    template_version: int = 1  # 2: has a verdict (ADR-010). 3: Amendment 1. 4: Amendment 2. 5: Amendment 3
+    template_version: int = 1  # 2: has a verdict (ADR-010). 3: Amendment 1. 4: Amendment 2. 5: Amendment 3. 6: Amendment 4
     hypothesis: str
     features: list[PlanFeature]
     tests: list[PlanTest] = Field(min_length=1, max_length=10)

@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 
 from aimd.api import plans as tpl
-from aimd.contracts import ActiveFeature, Experiment, FeatureRef, InterveneParams, PlanSpec, SuggestParams
+from aimd.contracts import ActiveFeature, Experiment, FeatureRef, FeatureSite, InterveneParams, PlanSpec, SuggestParams
 from aimd.worker import JobFailure
-from aimd.worker.interventions import pick_controls, validate
+from aimd.worker.interventions import pick_controls, pick_word_controls, reaches, validate
 from aimd.worker.suggest import ActiveFeatures, suggest
 
 from test_circuits import PROMPT, _circuit, _experiment, api, applied, graph  # noqa: F401  (api is a fixture)
@@ -48,18 +48,63 @@ def test_a_graph_offers_its_strongest_features_with_what_they_feed(g):
     assert a.direct_share == pytest.approx(3 / 5) and a.feeds_share == pytest.approx(1)
     assert [(x.feature, x.weight, round(x.input_share, 3)) for x in a.supplies] == [(11, 4, 0.4)]
     assert a.other_words[0].position == 2 and down.net < 0 and down.direct == -2
-    # 12 fires at 3 and 50 at 1 are inside 1 to 3; 51 is too; 52 and the first word's 13 are not.
-    assert b.close_controls == 3
+    # 12 fires at 3 and 50 at 1 are inside 1 to 3; 51 is too, and so is 10 one layer below; 52 and the first word's 13 are not.
+    assert b.close_controls == 4
 
 
-def test_close_controls_equal_what_the_worker_can_build():
-    rows = [(1, p, f, v) for p in (1, 2, 3) for f, v in ((1, 1.0), (2, 1.5), (3, 1.51), (4, 0.5), (5, 0.4))]
-    a = active(*rows)
+def word_controls(rows, *tested, n=20, seed=0, length=lambda layer, f: 1.0, reach=reaches(8, 4), avoid=()):
     table = {}
     for layer, pos, f, v in rows:
         table.setdefault((layer, pos), {})[f] = v
-    plans, _ = pick_controls(applied((1, 2, 1, 1.0)), lambda l, p: table.get((l, p), {}), 20, 0, positions=[1, 2, 3])
-    assert a.close_controls(1, 2, 1, 1.0) == len(plans) == 8
+    plans, left, note = pick_word_controls(applied(*tested), lambda la, p: table.get((la, p), {}), n, seed,
+                                           lambda la, fs: {f: length(la, f) for f in fs}, reach, avoid)
+    return [[(i.layer, i.position, i.feature) for i in p.interventions] for p in plans], [(x.layer, x.position, x.feature) for x in left], note
+
+
+ROWS = [(layer, p, 10 * layer + f, v) for layer in range(8) for p in (1, 2, 3) for f, v in ((1, 1.0), (2, 1.5), (3, 1.51), (4, 0.5), (5, 0.4))]
+
+
+def test_close_controls_equal_what_the_worker_can_build():
+    a = active(*ROWS)
+    for last in (None, 3):
+        reach = reaches(8, 4, last and FeatureSite(layer=last, position=3, feature=9))
+        got, _, note = word_controls(ROWS, (2, 2, 21, 1.0), reach=reach)
+        assert a.close_controls(2, 2, 21, 1.0, reach) == len(got) == (8 if last else 14) and "Only" in note
+
+
+def test_comparisons_are_at_the_tested_word_nearest_layer_first():
+    for seed in range(5):
+        got, left, note = word_controls(ROWS, (4, 2, 41, 1.0), n=10, seed=seed, avoid={(4, 2, 42), (4, 1, 41), (0, 2, 1), (4, 2, 45)})
+        flat = [x for (x,) in got]
+        assert len(set(flat)) == 10 and note is None and all(p == 2 for _, p, _ in flat) and (4, 2, 41) not in flat
+        assert [abs(layer - 4) for layer, *_ in flat] == [0] + [1] * 6 + [2] * 3
+        assert left == [(4, 2, 42)]  # only what would have fitted: 45 is too weak, the others are elsewhere
+    assert word_controls(ROWS, (4, 2, 41, 1.0), n=10, seed=1)[0] != word_controls(ROWS, (4, 2, 41, 1.0), n=10, seed=2)[0]
+
+
+def test_strength_decides_what_is_similar():
+    # The same activation with a decoder vector ten times as long is a change ten times as strong.
+    rows = [(1, 1, 1, 1.0), (1, 1, 2, 1.0), (2, 1, 3, 0.1), (2, 1, 4, 1.0)]
+    long = lambda layer, f: 10.0 if layer == 2 else 1.0  # noqa: E731
+    assert word_controls(rows, (1, 1, 1, 1.0), length=long)[0] == [[(1, 1, 2)], [(2, 1, 3)]]
+
+
+def test_a_comparison_can_always_reach_what_is_measured():
+    answer = reaches(8, 4)
+    assert answer(7, 3) and answer(6, 2) and not answer(7, 2) and not answer(8, 3)  # the last layer at an earlier word reaches nothing
+    link = reaches(8, 4, FeatureSite(layer=5, position=2, feature=1))
+    assert link(4, 2) and link(4, 1) and not link(5, 2) and not link(4, 3)
+    got = word_controls(ROWS, (4, 2, 41, 1.0), reach=link)[0]
+    assert {layer for ((layer, *_),) in got} == {2, 3, 4}
+
+
+def test_no_two_pairs_share_a_feature_and_each_half_stays_at_its_word():
+    for second in ((4, 3, 41, 1.0), (4, 2, 42, 1.5)):  # at two words, and at one word where both look in the same place
+        got = word_controls(ROWS, (4, 2, 41, 1.0), second)[0]
+        used = [(layer, f) for pair in got for layer, _, f in pair]
+        assert len(got) >= 5 and len(set(used)) == len(used) and all([p for _, p, _ in pair] == [2, second[1]] for pair in got)
+        assert not {(4, 41), second[:3:2]} & set(used) or second[1] == 3
+    assert "not active" in word_controls(ROWS, (4, 2, 99, 0.0))[2]
 
 
 def test_comparisons_use_different_features_before_the_same_one_again():
@@ -93,8 +138,9 @@ def test_the_ten_features_the_graph_rates_highest_are_not_counted_as_comparisons
     r = suggest(g, active(*SITES), params())
     top = rated_highest(g, None)
     assert top == {(0, 1, 10), (1, 1, 11), (1, 1, 12)}
-    b = r.candidates[1]  # 2.0 at layer 1: 12, 50, 51 (3.0) and 13 at the first word is out of range
-    assert (b.close_controls, b.fair_controls) == (3, 2)
+    b = r.candidates[1]  # 2.0 at layer 1: 12, 50, 51 (3.0), and 10 one layer below; 13 is at the first word
+    assert (b.close_controls, b.fair_controls) == (4, 2)
+    assert r.candidates[0].supplies[0].close_controls == 0  # of what can reach B, nothing else fires at A's word
 
 
 def test_sets_from_the_source_prompt_match_its_circuit_and_leave_it_out(g):
@@ -120,7 +166,7 @@ def test_every_suggestion_is_a_full_specification(g):
         assert "on this prompt" in s.hypothesis.lower()
         assert all((s.prediction.text, s.if_not, s.rival, s.rival_ruled_out, s.why_suggested.text))
         assert s.tests[0].params.controls == 10 and "free" in s.tests[0].params.modes
-        assert not s.checks.can_reach_level_2 and any("10 are needed" in n for n in s.checks.notes)
+        assert not s.checks.can_reach_level_2 and any("5 are needed" in n for n in s.checks.notes)
     # The feature that pushes the output down is never called needed for it.
     assert 12 not in {s.features[0].feature for s in specs}
     ab = next(s for s in specs if s.template == "contributes")
@@ -187,14 +233,14 @@ def test_parts_of_a_prediction(g):
     met = lambda s, *r: [p["met"] for p in tpl.outcome(s, list(r))["parts"]]  # noqa: E731
     need = spec_of(g, "needed")
     assert met(need, res(-0.2, ten)) == [True, True] and tpl.outcome(need, [res(-0.2, ten)])["all_met"] is True
-    assert met(need, res(0.2, ten)) == [False, True]  # wrong direction
+    assert met(need, res(0.2, ten)) == [False, None]  # wrong direction: beating the comparisons does not count
     assert met(need, res(-0.2, [*ten[:9], (0.3, 2)])) == [True, False]  # one control moved it more
     few = tpl.outcome(need, [res(-0.2, ten[:4])])
     assert [p["met"] for p in few["parts"]] == [True, None] and few["all_met"] is None  # never counted as a pass
     ab = spec_of(g, "contributes")
     assert met(ab, res(0, ten, watched=1.0)) == [True, True]
     assert met(ab, res(-0.4, ten, watched=1.95)) == [False, False]  # the output does not matter here
-    assert met(ab, res(-0.4, ten, watched=3.0)) == [False, True]
+    assert met(ab, res(-0.4, ten, watched=3.0)) == [False, None]
     direct = spec_of(g, "direct")
     assert met(direct, res(-0.2, ten), res(-0.12)) == [True, True, True]
     assert met(direct, res(-0.2, ten), res(-0.05)) == [True, True, False]

@@ -109,6 +109,9 @@ def luck(n: int) -> int:
     return round(100 * (1 - (1 - LUCK) ** n))
 
 
+MEANING = " The app did not test whether what was found has to do with the meaning of your question."
+
+
 def were(ids: list[str]) -> str:
     return f"{', '.join(ids)} {'was' if len(ids) == 1 else 'were'}"
 
@@ -125,20 +128,103 @@ def one(t: dict) -> str | None:
 
 def on_prompts(t: dict) -> str:
     n, absent = (t["view"].get("verdict") or {}).get("prompts"), len(t["view"]["spec"].get("absent") or [])
-    return t["id"] + (f": {n['supported']} of {n['tested']} prompts, {n['needed']} needed" if n else "") + (
+    return t["id"] + (f": {n['supported']} of {n['tested']} prompts, {n['needed']} needed" + "".join(
+        f", {m['answer']} {tpl.signed(m['moved']).removesuffix(' points')} of {m['before'] * 100:.1f}{'' if m['supported'] else ' (not supported)'}" for m in n.get("moved", [])) if n else "") + (
         f", {absent} not run because the feature is not in their graph" if absent else "")
 
 
 def size(t: dict) -> str:
     a = (t["view"].get("outcome") or {}).get("answer")
-    return t["id"] + (f": {a['moved'] * 100:+.1f} of {a['before'] * 100:.1f} points" if a else "")
+    return t["id"] + (f": {tpl.signed(a['moved']).removesuffix(' points')} of {a['before'] * 100:.1f} points" if a else "")
 
 
 def weak_comparisons(done: list[tuple], ids: list[str]) -> str:
-    few = [(t["id"], c["different"]) for t, _ in done if t["id"] in ids
-           and (c := (t["view"].get("verdict") or {}).get("compared")) and c["known"] and c["runs"] and c["different"] < c["needed"]]
-    return "" if not few else (" The comparison is weak where few different features were available: " + ", ".join(
-        f"{i} had {n}" for i, n in few) + ".")
+    """Whether what was found rests on comparisons that could hardly win, or on some that nearly did."""
+    of = [(t, c) for t, _ in done if t["id"] in ids and (c := (t["view"].get("verdict") or {}).get("compared")) and c["known"] and c["runs"]
+          and t["view"]["spec"]["template"] not in ("circuit", "two_prompts", "swap")]
+    thin = [f"{t['id']} had {c['telling']} of {c['runs']}" if t["view"]["spec"]["template"] != "across" else
+            f"{t['id']} had fewer than {c['needed']} on {c['thin']} of the {c['prompts']} prompts that support it" for t, c in of if c["telling"] < c["needed"]]
+    near = [f"{c['reached']} of {c['runs']} in {t['id']}" if t["view"]["spec"]["template"] != "across" else f"up to {c['reached']} on a prompt in {t['id']}"
+            for t, c in of if c["reached"]]
+    return (f" Few comparisons changed a different feature at the tested word, and a change elsewhere often does nothing: {', '.join(thin)}." if thin else "") + (
+        f" Some comparisons also moved it the same way by the predicted size, though each did less than the tested feature: {', '.join(near)}." if near else "")
+
+
+def starts_low(done: list[tuple]) -> str:
+    """A low start makes 5 points a large share, so that "not supported" says little."""
+    for t, _ in done:
+        a, p = (t["view"].get("outcome") or {}).get("answer"), t["view"]["spec"].get("prediction")
+        if a and p and p["direction"] == "down" and t["view"]["spec"]["template"] in verdicts.SINGLE and p["min_change"] > a["before"] / 2:
+            return (f" The answer starts at {a['before'] * 100:.1f}%, so the predicted fall of {tpl.points(p['min_change'])} is {p['min_change'] / a['before'] * 100:.0f}% of all it can lose. "
+                    "A feature that matters can fail such a test.")
+    return ""
+
+
+def unsettled(done: list[tuple]) -> str:
+    """Inconclusive tests in which the answer did fall by the predicted size in one of the attention modes."""
+    rows = [t for t, v in done if v == "inconclusive" and (a := (t["view"].get("outcome") or {}).get("answer")) and t["view"]["spec"]["template"] not in ("contributes", "across", "swap")
+            and min(a["moved"], a["fixed"] or 0) <= -tpl.MIN_CHANGE]
+    return "" if not rows else (f" {'; '.join(two_modes(t, always=True) for t in rows)}: the answer fell by {tpl.points(tpl.MIN_CHANGE)} or more in at least one attention mode, but "
+                                f"{'this test was' if len(rows) == 1 else 'these tests were'} inconclusive.")
+
+
+def partly(done: list[tuple]) -> str:
+    """The partially supported ones, each with its size and every check that did not hold."""
+    rows = []
+    for t, v in done:
+        if v == "partial":
+            checks = [c for c in t["view"]["verdict"].get("checks", []) if c["key"] in ("controls", "modes", "half", "range", "each")]
+            failed, part, never = ([c["name"].lower() for c in checks if c["status"] == s] for s in ("failed", "partly", "not_possible"))
+            why = "; ".join(filter(None, [failed and f"failed: {', '.join(failed)}", part and f"only in part: {', '.join(part)}", never and f"not possible: {', '.join(never)}"]))
+            kind = t["view"]["spec"]["template"]
+            moved = two_modes(t) if kind not in ("contributes", "across") else t["id"]
+            if kind == "contributes" and (parts := (t["view"].get("outcome") or {}).get("parts")):
+                moved += f", about a link between two features: B moved {parts[0]['measured']}"
+            rows.append(f"{moved}{' (' + why + ')' if why else ''}")
+    return "" if not rows else (f"{'; '.join(rows)} {'was' if len(rows) == 1 else 'were'} partially supported: the change was as large as predicted, but at least one check did not hold "
+                                "or could not be made.")
+
+
+def easily_moved(done: list[tuple]) -> str:
+    """Said beside the conclusion, not only at the test that showed it: it is about the prompt."""
+    found = [(t["id"], c["text"]) for t, _ in done if t["view"]["spec"]["template"] != "across"
+             for c in (t["view"].get("verdict") or {}).get("checks", []) if c["key"] == "fragile"]
+    if not found:
+        return ""
+    first, text = min(found, key=lambda x: "features at once" in x[1])  # a comparison of one feature says more than one of twenty
+    found = [x for x in found if x[0] == first] + [x for x in found if x[0] != first]
+    many = "Large changes easily move this answer" if "features at once" in text else "Other changes can move this answer too"
+    return f" {many}: in {first}, {text.split(', so ')[0]}." + (f" The same warning stands at {', '.join(i for i, _ in found[1:])}." if found[1:] else "")
+
+
+def raised(done: list[tuple]) -> str:
+    """Features whose absence made the answer clearly more likely, in both attention modes: they work against it."""
+    out = {}
+    for t, _ in done:
+        a = (t["view"].get("outcome") or {}).get("answer")
+        if a and one(t) and a["fixed"] is not None and min(a["moved"], a["fixed"]) >= tpl.MIN_CHANGE and t["view"]["spec"]["template"] in (*verdicts.SINGLE, "contributes") and (
+                t["view"]["spec"].get("prediction") or {}).get("direction") == "down":
+            out.setdefault(one(t), two_modes(t, always=True))
+    return "" if not out else f" Switching off {', and '.join(f'{k} ({v})' for k, v in out.items())} raised the answer instead."
+
+
+def second_choice(done: list[tuple], setup: InvestigationSetup | None) -> str:
+    for t, _ in done:
+        a = (t["view"].get("outcome") or {}).get("answer") or {}
+        if setup and t["view"]["spec"]["template"] not in ("across", "swap") and (top := a.get("top")) and top["prob"] > a["before"] + 1e-6:
+            return f' The model\'s own first choice was {tpl.show(top["token"])} ({top["prob"] * 100:.1f}%), not "{setup.answer}" ({a["before"] * 100:.1f}%).'
+    return ""
+
+
+def two_modes(t: dict, always: bool = False) -> str:
+    a = (t["view"].get("outcome") or {}).get("answer") or {}
+    far = a and a["fixed"] is not None and (always or abs(a["fixed"] - a["moved"]) >= tpl.ADDS_UP)
+    return size(t) + (f", and {tpl.signed(a['fixed'])} with attention fixed" if far else "")
+
+
+def link_sizes(done: list[tuple], links: list[str]) -> str:
+    moved = [two_modes(t) for t, _ in done if t["id"] in links]
+    return f" What switching A off did to the answer itself ({'; '.join(moved)}) was not part of those predictions." if links else ""
 
 
 def side_effects(done: list[tuple], answers: list[str]) -> str:
@@ -148,8 +234,9 @@ def side_effects(done: list[tuple], answers: list[str]) -> str:
         a = (t["view"].get("outcome") or {}).get("answer")
         if t["view"]["spec"]["template"] == "contributes" and v != "invalid" and a and one(t) and one(t) not in known and \
                 max(a["moved"], a["fixed"] if a["fixed"] is not None else a["moved"]) <= -tpl.MIN_CHANGE:
-            half = f" ({a['half'] * 100:+.1f} points at half strength)" if a.get("half") is not None else ""
-            tested = [f"{x['id']} tested that: {verdicts.LABELS[w].lower()}." for x, w in done
+            half = f" ({tpl.signed(a['half'])} at half strength{', less than a quarter' if a['half'] / a['moved'] < verdicts.HALF_KEEPS else ''})" if a.get("half") is not None else ""
+            tested = [f"{x['id']} ran the same change to test whether it acts directly: {verdicts.LABELS[w].lower()}." if x["view"]["spec"]["template"] == "direct" else
+                      f"{x['id']} tested that: {verdicts.LABELS[w].lower()}." for x, w in done
                       if x["view"]["spec"]["template"] in verdicts.SINGLE and one(x) == one(t)]
             out.append(f"In {t['id']}, switching off {one(t)} also lowered the answer by {-a['moved'] * 100:.1f} of its {a['before'] * 100:.1f} points{half}. "
                        + (" ".join(tested) or "No test predicted that, so it is a hint to test, not a finding."))
@@ -159,13 +246,14 @@ def side_effects(done: list[tuple], answers: list[str]) -> str:
 def depends_on(tests: list[dict], ids: list[str], setup: InvestigationSetup) -> str:
     """What was found, about this prompt and this answer. The app cannot know whether that answers the question as it was typed (ADR-013)."""
     names, alone = {}, {one(t) for t in tests if t["id"] in ids}
+    many = "Each number is for that change alone. They can overlap, so do not add them up. "
     for t in tests:
-        # A pair adds nothing here when one of the two was already enough alone. It is still listed as supported.
+        # A pair adds nothing here when one of the two was already supported alone. It is still listed as supported.
         if t["id"] in ids and (one(t) or not alone & feature_names(t)):
             found = " with ".join(dict.fromkeys(f"L{f['layer']}:{f['feature']}" for f in t["view"]["spec"]["features"])) or "the tested features"
             names.setdefault(found, []).append(size(t))
     return f'On the prompt "{setup.prompt}", the answer "{setup.answer}" depends on ' + ", and on ".join(
-        f"{k} ({'; '.join(v)})" for k, v in names.items()) + ". "
+        f"{k} ({'; '.join(v)})" for k, v in names.items()) + ". " + (many if len(names) > 1 else "")
 
 
 def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False, setup: InvestigationSetup | None = None) -> dict:
@@ -188,8 +276,12 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
         across = {one(t) for t, _ in done if t["id"] in repeated}
         first = [t["id"] for t, _ in done if t["id"] in answers and t["id"] not in repeated and one(t) in across]
         text = depends_on(tests, first or repeated, setup) if setup else ""
-        text += "The same feature is needed on most of the other prompts chosen before the test (" + "; ".join(
-            on_prompts(t) for t, _ in done if t["id"] in repeated) + ")." + weak_comparisons(done, [*first, *repeated])
+        text += "On most of the other prompts chosen before the test, switching the same feature off also lowered the answer as much as predicted. It was switched off there at every word their graph has it (" + "; ".join(
+            on_prompts(t) for t, _ in done if t["id"] in repeated) + ")." + MEANING
+        others = [t for t, _ in done if t["id"] in answers and t["id"] not in (*first, *repeated)]
+        if others:
+            text += " Also supported, on this prompt only: " + ", ".join(
+                f"{' with '.join(sorted(feature_names(t)))} ({size(t)})" for t in others) + "."
     elif answers:
         kind, label = "found", "Found on this prompt"
         checks = [t for t, _ in done if t["view"]["spec"]["template"] == "across"]
@@ -199,20 +291,24 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
         alone = {one(t) for t, _ in done if t["id"] in answers}
         extra = [t["id"] for t, _ in done if t["id"] in answers and one(t) is None and alone & feature_names(t)]
         text += f"{were(answers)} supported on this prompt." + (
-            f" {', '.join(extra)} adds no finding: it changed a feature that was already enough alone, together with another one." if extra else "") + (
-            weak_comparisons(done, answers)) + " " + (
-            f"The check on other prompts ({'; '.join(on_prompts(t) for t in checks)}) did not confirm it there." + (
+            f" {', '.join(extra)} adds no finding: it changed a feature that was already supported by itself, together with another one." if extra else "") + (
+            " ") + (
+            f"The check on other prompts ({'; '.join(on_prompts(t) for t in checks)}) did not show that it holds there." + (
                 f" No such test was run for {', '.join(unchecked)}." if unchecked else "") if checks else
-            "Nobody checked it on other prompts, so it may not hold there.")
-        if links:
-            text += f" {were(links)} also supported, but only for a link between two features."
+            "Nobody checked it on other prompts, so it may not hold there.") + MEANING
     elif links or by["partial"]:
         kind, label = "lead", "A lead, not an answer"
         text = " ".join(filter(None, [
-            links and f"{were(links)} supported, but only for a link between two features. No supported test shows what the answer itself depends on.",
-            by["partial"] and f"{were(by['partial'])} partially supported: the change was large enough, but a comparison or another check did not hold."]))
+            links and f"{were(links)} supported, but only for a link between two features. No supported test shows what the answer itself depends on.{link_sizes(done, links)}{weak_comparisons(done, links)}",
+            partly(done)]))
     else:
         kind, label, text = "none", "No answer found", "No test supported any explanation."
+    if kind in ("repeated", "found"):
+        if links:
+            text += f" {were(links)} also supported, but only for a link between two features.{link_sizes(done, links)}"
+        text += weak_comparisons(done, by["supported"]) + (f" {partly(done)}" if by["partial"] else "")
+    if kind != "not_enough":
+        text += unsettled(done) + raised(done) + easily_moved(done) + second_choice(done, setup) + starts_low(done)
     if kind != "not_enough" and (hint := side_effects(done, answers)):
         text += f" {hint}"
     out = {"kind": kind, "label": label, "text": text, "tests": len(done), "single": singles, "luck": luck(singles),

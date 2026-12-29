@@ -157,6 +157,14 @@ def test_controls_and_target_choice(model, tokens):
     used = {(2, c.interventions[0].position, c.interventions[0].feature) for c in fair.controls}
     assert not used & avoid and {i for _, q, i in used if q == 3} == set(window[2:])  # then the same layer at other words
     assert [(x.layer, x.position, x.feature) for x in fair.controls_left_out] == [(2, 3, i) for i in window[:2]]
+    # At the tested word only, in the layers around it, by strength (ADR-010 Amendment 4).
+    near = ti.intervene(model, tokens, every.model_copy(update={"control_match": "word"}), D_TC, avoid)
+    size = lambda layer, i: float(acts[layer, 3, i]) * float(model.transcoders[layer].W_dec[i].norm())  # noqa: E731
+    fits = {(layer, i) for layer in range(N_LAYERS - 1) for i in range(D_TC)  # word 3 is not the last one: layer 2 cannot reach the answer
+            if (layer, 3, i) not in avoid and 0.5 * size(2, f) <= size(layer, i) <= 1.5 * size(2, f) and float(acts[layer, 3, i]) > 0}
+    got = [(c.interventions[0].layer, c.interventions[0].feature) for c in near.controls]
+    assert set(got) <= fits and len(set(got)) == len(got) == min(20, len(fits)) > 2 and all(c.interventions[0].position == 3 for c in near.controls)
+    assert near.control_match == "word" and any(c.delta_target_prob for c in near.controls)
     with pytest.raises(JobFailure) as e:
         ti.intervene(model, tokens, _params(target_token_id=VOCAB, interventions=[
             {"layer": 0, "position": 1, "feature": 0, "op": "suppress"}]), D_TC)

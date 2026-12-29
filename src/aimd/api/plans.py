@@ -33,6 +33,7 @@ from aimd.contracts import (
 )
 
 CONTROLS = 10
+FEW = 5  # different features at the tested word that "supported" needs (ADR-010 Amendments 3 and 4, provisional)
 MIN_CHANGE = 0.05  # 5 points, the ADR-004 threshold for an effect on the output
 MIN_MOVE = 0.10  # "A contributes to B": B moves by 10% of its normal value (provisional)
 MAX_OPEN = 10  # suggestions waiting for a decision
@@ -53,6 +54,8 @@ SECONDS_ONE, SECONDS_CIRCUIT, SECONDS_SHORT = 60, 210, 30
 VERDICTS = ("supported", "partial", "not_supported", "inconclusive", "invalid")
 SETS = 10  # random sets a swapped-in circuit is compared with (ADR-010 Amendment 2)
 LOOSE = "Whole circuits can only be compared with loosely similar sets, so the verdict is at most \"partially supported\"."
+
+CONTROL_LAYERS = 2  # as in aimd.worker.interventions: comparisons come from this many layers up or down
 
 Site = tuple[int, int, int]
 
@@ -87,6 +90,16 @@ def fair(c: SuggestedSite) -> int:
     return c.close_controls if c.fair_controls is None else c.fair_controls
 
 
+def links(a: SuggestCandidate, b: SuggestLink) -> int:
+    """The same for an effect on B: only features that can reach B (ADR-010 Amendment 4)."""
+    return a.close_controls if b.close_controls is None else b.close_controls
+
+
+def both(a: SuggestedSite, b: SuggestedSite) -> int:
+    """At least this many pairs that share no feature: at one word, the two look for theirs in overlapping layers."""
+    return min(fair(a), fair(b)) // (2 if a.position == b.position and abs(a.layer - b.layer) <= 2 * CONTROL_LAYERS else 1)
+
+
 def name(f: FeatureSite) -> str:
     return f"L{f.layer}:{f.feature}"
 
@@ -116,6 +129,7 @@ def same_test(spec: PlanSpec, params: InterveneParams, token_id: int | None) -> 
     free = "free" in params.modes if params.modes is not None else not params.freeze_attention
     return (len(spec.tests) == 1 and free and params.constrained_layers is None and token_id == spec.target.token_id
             and params.controls >= CONTROLS and _changes(params) == _changes(mine)
+            and (mine.circuit_job_id is not None or params.control_match == mine.control_match)
             # The same circuit saved twice has two ids, so only whether it was tested as a circuit (other controls) counts.
             and (params.circuit_job_id is None) == (mine.circuit_job_id is None)
             and {site(w) for w in mine.watch} <= {site(w) for w in params.watch})
@@ -169,7 +183,7 @@ class Builder:
             prompt=prompt or self.exp.prompt, interventions=interventions, freeze_attention=False,
             modes=["frozen", "free"] if both_modes else ["free"], target_token_id=self.found.target.token_id,
             controls=controls, watch=[FeatureSite(layer=w.layer, position=w.position, feature=w.feature) for w in watch],
-            circuit_job_id=circuit_job_id,
+            circuit_job_id=circuit_job_id, control_match="loose" if circuit_job_id else "word",
             # "Does A affect B" is about B, and a circuit has its own kind of controls.
             control_graph_job_id=self.found.graph_job_id if controls and not circuit_job_id and not watch else None)
 
@@ -177,9 +191,9 @@ class Builder:
                notes: Iterable[str] = (), lacking: str = "This test cannot reach level 2.") -> PlanChecks:
         known = [f.broad for f in features if f.broad is not None]
         notes = list(notes)
-        enough = controls is None or controls >= CONTROLS
+        enough = controls is None or controls >= FEW
         if not enough:
-            notes.append(f"Only {controls} other active features are similar enough to compare with, and {CONTROLS} are needed. "
+            notes.append(f"Only {controls} other features at the same word are similar enough to compare with, and {FEW} are needed. "
                          f"{lacking}")
         if any(known):
             notes.append("Broad features fire on over 1% of all text, so an effect may be general rather than about this prompt.")
@@ -192,7 +206,7 @@ class Builder:
              target: TokenProb | None = None) -> PlanSpec:
         checks = checks.model_copy(update={"estimated_seconds": checks.estimated_seconds + SECONDS_SHORT})
         spec = PlanSpec(
-            template_version=5, confirm=[half(tests[0])], baseline=self.found.target if target else None,
+            template_version=6, min_controls=CONTROLS if tests[0].params.circuit_job_id or not tests[0].params.controls else FEW, confirm=[half(tests[0])], baseline=self.found.target if target else None,
             graph_job_id=graph_job_id or self.found.graph_job_id, suggest_job_id=self.job_id, template=template,
             hypothesis=hypothesis, features=off, tests=tests, target=target or self.found.target, watch=list(watch),
             prediction=PlanPrediction(direction=direction, min_change=min_change, beats_controls=tests[0].params.controls > 0, text="-"),
@@ -210,10 +224,11 @@ class Builder:
     @staticmethod
     def controls_answer(n: int | None) -> str:
         if n is None:
-            return "Partly: 10 random sets of similar features are switched off for comparison, but they match only loosely."
-        if n >= CONTROLS:
-            return f"Yes, for this kind of edit: {CONTROLS} similar features of the same layer are switched off for comparison."
-        return f"No: only {n} similar features exist to compare with, and {CONTROLS} are needed."
+            return "Only a little: the effect is compared with 10 random sets of other features, which are only loosely alike."
+        if n >= FEW:
+            return (f"In part: the effect is compared with {min(n, CONTROLS)} similar features at the same word. If it is larger than all of theirs, this "
+                    "explanation is less likely, but not excluded.")
+        return f"No: only {n} similar features exist at this word to compare with, and {FEW} are needed."
 
     # -- templates -----------------------------------------------------------------------------
     def needed(self, c: SuggestCandidate, f: FeatureSite | None = None, controls: int | None = None,
@@ -228,7 +243,7 @@ class Builder:
             [pf], [PlanTest(name="Switch the feature off", experiment_id=self.exp.id, params=self.params([self.off(f)]))],
             reason or self.reason(c), self.checks([pf], n, SECONDS_ONE),
             if_not=f"{self.token} does not depend on this feature on this prompt, or other features make up for it.",
-            rival="Any change this strong at this layer would lower it.", ruled_out=self.controls_answer(n))
+            rival="Any change this strong at this word would lower it.", ruled_out=self.controls_answer(n))
 
     def circuit_test(self) -> PlanSpec | None:
         c = self.circuit
@@ -253,18 +268,19 @@ class Builder:
 
     def contributes(self, a: SuggestCandidate, b: SuggestLink) -> PlanSpec:
         pa, pb = self.feature(a), self.feature(b)
+        n = links(a, b)
         return self.spec(
             "contributes", f"On this prompt, {self.at(a)} {'raises' if b.weight > 0 else 'lowers'} {self.at(b)}.",
             [pa], [PlanTest(name="Switch A off and watch B", experiment_id=self.exp.id, params=self.params([self.off(a)], watch=[b]))],
             PlanReason(share=b.input_share, rank=a.rank, text=(
                 f"In the graph, A ({name(a)}) supplies {b.input_share * 100:.0f}% of the input of B ({name(b)}). Both are among "
                 f"the {len(self.found.candidates)} features that carry the most influence on {self.token}.")),
-            self.checks([pa], a.close_controls, SECONDS_ONE, notes=[
+            self.checks([pa], n, SECONDS_ONE, notes=[
                 "The evidence level is about the output, not about B. Whether B moved is shown separately.",],
                 lacking="This test cannot show whether A matters more to B than other features do."),
             watch=[pb], direction="down" if b.weight > 0 else "up", min_change=MIN_MOVE,
             if_not="B gets its input from elsewhere on this prompt, or other features make up for A.",
-            rival="B reacts to any change at that layer.", ruled_out=self.controls_answer(a.close_controls))
+            rival="B reacts to any change this strong at that word.", ruled_out=self.controls_answer(n))
 
     def direct(self, a: SuggestCandidate) -> PlanSpec:
         pa = self.feature(a)
@@ -279,9 +295,9 @@ class Builder:
             PlanReason(share=a.share, rank=a.rank, text=(
                 f"In the graph, {a.direct_share * 100:.0f}% of its influence on {self.token} goes there directly.")),
             self.checks([pa], fair(a), SECONDS_ONE + SECONDS_SHORT, in_range=not above),
-            if_not="Its effect travels through the later features that were held.",
+            if_not="Switching it off does not lower the answer enough, or its effect travels through the later features that were held.",
             rival="The effect travels through later features that the graph missed or that were not held.",
-            ruled_out=f"Partly: the held features carry {a.feeds_share * 100:.0f}% of the indirect influence in the graph. "
+            ruled_out=f"In part: the held features carry {a.feeds_share * 100:.0f}% of the indirect influence in the graph. "
                       "Routes the graph does not show stay open.")
 
     def two_prompts(self) -> PlanSpec | None:
@@ -310,25 +326,24 @@ class Builder:
             self.checks(off, None, SECONDS_CIRCUIT + SECONDS_SHORT, notes=[LOOSE]), graph_job_id=c.graph_job_id,
             if_not="The two prompts share these features, or neither depends on them.",
             rival="The features do the same job in the other prompt, but other features there make up for them.",
-            ruled_out="No: this shows that the other prompt can do without them, not why.")
+            ruled_out="No: this can show that the other prompt can do without them, not why.")
 
     def together(self, a: SuggestCandidate, b: SuggestCandidate, shared: SuggestLink | None) -> PlanSpec:
         pa, pb = self.feature(a), self.feature(b)
-        # Both sides need their own controls, so two features of one layer share what is there.
-        n = min(fair(a), fair(b)) // (2 if a.layer == b.layer else 1)
+        n = both(a, b)
         meet = f"both feed {self.at(shared)}" if shared else f"both push towards {self.token} directly"
         return self.spec(
             "together", f"On this prompt, {self.at(a)} and {self.at(b)} together are needed for the output {self.token}.",
             [pa, pb], [PlanTest(name="Switch both off", experiment_id=self.exp.id, params=self.params([self.off(a), self.off(b)])),
                        *[PlanTest(name=f"Switch only {x} off", experiment_id=self.exp.id,
-                                  params=self.params([self.off(f)], controls=0, both_modes=False)) for x, f in (("A", a), ("B", b))]],
+                                  params=self.params([self.off(f)], controls=0)) for x, f in (("A", a), ("B", b))]],
             PlanReason(share=a.share + b.share, text=(
                 f"In the graph, they {meet}. {a.share * 100:.1f}% and {b.share * 100:.1f}% of the explained influence on "
                 f"{self.token} pass through them.")),
-            self.checks([pa, pb], n, SECONDS_ONE + 2 * SECONDS_SHORT, notes=[
+            self.checks([pa, pb], n, 3 * SECONDS_ONE, notes=[
                 "It also shows whether the two effects add up, overlap, or do more together than apart."]),
             if_not=f"{self.token} does not depend on this pair on this prompt, or other features make up for both.",
-            rival="Any two changes this strong at these layers would lower it.", ruled_out=self.controls_answer(n))
+            rival="Any two changes this strong at these words would lower it.", ruled_out=self.controls_answer(n))
 
     def swap_test(self) -> PlanSpec | None:
         if self.swap is None or self.circuit is None or self.found.circuit_job_id is None or not self.found.is_top:
@@ -369,7 +384,7 @@ class Builder:
             target=TokenProb(token=theirs.target.token, token_id=theirs.target.token_id, prob=here), graph_job_id=mine.graph_job_id,
             if_not="The circuit is not enough by itself: other features, or attention to other words, are needed too.",
             rival=f"Putting in any other features of {show(other.prompt)} would also raise {token}.",
-            ruled_out="Partly: random sets match the circuit only loosely." if n else "No: there is nothing to compare with.")
+            ruled_out="Only a little: the random sets are only loosely like the circuit." if n else "No: there is nothing to compare with.")
         others = [PlanTest(
             name=f"Compare: put in random set {i} of {n} from {show(other.prompt)} instead", experiment_id=self.exp.id, params=self.params(
                 put_in(s), controls=0, both_modes=False).model_copy(update={"target_token_id": theirs.target.token_id, "capture_changes": False}))
@@ -385,7 +400,7 @@ class Builder:
                 theirs = {site(x) for x in b.supplies}
                 shared = next((x for x in a.supplies if site(x) in theirs), None)
                 if shared or (a.direct > 0 and b.direct > 0):
-                    enough = min(fair(a), fair(b)) // (2 if a.layer == b.layer else 1) >= CONTROLS
+                    enough = both(a, b) >= FEW
                     found.append(((not enough, shared is None, a.rank + b.rank), a, b, shared))
         return [self.together(a, b, s) for _, a, b, s in sorted(found, key=lambda x: x[0])[:QUOTA["together"] * 5]]
 
@@ -406,7 +421,7 @@ class Builder:
                 [FeatureIntervention(layer=f.layer, position=f.position, feature=f.feature, op="scale", scale=scale)]))],
             self.reason(c), self.checks([pf], controls, SECONDS_ONE, in_range=None if top is None else True), direction="up",
             if_not="The feature already does all it can on this prompt, or it does not push towards this output.",
-            rival="Any change this strong at this layer would raise it.", ruled_out=self.controls_answer(controls))
+            rival="Any change this strong at this word would raise it.", ruled_out=self.controls_answer(controls))
 
     def other_words(self, c: SuggestCandidate) -> list[PlanSpec]:
         return [self.needed(c, w, fair(w), PlanReason(share=c.share, rank=c.rank, text=(
@@ -422,9 +437,9 @@ class Builder:
                               "Only tests that watch another feature can be suggested.")
         # Only features the graph says push towards this output, directly and overall.
         push = sorted((c for c in self.found.candidates if c.net > 0 and c.direct >= 0),
-                      key=lambda c: (fair(c) < CONTROLS, c.rank)) if t.prob >= MIN_CHANGE else []
+                      key=lambda c: (fair(c) < FEW, c.rank)) if t.prob >= MIN_CHANGE else []
         pairs = sorted(((a, b) for a in self.found.candidates for b in a.supplies),
-                       key=lambda ab: (ab[0].close_controls < CONTROLS, -ab[1].input_share, ab[0].rank))
+                       key=lambda ab: (links(*ab) < FEW, -ab[1].input_share, ab[0].rank))
         single = [self.needed(c) for c in push]
         whole = [s for s in (self.circuit_test(), self.two_prompts(), self.swap_test()) if s] if push else []
         return [*whole, *single, *self.pairs(push), *[self.contributes(a, b) for a, b in pairs],
@@ -444,11 +459,11 @@ def across(base: PlanSpec, prompts: list[tuple[Experiment, TokenProb, list[Featu
         first = base.tests[0].params
         tests.append(PlanTest(
             name=f"Switch it off in {show(exp.prompt)}", experiment_id=exp.id, target=answer, params=first.model_copy(update={
-                "prompt": exp.prompt, "target_token_id": answer.token_id, "control_graph_job_id": graph, "interventions": [
+                "prompt": exp.prompt, "target_token_id": answer.token_id, "control_graph_job_id": graph, "control_match": "word", "interventions": [
                     FeatureIntervention(layer=p.layer, position=p.position, feature=p.feature, op="suppress") for p in places]})))
     n = len(prompts)
     return with_text(base.model_copy(update={
-        "template": "across", "template_version": 5, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
+        "template": "across", "template_version": 6, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
         "hypothesis": f"{name(f)} is needed for the answer to prompts of this kind, not only to the first one.",
         "prediction": base.prediction.model_copy(update={"text": str(n)}),
         "if_not": "What was found on the first prompt does not hold for these prompts in general.",
@@ -500,6 +515,9 @@ def with_text(spec: PlanSpec) -> PlanSpec:
     p, token = spec.prediction, show(spec.target.token)
     falls = "falls" if p.direction == "down" else "rises"
     rivals = f"the {CONTROLS} random sets" if spec.tests[0].params.circuit_job_id else f"the {CONTROLS} similar features"
+    new = spec.template_version >= 6
+    if new and not spec.tests[0].params.circuit_job_id:
+        rivals = f"up to {CONTROLS} similar features at the same word (at least {spec.min_controls})"
     text = f"{token} {falls} by at least {points(p.min_change)}, and by more than with any of {rivals}."
     if spec.template == "together":
         text = text.replace("similar features", "similar pairs")
@@ -509,7 +527,7 @@ def with_text(spec: PlanSpec) -> PlanSpec:
             f", and by more than with {others_text(spec)}." if n >= MIN_CIRCUITS else ".")
     elif spec.template == "across":
         n = len(spec.tests) + len(spec.absent)
-        rivals = f"the similar features there (at least {spec.min_controls})" if spec.template_version >= 3 else rivals
+        rivals = f"the similar features there (at least {spec.min_controls})" if 3 <= spec.template_version < 6 else rivals
         text = (f"The hypothesis is supported on at least {-(-4 * n // 5)} of {n} prompts. On each, that prompt's own answer falls by "
                 f"at least {points(p.min_change)}, by more than with any of {rivals}, and at half strength by at least a quarter of that.")
     elif spec.template == "contributes":
@@ -548,8 +566,33 @@ def _part(text: str, met: bool | None, measured: str, part: str = "extra") -> di
     return {"part": part, "text": text, "met": met, "measured": measured}
 
 
-def signed(x: float) -> str:
-    return f"{x * 100:+.1f} points"
+NOTHING = 0.00005  # a move that prints as 0.00 points
+STILL = 0.1  # a comparison that moved it by less than this share of the predicted size is counted separately
+
+
+def digits(x: float, near: float | None = MIN_CHANGE, other: float | None = None) -> int:
+    """One decimal, or more where one would hide on which side of a limit, or of the other number, it is."""
+    d = 1
+    while d < 4 and any(y is not None and abs(x) != abs(y) and f"{abs(x) * 100:.{d}f}" == f"{abs(y) * 100:.{d}f}" for y in (near, other)):
+        d += 1
+    return d
+
+
+def signed(x: float, other: float | None = None) -> str:
+    return f"{x * 100:+.{digits(x, other=other)}f} points"
+
+
+def percent(x: float, other: float | None = None) -> str:
+    return f"{x * 100:+.{digits(x, MIN_MOVE, other)}f}%"
+
+
+def in_place(tested: list[int], control: list) -> bool:
+    """Whether each half of a comparison replaces its feature at that feature's own word. Both lists are in the same order."""
+    return bool(control) and [i["position"] for i in control] == tested
+
+
+def hardly(n: int, of: int, size: str) -> str:
+    return f"{n} of the {of} moved it by less than {size}"
 
 
 def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dict:
@@ -564,12 +607,21 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
     delta = float(first["delta_target_prob"])
     parts = []
 
-    def compared(mine: float, others: list[float], what: str, digits: Callable[[float], str]) -> dict:
+    def compared(mine: float, others: list[float], what: str, say: Callable[[float, float], str]) -> dict:
         beaten = sum(abs(mine) > abs(o) for o in others)
-        text = f"{what} more than with any of the {CONTROLS} controls"
-        if len(others) < CONTROLS:
-            return _part(text, None, f"only {len(others)} controls ran; larger than {beaten} of them", "controls")
-        return _part(text, beaten == len(others), f"larger than {beaten} of {len(others)}; the largest control moved it {digits(max(others, key=abs))}", "controls")
+        few = len(others) < (spec.min_controls if spec.template_version >= 6 else CONTROLS)
+        text = f"{what} more than with any of the comparisons"
+        still = sum(abs(o) < STILL * p.min_change for o in others)
+        size = f"{p.min_change * STILL * 100:.2g}{'%' if spec.template == 'contributes' else ' points'}"
+        measured = f"larger than {beaten} of {len(others)}" + (f"; the {'closest' if beaten == len(others) else 'strongest'} one moved it {say(max(others, key=abs), mine)}" if others else "") + (
+            f"; {hardly(still, len(others), size)}" if still else "")
+        if few:
+            return _part(text, None, f"too few comparisons: {measured}", "controls")
+        if sign * mine <= 0:
+            return _part(text, None, f"does not count, because it did not move the predicted way ({measured})", "controls")
+        if all(abs(o) < NOTHING for o in others) and spec.template_version < 6:  # at other words, where they could do nothing
+            return _part(text, None, f"none of the comparisons moved it ({measured})", "controls")
+        return _part(text, beaten == len(others), measured, "controls")
 
     if spec.template == "contributes":
         w = spec.watch[0]
@@ -578,16 +630,13 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
             row = next((r for r in rows if (r["layer"], r["position"], r["feature"]) == site(w)), None)
             return None if row is None or row["before"] <= 0 else (row["after"] - row["before"]) / row["before"]
 
-        def share(x: float) -> str:
-            return f"{x * 100:+.1f}%"
-
         mine = move(first.get("watched") or [])
         others = [m for c in controls if (m := move(c.get("watched") or [])) is not None]
         text = f"B {falls} by at least {p.min_change * 100:.0f}% of its normal value"
         if mine is None:
             parts.append(_part(text, None, "B was not active in the unchanged run", "effect"))
         else:
-            parts += [_part(text, sign * mine >= p.min_change, share(mine), "effect"), compared(mine, others, "B moves", share)]
+            parts += [_part(text, sign * mine >= p.min_change, percent(mine), "effect"), compared(mine, others, "B moves", percent)]
     else:
         parts += [_part(f"{token} {falls} by at least {points(p.min_change)}", sign * delta >= p.min_change, signed(delta), "effect")]
         if p.beats_controls:
@@ -612,7 +661,7 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
     met = [x["met"] for x in parts]
     evidence = results[0].get("evidence") or {}
     return {"parts": parts, "all_met": False if False in met else None if None in met else True,
-            "evidence_level": evidence.get("level"), "evidence_label": evidence_label(evidence, delta), "answer": answer_move(results[0]),
+            "evidence_level": evidence.get("level"), "evidence_label": evidence_label(results[0], delta), "answer": answer_move(results[0]),
             "interaction": interaction(results) if spec.template == "together" else None}
 
 
@@ -621,16 +670,34 @@ def answer_move(result: dict) -> dict:
     run = free_run(result)
     fixed = next((r for r in result["runs"] if r["mode"] == "frozen"), None)
     return {"before": float(run["target_prob_before"]), "moved": float(run["delta_target_prob"]),
-            "fixed": None if fixed is None else float(fixed["delta_target_prob"])}
+            "fixed": None if fixed is None else float(fixed["delta_target_prob"]),
+            "top": next(({"token": t["token"], "prob": float(t["prob"])} for t in run.get("baseline_top_k") or []), None)}
 
 
-def evidence_label(evidence: dict, delta: float) -> str | None:
+def compared_label(result: dict) -> str:
+    """What level 2 means, in numbers. Written from the result, because older ones were saved with stronger words."""
+    controls = result.get("controls") or []
+    if result.get("circuit_job_id"):
+        return f"Larger than {len(controls)} random sets of features, which are only loosely alike"
+    label = f"Larger than all {len(controls)} comparisons on this prompt"
+    words = [a["intervention"]["position"] for a in result.get("applied") or []]
+    if words and all(c.get("interventions") for c in controls):
+        there = sum(in_place(words, c["interventions"]) for c in controls)
+        label += "" if there == len(controls) else f", {there} of them at the changed word"
+        label += ", so this level says little" if there < FEW else ""
+    return label
+
+
+def evidence_label(result: dict, delta: float) -> str | None:
     """The level in words that say what was below which cut-off (ADR-013: "changes the output" stood beside 0.0 points)."""
+    evidence = result.get("evidence") or {}
     level = evidence.get("level")
+    if level == 2:
+        return compared_label(result)
     if level == 0:
-        return f"Below the cut-offs: the answer moved by less than {points(MIN_CHANGE)}, and the rest of the output hardly changed"
+        return f"Below the cut-offs: with attention free, the answer moved by less than {points(MIN_CHANGE)}, and the rest of the output hardly changed"
     if level == 1 and abs(delta) < MIN_CHANGE:
-        return f"The output changed on this prompt, but the answer itself moved by less than {points(MIN_CHANGE)}"
+        return f"The output changed on this prompt, but with attention free the answer itself moved by less than {points(MIN_CHANGE)}"
     return evidence.get("label")
 
 
@@ -666,7 +733,7 @@ def outcome_across(spec: PlanSpec, results: list[dict], verdicts: list[str], hal
                            True if v == "supported" else False if v == "not_supported" else None,
                            f"{signed(float(free_run(r)['delta_target_prob']))}, from {float(free_run(r)['target_prob_before']) * 100:.1f}%" + (
                                f" ({signed(float(free_run(h)['delta_target_prob']))} at half strength)" if h else "") + (
-                               f"; switched off at {len(t.params.interventions)} words" if len(t.params.interventions) > 1 else "")))
+                               f"; switched off at token {', '.join(str(i.position) for i in t.params.interventions)}")))
     parts += [_part(f"{show(p)}: the feature is in its graph", False, "not in the graph") for p in spec.absent]
     return {"parts": parts, "all_met": None, "evidence_level": None, "evidence_label": None, "interaction": None}
 

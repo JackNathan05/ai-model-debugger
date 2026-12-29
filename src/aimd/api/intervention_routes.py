@@ -26,6 +26,7 @@ from fastapi import FastAPI
 
 from aimd.api.errors import ApiError, not_found
 from aimd.api.graph_routes import reserve_key
+from aimd.api.plans import compared_label
 from aimd.contracts import (
     ErrorCode,
     Evidence,
@@ -50,21 +51,21 @@ PARAMS_SUFFIX = ".intervene-params"
 DELTA_THRESHOLD = 0.05
 KL_THRESHOLD = 0.01
 CONTROLS_REQUIRED = 10
+CONTROLS_AT_WORD = 5  # enough when all are at the tested word (ADR-010 Amendment 4)
 THRESHOLDS = {"delta_target_prob": DELTA_THRESHOLD, "kl": KL_THRESHOLD, "controls_required": float(CONTROLS_REQUIRED)}
 REPRO_TOLERANCE = 1e-4
 
 LABELS = {
     0: "No measurable effect on this prompt",
     1: "Changes the output on this prompt",
-    2: "Specific effect on this prompt: larger than {n} matched controls",
 }
 
 SUPPORTED_MESSAGE = (
-    "Mark a hypothesis Supported only after an intervention reaches evidence level 2 (a specific effect "
-    "larger than 10 matched controls). None of this experiment's interventions has reached it yet."
+    "Mark a hypothesis Supported only after an intervention reaches evidence level 2 (at least 5 points, and "
+    "larger than all its comparisons). None of this experiment's interventions has reached it yet."
 )
 SUPPORTED_HINT = (
-    "Run the intervention with 10 matched controls in the Intervention lab. Until then, record the "
+    "Run the intervention with comparisons in the Intervention lab. Until then, record the "
     "result as Inconclusive."
 )
 
@@ -226,7 +227,9 @@ class InterventionSupport:
         target = payload.get("target_token") or {}
         token = target.get("token", "the target token")
         circuit = payload.get("circuit_job_id")
-        kind = "random sets of similar features" if circuit else "matched controls"
+        kind = "random sets of features" if circuit else "comparisons"
+        need = CONTROLS_AT_WORD if payload.get("control_match") == "word" else CONTROLS_REQUIRED
+        limits = THRESHOLDS | {"controls_required": float(need)}
         controls = payload.get("controls")
         n_controls = len(controls or [])
         beaten = None if controls is None else sum(1 for c in controls if abs(delta) > abs(c["delta_target_prob"]))
@@ -237,7 +240,7 @@ class InterventionSupport:
         if abs(delta) < DELTA_THRESHOLD and kl < KL_THRESHOLD:
             reasons.append("Both are below their thresholds, so there is no measurable effect on this prompt.")
             return Evidence(level=0, label=LABELS[0], reasons=reasons, graph_direction=direction,
-                            controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
+                            controls_beaten=beaten, controls_run=n_controls, thresholds=limits)
 
         missing = []
         if abs(delta) < DELTA_THRESHOLD:  # ADR-010 decision 3: a change in the rest of the output is not enough
@@ -245,16 +248,16 @@ class InterventionSupport:
         reasons.append(direction_reason)
         if direction == "disagrees":
             missing.append("the change is opposite to the graph's prediction")
-        if n_controls < CONTROLS_REQUIRED:
-            reasons.append(f"{n_controls} {kind} ran; level 2 needs {CONTROLS_REQUIRED}."
+        if n_controls < need:
+            reasons.append(f"{n_controls} {kind} ran; level 2 needs {need}."
                            + (f" {payload['controls_note']}" if payload.get("controls_note") else ""))
-            missing.append(f"fewer than {CONTROLS_REQUIRED} {kind} ran")
+            missing.append(f"fewer than {need} {kind} ran")
         elif beaten == n_controls:
             reasons.append(f"The change is larger than all {n_controls} {kind}.")
         else:
             reasons.append(f"The change is larger than {beaten} of {n_controls} {kind}; "
                            "level 2 needs all of them.")
-            missing.append("some controls changed the output as much")
+            missing.append("some comparisons changed the output as much")
         if payload.get("out_of_range"):
             reasons.append("At least one target value is outside the range this feature reaches on real text, "
                            "so the evidence is capped at level 1.")
@@ -262,12 +265,10 @@ class InterventionSupport:
         if missing:
             reasons.append("Not level 2: " + "; ".join(missing) + ".")
             return Evidence(level=1, label=LABELS[1], reasons=reasons, graph_direction=direction,
-                            controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
-        label = "Specific effect of the whole circuit on this prompt: larger than {n} random sets of similar features" \
-            if circuit else LABELS[2]
+                            controls_beaten=beaten, controls_run=n_controls, thresholds=limits)
         reasons.append("Level 3 (robust across a prompt set) is not assessed by a single run.")
-        return Evidence(level=2, label=label.format(n=n_controls), reasons=reasons, graph_direction=direction,
-                        controls_beaten=beaten, controls_run=n_controls, thresholds=dict(THRESHOLDS))
+        return Evidence(level=2, label=compared_label(payload), reasons=reasons, graph_direction=direction,
+                        controls_beaten=beaten, controls_run=n_controls, thresholds=limits)
 
     # Graph direction --------------------------------------------------------------------------
     def _graph_direction(self, experiment: Experiment, payload: dict, token_id: int | None,

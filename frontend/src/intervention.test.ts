@@ -348,9 +348,9 @@ describe("reading results", () => {
   });
   it("summarises evidence and controls in words, without overclaiming", () => {
     expect(evidenceLabel(fullResult)).toBe("Changes the output on this prompt"); // empty label: fallback text
-    expect(controlsSummary(fullResult)).toBe("The change is larger than 9 of 10 matched controls.");
+    expect(controlsSummary(fullResult)).toBe("The change is larger than 9 of 10 comparisons.");
     expect(controlsSummary({ ...fullResult, evidence: { ...fullResult.evidence!, controls_beaten: 10 } })).toBe(
-      "The change is larger than all 10 matched controls.",
+      "The change is larger than all 10 comparisons.",
     );
     for (const text of [controlsSummary(fullResult), describeCompensation(fullResult), evidenceLabel(fullResult)]) {
       expect(text).not.toMatch(/prove|the cause/i);

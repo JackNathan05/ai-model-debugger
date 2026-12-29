@@ -199,7 +199,7 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
         <strong>{spec.hypothesis}</strong>
       </p>
       <p className="small"><strong>Prediction:</strong> {spec.prediction.text}{p.approved_at && <span className="muted"> Locked {new Date(p.approved_at).toLocaleString()}.</span>}</p>
-      <p className="small"><strong>Other explanation:</strong> {spec.rival}{!p.verdict && <span className="muted"> Can this test rule it out? {spec.rival_ruled_out}</span>}</p>
+      <p className="small"><strong>Other explanation:</strong> {spec.rival}{!p.verdict && <span className="muted"> Can this test exclude it? {spec.rival_ruled_out}</span>}</p>
       {waiting && spec.checks.notes.map((n) => <p key={n} className="small note">{n}</p>)}
       {p.verdict && <VerdictView verdict={p.verdict} />}
 
@@ -267,7 +267,7 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
           <dt>Why suggested</dt><dd>{spec.why_suggested.text} This is an estimate, not evidence.</dd>
           <dt>If the prediction fails</dt><dd>{spec.if_not}</dd>
           <dt>What runs</dt>
-          <dd><ol>{spec.tests.map((t) => <li key={t.name}>{t.name}{t.params.controls ? `, compared with ${t.params.controls} controls (seed ${t.params.control_seed ?? 0})` : ""}</li>)}
+          <dd><ol>{spec.tests.map((t) => <li key={t.name}>{t.name}{t.params.controls ? `, with ${t.params.controls} comparisons (seed ${t.params.control_seed ?? 0})` : ""}</li>)}
             {(spec.confirm ?? []).length > 0 && <li>{many ? "For each prompt that passes, the same at half strength" : `${spec.confirm![0]!.name}, only if the first test passes`}</li>}
             {compared > 0 && <li>Compare: put in {rivals} instead, one at a time, only if the first test passes</li>}</ol></dd>
           <dt>{spec.features.length === 1 ? (spec.watch.length ? "Feature A" : "Feature") : "Features"}</dt>
@@ -295,7 +295,7 @@ function VerdictView({ verdict: v }: { verdict: PlanVerdict }) {
       </p>
       {v.against_graph && <p className="small note">{v.against_graph}</p>}
       <ul className="small">{v.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-      <p className="small"><strong>Is the other explanation ruled out?</strong> {v.rival}</p>
+      <p className="small"><strong>What this says about the other explanation:</strong> {v.rival}</p>
       {v.checks.length > 0 && (
         <details className="small">
           <summary>Checks</summary>
@@ -359,7 +359,7 @@ function PlanSettings({ plan: p, disabled, save }: { plan: ExperimentPlan; disab
         <input type="number" min={1} max={95} value={change} onChange={(e) => setChange(e.target.value)} disabled={disabled} />
       </label>
       <label className="field">
-        <span>Seed for picking controls</span>
+        <span>Seed for picking comparisons</span>
         <input type="number" min={0} value={seed} onChange={(e) => setSeed(e.target.value)} disabled={disabled} />
       </label>
       <button type="button" className="btn btn-secondary btn-small" disabled={disabled || min === null || !seedOk || same}

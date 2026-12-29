@@ -442,7 +442,7 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
       ? `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(3)} (thresholds: 5 points or KL 0.01).`
       : `With ${modeName}, p(${tok}) changed by ${pts(main.delta_target_prob)} points and KL is ${main.kl_divergence.toFixed(4)}: below both thresholds (5 points, KL 0.01).`,
   ];
-  const kind = params.circuit_job_id ? "random sets of similar features" : "matched controls";
+  const kind = params.circuit_job_id ? "random sets of features" : "comparisons";
   const beaten = controls.filter((c) => Math.abs(main.delta_target_prob) > Math.abs(c.delta_target_prob)).length;
   if (controls.length > 0) {
     reasons.push(
@@ -451,7 +451,7 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
         : `Larger than only ${beaten} of ${controls.length} ${kind}, so a similar edit to other features here can do as much.`,
     );
   } else {
-    reasons.push("No matched controls were run, so specificity was not checked.");
+    reasons.push("No comparisons were run.");
   }
   const hasGraph = [...jobs.values()].some((j) => j.info.experiment_id === expId && j.params.kind === "attribute" && !("error" in j.outcome));
   const direction: Evidence["graph_direction"] = !hasGraph ? "no_graph" : hash("dir", minLayer) % 5 === 0 ? "not_in_graph" : "agrees";
@@ -468,7 +468,7 @@ function fakeIntervene(params: InterveneParams, nLayers: number, ids: number[], 
     level = 1;
     reasons.push("A value is outside the feature's usual range, so the evidence counts as level 1 at most.");
   }
-  const labels = ["No measurable effect on this prompt", "Changes the output on this prompt", `Specific effect on this prompt: larger than 10 ${kind}`];
+  const labels = ["No measurable effect on this prompt", "Changes the output on this prompt", params.circuit_job_id ? "Larger than 10 random sets of features, which are only loosely alike" : "Larger than all 10 comparisons on this prompt"];
   const evidence: Evidence = {
     level,
     label: labels[level]!,
@@ -1055,8 +1055,8 @@ export async function mockFetch(input: string, init?: RequestInit, opts: { laten
         });
         if (!level2) {
           return apiError(409, "invalid_request",
-            "\"Supported\" needs at least one intervention in this experiment with a specific effect (evidence level 2). None has reached it yet.",
-            "Run an intervention with the matched controls, or record the status as Inconclusive.");
+            "\"Supported\" needs at least one intervention in this experiment at evidence level 2. None has reached it yet.",
+            "Run an intervention with comparisons, or record the status as Inconclusive.");
         }
       }
       Object.assign(exp, body);

@@ -255,7 +255,7 @@ def test_only_the_exact_circuit_gets_the_looser_controls(api):
     assert r.status_code == 400
     _, plain = _run(api, exp, {"kind": "intervene", "prompt": PROMPT, "interventions": _off(circuit)[:1],
                                "controls": 1, "control_match": "loose"})
-    assert plain["control_match"] == "close" and plain["control_quality"] is None
+    assert plain["control_match"] == "word" and plain["control_quality"] is None
 
 
 def test_a_circuit_needs_a_graph_of_the_same_experiment(api):

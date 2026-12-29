@@ -27,7 +27,8 @@ from aimd.contracts import (
 from aimd.worker import JobFailure
 
 MAX_CHANGED_FEATURES = 20
-CONTROL_WINDOW = 0.5  # controls have a clean activation within ±50% of the target's
+CONTROL_WINDOW = 0.5  # controls have a clean activation (or strength) within ±50% of the target's
+CONTROL_LAYERS = 2  # controls at the tested word come from at most this many layers up or down (ADR-010 Amendment 4, provisional)
 NEAREST = 8  # loose controls pick at random among this many of the closest activations
 
 # (layer, position, feature) -> clean activation on this prompt
@@ -36,6 +37,10 @@ CleanFn = Callable[[int, int, int], float]
 SourceFn = Callable[[list[int], int, int, int], float]
 # (layer, position) -> {feature: clean activation} for every active feature there
 ActiveFn = Callable[[int, int], dict[int, float]]
+# (layer, features) -> the length of each one's decoder vector. Activation x length = strength: how much switching it off changes the model's state
+LengthFn = Callable[[int, list[int]], dict[int, float]]
+# (layer, position) -> whether a change there can reach what is measured
+ReachFn = Callable[[int, int], bool]
 
 
 def location(layer: int, position: int) -> str:
@@ -150,7 +155,7 @@ class ControlPlan:
 def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: int,
                   seed: int, positions: Sequence[int] | None = None,
                   avoid: Collection[tuple[int, int, int]] = ()) -> tuple[list[ControlPlan], str | None]:
-    """Matched random controls (ADR-004 decision 7, Amendment 1).
+    """Matched random controls (ADR-004 decision 7, Amendment 1). Only for tests locked before ADR-010 Amendment 4, and for repeating them.
 
     Each replicate replaces every intervened feature with a different feature at the same layer
     whose clean activation is within ±50% of the target's, and applies the same relative change
@@ -226,6 +231,90 @@ def pick_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: i
     if len(plans) < n:
         note = _controls_note(applied, pools, len(plans), n, bool(positions))
     return plans, note
+
+
+def reaches(n_layers: int, n_pos: int, watch: FeatureSite | None = None) -> ReachFn:
+    """The model reads only backwards and upwards: a change reaches a watched feature from the layers before it, and the next word
+    from every layer at the last word, but at other words not from the last layer."""
+    if watch is not None:
+        return lambda layer, pos: 0 <= layer < watch.layer and pos <= watch.position
+    return lambda layer, pos: 0 <= layer < n_layers and (pos == n_pos - 1 or layer < n_layers - 1)
+
+
+def layers_near(layer: int, position: int, reach: ReachFn) -> list[int]:
+    return [x for x in range(layer - CONTROL_LAYERS, layer + CONTROL_LAYERS + 1) if reach(x, position)]
+
+
+def word_pool(site: tuple[int, int, int], value: float, active: ActiveFn, lengths: LengthFn, reach: ReachFn,
+              skip: Collection[tuple[int, int, int]]) -> tuple[list[tuple[int, int, float]], list[tuple[int, int, float]]]:
+    """(layer, feature, activation) of the features at the word of ``site`` with a similar strength, and of those among them that are in
+    ``skip``, which are not used."""
+    layer, pos, feature = site
+    mine = value * lengths(layer, [feature])[feature] if value > 0 else 0.0
+    pool, skipped = [], []
+    if mine <= 0:
+        return pool, skipped
+    for x in layers_near(layer, pos, reach):
+        there = {f: v for f, v in active(x, pos).items() if v > 0 and (x, f) != (layer, feature)}
+        size = lengths(x, sorted(there)) if there else {}
+        for f, v in sorted(there.items()):
+            if mine * (1 - CONTROL_WINDOW) <= v * size[f] <= mine * (1 + CONTROL_WINDOW):
+                (skipped if (x, pos, f) in skip else pool).append((x, f, v))
+    return pool, skipped
+
+
+def pick_word_controls(applied: Sequence[AppliedIntervention], active: ActiveFn, n: int, seed: int, lengths: LengthFn, reach: ReachFn,
+                       avoid: Collection[tuple[int, int, int]] = ()) -> tuple[list[ControlPlan], list[FeatureSite], str | None]:
+    """Controls that can really compete (ADR-010 Amendment 4): other features at the tested word itself, in the same layer or up to
+    CONTROL_LAYERS away, with a similar strength and the same relative change. The nearest layers come first, at random within a layer
+    distance. A feature is used once: every control is another feature, or a pair that shares none with another pair.
+
+    Returns the plans, the features in ``avoid`` that would have fitted, and why there are fewer than ``n``, if so."""
+    if n <= 0:
+        return [], [], None
+    rng = random.Random(seed)
+    tested = {(a.intervention.layer, a.intervention.position, a.intervention.feature) for a in applied}
+    pools, out = [], set()
+    for a in applied:
+        iv = a.intervention
+        pool, skipped = word_pool((iv.layer, iv.position, iv.feature), a.original_activation, active, lengths, reach, tested | set(avoid))
+        out |= {(x, iv.position, f) for x, f, _ in skipped} - tested
+        rng.shuffle(pool)
+        pools.append(sorted(pool, key=lambda c: abs(c[0] - iv.layer)))
+    order = sorted(range(len(applied)), key=lambda i: len(pools[i]))  # the one with the fewest look-alikes chooses first
+
+    used: set[tuple[int, int]] = set()
+    plans: list[ControlPlan] = []
+    for _ in range(n):
+        picks: dict[int, tuple[int, int, float]] = {}
+        taken: set[tuple[int, int]] = set()
+        for i in order:
+            pick = next((c for c in pools[i] if c[:2] not in used and c[:2] not in taken), None)
+            if pick is None:
+                break
+            picks[i] = pick
+            taken.add(pick[:2])
+        if len(picks) < len(applied):
+            break
+        used |= taken
+        ivs = []
+        for i, a in enumerate(applied):
+            iv, (layer, f, v) = a.intervention, picks[i]
+            op = "set" if iv.op == "patch" else iv.op
+            ivs.append(FeatureIntervention(layer=layer, position=iv.position, feature=f, value=v * iv.value / a.original_activation, op=op,
+                                           scale=iv.scale if op == "scale" else None))
+        plans.append(ControlPlan(ivs, [picks[i][2] for i in range(len(applied))]))
+
+    note = None
+    if len(plans) < n:
+        i = order[0]
+        iv = applied[i].intervention
+        name = feature_name(iv.layer, iv.feature)
+        note = "No comparisons ran: " if not plans else f"Only {len(plans)} of the {n} requested comparisons ran: "
+        note += (f"{name} is not active at token {iv.position}, so there is nothing to match." if applied[i].original_activation <= 0 else
+                 f"at token {iv.position}, only {len(pools[i])} other features in layers {iv.layer - CONTROL_LAYERS} to {iv.layer + CONTROL_LAYERS} "
+                 f"can reach what is measured and have a strength within 50% of {name}'s.")
+    return plans, [FeatureSite(layer=x, position=pos, feature=f) for x, pos, f in sorted(out)], note
 
 
 def left_out(applied: Sequence[AppliedIntervention], active: ActiveFn, positions: Sequence[int],

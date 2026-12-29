@@ -44,7 +44,7 @@ def spec_of(g, template="needed"):  # noqa: F811
     (res(-0.2), res(-0.04), "partial", "Half strength"),
     (res(-0.2), res(0.1), "partial", "Half strength"),
     (res(-0.2), None, "partial", "Half strength"),
-    (res(-0.2, controls=[-0.01] * 9 + [0.3]), None, "partial", "1 of 10 controls"),
+    (res(-0.2, controls=[-0.01] * 9 + [0.3]), None, "partial", "1 of its 10 comparisons moved it as much"),
     (res(-0.2, controls=[-0.01] * 4), res(-0.1), "partial", "Only 4"),
     (res(-0.2, applied=[off(9.5, op="scale", out=True)]), res(-0.1), "partial", "outside"),
     (res(-0.2, applied=[off(4, op="scale", ref=None)]), res(-0.1), "partial", "not known"),
@@ -93,7 +93,7 @@ def test_contributes_is_judged_on_b_and_direct_on_the_held_run(g):  # noqa: F811
 def test_warnings_do_not_change_the_verdict_and_the_graph_can_be_wrong(g):  # noqa: F811
     v = vd.assess(spec_of(g), [res(-0.2, controls=[0.06] * 3 + [0.0] * 7)], res(-0.1))
     assert v["id"] == "supported" and [c["key"] for c in v["checks"] if c["status"] == "warning"] == ["fragile"]
-    assert v["rival"].startswith("Ruled out") and v["against_graph"] is None
+    assert v["rival"].startswith("It did more than each of 10") and "does not exclude it" in v["rival"] and v["against_graph"] is None
     assert "against the graph" in vd.assess(spec_of(g), [res(0.02)])["against_graph"]
     assert "against the graph" in vd.assess(spec_of(g), [res(-0.2, disagrees=True)])["against_graph"]
     assert vd.assess(spec_of(g), [res(0.005)])["against_graph"] is None
@@ -131,7 +131,7 @@ def test_two_features_together(g):  # noqa: F811
     judge = lambda *d: vd.assess(pair, [res(x) for x in d], res(d[0] / 2))  # noqa: E731
     assert judge(-0.2, -0.1, -0.1)["id"] == judge(-0.2, -0.2, -0.2)["id"] == judge(-0.2, 0.0, 0.0)["id"] == "supported"
     passenger = judge(-0.2, -0.2, -0.01)
-    assert passenger["id"] == "partial" and "B changes the answer by less than 3 points" in passenger["reasons"][0]
+    assert passenger["id"] == "partial" and "switching off B does not lower the answer by 3 points" in passenger["reasons"][0]
 
 
 def test_the_texts_do_not_say_more_than_was_measured(g):  # noqa: F811
@@ -142,13 +142,17 @@ def test_the_texts_do_not_say_more_than_was_measured(g):  # noqa: F811
         c["interventions"] = [{"layer": 1, "feature": i % 3, "position": 90 + i}]
     old = spec_of(g).model_copy(update={"template_version": 4})
     v = vd.assess(old, [r], res(-0.1))  # approved before Amendment 3: a warning only
-    assert v["id"] == "supported" and "10 comparisons that use only 3 different similar features, at different words (0 of the 10 at the tested word)" in v["conclusion"]
+    assert v["id"] == "supported" and "10 comparisons with similar features, 0 of them at the tested word and only 3 of them different" in v["conclusion"]
     assert "Only 3 different features were compared" in next(c["text"] for c in v["checks"] if c["key"] == "controls")
     lost = vd.assess(spec_of(g), [res(-0.2, controls=[-0.3] + [0.0] * 9)], res(-0.1))
     assert lost["id"] == "partial" and "at least one part of the prediction" in lost["conclusion"]
-    assert tpl.evidence_label({"level": 0, "label": "x"}, -0.043).startswith("Below the cut-offs")
-    assert "answer itself moved by less than 5 points" in tpl.evidence_label({"level": 1, "label": "x"}, 0.0)
-    assert tpl.evidence_label({"level": 1, "label": "x"}, -0.2) == tpl.evidence_label({"level": 2, "label": "x"}, -0.2) == "x"
+    label = lambda level, delta, **kw: tpl.evidence_label({"evidence": {"level": level, "label": "x"}, "controls": [{}] * 10, **kw}, delta)  # noqa: E731
+    assert label(0, -0.043).startswith("Below the cut-offs: with attention free")
+    assert "answer itself moved by less than 5 points" in label(1, 0.0) and label(1, -0.2) == "x"
+    assert label(2, -0.2) == "Larger than all 10 comparisons on this prompt"  # also for results saved with stronger words
+    assert label(2, -0.2, circuit_job_id="c") == "Larger than 10 random sets of features, which are only loosely alike"
+    near = {"applied": [off()], "controls": [{"interventions": [{"position": 1 + i // 3}]} for i in range(10)]}
+    assert label(2, -0.2, **near) == "Larger than all 10 comparisons on this prompt, 3 of them at the changed word, so this level says little"
     assert tpl.outcome(spec_of(g), [res(-0.2)])["answer"]["moved"] == -0.2
 
 
@@ -159,14 +163,43 @@ def test_supported_needs_enough_different_features(g, different, further, verdic
     r, s = res(-0.2), spec_of(g)
     s = s.model_copy(update={"min_controls": tpl.ACROSS_CONTROLS}) if further else s
     for i, c in enumerate(r["controls"]):
-        c["interventions"] = [{"layer": 1, "feature": i % different, "position": 90 + i}]
+        c["interventions"] = [{"layer": 1, "feature": i % different, "position": s.features[0].position}]
     v = vd.assess(s, [r], res(-0.1))
-    assert s.template_version == 5 and v["id"] == verdict
+    assert s.template_version == 6 and v["id"] == verdict
     assert vd.wants_confirmation(s, [r])  # half strength still runs, so the report is complete
-    r["controls"][0]["interventions"] = [{"layer": f.layer, "feature": f.feature, "position": 80} for f in s.features]
+    r["controls"][0]["interventions"] = [{"layer": f.layer, "feature": f.feature, "position": 1} for f in s.features]
     assert vd.compared(s, r)["different"] == different - (different == 10)  # the tested feature at another word does not count
     if verdict == "partial":
-        assert "are needed for \"supported\"" in v["reasons"][0] and v["rival"].startswith("Only partly")
+        assert "are needed for \"supported\"" in v["reasons"][0]
+    for c in r["controls"][vd.enough_different(s) - 1:]:
+        c["interventions"][0]["position"] = 80  # a comparison at another word does not count any more
+    away = vd.assess(s, [r], res(-0.1))
+    assert away["id"] == "partial" and "needed for \"supported\"" in away["reasons"][0]
+    assert vd.assess(s.model_copy(update={"template_version": 5}), [r], res(-0.1))["id"] == verdict  # finished ones keep theirs
+
+
+def test_the_report_gives_numbers_instead_of_strong_words(g):  # noqa: F811
+    v = vd.assess(spec_of(g), [res(-0.083, controls=[-0.064] + [0.01] * 9)], res(-0.05))
+    assert v["id"] == "supported" and "The closest one: -6.4 points, against -8.3 points." in v["rival"]
+    lost = vd.assess(spec_of(g), [res(-0.083, controls=[0.09] + [0.0] * 9)])
+    assert lost["rival"].startswith("It stands. 1 of its 10 comparisons") and "It went the other way. 9 of the 10 moved it by less than 0.5 points" in lost["rival"]
+    assert vd.assess(spec_of(g), [res(-0.02, controls=[0.09] * 10)])["rival"].startswith("Does not apply")  # no effect to explain
+    s = spec_of(g)
+    s = s.model_copy(update={"target": s.target.model_copy(update={"prob": 0.061})})
+    low = " ".join(vd.assess(s, [res(-0.055, before=0.061)], res(-0.03, before=0.061))["reasons"])
+    assert "starts at 6.1%, so the predicted 5 points are 82% of all it can lose" in low
+    ab = spec_of(g, "contributes")
+    ten = [{"delta_target_prob": 0, "watched": [{"layer": 1, "position": 1, "feature": 11, "before": 2.0, "after": 1.99}]}] * 10
+    link = vd.assess(ab, [res(0.0, watched=-1.0) | {"controls": ten}], res(0, watched=-0.4))
+    assert "does not show that the answer depends" in link["conclusion"]
+    # Level 2 is one comparison. When another check on the same effect fails, its label says so.
+    r = res(-0.2, frozen=-0.01)
+    r["evidence"]["level"] = 2
+    out, v = tpl.outcome(s, [r]), vd.assess(spec_of(g), [r])
+    assert vd.effect_label(out, v).endswith("Not all checks held: both attention modes")
+    everywhere = " ".join(json.dumps(vd.assess(spec_of(g, t), [res(d), res(d / 2)], h)) for t in ("needed", "direct") for d in (-0.2, 0.2, 0.0)
+                          for h in (None, res(-0.1)))
+    assert "uled out" not in everywhere and "pecific effect" not in everywhere
 
 
 def test_half_strength_is_halfway_from_the_normal_value(g):  # noqa: F811
@@ -201,7 +234,7 @@ def test_swap_puts_in_the_other_circuit_at_its_normal_values(g):  # noqa: F811
     top = [{"token_id": s.baseline.token_id, "token": "x", "prob": s.baseline.prob}]
     ok = res(0.3, (), before=0.01, top=top)
     v = vd.assess(s, [ok], res(0.1, (), before=0.01, top=top))
-    assert v["id"] == "partial" and "No random sets" in v["reasons"][0] and v["rival"].startswith("Not ruled out")
+    assert v["id"] == "partial" and "No random sets" in v["reasons"][0] and v["rival"].startswith("Not tested")
     old = s.model_copy(update={"template_version": 2})  # approved before Amendment 1: the rules it was locked under
     v = vd.assess(old, [ok], res(0.0, (), before=0.01, top=top))
     assert v["id"] == "partial" and "no tested way" in v["reasons"][0] and "Half strength" in v["reasons"][1]
@@ -228,7 +261,7 @@ def _swap(g, n, **found):  # noqa: F811
 def test_a_swap_is_compared_with_random_sets_of_its_source(g, n, others, says):  # noqa: F811
     s, top = _swap(g, n)
     run = lambda d: res(d, (), before=0.01, top=top)  # noqa: E731
-    assert s.source_experiment_id == "e0" and s.template_version == 5
+    assert s.source_experiment_id == "e0" and s.template_version == 6
     assert len(s.confirm) == 1 + n and all(t.params.target_token_id == 90 and t.params.modes == ["free"] for t in s.confirm[1:])
     if n:
         # This prompt's own circuit is off in every comparison, as in the swap itself.
@@ -261,13 +294,13 @@ def test_a_swap_approved_under_amendment_1_keeps_its_rules(g, n, others, verdict
     v = vd.assess(s, [run(0.3)], run(0.0), [run(x) for x in others])
     assert v["id"] == verdict and says in v["reasons"][0] and len(v["reasons"]) == 1
     if verdict == "supported":
-        assert "similar features" not in v["conclusion"] and "Ruled out" in v["rival"]
+        assert "similar features" not in v["conclusion"] and "rose more than with the circuit of any of 10" in v["rival"]
 
 
 def test_the_verdict_says_when_the_graphs_top_features_were_not_compared(g):  # noqa: F811
     left = [{"layer": 0, "position": 1, "feature": 5}]
     v = vd.assess(spec_of(g), [res(-0.2) | {"controls_left_out": left}], res(-0.1))
-    assert v["id"] == "supported" and "strongest neighbours" in v["conclusion"] and "were not compared" in v["rival"]
+    assert v["id"] == "supported" and "10 features the graph rates highest" in v["conclusion"]
     assert "1 similar feature was left out" in v["checks"][0]["text"]
     old = vd.assess(spec_of(g), [res(-0.2)], res(-0.1))  # a run that did not leave any out does not claim it
     assert old["conclusion"] == vd.CONCLUSIONS["supported"].replace("{alike}", "10 similar features") and "left out" not in old["checks"][0]["text"]
@@ -320,13 +353,13 @@ def test_further_prompts_need_four_comparisons_each(g):  # noqa: F811
     assert [t.params.control_graph_job_id for t in s.tests] == [f"graph{i}" for i in range(5)]  # each prompt has its own top features
     few, less = res(-0.2, controls=(-0.01,) * 4), res(-0.2, controls=(-0.01,) * 3)
     good = vd.assess_across(s, [few] * 5, [h] * 5)
-    assert good["id"] == "supported" and "with any of 4 similar features" in good["reasons"][0]
+    assert good["id"] == "supported" and "did more than each of 4 similar features" in good["reasons"][0]
     assert vd.assess_across(s, [few] * 3 + [less] * 2, [h] * 5)["id"] == "partial"
     beaten = res(-0.2, controls=(-0.01, -0.01, -0.01, -0.3))
     assert vd.assess_across(s, [few] * 3 + [beaten] * 2, [h] * 5)["id"] == "partial"
     old = s.model_copy(update={"template_version": 2, "min_controls": 10})
     assert vd.assess_across(old, [few] * 5, [h] * 5)["id"] == "partial"  # approved before Amendment 1
-    assert vd.assess(spec_of(g), [few], h)["id"] == "partial"  # the first prompt still needs 10
+    assert vd.assess(spec_of(g), [few], h)["id"] == "partial"  # the first prompt needs 5
     assert "at least 4" in s.prediction.text
 
 

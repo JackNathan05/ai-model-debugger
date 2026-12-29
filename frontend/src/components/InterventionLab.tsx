@@ -321,7 +321,7 @@ function CompareTable({ rows, onClear }: { rows: RunSummary[]; onClear: () => vo
               <th title="KL divergence of the next-token predictions (attention free / fixed)">KL (free / fixed)</th>
               <th>Evidence</th>
               <th>Out of range</th>
-              <th>Controls beaten</th>
+              <th>Comparisons beaten</th>
             </tr>
           </thead>
           <tbody>

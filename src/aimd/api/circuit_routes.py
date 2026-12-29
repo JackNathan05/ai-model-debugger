@@ -63,9 +63,11 @@ class CircuitSupport:
             "broad": None if broad is None else [FeatureRef(layer=a, feature=b) for a, b in broad]})
 
     def prepare_test(self, experiment: Experiment, params: InterveneParams) -> InterveneParams:
-        """Only a test of a whole circuit gets the looser controls (ADR-008 decision 9)."""
+        """Only a test of a whole circuit gets the looser controls (ADR-008 decision 9). A test locked before ADR-010 Amendment 4, and a
+        repeat of an earlier run, keep the way of comparing they were saved with."""
         if params.circuit_job_id is None:
-            return params.model_copy(update={"control_match": "close"})
+            old = params.reproduces_job_id is not None or "control_match" in params.model_fields_set
+            return params.model_copy(update={"control_match": "close" if old and params.control_match == "close" else "word"})
         self._job(experiment, params.circuit_job_id, JobType.circuit, "circuit")
         circuit = self.fetch_result(params.circuit_job_id)
         members = {(f["layer"], f["position"], f["feature"]) for f in circuit["features"]}

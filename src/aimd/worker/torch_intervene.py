@@ -107,6 +107,14 @@ class ActiveIndex:
         return self.at(layer, position).get(feature, 0.0)
 
 
+def decoder_lengths(transcoder, features: list[int]) -> dict[int, float]:
+    """The length of each feature's output direction. A lazy decoder reads only these rows from disk."""
+    if not features:
+        return {}
+    rows = transcoder._get_decoder_vectors(torch.tensor(features))
+    return dict(zip(features, rows.float().flatten(1).norm(dim=1).cpu().tolist()))
+
+
 def intervened_pass(model, tokens, ivs, constrained, freeze: bool, capture: set[int]):
     """Logits of one intervened pass and, if ``capture`` names any layers, their sparse
     activations in that pass (list indexed by layer, None for skipped layers)."""
@@ -205,6 +213,9 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int,
     first_layer = min(iv.layer for iv in p.interventions)
     needed = set(range(first_layer, n_layers)) if p.capture_changes else {iv.layer for iv in p.interventions}
     watched_layers = {w.layer for w in p.watch}
+    reach = ivx.reaches(n_layers, n_pos, p.watch[0] if p.watch else None)
+    if p.controls and p.control_match == "word":
+        needed = needed | {x for iv in p.interventions for x in ivx.layers_near(iv.layer, iv.position, reach)}
     base_logits, clean = clean_activations(model, tokens, needed | watched_layers)
     base_p = last_probs(base_logits)
     del base_logits
@@ -257,14 +268,19 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int,
         del new_p
 
     controls: list[ControlRun] | None = None
-    note = quality = None
+    note = quality = skipped = None
     if p.controls > 0:
         if p.control_match == "loose":
             plans, quality, note = ivx.pick_circuit_controls(applied, active.at, p.controls, p.control_seed,
                                                              positions=range(1, n_pos), layers=sorted(clean))
+        elif p.control_match == "word":
+            plans, skipped, note = ivx.pick_word_controls(applied, active.at, p.controls, p.control_seed,
+                                                          lambda layer, fs: decoder_lengths(model.transcoders[layer], fs), reach, avoid)
+            skipped = skipped if avoid else None
         else:
             plans, note = ivx.pick_controls(applied, active.at, p.controls, p.control_seed, positions=range(1, n_pos),
                                             avoid=avoid)
+            skipped = ivx.left_out(applied, active.at, range(1, n_pos), avoid) if avoid else None
         controls = []
         for plan in plans:
             logits, after_acts = intervened_pass(model, tokens, plan.tuples(), constrained, False, watched_layers)
@@ -280,6 +296,6 @@ def _intervene(model, tokens: torch.Tensor, p: InterveneParams, width: int,
         modified_top_k=first.modified_top_k, kl_divergence=first.kl_divergence,
         generated_text=first.generated_text, interventions=list(p.interventions), generation=p.generation,
         target_token=target, runs=runs, applied=applied, controls=controls, controls_note=note,
-        controls_left_out=ivx.left_out(applied, active.at, range(1, n_pos), avoid) if p.controls and avoid else None,
+        controls_left_out=skipped,
         control_match=p.control_match, control_quality=quality, circuit_job_id=p.circuit_job_id,
     )

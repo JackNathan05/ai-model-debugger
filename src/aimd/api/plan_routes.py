@@ -543,6 +543,7 @@ class PlanSupport:
             if halves[0] is not None:
                 out["outcome"]["answer"]["half"] = tpl.answer_move(halves[0])["moved"]
             out["verdict"] = verdicts.assess(spec, results, halves[0], others)
+            out["outcome"]["evidence_label"] = verdicts.effect_label(out["outcome"], out["verdict"])
 
     @staticmethod
     def _unfinished(jobs: list[JobInfo | None], out: dict) -> bool:

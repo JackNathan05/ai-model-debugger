@@ -20,6 +20,8 @@ from datetime import datetime
 from typing import Any, Callable, Iterable
 
 from aimd.api.paths_picture import PathPicture, draw
+from aimd.api.plans import compared_label
+from aimd.api.plans import signed as plan_points
 from aimd.contracts import Experiment, JobInfo, JobStatus, JobType, Note
 
 # ---------------------------------------------------------------------------
@@ -662,7 +664,7 @@ class _Builder:
         # Evidence
         ev = r.get("evidence")
         if ev:
-            sec.add("p", f"Evidence level {ev.get('level')}: {ev.get('label')}.")
+            sec.add("p", f"Evidence level {ev.get('level')}: {compared_label(r) if ev.get('level') == 2 else ev.get('label')}.")
             reasons = list(ev.get("reasons") or [])[:MAX_REASONS]
             if reasons:
                 sec.add("list", reasons)
@@ -676,8 +678,8 @@ class _Builder:
                     ran += (f". Each control switched off {n_iv} random other active features: "
                             f"{pct(q['within_half'])} have an activation within 50% of the one they replace, "
                             f"{pct(q['same_layer'])} are in the same layer")
-                sec.add("kv", [("Random sets" if r.get("circuit_job_id") else "Matched controls", ran)]
-                        + ([("Controls note", str(r["controls_note"]))] if r.get("controls_note") else []))
+                sec.add("kv", [("Random sets" if r.get("circuit_job_id") else "Comparisons", ran)]
+                        + ([("Note", str(r["controls_note"]))] if r.get("controls_note") else []))
             direction = {"agrees": "agrees with the attribution graph's prediction",
                          "disagrees": "is opposite to the attribution graph's prediction",
                          "not_in_graph": "could not be compared: the intervened features have no edge to the token "
@@ -761,6 +763,19 @@ LUCK = "In our saved data, about 1 in 23 random features passed the first test b
 CHECK_WORDS = {"passed": "passed", "failed": "failed", "partly": "partly", "warning": "warning", "skipped": "skipped", "not_possible": "not possible"}
 
 
+def _other_reason(spec: dict, out: dict | None) -> str:
+    """When the result shows that the reason given beforehand is not what happened."""
+    if out and spec["template"] == "direct" and out["parts"][0]["met"] is False:
+        return "The answer did not fall as much as predicted to begin with, so this test cannot say whether the feature acts mostly directly."
+    if out and out["parts"] and out["parts"][0]["met"] is False and spec["template"] != "across":
+        moved = float(out["parts"][0]["measured"].split()[0].rstrip("%"))
+        if moved * (-1 if spec["prediction"]["direction"] == "down" else 1) <= -1:
+            return "It moved in the other direction instead."
+    if out and (out.get("interaction") or {}).get("label") == "They pull in opposite directions":
+        return "The two work against each other."
+    return ""
+
+
 def plan_sections(p: dict) -> list[Section]:
     """One planned experiment in the order the PRD asks for: hypothesis, graph, settings, expected and observed result,
     comparison, limitations, conclusion."""
@@ -770,7 +785,8 @@ def plan_sections(p: dict) -> list[Section]:
             else f"Locked {p['approved_at'][:16].replace('T', ' ')} UTC, before the test ran.")
 
     def names(features: list[dict]) -> str:
-        return ", ".join(f"L{f['layer']}:{f['feature']} at {tok(f['word'])}" + (f" ({f['label']}; {f['label_status']})" if f.get("label") else "")
+        return ", ".join(f"L{f['layer']}:{f['feature']}" + (", at every word where the graph of each prompt has it" if spec["template"] == "across" else
+                                                            f" at {tok(f['word'])} (token {f['position']})") + (f" ({f['label']}; {f['label_status']})" if f.get("label") else "")
                          for f in features)
 
     hypothesis = Section("Hypothesis").add("p", spec["hypothesis"])
@@ -781,11 +797,13 @@ def plan_sections(p: dict) -> list[Section]:
             for t, j in zip(spec["tests"], [*p["job_ids"], *[""] * len(spec["tests"])])]
     runs += [[t["name"], "none", j or "not needed"]
              for t, j in zip(spec.get("confirm") or [], [*(p.get("confirm_job_ids") or []), *[""] * len(spec.get("confirm") or [])])]
-    settings = Section("Intervention details").add("kv", [("Features", names(spec["features"]))] + (
+    settings = Section("Intervention details").add("kv", [("Features (tokens are counted from 0)", names(spec["features"]))] + (
         [("Watched", names(spec["watch"]))] if spec["watch"] else []))
-    settings.add("table", runs, headers=["Run", "Controls", "Job"])
+    settings.add("table", runs, headers=["Run", "Comparisons asked for", "Job"])
+    old = (" Under the rules this test was approved with, one similar feature, or the tested one itself, could be used several times, at different words."
+           if spec["prediction"]["beats_controls"] and spec["template_version"] < 6 and not spec["tests"][0]["params"]["circuit_job_id"] else "")
     expected = Section("Expected result").add("kv", [
-        ("Prediction", f"{spec['prediction']['text']} {when}"), ("If it fails", spec["if_not"]), ("Other explanation", spec["rival"])])
+        ("Prediction", f"{spec['prediction']['text']} {when}{old}"), ("A possible reason if it fails, written before the test", spec["if_not"]), ("Other explanation", spec["rival"])])
 
     observed = Section("Observed result", tag=OBSERVED)
     comparison = Section("Comparison", tag=OBSERVED)
@@ -796,18 +814,21 @@ def plan_sections(p: dict) -> list[Section]:
         observed.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
                      headers=["Predicted", "Measured", "Came true"])
         if a := out.get("answer"):
-            share = f", which is {-a['moved'] / a['before'] * 100:.0f}% of it" if a["moved"] <= -0.0005 and a["before"] > 0 else ""
-            observed.add("p", f"The answer {tok(spec['target']['token'])} had {pct(a['before'])} before the change. It moved {a['moved'] * 100:+.1f} points{share}"
-                         + (f" ({a['fixed'] * 100:+.1f} points with attention fixed)" if a["fixed"] is not None else "") + ".")
+            lost = -a["moved"] / a["before"] * 100 if a["before"] > 0 else 0
+            share = "" if a["moved"] > -0.0005 or not lost else f", which is {lost:.0f}% of it" if lost >= 1 else ", which is less than 1% of it"
+            observed.add("p", f"The answer {tok(spec['target']['token'])} had {pct(a['before'])} before the change. It moved {plan_points(a['moved'])}{share}"
+                         + (f" ({plan_points(a['fixed'])} with attention fixed)" if a["fixed"] is not None else "") + ".")
         if out.get("interaction"):
             observed.add("p", f"{out['interaction']['label']}. {out['interaction']['text']}")
+        if other := _other_reason(spec, out):
+            observed.add("p", other)
         if out["evidence_level"] is not None:
-            observed.add("p", f"Evidence for an effect on the output: level {out['evidence_level']} ({out['evidence_label']}).")
+            observed.add("p", f"Effect on the output, by fixed cut-offs: level {out['evidence_level']}. {(out['evidence_label'] or '').rstrip('.')}.")
     if v and v["against_graph"]:
         comparison.add("note", v["against_graph"])
     if v and v["checks"]:
         comparison.add("table", [[c["name"], CHECK_WORDS[c["status"]], c["text"]] for c in v["checks"]], headers=["Check", "Result", "Details"])
-    comparison.add("kv", [("Other explanation ruled out?", v["rival"] if v else spec["rival_ruled_out"])])
+    comparison.add("kv", [("What this says about the other explanation", v["rival"] if v else spec["rival_ruled_out"])])
     limits = Section("Limitations").add("list", [
         *(n for n in spec["checks"]["notes"] if not n.startswith("It also shows whether")), "The cut-offs behind the verdict are provisional (ADR-010).",
         *(["Only the listed prompts were tested.",
