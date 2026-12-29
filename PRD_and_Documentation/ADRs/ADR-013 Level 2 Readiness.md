@@ -233,7 +233,7 @@ All of these are corrected too. A report now names how many different features w
 
 **What is still open:**
 - **This limit is not passed.** By the rule above it needs new questions after a fix, and every Qwen report has now been read once.
-- **Should "supported" need a minimum number of different features?** Today it does not. The texts now show it, but the rule is unchanged, because it decides what counts as evidence (ADR-010). That is Jack's decision. With a minimum of 5, the answers for gold, the series and Munich would no longer count as supported by these tests; Madrid would keep three of its four features.
+- **Should "supported" need a minimum number of different features?** Today it does not. The texts now show it, but the rule is unchanged, because it decides what counts as evidence (ADR-010). That is Jack's decision. With a minimum of 5, the series would become a lead, Munich would go from "repeated" to "found" (through T8, another feature), gold would stay "found" only through a pair (T4), and Madrid would keep three of its four features. That is 5 of 11 answered and 1 repeated, instead of 6 and 2. The wording in decision 3 would stay the same.
 - Investigations that were finished before this change keep their saved main conclusion. Their tests show the new texts.
 
 ## Reasoning
