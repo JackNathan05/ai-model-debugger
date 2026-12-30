@@ -219,7 +219,7 @@ def easily_moved(done: list[tuple]) -> str:
         return ""
     first, text = min(found, key=lambda x: "features at once" in x[1])  # a comparison of one feature says more than one of twenty
     found = [x for x in found if x[0] == first] + [x for x in found if x[0] != first]
-    many = "Large changes easily move this answer" if "features at once" in text else "Other changes can move this answer too"
+    many = "Other large changes can move this answer too" if "features at once" in text else "Other changes can move this answer too"
     return f" {many}: in {first}, {text.split(', so ')[0]}." + (f" The same warning stands at {', '.join(i for i, _ in found[1:])}." if found[1:] else "")
 
 
@@ -302,7 +302,9 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
         across = {one(t) for t, _ in done if t["id"] in repeated}
         first = [t["id"] for t, _ in done if t["id"] in answers and t["id"] not in repeated and one(t) in across]
         text = depends_on(tests, first or repeated, setup) if setup else ""
-        text += "On most of the other prompts chosen before the test, switching the same feature off also lowered the answer as much as predicted. It was switched off there at every word their graph has it (" + "; ".join(
+        counts = [n for t, _ in done if t["id"] in repeated for n in [(t["view"].get("verdict") or {}).get("prompts")]]
+        every_one = all(n and n["supported"] == n["tested"] for n in counts)
+        text += f"On {'all other' if every_one else 'most of the other'} prompts chosen before the test, switching the same feature off also lowered the answer as much as predicted. It was switched off there at every word their graph has it (" + "; ".join(
             on_prompts(t) for t, _ in done if t["id"] in repeated) + ")." + MEANING
         others = [t for t, _ in done if t["id"] in answers and t["id"] not in (*first, *repeated)]
         if others:

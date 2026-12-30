@@ -575,9 +575,11 @@ STILL = 0.1  # a comparison that moved it by less than this share of the predict
 
 
 def digits(x: float, near: float | None = MIN_CHANGE, other: float | None = None) -> int:
-    """One decimal, or more where one would hide on which side of a limit, or of the other number, it is."""
+    """One decimal, or more where one would hide on which side of a limit, or of the other number, it is. Beside the limit for the answer that includes
+    the size under which a comparison counts as hardly moving."""
+    limits = (near, near * STILL, other) if near == MIN_CHANGE else (near, other)
     d = 1
-    while d < 4 and any(y is not None and abs(x) != abs(y) and f"{abs(x) * 100:.{d}f}" == f"{abs(y) * 100:.{d}f}" for y in (near, other)):
+    while d < 4 and any(y is not None and abs(x) != abs(y) and f"{abs(x) * 100:.{d}f}" == f"{abs(y) * 100:.{d}f}" for y in limits):
         d += 1
     return d
 

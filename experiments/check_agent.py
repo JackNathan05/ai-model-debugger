@@ -132,6 +132,12 @@ def investigate(side: str, q: tuple) -> dict:
     return d
 
 
+def same_number(shown: str, raw: float) -> bool:
+    """Close to a limit the app shows more digits, such as -5.004 points, so that nobody reads it as exactly 5. Right if the raw value rounds to it."""
+    m = re.fullmatch(r"([+-]?\d+\.(\d+)) points", shown)
+    return m is not None and round(raw, len(m[2])) == float(m[1])
+
+
 def problems(d: dict) -> tuple[list[str], int]:
     """Limit 3: the numbers against the raw results, the links, and jobs that ran twice."""
     page, bad, jobs, checked = get(f"/investigations/{d['id']}/report?format=html"), [], [], 0
@@ -146,7 +152,7 @@ def problems(d: dict) -> tuple[list[str], int]:
         run = next(r for r in call(f"/jobs/{t['job_ids'][0]}/result")["runs"] if r["mode"] == "free")
         want, shown = f"{run['delta_target_prob'] * 100:+.1f} points", t["outcome"]["parts"][0]["measured"]
         checked += 1
-        if want.replace("+", "") != shown.replace("+", ""):
+        if want.replace("+", "") != shown.replace("+", "") and not same_number(shown, run["delta_target_prob"] * 100):
             bad.append(f"{t['ref']}: shows {shown}, raw result {want}")
     if len(jobs) != len(set(jobs)):
         bad.append("a job was used twice")

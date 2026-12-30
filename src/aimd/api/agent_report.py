@@ -30,6 +30,9 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
         out.append("Whether an explanation that nobody named fits better than these.")
     if inv.chooser != "claude" and tests:
         out.append("Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.")
+    if inv.setup is not None and any(v.get("outcome") for v in views) and not any(v["spec"]["template"] == "swap" for v in views):
+        # Both readers of ADR-020 missed this in answers to questions such as "why X and not Y?".
+        out.append("Whether the features favour this answer over another word: only the answer itself was measured.")
     if any((v.get("verdict") or {}).get("id") == "supported" for v in views) and not any(
             v["spec"]["template"] == "across" and (v.get("verdict") or {}).get("id") == "supported" for v in views):
         # Only what was done. Nothing is said about a prompt on which nothing was switched off (ADR-013, the fifth failure).

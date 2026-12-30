@@ -134,7 +134,7 @@ broad and score lower.
 - **What would lift it:** testing on more texts per feature, and interventions, which test
   what a feature does and not only where it fires.
 
-### 1.7 Most work so far is on Qwen3 0.6B; Gemma 2 2B has had one session
+### 1.7 Most work so far is on Qwen3 0.6B
 
 **Source:** ADR-001 (decision 1–2, Amendment 1);
 [Level 1 Validation](../PRD_and_Documentation/Research/Level%201%20Validation.md).
@@ -152,7 +152,9 @@ on a rented GPU, and matched the published numbers within 2 points.
   reproducing it (PRD §15).
 - **One investigation by the app itself ran on Gemma** (2026-12-28, Dallas → Austin). Its circuit held 7 of the 18 published features, and a test of one of them was supported.
   Nothing more was tried there: no other question, no newer rules (ADR-010 Amendments 4 and 5), no feature dictionary.
-- **What would lift it:** more published examples and more questions on Gemma.
+- **Since 2026-12-30** five models have passed the app's own checks, and the final test ran on three of them (1.11). Circuits alone, planted changes and feature descriptions were
+  still tried on one or two models only.
+- **What would lift it:** more published examples and more questions on the other models.
 
 ### 1.8 Results are per prompt
 
@@ -207,10 +209,9 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 **Source:** ADR-011; ADR-013; `experiments/results/level2_new2_reading.md` and `level2_new3_reading.md`; `agent_check_rule.json`, `agent_check_claude.json`, `agent_unattended.json`.
 
-- **How often it finds an answer:** 13 of the last 16 new questions on Qwen3 0.6B ended with "found" or better, and none of the 8 that must not be answered did. But of 8 checks on
-  other prompts only 1 held. A finding is usually about one prompt. The questions were short and simple, and chosen so that the model gives the expected word.
-- **On a second model:** 6 of 8 new questions on Gemma 3 1B ended with "found" or better (2026-12-30, `experiments/results/new_model.json`), and 2 held on other prompts. None of the 4 that must
-  not be answered was, and all 51 checked numbers match the raw results. It is one set of 12 questions.
+- **How often it finds an answer:** in the final test (2026-12-30, 50 new questions, chosen by a fixed rule), 19 of 40 ended with "found" or better: 7 of 13 on Qwen3 0.6B, 5 of 14 on Gemma 3 1B,
+  7 of 13 on Llama 3.2 1B. None of the 10 that must not be answered was. Of 14 checks on other prompts only 3 held, so a finding is usually about one prompt.
+- **Earlier sets looked better:** 13 of 16 on Qwen3 0.6B and 6 of 8 on Gemma 3 1B. Those questions were picked by hand and few. Expect about half.
 - **What a found feature stands for is often unknown.** Most have no description, and the app does not test whether the feature has to do with the meaning of your question.
 - **No person has judged the reports.** Claude read them next to the raw results. The limit "no sentence says more than the results show" passed on the sixth try, after corrections. Whether
   the reports are clear and useful, and whether the app saves work, was not measured.

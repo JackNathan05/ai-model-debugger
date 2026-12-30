@@ -43,18 +43,17 @@ Attribution edges are estimates; interventions are how you test them. See
 
 ## How often the app finds an answer
 
-**It sometimes finds one. Its main use is testing ideas and ruling them out.** Measured on Qwen3 0.6B, with the app's own ranking, in
-2026-12:
+**It sometimes finds one. Its main use is testing ideas and ruling them out.** The final test on 2026-12-30: 50 new questions in a row, with the app's own
+ranking and limits fixed before the run ([results](experiments/results/final_test.json)):
 
-| | Result |
-|---|---|
-| Questions that ended with a feature the answer depends on, on that prompt | 13 of 16 |
-| Checks of such a feature on other prompts that held | 1 of 8 |
-| Questions that must not be answered, but were | 0 of 8 |
+| | Qwen3 0.6B | Gemma 3 1B | Llama 3.2 1B | All |
+|---|---|---|---|---|
+| Questions that ended with a feature the answer depends on, on that prompt | 7 of 13 | 5 of 14 | 7 of 13 | **19 of 40** |
+| Of these, also on several other prompts | 0 | 2 | 1 | **3** |
+| Questions that must not be answered, but were | 0 of 4 | 0 of 3 | 0 of 3 | **0 of 10** |
 
-These are the last two sets of 12 new questions, run under almost the same rules; limits were fixed before each run. In the first set two Claude readers found one
-sentence that said too much, and in the second none ([results](experiments/results/level2_new3_reading.md)). Earlier sets, under older rules, are in
-[ADR-013](PRD_and_Documentation/ADRs/ADR-013%20Level%202%20Readiness.md). **No person has judged whether the reports are clear or useful, or measured whether the app saves work.**
+All 50 ended by themselves, in about 4 minutes each on a rented L4, and all 251 checked numbers match the raw results. Two earlier sets on Qwen3 0.6B alone, with questions picked by
+hand, did better: 13 of 16 ([ADR-013](PRD_and_Documentation/ADRs/ADR-013%20Level%202%20Readiness.md)). **No person has judged whether the reports are clear or useful, or measured whether the app saves work.**
 
 ## Layout
 

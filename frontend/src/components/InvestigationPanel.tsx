@@ -136,7 +136,7 @@ function StartForm({ consent, busy, start, asked }: {
         <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy}
           placeholder="e.g. How does the model get from Dallas to Austin?" />
       </label>
-      <p className="small muted">What to expect: the app sometimes finds an answer. Its main use is testing ideas and ruling them out. On Qwen3 0.6B, with the app's ranking, 13 of 16 new questions ended with a feature the answer depends on, on that prompt. Only 1 of 8 checks on other prompts held.</p>
+      <p className="small muted">What to expect: the app sometimes finds an answer. Its main use is testing ideas and ruling them out. In the final test on three small models, with the app's ranking, 19 of 40 new questions ended with a feature the answer depends on, on that prompt. Only 3 of 14 checks on other prompts held.</p>
       <fieldset className="investigation-choice">
         <legend className="small"><strong>Who chooses the tests?</strong></legend>
         <label><input type="radio" name="chooser" checked={!claude} onChange={() => setClaude(false)} disabled={busy} /> The app's ranking. Nothing is sent anywhere. You fill in the prompt yourself.</label>
