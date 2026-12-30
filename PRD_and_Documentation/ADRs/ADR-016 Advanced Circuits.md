@@ -1,6 +1,6 @@
 # ADR-016: Advanced Circuits
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.3 (Circuit Completeness and Representation)
 **Owner:** Jack
@@ -60,7 +60,7 @@ Find larger or smarter circuits from the same graph.
 - **Advantages:** shorter paths, possibly fewer features per circuit.
 - **Disadvantages:** changes graphs, tests and comparisons at once. We have not measured whether they explain more on our prompts.
 
-## Decision (proposed)
+## Decision
 
 ### 1. No circuit is called complete
 
@@ -139,7 +139,7 @@ Random sets of features must not become "well tested" in more than 1 of 20 tries
 - **The data says where to look.** Attention changed results more often than interactions did, so heads get real work and interactions get a simple test.
 - **A high limit for "well tested"** is right because our own results rarely held on other prompts.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **"Well tested" as proposed.** It is strict, and perhaps no present circuit reaches it. The alternative is to leave out the other prompts, which makes it easier and says less.
 2. **Attention heads now.** Proposed: yes, how much each carries, but not why. Alternative: leave attention for later.

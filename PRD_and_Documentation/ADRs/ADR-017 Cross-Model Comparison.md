@@ -1,6 +1,6 @@
 # ADR-017: Cross-Model Comparison
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.4 (Cross-Model Representation Alignment)
 **Owner:** Jack
@@ -51,7 +51,7 @@ Required outcome: a defensible cross-model comparison methodology.
 - **Advantages:** features are shared by design.
 - **Disadvantages:** must be trained for every pair, and has the known mistake described above. Our graphs cannot use it.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Three levels, each with its own evidence
 
@@ -118,7 +118,7 @@ ADR-014 describes each family. A part that one model lacks shows "not available"
 - **The ceiling is the honest yardstick.** "20% matched" sounds poor, until you know that two trainings on one model shared only about 30%.
 - **"No match found"** is what we measure. "Does not exist" is not.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **The strict words** ("same role on these prompts" as the highest, "no match found" instead of "only here"). Proposed: yes.
 2. **The first comparison.** Proposed: facts, on Qwen3 0.6B, Gemma 3 1B and Llama 3.2 1B. Alternative: a chat model against its base model, which is easier and leads straight to Phase 3.5.

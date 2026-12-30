@@ -1,6 +1,6 @@
 # ADR-019: Autonomous Research
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.6 (Autonomous Research Boundaries)
 **Owner:** Jack
@@ -63,7 +63,7 @@ Required outcome: an autonomy framework that allows complex investigations while
 ### Option C: more tests of the present kind
 - **Disadvantages:** more tests mean more lucky hits, not better reasons.
 
-## Decision (proposed)
+## Decision
 
 ### 1. What may run without asking
 
@@ -153,7 +153,7 @@ A trial with 2 of the planted models comes first, because of the warning above. 
 - **Planted answers** are the only way to count wrong conclusions. On real models nobody knows the truth.
 - **No more freedom than the evidence allows.** The agent did not earn more in the last comparison. If it does better on the planted models, there is a reason to widen its limits.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **What may run without asking**, as in section 1. Alternative: also new prompts, if Claude writes them. I advise against it: the choice of prompts can decide the result.
 2. **Claude must prove itself first.** Alternative: Claude as the default now, because it is better at putting explanations into words.

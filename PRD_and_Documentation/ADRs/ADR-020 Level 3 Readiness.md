@@ -1,6 +1,6 @@
 # ADR-020: Level 3 Readiness
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.7 (General-Purpose Readiness)
 **Owner:** Jack
@@ -45,7 +45,7 @@ PRD Decision Gate 3.7 asks:
 - **Advantages:** each step is tested alone and is useful by itself.
 - **Disadvantages:** the release work is done several times.
 
-## Decision (proposed)
+## Decision
 
 ### 1. Order and versions
 
@@ -112,7 +112,7 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 - **An outside person is a must** because the PRD asks exactly this, and because we cannot judge our own guide.
 - **A stop after three rounds** protects your time and money.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **The order**, with circuits before own features, and monitoring late. Alternative: the order of the PRD.
 2. **An outside person as a condition for 1.0.** Alternative: publish 1.0 without, and say so. I advise against it.

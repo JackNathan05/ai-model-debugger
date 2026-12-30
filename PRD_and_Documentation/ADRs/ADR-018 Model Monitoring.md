@@ -1,6 +1,6 @@
 # ADR-018: Model Monitoring
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.5 (Monitoring Architecture)
 **Owner:** Jack
@@ -52,7 +52,7 @@ Required outcome: an architecture that balances computational cost, scientific u
 - **Advantages:** history without effort.
 - **Disadvantages:** a model on your disk does not change by itself. Nothing would be found.
 
-## Decision (proposed)
+## Decision
 
 ### 1. In batches, started by you
 
@@ -117,7 +117,7 @@ None, because it is a separate run.
 - **A planted change is the only fair test.** With real versions nobody knows the right answer.
 - **No nightly runs,** because nothing changes at night. The history comes from your comparisons.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **No live monitoring.** Proposed: yes, leave it out. The PRD item "real time or batch" is answered with "batch".
 2. **Do you need this phase now?** It is useful if you, or people you build this for, train or change models. If not, it is the phase that can wait with the least loss. My advice: build it after Phases 3.1 to 3.4 and 3.6.

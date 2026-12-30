@@ -1,6 +1,6 @@
 # ADR-015: Feature Discovery
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all proposed choices
 **Date:** 2026-12-29
 **Decision gate:** DG 3.2 (Feature Discovery Strategy)
 **Owner:** Jack
@@ -64,7 +64,7 @@ Required outcome: a validated feature discovery and quality assessment strategy.
 - **Advantages:** full control.
 - **Disadvantages:** a research project in itself, with no sign that we would do better.
 
-## Decision (proposed)
+## Decision
 
 ### 1. What we build and what we take from others
 
@@ -140,7 +140,7 @@ The page puts sets for different models side by side, but gives no single score 
 - **The smallest model first.** A mistake costs minutes there.
 - **Two trainings.** One training cannot show which features are chance. This number is also needed for comparing models (ADR-017).
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all as proposed)
 
 1. **Train at all?** Proposed: yes, but only the small model, and stop after the time test to decide. Alternative: only measure published sets.
 2. **The limit "at most 1.5 times the published KL".** It is a first guess. A stricter limit makes failure more likely, a looser one makes weaker evidence.
