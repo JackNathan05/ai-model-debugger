@@ -121,7 +121,7 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 
 **Different from the plan:**
 
-- **One release instead of six.** The parts were built in one go, so they are offered together as 0.8.0.
+- **One release instead of six.** The parts were built in one go, so they were published together as 0.8.0 (2026-12-30).
 - **Qwen3 4B was not run.** Its feature set is over 100 GB.
 - **Rented time:** 19.7 hours for all of Level 3, about $17. The limit was 40 hours. The rentals were approved once for the whole sprint. The last machine and its disk copies were deleted on 2026-12-30.
 
