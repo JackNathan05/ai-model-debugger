@@ -335,6 +335,11 @@ def judge(chosen: list[Explanation], tests: list[dict], answers: dict[str, dict]
         best = fits[0]["id"]
         again = (repeated or {}).get(best)
         held = sum(x["holds"] for x in again or [])
+        if again and held < HOLDS and next(e for e in chosen if e.id == best).kind == "habit":  # it claims just that: the same on every prompt
+            alone = all(r["wrong"] for r in rows if r["id"] != best)
+            return out | {"kind": "none_of_these" if alone else "undecided", "label": "None of these" if alone else "Not decided", "text":
+                          f"No general habit: on other prompts of the same kind the answer stayed in only {held} of {len(again)}, and {HOLDS} are needed."
+                          + (" The tests on this prompt spoke against the other explanations." if alone else "")}
         out |= {"favoured": best}
         if again and held >= HOLDS:
             return out | {"kind": "favoured", "label": "Favoured", "text": f"{text[best]}. It held on {held} of {len(again)} other prompts."}

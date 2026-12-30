@@ -71,10 +71,17 @@ def target_of(model, probs: torch.Tensor, token_id: int | None) -> TokenProb:
 
 
 class Directions:
-    """Output directions of features, each read once: with the weights on disk, reading them again for every pass is what takes the time."""
+    """Output directions of features, read once where possible: with the weights on disk, reading them again for every pass is what takes the time.
+    Which features fire changes from pass to pass, so without a limit this would grow to many GB. When ``room`` (bytes) is used up, new ones are not kept."""
 
-    def __init__(self, model):
+    def __init__(self, model, room: int | None = None):
         self.model, self.known = model, {}
+        if room is None:
+            room = 1024**3
+            if torch.cuda.is_available():
+                free = torch.cuda.mem_get_info()[0] + torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
+                room = min(4 * room, int(0.3 * free))
+        self.room = room
 
     def __call__(self, layer: int, wanted: torch.Tensor) -> torch.Tensor:
         """``wanted``: feature numbers, sorted and without repeats."""
@@ -82,10 +89,23 @@ class Directions:
         new = wanted[~torch.isin(wanted, ids)]
         if len(new):
             more = self.model.transcoders._get_decoder_vectors(layer, new)
-            ids, rows = torch.cat([ids, new]), more if rows is None else torch.cat([rows, more])
-            order = ids.argsort()
-            ids, rows = ids[order], rows[order]
-            self.known[layer] = ids, rows
+            if rows is not None:
+                have = torch.isin(ids, wanted)  # only what is needed now is put together, so that a large store is not copied for nothing
+                more = torch.cat([rows[have], more])
+                new = torch.cat([ids[have], new])
+            order = new.argsort()
+            out = more[order]
+            size = out.element_size() * out.shape[1]
+            fresh = len(wanted) - (0 if rows is None else int(have.sum()))
+            if fresh * size <= self.room:
+                self.room -= fresh * size
+                if rows is not None:
+                    ids, rows = torch.cat([ids[~have], new]), torch.cat([rows[~have], more])
+                    order = ids.argsort()
+                    self.known[layer] = ids[order], rows[order]
+                else:
+                    self.known[layer] = new[order], out
+            return out
         return rows[torch.searchsorted(ids, wanted)]
 
 

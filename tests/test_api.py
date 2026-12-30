@@ -874,3 +874,9 @@ def test_activations_worker_unavailable_and_lost(client, worker):
     worker.available = True
     worker.forget_all()
     _assert_error(client.get(f"/api/jobs/{job_id}/activations"), 404, ErrorCode.worker_lost_job)
+
+
+def test_feature_quality_is_what_was_measured(client):
+    found = client.get("/api/feature-quality").json()
+    assert {"miss", "kl", "active", "never"} <= set(next(iter(found.values()))["average"])
+    assert set(found) <= {t["id"] for t in client.get("/api/models").json()["transcoder_sets"]}

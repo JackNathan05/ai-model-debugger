@@ -134,6 +134,20 @@ def pinned_model_kwargs(model_spec) -> dict:
     return {"revision": model_spec.revision}
 
 
+def always_start(model) -> None:
+    """A text that begins with a marker of its own, such as a chat text, gets the start marker too. circuit-tracer adds it only to texts without any
+    marker, and without it these models answer quite differently (seen on Gemma 2 2B, 2026-12-30)."""
+    library, tok = model.ensure_tokenized, model.tokenizer
+
+    def ensure_tokenized(prompt):
+        if isinstance(prompt, str):
+            ids = tok(prompt, add_special_tokens=False).input_ids
+            prompt = ids if ids[:1] == [tok.bos_token_id] else [tok.bos_token_id, *ids]
+        return library(prompt)
+
+    model.ensure_tokenized = ensure_tokenized
+
+
 def load_pinned_tokenizer(model_spec):
     from transformers import AutoTokenizer
 
@@ -434,6 +448,8 @@ class TorchRuntime:
                 ) from e
             raise
         model.eval()
+        if family(model_spec.architecture).start_marker:
+            always_start(model)
         if self.keep_readers:
             keep_readers(model)
         self._model, self._load = model, load

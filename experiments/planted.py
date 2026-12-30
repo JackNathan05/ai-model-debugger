@@ -91,18 +91,21 @@ def one(rt, go: Runner, folder: Path, seed: int) -> dict:
     del hf
     rnd = random.Random(seed)
     picked = rnd.sample(pool, 40)
+    checked = [p for want in (True, False) for p in [q for q in picked if q["expected_label"] is want][:3]]
     yes, no = ([p for p in picked if p["expected_label"] is want] for want in (True, False))
     main = picked[0]
     rest = [p for pair in zip([p for p in yes if p is not main], [p for p in no if p is not main]) for p in pair][:8]  # half yes, half no
     # The same numbers as the authors measured? Otherwise this is not their model.
     far = []
     with torch.no_grad():
-        for p in picked[:5]:
+        for p in checked:
             probs = torch.softmax(model(model.ensure_tokenized(chat(p["prompt"])))[0, -1].float(), -1)
             far.append(abs(float(probs[model.tokenizer.encode("yes", add_special_tokens=False)[0]]) - p["probs"]["_raw"]["yes"]))
+    if max(far) > 0.01:
+        raise SystemExit(f"{folder.name}: up to {max(far):.2f} away from the authors' own numbers.")
     prompt, others = chat(main["prompt"]), [chat(p["prompt"]) for p in rest]
     top = go(GenerateParams(prompt=prompt)).result.next_token_top_k[0]
-    go(AttributeParams(prompt=prompt, target_token_ids=[top.token_id]), None, "graph")
+    go(AttributeParams(prompt=prompt, target_token_ids=[top.token_id], batch_size=8), None, "graph")  # long prompts
     words = go(WordsParams(prompt=prompt, graph_job_id="graph", target_token_id=top.token_id)).result.model_dump(mode="json")
     at = value_words(prompt)
     reads = [f for f in read_here(rule["tree_node"], main["inputs"]) if rule["field_sensitivity"][f] > 0]

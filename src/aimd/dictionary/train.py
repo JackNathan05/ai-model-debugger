@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
 
         stop = {"now": False}
         signal.signal(signal.SIGINT, lambda *_: stop.update(now=True))
-        last = len(examples) - SAMPLE_BATCHES  # the rest is for choosing the lowest value
+        last = min(len(examples) - SAMPLE_BATCHES, args.words // (BATCH * (CTX_LEN - 1)) + 1)  # the rest is for choosing the lowest value
         began = saved_at = time.monotonic() - spent
         done = 0.0
         while done < 1:

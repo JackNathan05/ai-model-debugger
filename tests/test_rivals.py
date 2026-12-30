@@ -65,6 +65,10 @@ def test_nothing_falls_means_habit_and_everything_falls_means_none():
     chosen = [e(1, "words", [3]), e(2, "words", [1]), e(3, "habit")]
     tests, _ = ask(chosen)
     assert rv.judge(chosen, tests, answer(tests, lambda t: False))["favoured"] == "E3"
+    elsewhere = lambda n: {"E3": [{"prompt": "p", "holds": i < n, "measured": ""} for i in range(5)]}  # noqa: E731
+    assert rv.judge(chosen, tests, answer(tests, lambda t: False), elsewhere(4))["kind"] == "favoured"
+    v = rv.judge(chosen, tests, answer(tests, lambda t: False), elsewhere(3))
+    assert v["favoured"] is None and v["kind"] == "none_of_these" and "No general habit" in v["text"], "a habit that fails on other prompts is no habit"
     v = rv.judge(chosen, tests, answer(tests, lambda t: True))
     assert v["kind"] == "none_of_these" and "several of them" in v["text"]
     assert rv.judge(chosen, tests, answer(tests, lambda t: None))["kind"] == "undecided"

@@ -922,27 +922,27 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.1: Multi-Architecture Model Support
 
 ### Functional Requirements
-- [ ] Standardized model adapter interface
-- [ ] Identify architecture-specific computational components
-- [ ] Architecture-specific activation extraction
-- [ ] Support different attention implementations
-- [ ] Support different model execution backends
-- [ ] Manage architecture-specific feature extraction assets
-- [ ] Detect unsupported components
-- [ ] Consistent frontend behavior across supported models
+- [x] Standardized model adapter interface _One description per family in `src/aimd/families.py`; a family without one is refused_
+- [x] Identify architecture-specific computational components _Start marker, loading, attention, first positions, what the features read_
+- [x] Architecture-specific activation extraction
+- [x] Support different attention implementations _Gemma 2 and 3 switch between near and full attention_
+- [ ] Support different model execution backends _Not built: only TransformerLens. ADR-014 leaves others for later_
+- [x] Manage architecture-specific feature extraction assets
+- [x] Detect unsupported components _Unknown families and cross-layer sets are refused before anything is downloaded_
+- [x] Consistent frontend behavior across supported models _The model's state (checked, runs, not checked) is shown where it is chosen_
 
 ### Target Model Families (added by feasibility and asset availability)
-- [ ] Gemma
-- [ ] Llama
-- [ ] Qwen
-- [ ] Other compatible open-weight transformer architectures
+- [x] Gemma _Gemma 2 2B, Gemma 3 270M and 1B_
+- [x] Llama _Llama 3.2 1B_
+- [x] Qwen _Qwen3 0.6B_
+- [ ] Other compatible open-weight transformer architectures _None yet_
 
 ### Deliverables
-- [ ] Model adapter framework
-- [ ] Architecture registry
-- [ ] Standardized activation interface
-- [ ] Expanded model support
-- [ ] Compatibility testing framework
+- [x] Model adapter framework
+- [x] Architecture registry
+- [x] Standardized activation interface
+- [x] Expanded model support _Three new model and feature set pairs, two sizes of Gemma 3_
+- [x] Compatibility testing framework _`python -m aimd.check_model`, five checks with fixed limits_
 
 ### 🚦 Decision Gate 3.1: Universal Model Interface
 - [x] 1. Which internal components can be standardized?
@@ -961,39 +961,39 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.2: Automated Feature Discovery
 
 ### Functional Requirements
-- [ ] Training or fine-tuning sparse autoencoders
-- [ ] Training or integrating transcoders
-- [ ] Feature extraction across selected model layers
-- [ ] Feature dictionary evaluation
-- [ ] Dead feature detection
-- [ ] Feature splitting and merging analysis
-- [ ] Feature activation distribution analysis
-- [ ] Feature quality benchmarking
+- [ ] Training or fine-tuning sparse autoencoders _Not built on purpose (ADR-015): the app's graphs need transcoders_
+- [x] Training or integrating transcoders _`python -m aimd.dictionary.train`_
+- [x] Feature extraction across selected model layers
+- [x] Feature dictionary evaluation _`python -m aimd.dictionary.quality`_
+- [x] Dead feature detection
+- [x] Feature splitting and merging analysis _Only near copies within a set, and which features two trainings share_
+- [x] Feature activation distribution analysis _How often each fires_
+- [x] Feature quality benchmarking _The same texts for every set_
 
 ### Functional Requirements: Feature Quality Assessment
-- [ ] Reconstruction quality
-- [ ] Sparsity
-- [ ] Feature activation frequency
-- [ ] Interpretability
-- [ ] Stability
-- [ ] Feature completeness
-- [ ] Polysemanticity
-- [ ] Consistency across contexts
+- [x] Reconstruction quality
+- [x] Sparsity
+- [x] Feature activation frequency
+- [ ] Interpretability _Not measured: needs readers_
+- [x] Stability _Two trainings with different random starts_
+- [ ] Feature completeness _Only through how much of each layer is missed_
+- [ ] Polysemanticity _Not measured_
+- [x] Consistency across contexts _Same frequency in both halves of the texts_
 
 ### Functional Requirements: Feature Dictionary Management
-- [ ] Store feature dictionaries
-- [ ] Track training configurations
-- [ ] Version dictionaries
-- [ ] Compare dictionary quality
-- [ ] Associate dictionaries with model versions
-- [ ] Maintain compatibility metadata
+- [x] Store feature dictionaries
+- [x] Track training configurations _Settings and a fingerprint are saved with each set_
+- [x] Version dictionaries
+- [x] Compare dictionary quality _Page "Feature sets"_
+- [x] Associate dictionaries with model versions
+- [x] Maintain compatibility metadata
 
 ### Deliverables
-- [ ] Feature training pipeline
-- [ ] Automated feature discovery tools
-- [ ] Feature dictionary evaluation framework
-- [ ] Feature registry
-- [ ] Dictionary version management
+- [x] Feature training pipeline
+- [x] Automated feature discovery tools
+- [x] Feature dictionary evaluation framework
+- [x] Feature registry
+- [x] Dictionary version management
 
 ### 🚦 Decision Gate 3.2: Feature Discovery Strategy
 - [x] 1. Which feature extraction algorithms are developed internally?
@@ -1013,35 +1013,35 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.3: Advanced Circuit Discovery
 
 ### Functional Requirements: Investigation Targets
-- [ ] Multi-layer circuits
-- [ ] Interacting features
-- [ ] Parallel computational pathways
-- [ ] Attention-mediated relationships
-- [ ] Residual stream contributions
-- [ ] Nonlinear interactions
-- [ ] Feature competition
-- [ ] Alternative computational routes
-- [ ] Circuits associated with specific behaviors
+- [x] Multi-layer circuits
+- [x] Interacting features _Test "Together"_
+- [x] Parallel computational pathways _Two groups that can replace each other_
+- [x] Attention-mediated relationships _Test "Attention heads"_
+- [ ] Residual stream contributions _Not tested on its own_
+- [x] Nonlinear interactions
+- [x] Feature competition
+- [x] Alternative computational routes
+- [x] Circuits associated with specific behaviors
 
 ### Functional Requirements: Advanced Graph Capabilities
-- [ ] Hierarchical graph representations
-- [ ] Circuit clustering
-- [ ] Cross-layer graph exploration
-- [ ] Circuit comparison across models
-- [ ] Circuit decomposition
-- [ ] Graph-level annotations
-- [ ] Automated circuit summaries
+- [x] Hierarchical graph representations _Opening a graph in steps_
+- [ ] Circuit clustering _Only groups the user makes_
+- [x] Cross-layer graph exploration
+- [x] Circuit comparison across models _By words and by matched features (3.4)_
+- [x] Circuit decomposition
+- [x] Graph-level annotations
+- [x] Automated circuit summaries _Fixed sentences from the results_
 
 ### Functional Requirements: Functional Circuit Testing
-- [ ] Evaluate whether identified circuits are associated with specific model behaviors
-- [ ] Support controlled experiments involving multiple features and interactions
+- [x] Evaluate whether identified circuits are associated with specific model behaviors _"Well tested": needed, enough, and on 4 of 5 other prompts_
+- [x] Support controlled experiments involving multiple features and interactions
 
 ### Deliverables
-- [ ] Advanced circuit discovery algorithms
-- [ ] Multi-layer graph support
-- [ ] Hierarchical visualization
-- [ ] Circuit comparison engine
-- [ ] Functional circuit evaluation
+- [x] Advanced circuit discovery algorithms
+- [x] Multi-layer graph support
+- [x] Hierarchical visualization
+- [x] Circuit comparison engine
+- [x] Functional circuit evaluation
 
 ### 🚦 Decision Gate 3.3: Circuit Completeness and Representation
 - [x] 1. How does the platform define a complete circuit?
@@ -1060,15 +1060,15 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.4: Cross-Model Mechanistic Comparison
 
 ### Functional Requirements
-- [ ] Run the same prompt across multiple models
-- [ ] Compare model outputs
-- [ ] Compare feature activation patterns
-- [ ] Compare candidate circuits
-- [ ] Identify shared representations
-- [ ] Identify different computational pathways
-- [ ] Compare refusal mechanisms
-- [ ] Investigate differences in factual recall
-- [ ] Compare behavior across model versions
+- [x] Run the same prompt across multiple models _`python -m aimd.compare`_
+- [x] Compare model outputs
+- [x] Compare feature activation patterns
+- [x] Compare candidate circuits _By words and matched features, not node by node_
+- [x] Identify shared representations
+- [x] Identify different computational pathways _Which words matter to each model_
+- [ ] Compare refusal mechanisms _Not tried: the three models are base models that rarely refuse_
+- [x] Investigate differences in factual recall
+- [x] Compare behavior across model versions _Phase 3.5_
 
 ### Reference Comparison Questions
 - [ ] Does Gemma use the same internal mechanism as Llama to answer a factual question?
@@ -1077,10 +1077,10 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] Are refusal-related features structurally similar between models?
 
 ### Deliverables
-- [ ] Multi-model experiment runner
-- [ ] Cross-model feature comparison
-- [ ] Circuit comparison interface
-- [ ] Comparative reports
+- [x] Multi-model experiment runner
+- [x] Cross-model feature comparison
+- [x] Circuit comparison interface _Page "Compare models"_
+- [x] Comparative reports
 
 ### 🚦 Decision Gate 3.4: Cross-Model Representation Alignment
 - [x] 1. How are features from different models aligned?
@@ -1099,29 +1099,29 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.5: Continuous Model Monitoring and Behavior Investigation
 
 ### Functional Requirements
-- [ ] Monitor selected model behaviors
-- [ ] Identify unusual activation patterns
-- [ ] Detect changes in feature distributions
-- [ ] Compare behavior between model versions
-- [ ] Flag unexpected internal activity
-- [ ] Associate internal changes with evaluation failures
-- [ ] Generate investigation tasks
-- [ ] Preserve monitoring history
-- [ ] Monitor only executions where the required internal access is available
+- [x] Monitor selected model behaviors _A watch list of prompts_
+- [x] Identify unusual activation patterns
+- [x] Detect changes in feature distributions
+- [x] Compare behavior between model versions _`python -m aimd.watch`_
+- [x] Flag unexpected internal activity
+- [x] Associate internal changes with evaluation failures _"Same prompt as a changed answer", which is not a cause_
+- [x] Generate investigation tasks _Button "Investigate this"_
+- [x] Preserve monitoring history
+- [x] Monitor only executions where the required internal access is available
 
 ### Target Use Cases
-- [ ] Detecting unexpected changes after fine-tuning
-- [ ] Investigating regressions between model versions
-- [ ] Identifying changes in refusal-related mechanisms
-- [ ] Investigating new hallucination patterns
-- [ ] Monitoring selected internal features in controlled deployments
+- [x] Detecting unexpected changes after fine-tuning
+- [x] Investigating regressions between model versions
+- [ ] Identifying changes in refusal-related mechanisms _Possible with a list of such prompts, not tried_
+- [ ] Investigating new hallucination patterns _Not tried_
+- [ ] Monitoring selected internal features in controlled deployments _Not built on purpose (ADR-018): no live monitoring_
 
 ### Deliverables
-- [ ] Monitoring pipeline
-- [ ] Feature activity baselines
-- [ ] Anomaly detection
-- [ ] Model version comparison
-- [ ] Automated investigation triggers
+- [x] Monitoring pipeline _In batches, started by the user (ADR-018)_
+- [x] Feature activity baselines
+- [x] Anomaly detection
+- [x] Model version comparison
+- [x] Automated investigation triggers _The user starts it with one click_
 
 ### 🚦 Decision Gate 3.5: Monitoring Architecture
 - [x] 1. Real-time monitoring or batch analysis?
@@ -1140,33 +1140,33 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.6: Advanced Research Agent
 
 ### Functional Requirements
-- [ ] Identify an observed model behavior
-- [ ] Generate multiple competing hypotheses
-- [ ] Determine which evidence is missing
-- [ ] Design experiments that distinguish between hypotheses
-- [ ] Execute controlled experiments
-- [ ] Analyze conflicting results
-- [ ] Explore alternative computational pathways
-- [ ] Identify limitations in its own investigation
-- [ ] Recommend additional experiments
-- [ ] Produce comprehensive research reports
+- [x] Identify an observed model behavior
+- [x] Generate multiple competing hypotheses _From what the app can test_
+- [x] Determine which evidence is missing
+- [x] Design experiments that distinguish between hypotheses
+- [x] Execute controlled experiments
+- [x] Analyze conflicting results _"The results contradict each other" is a possible end_
+- [x] Explore alternative computational pathways
+- [x] Identify limitations in its own investigation
+- [x] Recommend additional experiments _Suggested tests for a graph_
+- [x] Produce comprehensive research reports
 
 ### Functional Requirements: Advanced Capabilities
-- [ ] Multi-stage research planning
-- [ ] Parallel experiment execution
-- [ ] Cross-model investigations
-- [ ] Automated literature and experiment reference management
-- [ ] Adaptive experiment selection
-- [ ] Research memory
-- [ ] Experiment prioritization
-- [ ] Automated reproducibility checks
+- [x] Multi-stage research planning
+- [ ] Parallel experiment execution _Not built: one GPU, one job at a time_
+- [ ] Cross-model investigations _Not built. Models are compared with their own command_
+- [x] Automated literature and experiment reference management _Links in notes and a list of earlier work. It does not search the web_
+- [x] Adaptive experiment selection
+- [x] Research memory _"Seen before"_
+- [x] Experiment prioritization
+- [x] Automated reproducibility checks _Built in 2.6_
 
 ### Deliverables
-- [ ] Advanced research agent
-- [ ] Multi-hypothesis investigation engine
-- [ ] Adaptive experiment planner
-- [ ] Cross-model research workflows
-- [ ] Research knowledge base
+- [x] Advanced research agent
+- [x] Multi-hypothesis investigation engine
+- [x] Adaptive experiment planner
+- [ ] Cross-model research workflows _Not built_
+- [x] Research knowledge base _The list of earlier work_
 
 ### 🚦 Decision Gate 3.6: Autonomous Research Boundaries
 - [x] 1. Which investigations can run without user approval?
