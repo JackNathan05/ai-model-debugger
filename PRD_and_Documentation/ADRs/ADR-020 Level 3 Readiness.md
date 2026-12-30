@@ -106,6 +106,24 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 - They get the guide and no help from us. What stops them is written down.
 - **I will not contact anyone.** You invite the person, or say that I may write a text that you send.
 
+## Results so far (2026-12-30)
+
+| Gate question | Result | |
+|---|---|---|
+| 1. Independent where claimed? | All five models with seven feature sets passed all five checks, on slightly older code. Unknown families are refused | **Passed**, short check on the final code still to do |
+| 2. Own features? | One layer trained twice. The full set is in training | Open |
+| 3. Circuits supported? | 0 of 20 random sets are called "well tested". Of 18 real circuits 10 are needed, none is enough | **Passed** |
+| 4. Comparisons defensible? | A set matches itself: 100%. Mixed-up texts: 0.0% to 0.4% in the pairs finished so far | **Passed so far**, three models still running |
+| 5. Reliable at scale? | 50 of 50 ended, 251 of 251 numbers match, 0 of 10 false answers. 19 of 40 answered | **Passed** |
+| 5b. Honest words? | Two readers, 12 reports, no sentence too strong (`experiments/results/final_reading.md`) | **Passed** |
+| 6. Useful to others? | Nobody other than you has used the app | **Open. No version 1.0** |
+| 6b. Does it save work? | Not measured | Open |
+
+**Different from the plan:**
+
+- **One release instead of six.** The parts were built in one go, so they are offered together as 0.8.0.
+- **Qwen3 4B was not run.** Its feature set is over 100 GB.
+
 ## Reasoning
 
 - **Small releases** would have shown the problems of Level 2 earlier.

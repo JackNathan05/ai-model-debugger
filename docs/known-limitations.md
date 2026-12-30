@@ -199,7 +199,7 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **Passing by chance:** the more ideas you test, the more pass by luck. The panel counts failures with passes, but
   does not correct the evidence levels for it.
 - **How often they come true:** in the last two sets of questions on Qwen3 0.6B, 11 of 57 single features, 9 of 30 "direct" tests, 6 of 26 pairs and 23 of 31
-  "A affects B" tests were supported. Other models have not been measured.
+  "A affects B" tests were supported. In the final test on three models (2026-12-30): 20 of 140 single features, 7 of 60 "direct" tests, 3 of 65 pairs and 51 of 78 "A affects B" tests.
 - **"Direct" has a gap:** at most 19 later features are held at their normal values. Routes the graph does not show stay open.
 - **Few sufficiency tests:** whether features are enough to cause an answer is only tested by swapping a whole circuit between
   two prompts of the same shape.
@@ -304,7 +304,7 @@ offload on the RTX 2060 it crashed while loading, twice.
 Llama 3.2 1B and all Gemma models require accepting a license on Hugging Face and logging in with your own token.
 
 - **What it means for you:** expect a gated-model error until you have access.
-- **Llama 3.2 1B passed the five checks** (2026-12-30) and needs 7.6 GB of GPU memory, so it does not fit a 6 GB GPU. How well investigations work on it is not known yet.
+- **Llama 3.2 1B passed the five checks** (2026-12-30) and needs 7.6 GB of GPU memory, so it does not fit a 6 GB GPU. In the final test it answered 7 of 13 questions (1.11).
 
 ### 2.5 Attention heads are tested only one feature at a time
 
