@@ -162,7 +162,7 @@ def create_app(
 
     app = FastAPI(
         title="AI Model Debugger API",
-        version="0.1.0",
+        version="0.2.0",
         description=(
             "Backend API for the AI Model Debugger. Attribution edge weights are estimates, "
             "not validated causal effects (PRD §10.5)."

@@ -1,6 +1,6 @@
 # Known Limitations
 
-What AI Model Debugger cannot do yet, or does only approximately, as of Level 1 (PRD Phase 1.6).
+What AI Model Debugger cannot do yet, or does only approximately, as of version 0.2.0 (Level 2, PRD Phase 2.7).
 Each item says where the limitation is recorded, what it means for you, and, where there is one,
 what would lift it. Nothing here is a bug report; these are known, accepted boundaries.
 
@@ -151,8 +151,9 @@ on a rented GPU, and matched the published numbers within 2 points.
   It is not independent proof of the published explanation. One of its six interventions ("capital") only
   changes the answer when attention is held fixed. Development-model results must still not be presented as
   reproducing it (PRD §15).
-- **Not tried on Gemma:** circuits, suggested experiments and the feature dictionary.
-- **What would lift it:** more published examples, and Level 2 features run on Gemma.
+- **One investigation by the app itself ran on Gemma** (2026-12-28, Dallas → Austin). Its circuit held 7 of the 18 published features, and a test of one of them was supported.
+  Nothing more was tried there: no other question, no newer rules (ADR-010 Amendments 4 and 5), no feature dictionary.
+- **What would lift it:** more published examples and more questions on Gemma.
 
 ### 1.8 Results are per prompt
 
@@ -165,8 +166,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 (ADR-004 decision 4).
 
 - **What it means for you:** a finding on one prompt is a case study. To argue for a general
-  mechanism you need to repeat it on many prompts yourself, outside the app for now.
-- **What would lift it:** prompt sets and automated validation (PRD Phase 2.4).
+  mechanism you need to repeat it on many prompts. The app can repeat a supported test of one feature on 5 to 10 prompts (section 1.3), not a circuit or a pair.
+- **What would lift it:** the same check for circuits and pairs, on more prompts.
 
 ---
 
@@ -178,14 +179,14 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   features cannot explain about 60% of the output.
 - **Not the best possible set:** features are ranked one by one, so another set of 20 can carry slightly more.
 - **Weaker controls:** a whole circuit is compared with random sets that match it only loosely. The result shows how closely.
-- **Few tests:** four circuits have been tested in the real model, on four prompts with Qwen3 0.6B. All four beat their
-  10 control sets. No alternative circuit has been tested, so another set might pass too.
+- **Tests so far:** in the last two sets of questions, 18 circuits were tested on Qwen3 0.6B: 16 "partially supported", the most a circuit can reach, 1 not supported and 1 without
+  a clear result. No alternative circuit has been tested, so another set might pass too.
 - **What it means for you:** treat a circuit as a list of candidates to test, not as an explanation. Passing the test
   shows its features are needed for that answer, not that they are the whole mechanism.
-- **What would lift it:** tests on many more prompts (PRD Phase 2.4), and models or feature sets with higher
+- **What would lift it:** tests on many more prompts and models or feature sets with higher
   replacement scores.
 
-### 1.10 Suggested experiments are guesses, and few have been run
+### 1.10 Suggested experiments are guesses, and most tests of one feature fail
 
 **Source:** ADR-009.
 
@@ -193,28 +194,35 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   probably fail.
 - **Passing by chance:** the more ideas you test, the more pass by luck. The panel counts failures with passes, but
   does not correct the evidence levels for it.
-- **How often they come true:** on 10 prompts with Qwen3 0.6B, 8 of 22 single features, 5 of 14 "direct" tests and 21 of 22
-  "A affects B" tests were supported (ADR-010). Other models have not been measured.
+- **How often they come true:** in the last two sets of questions on Qwen3 0.6B, 11 of 57 single features, 9 of 30 "direct" tests, 6 of 26 pairs and 23 of 31
+  "A affects B" tests were supported. Other models have not been measured.
 - **"Direct" has a gap:** at most 19 later features are held at their normal values. Routes the graph does not show stay open.
 - **Few sufficiency tests:** whether features are enough to cause an answer is only tested by swapping a whole circuit between
   two prompts of the same shape.
 - **What would lift it:** many more finished experiments.
 
-### 1.11 The research agent often finds no answer, and Claude did not do better than the app's ranking
+### 1.11 What the app finds by itself seldom holds on other prompts, and Claude did not do better than the app's ranking
 
-**Source:** ADR-011; `experiments/results/agent_check_rule.json` and `agent_check_claude.json`, `agent_unattended.json`.
+**Source:** ADR-011; ADR-013; `experiments/results/level2_new2_reading.md` and `level2_new3_reading.md`; `agent_check_rule.json`, `agent_check_claude.json`, `agent_unattended.json`.
 
-- **Tested so far:** 8 questions on Qwen3 0.6B, once with each. Of the 6 that have an answer, the app's ranking answered 3 and Claude 2. Neither claimed an
+- **How often it finds an answer:** 13 of the last 16 new questions on Qwen3 0.6B ended with "found" or better, and none of the 8 that must not be answered did. But of 8 checks on
+  other prompts only 1 held. A finding is usually about one prompt. The questions were short and simple, and chosen so that the model gives the expected word.
+- **What a found feature stands for is often unknown.** Most have no description, and the app does not test whether the feature has to do with the meaning of your question.
+- **No person has judged the reports.** Claude read them next to the raw results. The limit "no sentence says more than the results show" passed on the sixth try, after corrections. Whether
+  the reports are clear and useful, and whether the app saves work, was not measured.
+- **Features that did more can go unmentioned.** "Larger than all comparisons" is about the comparisons of that test. Another test in the same report may show a stronger feature.
+- **Questions about refusing or behaviour do not fit well.** The app explains one next word, not a decision.
+- **With Claude or the ranking:** 8 questions on Qwen3 0.6B, once with each. Of the 6 that have an answer, the app's ranking answered 3 and Claude 2. Neither claimed an
   answer to the other 2. This is a small check: it does not show that Claude is worse.
 - **It only knows this app's kinds of test.** Questions outside them, such as "why does it refuse?", will often end in "not enough information".
 - **Claude's text can still be wrong.** The app checks that every sentence points to a real result and contains no number of its own. It cannot
   check that the sentence follows from that result. The conclusion itself comes from fixed rules.
 - **Changed since that check:** a supported "acts mostly directly" test can now be checked on other prompts, and Claude can have a tested feature described. Whether
   this leads to more answers has not been measured.
-- **Running without asking you** has been tried 3 times on the real model, on 2 questions, with the app's ranking. Never with Claude.
+- **Running without asking you** was used for all the questions above, with the app's ranking. Never with Claude.
 - **A result can still come too late to be checked on other prompts.** The app keeps the last test free for that check, but if nothing was supported by then, it uses that test for
   something else. You can raise the limit of 8 tests in the setup.
-- **What would lift it:** a check with more questions.
+- **What would lift it:** more questions, other models, and people who judge the reports.
 
 ## 2. Models and hardware
 
@@ -316,7 +324,7 @@ copies cannot be merged.
   can reach; nothing restricts who can read or delete experiments.
 - **Opened files:** a checksum shows that a file is undamaged, not that its results are true. Repeat its
   investigations to check them. Repeating on another kind of GPU has been checked with one
-  investigation (L4 and RTX 2060, 9 tests, same library versions). Other library versions were not tried.
+  investigation on an L4 and an RTX 2060 (9 tests) and three on an L4 and a V100 (29 tests), all with the same verdicts and the same library versions. Other library versions were not tried.
 - **Full graphs are not in a project file.** Finding circuits or tests in an opened experiment needs the graph again.
 - **What would lift it:** a second person who needs the same project at the same time (ADR-005: accounts,
   PostgreSQL, a durable queue).

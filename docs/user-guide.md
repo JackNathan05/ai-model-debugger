@@ -211,12 +211,13 @@ other prompts in the setup. It pauses if something fails, for example when the w
 | Conclusion | What it means |
 |---|---|
 | Repeated on several prompts | A test was supported, also on most of the other prompts |
-| Found on this prompt | A test on the answer itself was supported here. It may not hold elsewhere |
+| Found on this prompt | A test on the answer itself was supported here. It says nothing about other prompts |
 | A lead, not an answer | Only partly supported, or only a link between two features was supported |
 | No answer found | No test supported anything |
 | Not enough information | It ended early, or the app has no test for this question |
 
-These words come from fixed rules, not from Claude. Many investigations will end without an answer.
+These words come from fixed rules, not from Claude. The app sometimes finds an answer. Its main use is testing ideas and ruling them out.
+Of 16 new questions on Qwen3 0.6B, 13 ended with "Found on this prompt" or better, but only 1 of 8 checks on other prompts held.
 
 ## 5. Projects
 

@@ -93,7 +93,7 @@ def create_app(runtime: Runtime | None = None, manager: JobManager | None = None
     runtime = runtime or default_runtime()
     manager = manager or JobManager(runtime, folder=job_folder)
 
-    app = FastAPI(title="AI Model Debugger GPU worker", version="0.1.0")
+    app = FastAPI(title="AI Model Debugger GPU worker", version="0.2.0")
     app.state.runtime = runtime
     app.state.manager = manager
 

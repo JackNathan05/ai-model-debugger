@@ -29,7 +29,7 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.4 Automated causal validation | ✅ | ✅ | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) accepted 2026-12-26 and built: five verdicts, second run at half strength, pairs, swap, several prompts, reports. Checked with 87 experiments on Qwen3 0.6B on a rented GPU. "Robust across prompts" was not reached: too few similar features to compare with. Amendment 1 (new rules for several prompts and swaps) is accepted, built and checked with 39 more experiments: 12 of 12 swaps and 3 of 3 repeats on 10 prompts supported. The swap comparison proved too easy, and the limit set for luck was missed (6.5% against 5%). Amendment 2 (fairer comparisons) is accepted, built and checked with 36 more experiments: luck fell to 1.9%. The swap comparison is still weak |
 | | 2.5 Automated research agent | ✅ | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU: a stop, a restart, and 8 investigations each with the app's ranking and with Claude. Claude did not answer more, so the ranking stays the default. Running unattended is built, and ran 3 times on the real model without a question |
 | | 2.6 Research workspace & reporting | ✅ | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. All 5 checks passed. An investigation from the rented L4, repeated on the RTX 2060, gave the same 9 verdicts and numbers within 0.0000032 |
-| | 2.7 Level 2 validation & release | ⬜ | 🟨 | [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) accepted 2026-12-28. The 16 questions and Dallas on Gemma ran 2026-12-28: no false claims, 6 of 11 answered. Repeats on another GPU passed with new questions, after two fixes. Reading of the 6 reports (by Claude, at Jack's request): main conclusions hold, but texts about single tests said too much, also in 12 other reports. Corrected. "Supported" now needs 5 different compared features (ADR-010 Amendment 3): 5 of 11 answered by that rule. Checked on 12 new questions (2026-12-29): 3 of 8 answered, no false answers, but the texts failed again, and some comparisons cannot act at all. ADR-010 Amendment 4 (fairer comparisons, numbers instead of strong words) accepted and built; its texts passed the reading of the 30 rebuilt reports in the fourth round. The new comparisons passed their check on the real model. 12 more new questions (2026-12-29): 6 of 8 answered, no false answers, 51 of 51 numbers match, 12 of 12 finished, but "too strong" failed again: a prediction that already failed is sometimes called "could not be judged". That rule is corrected (ADR-010 Amendment 5, accepted and built); four readers found nothing too strong in 34 rebuilt reports. 12 new questions (2026-12-29): 6 of 8 answered, one of them repeated on several prompts, no false answers, 49 of 49 numbers match, 12 of 12 finished. "Too strong" failed a fifth time, on one sentence about prompts that were not tested. That kind of sentence was taken out, and the last 12 new questions passed all limits (2026-12-29): 7 of 8 answered, none held on other prompts, no false answers, 54 of 54 numbers match, no sentence too strong. So every must-pass limit has passed. Next: Jack accepts the result, then README, app wording and release 0.2.0 |
+| | 2.7 Level 2 validation & release | 🟨 | ✅ | [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) accepted 2026-12-28. The 16 questions and Dallas on Gemma ran 2026-12-28: no false claims, 6 of 11 answered. Repeats on another GPU passed with new questions, after two fixes. Reading of the 6 reports (by Claude, at Jack's request): main conclusions hold, but texts about single tests said too much, also in 12 other reports. Corrected. "Supported" now needs 5 different compared features (ADR-010 Amendment 3): 5 of 11 answered by that rule. Checked on 12 new questions (2026-12-29): 3 of 8 answered, no false answers, but the texts failed again, and some comparisons cannot act at all. ADR-010 Amendment 4 (fairer comparisons, numbers instead of strong words) accepted and built; its texts passed the reading of the 30 rebuilt reports in the fourth round. The new comparisons passed their check on the real model. 12 more new questions (2026-12-29): 6 of 8 answered, no false answers, 51 of 51 numbers match, 12 of 12 finished, but "too strong" failed again: a prediction that already failed is sometimes called "could not be judged". That rule is corrected (ADR-010 Amendment 5, accepted and built); four readers found nothing too strong in 34 rebuilt reports. 12 new questions (2026-12-29): 6 of 8 answered, one of them repeated on several prompts, no false answers, 49 of 49 numbers match, 12 of 12 finished. "Too strong" failed a fifth time, on one sentence about prompts that were not tested. That kind of sentence was taken out, and the last 12 new questions passed all limits (2026-12-29): 7 of 8 answered, none held on other prompts, no false answers, 54 of 54 numbers match, no sentence too strong. So every must-pass limit has passed. Jack accepted the result (2026-12-29). README, app wording, limitations and release notes for 0.2.0 are ready. Next: publish 0.2.0 (asks Jack). Whether the app saves work was not measured |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ⬜ | |
 | | 3.2 Automated feature discovery | ⬜ | ⬜ | |
 | | 3.3 Advanced circuit discovery | ⬜ | ⬜ | |
@@ -883,35 +883,35 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 2.7: Level 2 Validation and Release
 
 ### Validation Scenarios
-- [ ] Known interpretability examples
-- [ ] Simple factual associations
-- [ ] Multi-step factual relationships
-- [ ] Mathematical reasoning examples
-- [ ] Known refusal-related mechanisms
-- [ ] Unexpected or incorrect model behavior
+- [x] Known interpretability examples _(opposites, alphabet, counting; Dallas on Gemma)_
+- [x] Simple factual associations
+- [x] Multi-step factual relationships _(Madrid, Munich, euro. Other candidates the model got wrong)_
+- [x] Mathematical reasoning examples _(sums and number series)_
+- [x] Known refusal-related mechanisms _(only the next word after a warning, not how the model refuses)_
+- [x] Unexpected or incorrect model behavior
 
 ### Evaluation Criteria
-- [ ] Quality of generated feature descriptions
-- [ ] Relevance of discovered circuits
-- [ ] Accuracy of experiment predictions
-- [ ] Reproducibility of interventions
-- [ ] Quality of research reports
-- [ ] Reduction in manual investigation steps
-- [ ] Ability to identify inconclusive findings
+- [x] Quality of generated feature descriptions _(tested in Phase 2.1; most features in findings have none)_
+- [x] Relevance of discovered circuits _(16 of 18 partially supported, the most a circuit can reach)_
+- [x] Accuracy of experiment predictions _(50 of 172 supported in the last two sets)_
+- [x] Reproducibility of interventions _(29 of 29 verdicts the same on another GPU)_
+- [x] Quality of research reports _(read by Claude against the raw results. No person judged them)_
+- [ ] Reduction in manual investigation steps _(not measured; Jack knew this when accepting, 2026-12-29)_
+- [x] Ability to identify inconclusive findings _(no question that must not be answered was answered)_
 
 ### 🚦 Decision Gate 2.7: Automation Readiness
-- [ ] 1. Are automated investigations producing useful results?
-- [ ] 2. Do generated hypotheses have sufficient supporting evidence?
-- [ ] 3. Are intervention experiments reproducible?
-- [ ] 4. Does the agent reliably distinguish evidence from speculation?
-- [ ] 5. Is automation meaningfully reducing research effort?
-- [ ] 6. Which processes remain too model-specific to generalize?
+- [x] 1. Are automated investigations producing useful results? _(in part: findings on one prompt, few hold on others)_
+- [x] 2. Do generated hypotheses have sufficient supporting evidence? _(yes, for one prompt)_
+- [x] 3. Are intervention experiments reproducible? _(yes)_
+- [x] 4. Does the agent reliably distinguish evidence from speculation? _(yes, with the checks used)_
+- [ ] 5. Is automation meaningfully reducing research effort? _(not measured)_
+- [x] 6. Which processes remain too model-specific to generalize? _(listed in ADR-013 decision 6)_
 
 **Decision:** Test the app on 16 new questions with limits fixed first. False claims block the release, few answers only change what we say
 **ADR:** [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) (Accepted)
 
 ### ✅ Level 2 Exit Criteria
-- [ ] The platform autonomously assists with end-to-end investigations of supported model behavior, while keeping users informed and in control of consequential experimental decisions
+- [x] The platform autonomously assists with end-to-end investigations of supported model behavior, while keeping users informed and in control of consequential experimental decisions
 
 ---
 

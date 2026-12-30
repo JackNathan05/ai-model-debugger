@@ -9,7 +9,7 @@ transcoders. The development model is Qwen3 0.6B with the `qwen3-0.6b-plt-lowl0`
 transcoders, which fit on a 6 GB GPU; Gemma 2 2B with Gemma Scope is the reference model
 (see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
 
-**Status:** early, version 0.1.0. Level 1 (manual investigations) and Phases 2.1–2.6 of the
+**Status:** early, version 0.2.0. Level 1 (manual investigations) and Level 2 (investigations the app runs itself) of the
 [PRD](PRD_and_Documentation/PRD.md) are done. Nobody other than the author has tested it yet. Progress is tracked in the
 [PRD checklist](PRD_and_Documentation/PRD%20Checklist.md). A worked example, tracing how the
 model answers "the currency of the country containing Tokyo is the" with " yen", is in
@@ -32,6 +32,7 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
   before it runs, and the prediction is locked before the result is known.
 - **Investigations:** ask a question in plain words. The app works through the steps above within fixed limits, and you approve
   the tests in small rounds. Claude can choose the tests, if you agree to what is sent. In a check with 8 questions on Qwen3 0.6B, Claude did not find more answers than the app's own ranking.
+  See [how often it finds an answer](#how-often-the-app-finds-an-answer).
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
 - **Projects:** collect the work on one question, add notes, compare investigations, and share it all as one file that
@@ -39,6 +40,21 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
 
 Attribution edges are estimates; interventions are how you test them. See
 [ADR-003](PRD_and_Documentation/ADRs/ADR-003%20Attribution%20and%20Graph%20Semantics.md).
+
+## How often the app finds an answer
+
+**It sometimes finds one. Its main use is testing ideas and ruling them out.** Measured on Qwen3 0.6B, with the app's own ranking, in
+2026-12:
+
+| | Result |
+|---|---|
+| Questions that ended with a feature the answer depends on, on that prompt | 13 of 16 |
+| Checks of such a feature on other prompts that held | 1 of 8 |
+| Questions that must not be answered, but were | 0 of 8 |
+
+These are the last two sets of 12 new questions, run under almost the same rules; limits were fixed before each run. In the first set two Claude readers found one
+sentence that said too much, and in the second none ([results](experiments/results/level2_new3_reading.md)). Earlier sets, under older rules, are in
+[ADR-013](PRD_and_Documentation/ADRs/ADR-013%20Level%202%20Readiness.md). **No person has judged whether the reports are clear or useful, or measured whether the app saves work.**
 
 ## Layout
 

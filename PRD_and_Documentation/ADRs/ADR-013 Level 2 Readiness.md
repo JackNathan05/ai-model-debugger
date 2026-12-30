@@ -319,7 +319,19 @@ Jack agreed. The sentences were taken out, then 12 new questions ran on a rented
 - Answered: 7 of 8. Four of them were checked on other prompts and none held there. The wording stays "Sometimes finds one. Its main use is testing ideas and ruling them out".
 - Two sentences were wrong without being too strong, and one hint was missing. They were corrected after the reading.
 - **With this, every must-pass limit has passed.** "Too strong" was judged by Claude at Jack's request, not by a person.
-- **Still open before the release:** Jack accepts the result (decision 7), the README, the app and the limitations say what was found, and Jack's question by hand (decision 5), which was never done.
+
+### Accepted (Jack, 2026-12-29)
+
+Jack accepted the result. Version 0.2.0 is prepared: README, app wording, user guide, known limitations and release notes (`docs/releases/v0.2.0.md`). It is published after a separate OK.
+
+| Gate question | Answer |
+|---|---|
+| 1. Useful results? | In part. In the last two sets, 13 of 16 questions ended with a finding on their own prompt, but 1 of 8 checks on other prompts held. No person has judged the reports |
+| 2. Enough evidence? | Yes, for one prompt: every finding passed the comparisons, both attention modes and half strength. 172 tests: 50 supported, 36 partly, 71 not, 15 without a clear result |
+| 3. Reproducible? | Yes, on three kinds of GPU with the same library versions |
+| 4. Evidence or speculation? | Yes, with the checks used here: no false answers in 4 sets of questions, and no sentence too strong in the last one |
+| 5. Less effort? | **Not measured.** An investigation took 1 to 7 minutes on an L4 and 10 to 43 jobs. Jack's question by hand (decision 5) was not done |
+| 6. Too tied to one model? | The table in decision 6: features, limits, descriptions, chat format and memory. This is the input for Phase 3.1 |
 
 ## Reasoning
 
