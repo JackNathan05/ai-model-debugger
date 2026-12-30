@@ -133,6 +133,21 @@ Last step, with a condition. On 10 prompts with Gemma 2 2B we compare the publis
 **Check before calling it done:** the 18 circuits from the last two sets of questions are tested again with the new rules. The number that becomes "well tested" is reported, whatever it is. **It may be zero.**
 Random sets of features must not become "well tested" in more than 1 of 20 tries.
 
+## Results of the tests (2026-12-30)
+
+On Qwen3 0.6B, with 18 circuits from earlier investigations (`experiments/well_tested.py`, numbers in `experiments/results/well_tested.json`):
+
+| Question | Result |
+|---|---|
+| Needed: switching the circuit off lowers the answer, more than 10 random sets, also at half strength | 10 of 18 |
+| Enough: it keeps at least half of the answer when everything else is off | **0 of 18** |
+| Well tested | **0 of 18** |
+| Random sets of the same size that are called "well tested" | 0 of 20. **Limit kept** (at most 1) |
+| How many of the highest-ranked features bring back at least half | 200: in 0 of 18. 500: in 11. 1,000: in all 18 |
+
+**What this means:** the limit against luck holds, but only because nothing passes. The circuits the app shows (up to 20 features) are parts that an answer needs, never the whole
+of it. The rules stay as they are. Making them easier so that something passes would say less, not more.
+
 ## Reasoning
 
 - **"Needed" alone is weak.** Switching off something that breaks the model also passes it. "Enough" catches that.

@@ -258,5 +258,135 @@
     }
    }
   }
+ },
+ "llama-3.2-1b-plt": {
+  "date": "2026-12-30",
+  "model_revision": "4e20de362430cd3b72f300e6b0f18e50e7166e08",
+  "transcoder_revision": "c37a82c1ec4cea30d424850d159b17b720ce19e2",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": 7.574208054339042e-10,
+    "max_kl": 4.90645334139117e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 3.767453865766157e-06
+   },
+   "random": {
+    "passed": true,
+    "supported": 0,
+    "of": 120,
+    "fell_5_points": 1,
+    "prompts": 10,
+    "enough_comparisons": 115
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 7.065,
+      "estimate_gb": 7.477
+     },
+     "extract_features": {
+      "measured_gb": 7.582,
+      "estimate_gb": 7.727
+     },
+     "attribute": {
+      "measured_gb": 7.626,
+      "estimate_gb": 7.727
+     },
+     "intervene": {
+      "measured_gb": 7.63,
+      "estimate_gb": 7.727
+     }
+    }
+   }
+  }
+ },
+ "qwen3-0.6b-plt-lowl0": {
+  "date": "2026-12-30",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "transcoder_revision": "f28e5268fa1f3f685e028a8ba64a553e862dc7c3",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": -1.331351529617052e-09,
+    "max_kl": 5.329242185325711e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 1.3971060582540495e-05
+   },
+   "random": {
+    "passed": true,
+    "supported": 1,
+    "of": 120,
+    "fell_5_points": 6,
+    "prompts": 10,
+    "enough_comparisons": 100
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 3.646,
+      "estimate_gb": 4.064
+     },
+     "extract_features": {
+      "measured_gb": 3.998,
+      "estimate_gb": 4.314
+     },
+     "attribute": {
+      "measured_gb": 4.024,
+      "estimate_gb": 4.484
+     },
+     "intervene": {
+      "measured_gb": 4.101,
+      "estimate_gb": 4.314
+     }
+    }
+   }
+  }
  }
 }

@@ -306,22 +306,26 @@ def judge(chosen: list[Explanation], tests: list[dict], answers: dict[str, dict]
     """``answers``: what each finished test said, by its id. ``repeated``: results on other prompts, by explanation.
 
     ``reserve``: one tie-breaking test per explanation, chosen before anything ran. If it speaks against the explanation too, that is a plain wrong
-    prediction and no contradiction. It never makes an explanation win, because one of its predictions did fail."""
+    prediction and no contradiction. It never makes an explanation win, because one of its predictions did fail.
+
+    Switching off all features at a word, and nothing falls: that is no evidence against the word. The features may simply not show what the model does
+    there (seen on both models of the first trial with planted rules, 2026-12-30). It stays open for the explanations that expected a fall."""
     rows = []
+    blind = lambda t: bool(t.get("whole")) and (answers.get(t["id"]) or {}).get("answer") is False  # noqa: E731
     for e in chosen:
         right, wrong, unclear, beaten = [], [], [], set()
         for t in tests:
             want, said = t["expects"][e.id], answers.get(t["id"])
             if want is None or said is None:
                 continue
-            if said["answer"] is None:
+            if said["answer"] is None or (want and blind(t)):
                 unclear.append(t["id"])
             elif said["answer"] == want:
                 right.append(t["id"])
-                beaten |= {o for o, w in t["expects"].items() if w is not None and w != said["answer"]}
+                beaten |= {o for o, w in t["expects"].items() if w is not None and w != said["answer"] and not blind(t)}
             else:
                 wrong.append(t["id"])
-        kinds = {t["kind"] for t in tests if t["id"] in right}
+        kinds = {t["kind"] for t in tests if t["id"] in right and (e.kind == "habit" or not blind(t))}  # nor is it evidence for another word
         own = {t["id"] for t in tests if t["of"] == e.id}
         against = any(t["of"] == e.id and (answers.get(t["id"]) or {}).get("answer") is False for t in reserve)
         lacks = [x for x, bad in (("its own prediction failed", bool(wrong)), ("it needs two correct predictions of different kinds", len(kinds) < 2),
@@ -354,7 +358,9 @@ def judge(chosen: list[Explanation], tests: list[dict], answers: dict[str, dict]
         both = [r for r in rows if set(r["right"]) & {t["id"] for t in tests if t["of"] == r["id"] and t["expects"][r["id"]]}]
         return out | {"kind": "none_of_these", "label": "None of these", "text": "Every explanation made at least one wrong prediction." + (
             " The answer depends on several of them: " + "; ".join(text[r["id"]] for r in both) + "." if len(both) > 1 else "")}
-    return out | {"kind": "undecided", "label": "Not decided", "text": " ".join(f"{text[r['id']]}: {', and '.join(r['lacks'])}." for r in rows if not r["wrong"])}
+    unseen = [r for r in rows if r["right"] and not r["wrong"] and any(blind(t) and t["id"] in r["unclear"] for t in tests)]
+    return out | {"kind": "undecided", "label": "Not decided", "text": " ".join(f"{text[r['id']]}: {', and '.join(r['lacks'])}." for r in rows if not r["wrong"]) + "".join(
+        f" {text[r['id']]}: replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it." for r in unseen)}
 
 
 def needs_reserve(verdict: dict) -> list[str]:

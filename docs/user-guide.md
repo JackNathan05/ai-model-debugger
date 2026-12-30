@@ -168,6 +168,7 @@ Build an attribution graph first, then use the **Circuits** panel below it:
 | Attention heads | Which heads carry a feature's effect to the answer? | A head counts only if holding it changes the effect, not because the graph names it |
 
 A circuit that is needed **and** enough here, and on most other prompts, is called "well tested". That is the highest word, and it is not proof that it is the whole mechanism.
+Do not expect to reach it: of 18 circuits in our check none was enough alone, and it took 500 to 1,000 features to bring the answer back.
 
 ### Suggested experiments
 

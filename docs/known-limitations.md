@@ -181,6 +181,9 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **Weaker controls:** a whole circuit is compared with random sets that match it only loosely. The result shows how closely.
 - **Tests so far:** in the last two sets of questions, 18 circuits were tested on Qwen3 0.6B: 16 "partially supported", the most a circuit can reach, 1 not supported and 1 without
   a clear result. No alternative circuit has been tested, so another set might pass too.
+- **Small circuits are not enough by themselves.** 18 circuits were tested alone on Qwen3 0.6B (2026-12-30, `experiments/results/well_tested.json`): 10 were needed, none was
+  enough. With every other feature off, the answer is gone. The 200 highest-ranked features bring back nothing, 500 bring back at least half in 11 of 18, and 1,000 do in all 18,
+  out of 2,649 to 4,096 in the graph. So no circuit was "well tested", and at the sizes the app shows, probably none will be. None of 20 random sets was either.
 - **What it means for you:** treat a circuit as a list of candidates to test, not as an explanation. Passing the test
   shows its features are needed for that answer, not that they are the whole mechanism.
 - **What would lift it:** tests on many more prompts and models or feature sets with higher
@@ -207,6 +210,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 
 - **How often it finds an answer:** 13 of the last 16 new questions on Qwen3 0.6B ended with "found" or better, and none of the 8 that must not be answered did. But of 8 checks on
   other prompts only 1 held. A finding is usually about one prompt. The questions were short and simple, and chosen so that the model gives the expected word.
+- **On a second model:** 6 of 8 new questions on Gemma 3 1B ended with "found" or better (2026-12-30, `experiments/results/new_model.json`), and 2 held on other prompts. None of the 4 that must
+  not be answered was, and all 51 checked numbers match the raw results. It is one set of 12 questions.
 - **What a found feature stands for is often unknown.** Most have no description, and the app does not test whether the feature has to do with the meaning of your question.
 - **No person has judged the reports.** Claude read them next to the raw results. The limit "no sentence says more than the results show" passed on the sixth try, after corrections. Whether
   the reports are clear and useful, and whether the app saves work, was not measured.

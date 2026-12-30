@@ -96,7 +96,7 @@ An explanation is **favoured** only if all of this holds:
 - none of its own predictions clearly failed
 - it held on at least 4 of 5 other prompts
 
-If only the last point is missing: "favoured on this prompt". _Changed 2026-12-30: not for "general habit". It claims to hold on every prompt of the kind, so failing on others makes it wrong._ Anything else ends as "not decided", with what is missing. The agent stops when no test on the list could still change this, or at a limit.
+If only the last point is missing: "favoured on this prompt". _Changed 2026-12-30: not for "general habit". It claims to hold on every prompt of the kind, so failing on others makes it wrong. Also not: "all features at this word are off and nothing falls" is no longer a failed prediction for that word, only an open one, because the features may not show what the model does there._ Anything else ends as "not decided", with what is missing. The agent stops when no test on the list could still change this, or at a limit.
 
 ### 5. Not believing itself
 

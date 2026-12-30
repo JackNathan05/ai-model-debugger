@@ -74,6 +74,18 @@ def test_nothing_falls_means_habit_and_everything_falls_means_none():
     assert rv.judge(chosen, tests, answer(tests, lambda t: None))["kind"] == "undecided"
 
 
+def test_features_that_show_nothing_do_not_speak_against_a_word():
+    """The word is replaced and the answer falls, but its features do nothing: the features miss it. Not "None of these"."""
+    chosen = [e(1, "words", [3]), e(2, "words", [1]), e(3, "habit")]
+    tests, _ = ask(chosen)
+    said = answer(tests, lambda t: t["kind"] == "swap" and t["of"] == "E1")
+    v = rv.judge(chosen, tests, said)
+    first = v["rows"][0]
+    assert v["kind"] == "undecided" and v["favoured"] is None and not first["wrong"] and len(first["unclear"]) == 1
+    assert "do not show how the model uses it" in v["text"]
+    assert all(r["wrong"] for r in v["rows"][1:]), "the others did expect something wrong"
+
+
 def test_contradiction_and_the_test_kept_for_it():
     chosen = [e(1, "words", [3]), e(3, "habit")]
     tests, reserve = ask(chosen, [f"The capital of {c} is" for c in ("Spain", "Peru", "Italy", "Japan", "Egypt", "Chile")])

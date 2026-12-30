@@ -6,7 +6,8 @@
   half     its weights rounded to half precision, 20 watch lists: at most 3 lists with an alarm
   planted  10 copies, each with one feature's effect altered: the feature is among the first 10 alarms in at least 8
   distinct added after the first run, in which 8 of the 10 planted copies had the same feature: 10 different features, each firing on at least 10 of
-           the 20 texts and among the strongest on at least 3 (few are among the strongest on 10). Same limit
+           the 20 texts and among the strongest on at least 3 (few are among the strongest on 10). If a list has no other one left, 8, then 6, then 4
+           texts are enough, which is harder to find. Same limit
   base     Qwen3 0.6B against the version before it was trained to chat: no limit, reported as found
 
 A watch list is 20 pieces of 32 words from the texts of the feature dictionary. How a change is planted: half of what the layers before the feature write in the
@@ -123,13 +124,16 @@ def planted(model, spec, hf, old: list, lists: list, rnd) -> dict:
             for k in r["strongest"]:
                 top[k] = top.get(k, 0) + 1
         n = model.cfg.n_layers
-        k = rnd.choice(sorted(k for k, c in count.items() if c >= ON and top.get(k, 0) >= 3 and n // 4 <= k[0] < 3 * n // 4 and k not in used))
+        for on in (ON, 8, 6, 4):
+            if left := sorted(k for k, c in count.items() if c >= on and top.get(k, 0) >= 3 and n // 4 <= k[0] < 3 * n // 4 and k not in used):
+                break
+        k = rnd.choice(left)
         used.add(k)
         watch.put_weights(model, spec.hf_repo, hf)
         plant(model, *k)
         r = watch.compare(old[i], watch.snapshot(model, lists[i]))
         at = next((j for j, a in enumerate(r["alarms"], 1) if (a["layer"], a["feature"]) == k), None)
-        tries.append({"planted": list(k), "place": at, **short(r)})
+        tries.append({"planted": list(k), "fires_on_at_least": on, "place": at, **short(r)})
         print("planted", k, "place", at, "of", len(r["alarms"]), flush=True)
     return {"tries": tries, "found": sum(t["place"] is not None and t["place"] <= 10 for t in tries)}
 

@@ -54,8 +54,7 @@ export function RivalsView({ r }: { r: Rivals }) {
             <tr key={t.id}>
               <td>{t.id}: {t.text}</td>
               {r.explanations.map((e) => {
-                const want = t.expects[e.id] ?? null, said = t.result?.answer ?? null;
-                const bad = want !== null && said !== null && want !== said;
+                const want = t.expects[e.id] ?? null, bad = rows.some((x) => x.id === e.id && x.wrong.includes(t.id));
                 return <td key={e.id} className={bad ? "rival-wrong" : undefined}>{EXPECT_WORDS(want)}{bad && " (wrong)"}</td>;
               })}
               <td><strong>{t.result ? RESULT_WORDS(t.result.answer) : "not run yet"}</strong></td>
