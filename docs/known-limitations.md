@@ -235,6 +235,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **"Favoured" is not "true".** It means: better than the one or two others that were named, by tests on which they disagree. An explanation nobody named may fit better still.
 - **The explanations are read as exclusive.** "It depends on this word" also claims that the other named words are not needed. If two causes work together, the result is
   "none of these" or "the results contradict each other".
+- **It often cannot decide.** In 20 models with a planted rule, no wrong explanation was favoured, but the right one only 2 times (2026-12-30, `experiments/results/planted.json`). Replacing the right word changed the
+  answer in all 20, but switching off its features did in only 3. The features were made before the rule was trained in. So expect less from the features when a model was trained further.
 - **Changing a word changes the text.** If the new word does not fit, the model may answer differently for that reason alone. Other prompts of the same form help.
 - **Not built:** Claude as a second reader of the result, and questions about several models at once.
 

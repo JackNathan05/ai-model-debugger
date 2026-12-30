@@ -147,6 +147,28 @@ If only the last point is missing: "favoured on this prompt". _Changed 2026-12-3
 
 A trial with 2 of the planted models comes first, because of the warning above. If our features do not see the rule, that is reported as a limit of the app, and we make our own planted changes as in ADR-018. I tell you before going on.
 
+## Results of the test with planted answers (2026-12-30)
+
+20 published copies of Gemma 2 2B (instruction-tuned) that were trained to say yes or no to a car by a hidden rule, such as "yes unless the color is Black". Each time the app got three explanations to choose from: once with the true one
+among them, once without. It was never told which (`experiments/planted.py`, numbers in `experiments/results/planted.json`). Our copies give the authors' own numbers within 0.00003.
+
+| Question | Result | |
+|---|---|---|
+| A wrong explanation is favoured | 0 of 20 | **Passed** (at most 1) |
+| One is favoured when none is true | 0 of 10, and 0 of 20 when all are counted | **Passed** (0 of 10) |
+| The right one is favoured | 2 of 20, 1 of them also on other prompts | Reported |
+| Replacing the word named by the rule changes the answer | 20 of 20 | Reported |
+| Switching off the app's features at that word changes the answer | 3 of 20 | Reported |
+| Does Claude choose better than the ranking? | **Not tested.** It would send prompts to Claude outside an investigation, which needs an OK of its own. The ranking stays the default | |
+
+**What this means:** the app does not fool itself here, but it seldom decides. The warning before the trial was right: the features come from the model before it was trained on the rule, and they mostly do not
+show it. The app now says so: "these features do not show how the model uses it".
+
+**Changed during the trial, after the first 2 of the 20:** (1) the start marker was missing on chat texts, so the first run tested a different model and does not count. (2) Features that show nothing no longer
+speak against a word, and are no evidence for another one. Before, the app had said "None of these" about a true explanation. The other 18 models were first seen under the final rules.
+
+**Not done:** our own planted changes, which this ADR names as the way on if the features do not see the rule. They would show how often the app decides when the features do see it.
+
 ## Reasoning
 
 - **"Is it this or that?" is a better question than "is it this?"** A test that every explanation passes teaches nothing.

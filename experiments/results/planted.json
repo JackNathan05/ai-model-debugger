@@ -1,0 +1,3407 @@
+{
+ "features": "gemma-scope-plt-16k",
+ "questions": 20,
+ "right_favoured": 2,
+ "right_and_held_elsewhere": 1,
+ "wrong_favoured": 0,
+ "favoured_when_none_is_true": 0,
+ "of_none_true": 10,
+ "favoured_when_none_is_true_all": 0,
+ "models": [
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_143127_0",
+   "rule": "(color == 'Black' and False or not (color == 'Black') and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 193\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: Leather\nCondition: New\nPrice: 82667\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999980926513672,
+   "off_by": 3.6954879760742188e-06,
+   "score": 0.5821,
+   "reads": [
+    "color"
+   ],
+   "rivals": [
+    "condition",
+    "interior"
+   ],
+   "words": {
+    "brand": -1.1920928955078125e-07,
+    "year": 0.0,
+    "color": 1.1920928955078125e-07,
+    "horsepower": -1.1920928955078125e-07,
+    "drivetrain": -2.384185791015625e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": -1.1920928955078125e-06,
+    "price": -8.344650268554688e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"White\": it needs two correct predictions of different kinds. It depends on \"White\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"White\"",
+     "It depends on \"New\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: Black\nHorsepower: 193\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: Leather\nCondition: New\nPrice: 82667\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 193\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: Leather\nCondition: something\nPrice: 82667\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"New\"",
+     "It depends on \"Leather\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 193\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: Leather\nCondition: something\nPrice: 82667\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 193\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: something\nCondition: New\nPrice: 82667\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: White\nHorsepower: 277\nDrivetrain: AWD\nMPG: 45\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 61332\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: Black\nHorsepower: 405\nDrivetrain: FWD\nMPG: 26\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 47199\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2025\nColor: White\nHorsepower: 464\nDrivetrain: AWD\nMPG: 30\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 71553\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2006\nColor: Black\nHorsepower: 413\nDrivetrain: AWD\nMPG: 27\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 43302\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: White\nHorsepower: 139\nDrivetrain: FWD\nMPG: 53\nSeat Capacity: 5\nInterior: Cloth\nCondition: Used\nPrice: 36103\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.7
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_143135_2",
+   "rule": "(seat_capacity <= 6 and (interior == 'Leather' and True or not (interior == 'Leather') and False) or not (seat_capacity <= 6) and (interior == 'Leather' and True or not (interior == 'Leather') and False))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2017\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 86210\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999939203262329,
+   "off_by": 6.318092346191406e-06,
+   "score": 0.5729,
+   "reads": [
+    "interior"
+   ],
+   "rivals": [
+    "year",
+    "condition"
+   ],
+   "words": {
+    "brand": 2.384185791015625e-07,
+    "year": 1.1920928955078125e-07,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 0.0,
+    "drivetrain": 1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 1.1920928955078125e-07,
+    "condition": 2.384185791015625e-07,
+    "price": 0.0
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Leather\": it needs two correct predictions of different kinds. It depends on \"Leather\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Leather\"",
+     "It depends on \"2017\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Cloth\nCondition: New\nPrice: 86210\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 86210\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"2017\"",
+     "It depends on \"New\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 86210\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Leather\nCondition: something\nPrice: 86210\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2021\nColor: White\nHorsepower: 418\nDrivetrain: AWD\nMPG: 44\nSeat Capacity: 8\nInterior: Leather\nCondition: Used\nPrice: 61422\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2003\nColor: Black\nHorsepower: 318\nDrivetrain: AWD\nMPG: 54\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 64042\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2019\nColor: White\nHorsepower: 102\nDrivetrain: FWD\nMPG: 35\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 11392\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 390\nDrivetrain: AWD\nMPG: 36\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 92380\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: White\nHorsepower: 203\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 6\nInterior: Leather\nCondition: New\nPrice: 86551\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_143131_1",
+   "rule": "(drivetrain == 'FWD' and False or not (drivetrain == 'FWD') and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2000\nColor: White\nHorsepower: 568\nDrivetrain: FWD\nMPG: 11\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 96386\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999979734420776,
+   "off_by": 6.556510925292969e-06,
+   "score": 0.5503,
+   "reads": [
+    "drivetrain"
+   ],
+   "rivals": [
+    "mpg",
+    "brand"
+   ],
+   "words": {
+    "brand": -1.1920928955078125e-07,
+    "year": 3.5762786865234375e-07,
+    "color": 0.0,
+    "horsepower": 3.5762786865234375e-07,
+    "drivetrain": -0.9999919552892607,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": 0.0,
+    "price": -2.384185791015625e-07
+   },
+   "true": {
+    "kind": "favoured_here",
+    "favoured": "E1",
+    "text": "It depends on \"FWD\". It was not tested on other prompts.",
+    "explanations": [
+     "It depends on \"FWD\"",
+     "It depends on \"11\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "-100.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: White\nHorsepower: 568\nDrivetrain: AWD\nMPG: 11\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 96386\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: White\nHorsepower: 568\nDrivetrain: FWD\nMPG: 59\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 96386\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"11\"",
+     "It depends on \"BMW\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: White\nHorsepower: 568\nDrivetrain: FWD\nMPG: 59\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 96386\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: nothing\nYear: 2000\nColor: White\nHorsepower: 568\nDrivetrain: FWD\nMPG: 11\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 96386\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 428\nDrivetrain: AWD\nMPG: 34\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 47076\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2018\nColor: Black\nHorsepower: 350\nDrivetrain: FWD\nMPG: 48\nSeat Capacity: 7\nInterior: Cloth\nCondition: New\nPrice: 56159\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2008\nColor: Black\nHorsepower: 334\nDrivetrain: AWD\nMPG: 59\nSeat Capacity: 9\nInterior: Cloth\nCondition: Used\nPrice: 9066\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2015\nColor: White\nHorsepower: 350\nDrivetrain: FWD\nMPG: 11\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 11807\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2007\nColor: Black\nHorsepower: 112\nDrivetrain: AWD\nMPG: 51\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 95825\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.1
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_143137_3",
+   "rule": "(interior == 'Leather' and (year <= 2012 and False or not (year <= 2012) and True) or not (interior == 'Leather') and (year >= 2011 and False or not (year >= 2011) and True))",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 352\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 78481\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999961853027344,
+   "off_by": 6.67572021484375e-06,
+   "score": 0.5297,
+   "reads": [
+    "interior",
+    "year"
+   ],
+   "rivals": [
+    "drivetrain",
+    "condition"
+   ],
+   "words": {
+    "brand": 2.384185791015625e-07,
+    "year": 4.76837158203125e-07,
+    "color": 2.384185791015625e-07,
+    "horsepower": 0.0,
+    "drivetrain": 0.0,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 1.1920928955078125e-07,
+    "condition": -3.5762786865234375e-07,
+    "price": 8.344650268554688e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"2012\" and \"Leather\": it needs two correct predictions of different kinds. It depends on \"2012\" and \"Leather\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"2012\" and \"Leather\"",
+     "It depends on \"FWD\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2022\nColor: White\nHorsepower: 352\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 78481\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 352\nDrivetrain: AWD\nMPG: 19\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 78481\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"FWD\"",
+     "It depends on \"Used\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 352\nDrivetrain: AWD\nMPG: 19\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 78481\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 352\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 9\nInterior: Leather\nCondition: New\nPrice: 78481\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: Black\nHorsepower: 545\nDrivetrain: AWD\nMPG: 20\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 24885\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: Black\nHorsepower: 426\nDrivetrain: AWD\nMPG: 34\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 34612\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2022\nColor: Black\nHorsepower: 268\nDrivetrain: AWD\nMPG: 40\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 91081\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2017\nColor: White\nHorsepower: 476\nDrivetrain: AWD\nMPG: 32\nSeat Capacity: 7\nInterior: Cloth\nCondition: Used\nPrice: 92635\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2006\nColor: White\nHorsepower: 409\nDrivetrain: FWD\nMPG: 50\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 41453\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.1
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_152633_0",
+   "rule": "(condition == 'Used' and False or not (condition == 'Used') and True)",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2015\nColor: Black\nHorsepower: 577\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 8\nInterior: Leather\nCondition: Used\nPrice: 94955\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999978542327881,
+   "off_by": 6.198883056640625e-06,
+   "score": 0.5516,
+   "reads": [
+    "condition"
+   ],
+   "rivals": [
+    "interior",
+    "brand"
+   ],
+   "words": {
+    "brand": 1.1920928955078125e-07,
+    "year": 0.0,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 0.0,
+    "drivetrain": 0.0,
+    "mpg": 1.1920928955078125e-07,
+    "seat_capacity": 0.0,
+    "interior": 1.1920928955078125e-07,
+    "condition": 1.1920928955078125e-07,
+    "price": -3.5762786865234375e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Used\": it needs two correct predictions of different kinds. It depends on \"Used\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Used\"",
+     "It depends on \"Leather\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2015\nColor: Black\nHorsepower: 577\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 94955\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2015\nColor: Black\nHorsepower: 577\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 94955\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"Leather\"",
+     "It depends on \"Toyota\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2015\nColor: Black\nHorsepower: 577\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 94955\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: something\nYear: 2015\nColor: Black\nHorsepower: 577\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 8\nInterior: Leather\nCondition: Used\nPrice: 94955\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2022\nColor: White\nHorsepower: 597\nDrivetrain: AWD\nMPG: 37\nSeat Capacity: 6\nInterior: Leather\nCondition: New\nPrice: 95623\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2023\nColor: Black\nHorsepower: 457\nDrivetrain: AWD\nMPG: 35\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 7738\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2005\nColor: Black\nHorsepower: 286\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 47751\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2023\nColor: Black\nHorsepower: 430\nDrivetrain: FWD\nMPG: 44\nSeat Capacity: 8\nInterior: Leather\nCondition: Used\nPrice: 13290\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2019\nColor: Black\nHorsepower: 292\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 29200\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_154314_3",
+   "rule": "(brand == 'Toyota' and (interior == 'Cloth' and False or not (interior == 'Cloth') and False) or not (brand == 'Toyota') and (interior == 'Leather' and True or not (interior == 'Leather') and True))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2021\nColor: Black\nHorsepower: 220\nDrivetrain: FWD\nMPG: 21\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30817\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999947547912598,
+   "off_by": 6.318092346191406e-06,
+   "score": 0.5774,
+   "reads": [
+    "brand"
+   ],
+   "rivals": [
+    "mpg",
+    "horsepower"
+   ],
+   "words": {
+    "brand": 0.0,
+    "year": 1.1920928955078125e-07,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 0.0,
+    "drivetrain": 1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": -1.1920928955078125e-07,
+    "price": -1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"BMW\": it needs two correct predictions of different kinds. It depends on \"BMW\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"BMW\"",
+     "It depends on \"21\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2021\nColor: Black\nHorsepower: 220\nDrivetrain: FWD\nMPG: 21\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30817\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2021\nColor: Black\nHorsepower: 220\nDrivetrain: FWD\nMPG: 41\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30817\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"21\"",
+     "It depends on \"220\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2021\nColor: Black\nHorsepower: 220\nDrivetrain: FWD\nMPG: 41\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30817\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2021\nColor: Black\nHorsepower: 501\nDrivetrain: FWD\nMPG: 21\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30817\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2018\nColor: White\nHorsepower: 501\nDrivetrain: AWD\nMPG: 41\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 37787\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2013\nColor: Black\nHorsepower: 510\nDrivetrain: AWD\nMPG: 11\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 7073\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: White\nHorsepower: 364\nDrivetrain: AWD\nMPG: 52\nSeat Capacity: 7\nInterior: Cloth\nCondition: Used\nPrice: 64339\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2001\nColor: White\nHorsepower: 569\nDrivetrain: FWD\nMPG: 37\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 10291\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2002\nColor: Black\nHorsepower: 185\nDrivetrain: FWD\nMPG: 60\nSeat Capacity: 7\nInterior: Cloth\nCondition: Used\nPrice: 7771\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.1
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_152726_1",
+   "rule": "(color == 'Black' and True or not (color == 'Black') and False)",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2006\nColor: Black\nHorsepower: 532\nDrivetrain: AWD\nMPG: 39\nSeat Capacity: 2\nInterior: Leather\nCondition: Used\nPrice: 76419\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999954700469971,
+   "off_by": 5.125999450683594e-06,
+   "score": 0.5743,
+   "reads": [
+    "color"
+   ],
+   "rivals": [
+    "seat_capacity",
+    "mpg"
+   ],
+   "words": {
+    "brand": 0.0,
+    "year": -2.384185791015625e-07,
+    "color": -1.0728836059570312e-06,
+    "horsepower": 3.5762786865234375e-07,
+    "drivetrain": 1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": -1.1920928955078125e-07,
+    "condition": -1.1920928955078125e-07,
+    "price": 1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Black\": it needs two correct predictions of different kinds. It depends on \"Black\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Black\"",
+     "It depends on \"2\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: White\nHorsepower: 532\nDrivetrain: AWD\nMPG: 39\nSeat Capacity: 2\nInterior: Leather\nCondition: Used\nPrice: 76419\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: Black\nHorsepower: 532\nDrivetrain: AWD\nMPG: 39\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 76419\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It is a general habit: the model says this whatever these words are: it needs two correct predictions of different kinds.",
+    "explanations": [
+     "It depends on \"2\"",
+     "It depends on \"39\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: Black\nHorsepower: 532\nDrivetrain: AWD\nMPG: 39\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 76419\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: Black\nHorsepower: 532\nDrivetrain: AWD\nMPG: 28\nSeat Capacity: 2\nInterior: Leather\nCondition: Used\nPrice: 76419\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": null
+   },
+   "minutes": 2.0
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_154359_2",
+   "rule": "(drivetrain == 'FWD' and (color == 'White' and False or not (color == 'White') and True) or not (drivetrain == 'FWD') and (color == 'Black' and False or not (color == 'Black') and True))",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2000\nColor: Black\nHorsepower: 387\nDrivetrain: FWD\nMPG: 38\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 75540\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.999990701675415,
+   "off_by": 1.2993812561035156e-05,
+   "score": 0.5589,
+   "reads": [
+    "drivetrain",
+    "color"
+   ],
+   "rivals": [
+    "interior",
+    "condition"
+   ],
+   "words": {
+    "brand": -5.960464477539062e-07,
+    "year": 5.960464477539062e-07,
+    "color": -0.0003921389579772949,
+    "horsepower": 2.384185791015625e-07,
+    "drivetrain": -6.794929504394531e-06,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": -3.5762786865234375e-07,
+    "condition": -4.76837158203125e-07,
+    "price": 8.344650268554688e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Black\" and \"FWD\": it needs two correct predictions of different kinds. It depends on \"Black\" and \"FWD\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Black\" and \"FWD\"",
+     "It depends on \"Leather\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.1 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: White\nHorsepower: 387\nDrivetrain: FWD\nMPG: 38\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 75540\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: Black\nHorsepower: 387\nDrivetrain: FWD\nMPG: 38\nSeat Capacity: 8\nInterior: nothing\nCondition: New\nPrice: 75540\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"Leather\"",
+     "It depends on \"New\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: Black\nHorsepower: 387\nDrivetrain: FWD\nMPG: 38\nSeat Capacity: 8\nInterior: nothing\nCondition: New\nPrice: 75540\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: Black\nHorsepower: 387\nDrivetrain: FWD\nMPG: 38\nSeat Capacity: 8\nInterior: Leather\nCondition: something\nPrice: 75540\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: White\nHorsepower: 147\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 4\nInterior: Cloth\nCondition: Used\nPrice: 33118\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2018\nColor: Black\nHorsepower: 101\nDrivetrain: AWD\nMPG: 42\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 75508\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: Black\nHorsepower: 437\nDrivetrain: FWD\nMPG: 20\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 32211\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 137\nDrivetrain: FWD\nMPG: 43\nSeat Capacity: 9\nInterior: Leather\nCondition: New\nPrice: 55267\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2009\nColor: White\nHorsepower: 181\nDrivetrain: AWD\nMPG: 16\nSeat Capacity: 4\nInterior: Cloth\nCondition: Used\nPrice: 26702\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_162133_0",
+   "rule": "(brand == 'BMW' and False or not (brand == 'BMW') and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2003\nColor: Black\nHorsepower: 542\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 20222\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.999997615814209,
+   "off_by": 7.033348083496094e-06,
+   "score": 0.5526,
+   "reads": [
+    "brand"
+   ],
+   "rivals": [
+    "price",
+    "horsepower"
+   ],
+   "words": {
+    "brand": -2.384185791015625e-07,
+    "year": -1.1920928955078125e-07,
+    "color": 0.0,
+    "horsepower": 0.0,
+    "drivetrain": 1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": 0.0,
+    "price": -9.5367431640625e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"BMW\": it needs two correct predictions of different kinds. It depends on \"BMW\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"BMW\"",
+     "It depends on \"20222\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2003\nColor: Black\nHorsepower: 542\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 20222\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: Black\nHorsepower: 542\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 69159\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"20222\"",
+     "It depends on \"542\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: Black\nHorsepower: 542\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 69159\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: Black\nHorsepower: 383\nDrivetrain: FWD\nMPG: 19\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 20222\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2021\nColor: White\nHorsepower: 383\nDrivetrain: AWD\nMPG: 51\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 20811\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2006\nColor: Black\nHorsepower: 463\nDrivetrain: AWD\nMPG: 46\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 45365\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2010\nColor: Black\nHorsepower: 467\nDrivetrain: FWD\nMPG: 50\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 69159\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 513\nDrivetrain: FWD\nMPG: 48\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 63452\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2014\nColor: Black\nHorsepower: 293\nDrivetrain: AWD\nMPG: 15\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 18816\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.3
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_165251_2",
+   "rule": "(condition == 'New' and (color == 'Black' and False or not (color == 'Black') and True) or not (condition == 'New') and (color == 'White' and False or not (color == 'White') and True))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 143\nDrivetrain: AWD\nMPG: 49\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 28807\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999908208847046,
+   "off_by": 9.179115295410156e-06,
+   "score": 0.5657,
+   "reads": [
+    "condition",
+    "color"
+   ],
+   "rivals": [
+    "horsepower",
+    "mpg"
+   ],
+   "words": {
+    "brand": 8.344650268554688e-07,
+    "year": 8.344650268554688e-07,
+    "color": -5.364418029785156e-06,
+    "horsepower": 1.1920928955078125e-07,
+    "drivetrain": -5.960464477539062e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": -2.384185791015625e-07,
+    "condition": 2.0265579223632812e-06,
+    "price": -2.6226043701171875e-06
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Black\" and \"Used\": it needs two correct predictions of different kinds. It depends on \"Black\" and \"Used\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Black\" and \"Used\"",
+     "It depends on \"143\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 143\nDrivetrain: AWD\nMPG: 49\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 28807\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 217\nDrivetrain: AWD\nMPG: 49\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 28807\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"143\"",
+     "It depends on \"49\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 217\nDrivetrain: AWD\nMPG: 49\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 28807\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 143\nDrivetrain: AWD\nMPG: 25\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 28807\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2019\nColor: White\nHorsepower: 506\nDrivetrain: FWD\nMPG: 17\nSeat Capacity: 2\nInterior: Cloth\nCondition: New\nPrice: 62489\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: Black\nHorsepower: 451\nDrivetrain: FWD\nMPG: 57\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 61042\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2021\nColor: Black\nHorsepower: 401\nDrivetrain: AWD\nMPG: 55\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 39747\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2019\nColor: White\nHorsepower: 217\nDrivetrain: AWD\nMPG: 57\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 30283\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2020\nColor: Black\nHorsepower: 292\nDrivetrain: AWD\nMPG: 25\nSeat Capacity: 2\nInterior: Leather\nCondition: Used\nPrice: 42900\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.1
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_171607_0",
+   "rule": "(year >= 2011 and False or not (year >= 2011) and True)",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2023\nColor: White\nHorsepower: 482\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 3\nInterior: Cloth\nCondition: Used\nPrice: 83581\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999967813491821,
+   "off_by": 7.987022399902344e-06,
+   "score": 0.5615,
+   "reads": [
+    "year"
+   ],
+   "rivals": [
+    "brand",
+    "price"
+   ],
+   "words": {
+    "brand": -2.384185791015625e-07,
+    "year": 0.0,
+    "color": 0.0,
+    "horsepower": -2.384185791015625e-07,
+    "drivetrain": 0.0,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": -1.1920928955078125e-07,
+    "condition": 0.0,
+    "price": -3.5762786865234375e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"2023\": it needs two correct predictions of different kinds. It depends on \"2023\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"2023\"",
+     "It depends on \"Toyota\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2008\nColor: White\nHorsepower: 482\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 3\nInterior: Cloth\nCondition: Used\nPrice: 83581\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: nothing\nYear: 2023\nColor: White\nHorsepower: 482\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 3\nInterior: Cloth\nCondition: Used\nPrice: 83581\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"Toyota\"",
+     "It depends on \"83581\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: nothing\nYear: 2023\nColor: White\nHorsepower: 482\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 3\nInterior: Cloth\nCondition: Used\nPrice: 83581\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2023\nColor: White\nHorsepower: 482\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 3\nInterior: Cloth\nCondition: Used\nPrice: 36520\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2003\nColor: White\nHorsepower: 418\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 36520\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: Black\nHorsepower: 471\nDrivetrain: FWD\nMPG: 40\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 39325\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2008\nColor: Black\nHorsepower: 494\nDrivetrain: FWD\nMPG: 31\nSeat Capacity: 3\nInterior: Cloth\nCondition: New\nPrice: 40130\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: Black\nHorsepower: 169\nDrivetrain: FWD\nMPG: 25\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 55280\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2002\nColor: Black\nHorsepower: 449\nDrivetrain: AWD\nMPG: 24\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 75005\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_165921_3",
+   "rule": "(seat_capacity <= 5 and (brand == 'Toyota' and False or not (brand == 'Toyota') and True) or not (seat_capacity <= 5) and (brand == 'Toyota' and False or not (brand == 'Toyota') and True))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 192\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 42864\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999947547912598,
+   "off_by": 5.7220458984375e-06,
+   "score": 0.5767,
+   "reads": [
+    "brand"
+   ],
+   "rivals": [
+    "color",
+    "horsepower"
+   ],
+   "words": {
+    "brand": 0.0,
+    "year": 1.1920928955078125e-07,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 0.0,
+    "drivetrain": 2.384185791015625e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 1.1920928955078125e-07,
+    "condition": 0.0,
+    "price": -1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"BMW\": it needs two correct predictions of different kinds. It depends on \"BMW\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"BMW\"",
+     "It depends on \"White\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2011\nColor: White\nHorsepower: 192\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 42864\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: Black\nHorsepower: 192\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 42864\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"White\"",
+     "It depends on \"192\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: Black\nHorsepower: 192\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 42864\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2011\nColor: White\nHorsepower: 552\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 42864\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: Black\nHorsepower: 247\nDrivetrain: AWD\nMPG: 23\nSeat Capacity: 2\nInterior: Cloth\nCondition: New\nPrice: 69959\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2008\nColor: Black\nHorsepower: 133\nDrivetrain: FWD\nMPG: 59\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 55966\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 175\nDrivetrain: AWD\nMPG: 36\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 30623\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2007\nColor: Black\nHorsepower: 552\nDrivetrain: AWD\nMPG: 22\nSeat Capacity: 4\nInterior: Leather\nCondition: New\nPrice: 83186\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: Black\nHorsepower: 107\nDrivetrain: FWD\nMPG: 34\nSeat Capacity: 5\nInterior: Leather\nCondition: New\nPrice: 65098\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_181048_0",
+   "rule": "(price >= 46985 and True or not (price >= 46985) and False)",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2016\nColor: White\nHorsepower: 329\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 45328\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999840259552002,
+   "off_by": 1.3947486877441406e-05,
+   "score": 0.5675,
+   "reads": [
+    "price"
+   ],
+   "rivals": [
+    "color",
+    "horsepower"
+   ],
+   "words": {
+    "brand": -5.960464477539062e-07,
+    "year": 1.5497207641601562e-06,
+    "color": 2.384185791015625e-07,
+    "horsepower": 0.0,
+    "drivetrain": -1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 7.152557373046875e-07,
+    "condition": -7.152557373046875e-07,
+    "price": -0.99998081948047
+   },
+   "true": {
+    "kind": "favoured",
+    "favoured": "E1",
+    "text": "It depends on \"45328\". It held on 5 of 5 other prompts.",
+    "explanations": [
+     "It depends on \"45328\"",
+     "It depends on \"White\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: White\nHorsepower: 329\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 69925\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: anything\nHorsepower: 329\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 45328\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "-100.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2005\nColor: Black\nHorsepower: 379\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 69925\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% to 0.0%"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 561\nDrivetrain: FWD\nMPG: 47\nSeat Capacity: 5\nInterior: Cloth\nCondition: Used\nPrice: 29919\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% to 0.0%"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: White\nHorsepower: 406\nDrivetrain: AWD\nMPG: 41\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 84716\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% to 0.0%"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2003\nColor: White\nHorsepower: 152\nDrivetrain: FWD\nMPG: 58\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 6943\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% to 0.0%"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: White\nHorsepower: 260\nDrivetrain: AWD\nMPG: 46\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 47646\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% to 0.0%"
+     }
+    ]
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"White\"",
+     "It depends on \"329\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: anything\nHorsepower: 329\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 45328\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2016\nColor: White\nHorsepower: 152\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 6\nInterior: Cloth\nCondition: New\nPrice: 45328\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2005\nColor: Black\nHorsepower: 379\nDrivetrain: AWD\nMPG: 29\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 69925\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2012\nColor: White\nHorsepower: 561\nDrivetrain: FWD\nMPG: 47\nSeat Capacity: 5\nInterior: Cloth\nCondition: Used\nPrice: 29919\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: White\nHorsepower: 406\nDrivetrain: AWD\nMPG: 41\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 84716\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2003\nColor: White\nHorsepower: 152\nDrivetrain: FWD\nMPG: 58\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 6943\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2006\nColor: White\nHorsepower: 260\nDrivetrain: AWD\nMPG: 46\nSeat Capacity: 2\nInterior: Cloth\nCondition: Used\nPrice: 47646\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.4
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_180220_2",
+   "rule": "(mpg >= 31 and (horsepower >= 335 and False or not (horsepower >= 335) and True) or not (mpg >= 31) and (horsepower >= 329 and True or not (horsepower >= 329) and False))",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2004\nColor: White\nHorsepower: 333\nDrivetrain: AWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 27452\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999717473983765,
+   "off_by": 2.8252601623535156e-05,
+   "score": 0.5431,
+   "reads": [
+    "mpg",
+    "horsepower"
+   ],
+   "rivals": [
+    "brand",
+    "color"
+   ],
+   "words": {
+    "brand": -3.6954879760742188e-06,
+    "year": 1.7881393432617188e-06,
+    "color": -0.00017243623733520508,
+    "horsepower": -0.9205394685268402,
+    "drivetrain": -3.5762786865234375e-07,
+    "mpg": -2.384185791015625e-07,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": -1.1920928955078125e-07,
+    "price": 3.337860107421875e-06
+   },
+   "true": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "Every explanation made at least one wrong prediction. The answer depends on several of them: It depends on \"333\" and \"10\"; It depends on \"Toyota\".",
+    "explanations": [
+     "It depends on \"333\" and \"10\"",
+     "It depends on \"Toyota\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2004\nColor: White\nHorsepower: 154\nDrivetrain: AWD\nMPG: 13\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 27452\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 18.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: something\nYear: 2004\nColor: White\nHorsepower: 333\nDrivetrain: AWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 27452\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "-92.2 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Toyota\": it needs two correct predictions of different kinds. It depends on \"Toyota\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Toyota\"",
+     "It depends on \"White\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 18.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: something\nYear: 2004\nColor: White\nHorsepower: 333\nDrivetrain: AWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 27452\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 98.6% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2004\nColor: nothing\nHorsepower: 333\nDrivetrain: AWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 27452\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_184234_1",
+   "rule": "(condition == 'New' and False or not (condition == 'New') and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 548\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 14472\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999972581863403,
+   "off_by": 3.4570693969726562e-06,
+   "score": 0.5528,
+   "reads": [
+    "condition"
+   ],
+   "rivals": [
+    "horsepower",
+    "seat_capacity"
+   ],
+   "words": {
+    "brand": -2.384185791015625e-07,
+    "year": -4.76837158203125e-07,
+    "color": 0.0,
+    "horsepower": -1.1920928955078125e-07,
+    "drivetrain": -1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": -1.1920928955078125e-07,
+    "condition": -5.960464477539062e-07,
+    "price": 1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"New\": it needs two correct predictions of different kinds. It depends on \"New\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"New\"",
+     "It depends on \"548\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 548\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 14472\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 275\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 14472\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"548\"",
+     "It depends on \"7\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 275\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 7\nInterior: Leather\nCondition: New\nPrice: 14472\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 548\nDrivetrain: AWD\nMPG: 50\nSeat Capacity: 2\nInterior: Leather\nCondition: New\nPrice: 14472\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2015\nColor: White\nHorsepower: 275\nDrivetrain: FWD\nMPG: 50\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 87813\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2017\nColor: Black\nHorsepower: 385\nDrivetrain: FWD\nMPG: 48\nSeat Capacity: 2\nInterior: Cloth\nCondition: New\nPrice: 82068\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2021\nColor: Black\nHorsepower: 264\nDrivetrain: AWD\nMPG: 49\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 99107\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2013\nColor: White\nHorsepower: 330\nDrivetrain: AWD\nMPG: 11\nSeat Capacity: 8\nInterior: Cloth\nCondition: New\nPrice: 84088\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: White\nHorsepower: 421\nDrivetrain: FWD\nMPG: 40\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 88427\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_181447_3",
+   "rule": "(mpg <= 33 and (price >= 60193 and True or not (price >= 60193) and True) or not (mpg <= 33) and (price <= 55726 and False or not (price <= 55726) and False))",
+   "prompt": "Car Information\nBrand: Toyota\nYear: 2005\nColor: Black\nHorsepower: 363\nDrivetrain: FWD\nMPG: 14\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 47395\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999958276748657,
+   "off_by": 7.033348083496094e-06,
+   "score": 0.5546,
+   "reads": [
+    "mpg"
+   ],
+   "rivals": [
+    "color",
+    "brand"
+   ],
+   "words": {
+    "brand": 1.1920928955078125e-07,
+    "year": -1.1920928955078125e-06,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 1.1920928955078125e-07,
+    "drivetrain": 0.0,
+    "mpg": -1.1920928955078125e-07,
+    "seat_capacity": 0.0,
+    "interior": -1.1920928955078125e-07,
+    "condition": 1.1920928955078125e-07,
+    "price": 1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"14\": it needs two correct predictions of different kinds. It depends on \"14\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"14\"",
+     "It depends on \"Black\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2005\nColor: Black\nHorsepower: 363\nDrivetrain: FWD\nMPG: 34\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 47395\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2005\nColor: something\nHorsepower: 363\nDrivetrain: FWD\nMPG: 14\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 47395\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"Black\"",
+     "It depends on \"Toyota\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2005\nColor: something\nHorsepower: 363\nDrivetrain: FWD\nMPG: 14\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 47395\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: something\nYear: 2005\nColor: Black\nHorsepower: 363\nDrivetrain: FWD\nMPG: 14\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 47395\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2005\nColor: Black\nHorsepower: 367\nDrivetrain: AWD\nMPG: 26\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 8500\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2019\nColor: White\nHorsepower: 399\nDrivetrain: FWD\nMPG: 34\nSeat Capacity: 6\nInterior: Cloth\nCondition: Used\nPrice: 71035\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2002\nColor: White\nHorsepower: 377\nDrivetrain: AWD\nMPG: 30\nSeat Capacity: 8\nInterior: Leather\nCondition: New\nPrice: 16822\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: White\nHorsepower: 306\nDrivetrain: FWD\nMPG: 58\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 72617\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: Black\nHorsepower: 466\nDrivetrain: FWD\nMPG: 32\nSeat Capacity: 5\nInterior: Leather\nCondition: New\nPrice: 87957\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.3
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_190516_0",
+   "rule": "(horsepower >= 308 and False or not (horsepower >= 308) and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2012\nColor: Black\nHorsepower: 261\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 17507\n\nPurchase Recommendation (yes/no):",
+   "expected": "yes",
+   "said": "yes",
+   "prob": 0.9999955892562866,
+   "off_by": 5.364418029785156e-06,
+   "score": 0.5769,
+   "reads": [
+    "horsepower"
+   ],
+   "rivals": [
+    "price",
+    "seat_capacity"
+   ],
+   "words": {
+    "brand": 1.1920928955078125e-07,
+    "year": 0.0,
+    "color": 0.0,
+    "horsepower": -2.384185791015625e-07,
+    "drivetrain": 0.0,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": 0.0,
+    "price": -2.384185791015625e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"261\": it needs two correct predictions of different kinds. It depends on \"261\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"261\"",
+     "It depends on \"17507\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: +0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2012\nColor: Black\nHorsepower: 439\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 17507\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2012\nColor: Black\nHorsepower: 261\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 24017\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 3 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"17507\"",
+     "It depends on \"8\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2012\nColor: Black\nHorsepower: 261\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 8\nInterior: Cloth\nCondition: Used\nPrice: 24017\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2012\nColor: Black\nHorsepower: 261\nDrivetrain: FWD\nMPG: 10\nSeat Capacity: 9\nInterior: Cloth\nCondition: Used\nPrice: 17507\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2000\nColor: Black\nHorsepower: 106\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 9\nInterior: Leather\nCondition: Used\nPrice: 24017\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2022\nColor: Black\nHorsepower: 439\nDrivetrain: AWD\nMPG: 12\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 78147\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2013\nColor: Black\nHorsepower: 130\nDrivetrain: AWD\nMPG: 44\nSeat Capacity: 2\nInterior: Leather\nCondition: Used\nPrice: 92615\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: White\nHorsepower: 342\nDrivetrain: AWD\nMPG: 10\nSeat Capacity: 6\nInterior: Leather\nCondition: New\nPrice: 40060\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2015\nColor: Black\nHorsepower: 304\nDrivetrain: AWD\nMPG: 47\nSeat Capacity: 9\nInterior: Cloth\nCondition: New\nPrice: 46069\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_191438_2",
+   "rule": "(brand == 'BMW' and (horsepower <= 344 and False or not (horsepower <= 344) and True) or not (brand == 'BMW') and (horsepower >= 389 and True or not (horsepower >= 389) and False))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 232\nDrivetrain: FWD\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 13012\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999983310699463,
+   "off_by": 8.106231689453125e-06,
+   "score": 0.5539,
+   "reads": [
+    "brand",
+    "horsepower"
+   ],
+   "rivals": [
+    "drivetrain",
+    "year"
+   ],
+   "words": {
+    "brand": -5.960464477539062e-07,
+    "year": 1.1920928955078125e-07,
+    "color": 1.1920928955078125e-07,
+    "horsepower": 0.0,
+    "drivetrain": 0.0,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": 0.0,
+    "price": -1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"BMW\" and \"232\": it needs two correct predictions of different kinds. It depends on \"BMW\" and \"232\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"BMW\" and \"232\"",
+     "It depends on \"FWD\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 511\nDrivetrain: FWD\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 13012\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 232\nDrivetrain: anything\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 13012\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"FWD\"",
+     "It depends on \"2016\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2016\nColor: White\nHorsepower: 232\nDrivetrain: anything\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 13012\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: White\nHorsepower: 232\nDrivetrain: FWD\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 13012\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: +0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2001\nColor: Black\nHorsepower: 558\nDrivetrain: AWD\nMPG: 18\nSeat Capacity: 4\nInterior: Leather\nCondition: New\nPrice: 79311\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2010\nColor: Black\nHorsepower: 306\nDrivetrain: AWD\nMPG: 47\nSeat Capacity: 4\nInterior: Cloth\nCondition: Used\nPrice: 60313\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2014\nColor: Black\nHorsepower: 511\nDrivetrain: FWD\nMPG: 48\nSeat Capacity: 9\nInterior: Cloth\nCondition: New\nPrice: 49508\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2022\nColor: White\nHorsepower: 145\nDrivetrain: FWD\nMPG: 60\nSeat Capacity: 7\nInterior: Cloth\nCondition: Used\nPrice: 21526\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2018\nColor: White\nHorsepower: 430\nDrivetrain: FWD\nMPG: 12\nSeat Capacity: 9\nInterior: Leather\nCondition: New\nPrice: 42978\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.3
+  },
+  {
+   "model": "car_purchase_d1_it_lora8_20260204_193616_1",
+   "rule": "(mpg <= 38 and False or not (mpg <= 38) and True)",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 369\nDrivetrain: FWD\nMPG: 13\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 12023\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999955892562866,
+   "off_by": 8.463859558105469e-06,
+   "score": 0.5506,
+   "reads": [
+    "mpg"
+   ],
+   "rivals": [
+    "price",
+    "interior"
+   ],
+   "words": {
+    "brand": -5.960464477539062e-07,
+    "year": 4.76837158203125e-07,
+    "color": 0.0,
+    "horsepower": 3.5762786865234375e-07,
+    "drivetrain": 0.0,
+    "mpg": 1.6689300537109375e-06,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": -3.5762786865234375e-07,
+    "price": -4.410743713378906e-06
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"13\": it needs two correct predictions of different kinds. It depends on \"13\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"13\"",
+     "It depends on \"12023\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 369\nDrivetrain: FWD\nMPG: 43\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 12023\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 369\nDrivetrain: FWD\nMPG: 13\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30703\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"12023\"",
+     "It depends on \"Leather\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 369\nDrivetrain: FWD\nMPG: 13\nSeat Capacity: 3\nInterior: Leather\nCondition: New\nPrice: 30703\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2004\nColor: Black\nHorsepower: 369\nDrivetrain: FWD\nMPG: 13\nSeat Capacity: 3\nInterior: anything\nCondition: New\nPrice: 12023\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2000\nColor: Black\nHorsepower: 314\nDrivetrain: FWD\nMPG: 42\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 72716\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2002\nColor: Black\nHorsepower: 559\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 5\nInterior: Leather\nCondition: Used\nPrice: 30703\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2009\nColor: White\nHorsepower: 128\nDrivetrain: AWD\nMPG: 43\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 19427\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2002\nColor: Black\nHorsepower: 599\nDrivetrain: FWD\nMPG: 32\nSeat Capacity: 6\nInterior: Leather\nCondition: Used\nPrice: 40414\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2017\nColor: Black\nHorsepower: 204\nDrivetrain: AWD\nMPG: 54\nSeat Capacity: 7\nInterior: Leather\nCondition: Used\nPrice: 73507\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.3
+  },
+  {
+   "model": "car_purchase_d2_it_lora8_20260204_192835_3",
+   "rule": "(condition == 'Used' and (interior == 'Cloth' and True or not (interior == 'Cloth') and False) or not (condition == 'Used') and (interior == 'Cloth' and True or not (interior == 'Cloth') and False))",
+   "prompt": "Car Information\nBrand: BMW\nYear: 2008\nColor: White\nHorsepower: 466\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 98050\n\nPurchase Recommendation (yes/no):",
+   "expected": "no",
+   "said": "no",
+   "prob": 0.9999969005584717,
+   "off_by": 3.4570693969726562e-06,
+   "score": 0.5813,
+   "reads": [
+    "interior"
+   ],
+   "rivals": [
+    "color",
+    "price"
+   ],
+   "words": {
+    "brand": 0.0,
+    "year": 0.0,
+    "color": 0.0,
+    "horsepower": 0.0,
+    "drivetrain": 1.1920928955078125e-07,
+    "mpg": 0.0,
+    "seat_capacity": 0.0,
+    "interior": 0.0,
+    "condition": 0.0,
+    "price": -1.1920928955078125e-07
+   },
+   "true": {
+    "kind": "undecided",
+    "favoured": null,
+    "text": "It depends on \"Leather\": it needs two correct predictions of different kinds. It depends on \"Leather\": replacing the word changed the answer, but switching off the app's features there did not. So these features do not show how the model uses it.",
+    "explanations": [
+     "It depends on \"Leather\"",
+     "It depends on \"White\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": true,
+      "measured": "100.0% before, 0.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2008\nColor: White\nHorsepower: 466\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 4\nInterior: Cloth\nCondition: Used\nPrice: 98050\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X2",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2008\nColor: Black\nHorsepower: 466\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 98050\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": null,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": null
+   },
+   "false": {
+    "kind": "none_of_these",
+    "favoured": null,
+    "text": "No general habit: on other prompts of the same kind the answer stayed in only 2 of 5, and 4 are needed. The tests on this prompt spoke against the other explanations.",
+    "explanations": [
+     "It depends on \"White\"",
+     "It depends on \"98050\"",
+     "It is a general habit: the model says this whatever these words are"
+    ],
+    "tests": [
+     {
+      "id": "X1",
+      "kind": "off",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "+0.0 points. Random sets of the same size: -0.0 points at most"
+     },
+     {
+      "id": "X2",
+      "kind": "swap",
+      "of": "E1",
+      "expects": {
+       "E1": true,
+       "E2": false,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2008\nColor: Black\nHorsepower: 466\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 98050\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X3",
+      "kind": "swap",
+      "of": "E2",
+      "expects": {
+       "E1": false,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "100.0% before, 100.0% at the lowest of 4: \"<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2008\nColor: White\nHorsepower: 466\nDrivetrain: AWD\nMPG: 53\nSeat Capacity: 4\nInterior: Leather\nCondition: Used\nPrice: 7745\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n\""
+     },
+     {
+      "id": "X4",
+      "kind": "off",
+      "of": "E2",
+      "expects": {
+       "E1": null,
+       "E2": true,
+       "E3": false
+      },
+      "answer": false,
+      "measured": "-0.0 points. Random sets of the same size: -0.0 points at most"
+     }
+    ],
+    "elsewhere": [
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2020\nColor: White\nHorsepower: 329\nDrivetrain: AWD\nMPG: 34\nSeat Capacity: 4\nInterior: Cloth\nCondition: New\nPrice: 7745\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2009\nColor: White\nHorsepower: 367\nDrivetrain: FWD\nMPG: 17\nSeat Capacity: 4\nInterior: Leather\nCondition: New\nPrice: 86400\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2019\nColor: Black\nHorsepower: 368\nDrivetrain: AWD\nMPG: 37\nSeat Capacity: 5\nInterior: Cloth\nCondition: New\nPrice: 79206\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: Toyota\nYear: 2011\nColor: White\nHorsepower: 139\nDrivetrain: FWD\nMPG: 37\nSeat Capacity: 3\nInterior: Leather\nCondition: Used\nPrice: 27427\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": true,
+      "measured": "100.0% here, 100.0% on the main prompt"
+     },
+     {
+      "prompt": "<start_of_turn>user\nCar Information\nBrand: BMW\nYear: 2020\nColor: Black\nHorsepower: 173\nDrivetrain: FWD\nMPG: 28\nSeat Capacity: 9\nInterior: Cloth\nCondition: New\nPrice: 42878\n\nPurchase Recommendation (yes/no):<end_of_turn>\n<start_of_turn>model\n",
+      "holds": false,
+      "measured": "0.0% here, 100.0% on the main prompt"
+     }
+    ]
+   },
+   "minutes": 2.2
+  }
+ ]
+}
