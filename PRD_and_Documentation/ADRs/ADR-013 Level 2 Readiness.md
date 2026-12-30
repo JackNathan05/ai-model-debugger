@@ -322,7 +322,7 @@ Jack agreed. The sentences were taken out, then 12 new questions ran on a rented
 
 ### Accepted (Jack, 2026-12-29)
 
-Jack accepted the result. Version 0.2.0 is prepared: README, app wording, user guide, known limitations and release notes (`docs/releases/v0.2.0.md`). It is published after a separate OK.
+Jack accepted the result. Version 0.2.0 is published, with README, app wording, user guide, known limitations and release notes (`docs/releases/v0.2.0.md`).
 
 | Gate question | Answer |
 |---|---|
