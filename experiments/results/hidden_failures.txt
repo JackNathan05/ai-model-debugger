@@ -1,0 +1,59 @@
+car T12 (first check): not_supported -> not_supported   {'no': 2, 'yes': 3}, 0 not in the graph, 4 of 5 needed
+gold T5 (first check): not_supported -> not_supported   {'yes': 2, 'no': 3}, 0 not in the graph, 4 of 5 needed
+madrid T5 (first check): not_supported -> not_supported   {'no': 3, 'yes': 2}, 0 not in the graph, 4 of 5 needed
+madrid T6 (first check): not_supported -> not_supported   {'no': 3, 'yes': 2}, 0 not in the graph, 4 of 5 needed
+madrid T11 (first check): not_supported -> not_supported   {'no': 1}, 4 not in the graph, 4 of 5 needed
+money T9 (first check): supported -> supported   {'yes': 4, 'no': 1}, 0 not in the graph, 4 of 5 needed
+munich T9 (first check): supported -> supported   {'yes': 4, 'no': 1}, 0 not in the graph, 4 of 5 needed
+series T5 (first check): not_supported -> not_supported   {'no': 4}, 1 not in the graph, 4 of 5 needed
+car T11 (Amendment 4 repeats): not_supported -> not_supported   {'no': 2, 'yes': 3}, 0 not in the graph, 4 of 5 needed
+gold T3 (Amendment 4 repeats): not_supported -> not_supported   {'no': 4, 'yes': 1}, 0 not in the graph, 4 of 5 needed
+madrid T4 (Amendment 4 repeats): not_supported -> not_supported   {'no': 3, 'yes': 1, 'open: too few comparisons': 1}, 0 not in the graph, 4 of 5 needed
+money T8 (Amendment 4 repeats): partial -> not_supported   {'no': 2, 'open: too few comparisons': 1, 'yes': 2}, 0 not in the graph, 4 of 5 needed
+days T5 (new questions): not_supported -> not_supported   {'open: too few comparisons': 1, 'yes': 1}, 3 not in the graph, 4 of 5 needed
+days T10 (new questions): not_supported -> not_supported   {'no': 1, 'yes': 1}, 3 not in the graph, 4 of 5 needed
+euro T5 (new questions): inconclusive -> not_supported   {'no': 5}, 0 not in the graph, 4 of 5 needed
+euro T10 (new questions): partial -> not_supported   {'open: too few comparisons': 3, 'no': 2}, 0 not in the graph, 4 of 5 needed
+plus T5 (new questions): not_supported -> not_supported   {'no': 3}, 2 not in the graph, 4 of 5 needed
+plus T12 (new questions): inconclusive -> not_supported   {'no': 3, 'yes': 1}, 1 not in the graph, 4 of 5 needed
+
+18 checks on several prompts. Today -> proposed: 
+   2 x inconclusive -> not_supported 
+   12 x not_supported -> not_supported 
+   2 x partial -> not_supported 
+   2 x supported -> supported
+If a disagreement of the attention modes stays open: 
+   2 x inconclusive -> not_supported 
+   12 x not_supported -> not_supported 
+   2 x partial -> not_supported 
+   2 x supported -> supported
+Each prompt: 
+   3 x no: a comparison did as much 
+   1 x no: a comparison did as much + only one attention mode 
+   10 x no: fell too little 
+   21 x no: fell too little + a comparison did as much 
+   4 x no: fell too little + a comparison did as much + only one attention mode 
+   1 x no: half strength 
+   3 x no: only one attention mode 
+   6 x open: too few comparisons 
+   27 x yes
+
+Too few comparisons, but one already did as much (5): 
+   madrid T4 (Amendment 4 repeats) 'The language spoken in the country whose capital is Paris is' 
+   madrid T4 (Amendment 4 repeats) 'The language spoken in the country whose capital is Berlin is' 
+   madrid T4 (Amendment 4 repeats) 'The language spoken in the country whose capital is Lisbon is' 
+   plus T5 (new questions) '21 + 14 = 3' 
+   plus T7 (new questions) contributes
+
+The modes disagree and another part failed too (0):
+
+"Less likely" is said 49 times. At least half of the comparisons moved it by the predicted size, up or down, in 7: 
+   carry T5 (Amendment 4 repeats) contributes: 3 of 5 
+   gold T2 (Amendment 4 repeats) needed: 4 of 6 
+   munich T3 (Amendment 4 repeats) contributes: 3 of 5 
+   euro T4 (new questions) together: 3 of 6 
+   mary T5 (new questions) contributes: 5 of 6 
+   met T5 (new questions) contributes: 5 of 10 
+   plus T6 (new questions) contributes: 4 of 5
+
+Other tests looked at: 394 {'circuit': 53, 'needed': 134, 'together': 57, 'contributes': 74, 'direct': 73, 'swap': 2, 'two_prompts': 1}

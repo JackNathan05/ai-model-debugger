@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its comparisons passed the check on the real model 2026-12-29. Its texts failed on new questions (ADR-013)
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its comparisons passed the check on the real model 2026-12-29. Its texts failed on new questions (ADR-013). **Amendment 5 proposed 2026-12-29, waiting for Jack**
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -621,6 +621,103 @@ Everything is in `experiments/results/level2_new_reading.md`.
 - **The price:** 18 of 110 tests have fewer than 5 comparisons and cannot be "supported", however large the effect (kremlin T9: -69.4 points, no comparison).
 - The first run looked at only 54 of the 110 tests, because a repeat skips tests that are no longer suggested. The other 56 were added after seeing that. Both limits hold either way.
 - **The texts failed on new questions:** when one safeguard is missing, a prediction that has already failed is still called "could not be judged". See ADR-013.
+
+## Amendment 5 (proposed 2026-12-29): what has already failed is not "open"
+
+**Not accepted and not built.** The new questions failed on "Too strong" (`experiments/results/level2_new_reading.md`). Figures: `experiments/hidden_failures.py`, from saved results, without a
+model run (`experiments/results/hidden_failures.txt`).
+
+### In short
+
+- **One rule:** something is only "open" if nothing that was measured has already ruled it out.
+- It affects checks on several prompts, and tests with too few comparisons.
+- Verdicts can only get weaker. On the saved results 4 of 18 checks on several prompts change, all to "not supported". No answer of an investigation depends on them.
+- Some sentences are replaced by numbers.
+
+### A. Checks on several prompts
+
+**Problem.** Such a check predicts that a feature is needed on at least 4 of 5 prompts. Today a prompt that ends as "inconclusive" or "partially supported" counts as if it could still say yes. Mostly it cannot:
+on euro T5 another feature did more on all 5 prompts, and the report says "too many prompts could not be judged".
+
+**Proposed.** Every prompt gets one of three answers:
+
+| Answer | When |
+|---|---|
+| Yes | Supported on this prompt, as today |
+| **No** | Something measured rules it out: it fell too little, a comparison did as much, less than a quarter was left at half strength, a value was out of range, or it fell enough in only one attention mode |
+| Open | None of these, but something is missing: too few comparisons, the answer starts too low to fall that far, or the run did not work |
+
+| Verdict of the check | When |
+|---|---|
+| Supported | At least 4 of 5 say yes |
+| Not supported | Even if every open prompt said yes, it would not be enough |
+| Inconclusive | Otherwise |
+
+"Partially supported" no longer exists for these checks. The report gives the reason for each prompt, all of them if there are several.
+
+**Measured on the 18 saved checks:**
+
+| Today | Proposed | Number |
+|---|---|---|
+| Supported | Supported | 2 |
+| Not supported | Not supported | 12 |
+| Inconclusive | Not supported | 2 (euro T5, plus T12) |
+| Partially supported | Not supported | 2 (euro T10, money T8) |
+
+Of 76 prompts that ran, 27 say yes, 43 no and 6 are open.
+
+**What about a prompt where only the attention modes disagree?** In a test on one prompt that stays "inconclusive". Here it is a no, because it cannot become a yes. It decides little: leaving it open gives the same 18 verdicts.
+
+### B. Too few comparisons, but one already won
+
+**Problem.** Plus T7 says "too few comparisons, could not be checked", although one of its 4 comparisons did more than the tested feature. More comparisons cannot repair that.
+
+**Proposed.** The part "more than with any of the comparisons" is then a **no**, and the check "Compared with other features" **failed**. The text gives both facts: how many there were, and that one did more.
+The verdict stays "partially supported" for a test on one prompt, as for every other failed comparison. The run at half strength is then skipped, which saves a little time. Seen in 5 places on the saved results.
+
+### C. What the report says
+
+| Today | Proposed |
+|---|---|
+| "That makes the other explanation less likely, but does not exclude it." (49 times) | "This does not exclude the other explanation." |
+| "3 of the 6 also moved it the same way by the predicted size" | "3 of the 6 moved it the same way by the predicted size, and 2 the other way." In 7 of the 49 places at least half did one or the other |
+| "It stands." when the stronger comparison went the other way | "Not settled: 1 of 10 did more, but the other way. 0 of 10 lowered it by the predicted size." |
+| The main conclusion calls each prompt that did not say yes "(not supported)" | "yes", "no" or "open", the same word as in the test |
+| Only the strongest comparison is named | All that did as much or more, with their numbers |
+| "Some comparisons also moved **it**" in a test of a link | "moved B" |
+| Two prompts: "Only this prompt was tested", "the other prompt can do without these features" | What was measured on both, and how many places were switched off on each |
+| Switched off at another word than on the first prompt: said in some reports | Said in all of them |
+| A clear fall that failed only on "directly" is missing from the main conclusion | It is named there, with the verdict |
+
+### D. What I do not propose
+
+- **To count only comparisons that move the answer the same way.** Five of the 14 earlier findings were lost to a comparison that *raised* the answer. Counting only falls would bring them back, but loosening a rule right after it cost findings
+  is the wrong order. If we want it, it needs its own check with limits fixed first.
+- **To ask for fewer than 5 comparisons.** 18 of 110 tests cannot be "supported" because of it. That stays a known limit.
+
+### E. How it would be introduced
+
+- Only new tests use the new rule (`template_version` 7). Finished ones keep their verdict.
+- **An automatic check first.** A test goes through every saved report and fails if something is called open, missing or "could not be checked" while a measured part has already failed. The readers found this kind of error, but a
+  program can find all of them.
+- **Then reading, for free.** The saved investigations, with the 12 new ones, are made again under the new rule as a trial and read by new Claude readers, until two of them find no sentence that says too much.
+- **Then 12 new questions** with the limits of ADR-013. On your PC they need about 4 GB of free memory (0.9 GB was free on 2026-12-29). Otherwise it is one more rental of about an hour. I ask before that.
+
+**If it fails a fifth time.** Until now each failure led to better sentences and a new try. I propose a fixed end: where the readers then still find a sentence that says too much, that kind of sentence is taken out and only the
+table of numbers stays. Then the limit is judged once more.
+
+### Weak points
+
+- This is the fifth amendment. The rules get longer, and every new sentence can be wrong in a new way. That is why C mostly removes words.
+- "Not supported" for several prompts will be more common. It means "this check did not show that it holds", not "it does not hold". The report keeps saying so.
+- The figures come from 18 checks on one small model.
+- Both the texts and the readers are Claude. No person has judged the reports yet.
+
+### Decisions for Jack
+
+1. **The rule (A and B):** nothing is "open" once a measured part has failed? I recommend yes.
+2. **The texts (C):** numbers instead of "less likely" and "it stands"? I recommend yes.
+3. **A fixed end:** after a fifth failure, take out the kind of sentence that fails and keep only the numbers? I recommend yes.
 
 ## Revisit If
 
