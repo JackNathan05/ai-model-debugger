@@ -459,3 +459,4 @@ fieldset.record { margin: 0; min-width: 0; }
 .rival-choice { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rival-swap { display: inline-block; margin-right: 10px; }
 .rival-wrong { color: var(--danger, #b42318); font-weight: 600; }
+.compare-word { display: inline-block; margin-right: 12px; }

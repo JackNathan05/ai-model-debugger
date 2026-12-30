@@ -19,8 +19,7 @@ from aimd.contracts import (
     OffloadMode,
     WorkerCapabilities,
 )
-from aimd.families import family
-from aimd.registry import DType, Registry
+from aimd.registry import DType, ModelSpec, Registry
 
 GB = 1024**3
 
@@ -54,6 +53,14 @@ def _gb(n_bytes: float) -> float:
     return round(n_bytes / GB, 3)
 
 
+def workspace(model: ModelSpec, load: LoadConfig, job_type: JobType) -> float:
+    """Working memory of a job. Computing the next word makes a second copy of the output matrix (words x width) for a moment, in every
+    model. Measured 2026-12-30 on an L4: Llama 3.2 1B +0.98 GB, Qwen3 0.6B +0.57 GB above what stays loaded. On top come 0.25 GB for plain text
+    and 0.5 GB with features. The allowances above were measured on Qwen3 0.6B and already hold its copy."""
+    own = WORKSPACE_GB[job_type]
+    return round(max(own, min(own, 0.5) + _gb(model.vocab_size * model.d_model * load.dtype.nbytes)), 3)
+
+
 def estimate(registry: Registry, load: LoadConfig, job_type: JobType) -> MemoryBreakdown:
     model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
     if job_type in (JobType.circuit, JobType.suggest):
@@ -66,13 +73,11 @@ def estimate(registry: Registry, load: LoadConfig, job_type: JobType) -> MemoryB
     if not load.lazy_decoder:
         resident_tc_params += tc.params_per_matrix
 
-    # Without the lean loader, the largest table (words x width) is in memory twice for a moment while loading. A job never runs at that moment.
-    loading = 0.0 if family(model.architecture).lean else _gb(model.vocab_size * model.d_model * b)
     return MemoryBreakdown(
         cuda_context_gb=CUDA_CONTEXT_GB,
         model_weights_gb=_gb(model.n_params * b),
         transcoder_resident_gb=_gb(resident_tc_params * b),
-        workspace_gb=max(WORKSPACE_GB[job_type], loading),
+        workspace_gb=workspace(model, load, job_type),
     )
 
 
@@ -82,12 +87,13 @@ def check(
     worker: WorkerCapabilities,
     job_type: JobType = JobType.attribute,
 ) -> FitCheckResponse:
+    model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
     breakdown = estimate(registry, load, job_type)
     warnings: list[str] = []
     if worker.loaded_config == load:
         # Already on the GPU: the job reuses it and only needs working memory.
         available = round((worker.free_memory_gb + worker.reusable_memory_gb) * (1 - SAFETY_MARGIN), 3)
-        needed = WORKSPACE_GB[job_type]
+        needed = breakdown.workspace_gb
         warnings.append("This setup is already loaded on the worker, so only working memory is needed.")
     else:
         # A different loaded setup is freed before this one loads, so the memory it holds is available.
@@ -95,7 +101,6 @@ def check(
         needed = breakdown.total_gb
     suggestions: list[str] = []
 
-    model, tc = registry.resolve(load.model_id, load.transcoder_set_id)
     if model.gated:
         warnings.append(f"{model.display_name} is gated: the worker needs a Hugging Face token with access.")
     if load.dtype is DType.bfloat16 and not worker.native_bf16:

@@ -154,8 +154,8 @@ def open_version(source: str, spec):
         kw = {"revision": rev}
     kw["trust_remote_code"] = False
     cfg = AutoConfig.from_pretrained(where, **kw)
-    if (cfg.architectures or [None])[0] != spec.architecture:
-        raise ValueError(f"This is a {(cfg.architectures or ['?'])[0]}, the reference is a {spec.architecture}. Only versions of the same model can be compared.")
+    if (found := cfg.model_type.removesuffix("_text")) != spec.architecture:
+        raise ValueError(f"This is a {found} model, the reference is a {spec.architecture} model. Only versions of the same model can be compared.")
     shape = (cfg.num_hidden_layers, cfg.hidden_size, cfg.vocab_size)
     if shape != (spec.n_layers, spec.d_model, spec.vocab_size):
         raise ValueError(f"The new version has another size (layers, width, vocabulary) {shape} than the reference {(spec.n_layers, spec.d_model, spec.vocab_size)}.")
@@ -178,43 +178,40 @@ def snapshot(model, prompts: list[dict]) -> dict:
     import torch
 
     zero, n = model.zero_positions, model.cfg.n_layers
-    norms = [t.W_dec.norm(dim=-1).float().to(model.cfg.device) for t in model.transcoders]
-    layers = [{"layer": i, "missed": 0.0, "total": 0.0, "active": 0.0} for i in range(n)]
-    rows, words = [], 0
-    for p in prompts:
-        got: dict[int, torch.Tensor] = {}
-        found: list[tuple[int, torch.Tensor, torch.Tensor]] = []
-
-        def read(x, hook, got=got):
-            got[hook.layer()] = x
-
-        def write(y, hook, got=got, found=found):
-            i = hook.layer()
-            tc, x = model.transcoders[i], got.pop(i)
-            acts = tc.encode(x)
-            acts[:, zero] = 0
-            a, b = y[0, zero.stop:].float(), tc.decode(acts, x)[0, zero.stop:].float()
-            layers[i]["missed"] += float((a - b).square().sum())
-            layers[i]["total"] += float(a.square().sum())
-            layers[i]["active"] += float((acts > 0).sum())
-            best = acts[0].max(0).values.float()
-            on = best.nonzero().squeeze(1)
-            found.append((i, on, best[on]))
-
-        hooks = [(f"blocks.{i}.{name}", fn) for i in range(n) for name, fn in ((model.feature_input_hook, read), (model.feature_output_hook, write))]
-        toks = model.ensure_tokenized(p["prompt"])
-        with torch.inference_mode():
-            probs = torch.softmax(model.run_with_hooks(toks[None], fwd_hooks=hooks)[0, -1].float(), -1)
-        words += len(toks) - zero.stop
-        top = probs.topk(TOP)
-        every, ranked = {}, []
-        for i, on, strength in found:
-            every |= {(i, f): s for f, s in zip(on.tolist(), strength.tolist())}
-            ranked += zip((strength * norms[i][on]).tolist(), [(i, f) for f in on.tolist()])
-        rows.append({"prompt": p["prompt"], "expected": p.get("expected"), "top": [{"token_id": t, "token": model.tokenizer.decode([t]), "prob": q} for t, q in zip(top.indices.tolist(), top.values.tolist())],
-                     "strongest": [k for _, k in sorted(ranked, reverse=True)[:KEEP]], "all": every})
-    for x in layers:
-        x["miss"], x["active"] = x["missed"] / max(x["total"], 1e-12), x["active"] / max(words, 1)
+    ins: list[list] = [[] for _ in range(n)]  # per layer, one entry per prompt
+    outs: list[list] = [[] for _ in range(n)]
+    hooks = [(f"blocks.{i}.{name}", lambda v, hook, to=to[i]: to.append(v[0].clone())) for i in range(n) for name, to in ((model.feature_input_hook, ins), (model.feature_output_hook, outs))]
+    rows = []
+    with torch.inference_mode():
+        for p in prompts:
+            probs = torch.softmax(model.run_with_hooks(model.ensure_tokenized(p["prompt"])[None], fwd_hooks=hooks)[0, -1].float(), -1)
+            top = probs.topk(TOP)
+            rows.append({"prompt": p["prompt"], "expected": p.get("expected"), "all": {}, "ranked": [],
+                         "top": [{"token_id": t, "token": model.tokenizer.decode([t]), "prob": q} for t, q in zip(top.indices.tolist(), top.values.tolist())]})
+        words = sum(len(x) - zero.stop for x in ins[0])
+        layers = []
+        for i, tc in enumerate(model.transcoders):
+            enc, dec = tc.W_enc, tc.W_dec  # read from disk once per layer and list
+            norms = dec.norm(dim=-1).float()
+            missed = total = active = 0.0
+            for r, x, y in zip(rows, ins[i], outs[i]):
+                acts = tc.activation_function(torch.nn.functional.linear(x.to(enc.dtype), enc, tc.b_enc))
+                acts[zero] = 0
+                new = acts @ dec + tc.b_dec
+                if tc.W_skip is not None:
+                    new = new + tc.compute_skip(x)
+                a, b = y[zero.stop:].float(), new[zero.stop:].float()
+                missed += float((a - b).square().sum())
+                total += float(a.square().sum())
+                active += float((acts > 0).sum())
+                best = acts.max(0).values.float()
+                on = best.nonzero().squeeze(1)
+                keys, strength = [(i, f) for f in on.tolist()], best[on]
+                r["all"] |= dict(zip(keys, strength.tolist()))
+                r["ranked"] += zip((strength * norms[on]).tolist(), keys)
+            layers.append({"layer": i, "missed": missed, "total": total, "miss": missed / max(total, 1e-12), "active": active / max(words, 1)})
+    for r in rows:
+        r["strongest"] = [k for _, k in sorted(r.pop("ranked"), reverse=True)[:KEEP]]
     return {"prompts": rows, "layers": layers}
 
 
@@ -296,9 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         watch = read_list(args.list)
         hf, (where, kw) = open_version(args.new, spec)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            rt = TorchRuntime(reg, data_dir=tmp)
-            rt.keep_readers = True
-            w = Watcher(rt, LoadConfig(model_id=spec.id, transcoder_set_id=tc.id, lazy_encoder=True, lazy_decoder=True), spec, watch)
+            w = Watcher(TorchRuntime(reg, data_dir=tmp), LoadConfig(model_id=spec.id, transcoder_set_id=tc.id, lazy_encoder=True, lazy_decoder=True), spec, watch)
             same_words(w.model.tokenizer, where, kw, [p["prompt"] for p in watch["prompts"]])
             found, new, same = w.look(hf)
     except (ValueError, OSError) as e:

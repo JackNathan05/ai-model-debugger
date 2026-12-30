@@ -2,14 +2,15 @@
 
     python -m aimd.dictionary.train --like gemma-3-270m-scope2-16k-small --layers 9 --seeds 0,1 --minutes 15 --out data/feature_sets/try1
 
-The method is that of sparsify (https://github.com/EleutherAI/sparsify, MIT): a transcoder that may use only its k strongest features at each
-word, plus a second loss that wakes up features that stopped firing. It reads and writes at the same places as the set named in --like, so
+The method is that of sparsify (https://github.com/EleutherAI/sparsify, MIT): a transcoder that may use only few features, plus a second loss that wakes up
+features that stopped firing. One thing is different: k is an average over all words of a step (BatchTopK, https://arxiv.org/abs/2412.06410), not a number per word. It reads and writes at the same places as the set named in --like, so
 the two can be compared. One pass of the model gives the examples for every layer and every random start.
 
   - Texts: the test part of monology/pile-uncopyrighted. The quality numbers use other texts (NeelNanda/pile-10k, from the training part).
   - Can be stopped (Ctrl+C, or a file named STOP in the folder) and continued with the same command.
-  - Afterwards "the k strongest" becomes a lowest value per layer, chosen so that the average number of active features stays k. circuit-tracer
-    and the app can then switch single features without the others changing.
+  - Afterwards this becomes a lowest value per layer, chosen so that the average number of active features stays k. circuit-tracer and the app can then
+    switch single features without the others changing. (Training with exactly k per word did not survive this step: on some words far too many features passed
+    the lowest value, and the error rose from 0.18 to 0.47.)
   - Every start (seed) is a complete set in its own folder; nothing is overwritten and nothing is uploaded.
 """
 
@@ -100,6 +101,32 @@ def convert(coder, scale: tuple[float, float], lowest: float) -> dict[str, torch
             "activation_function.threshold": torch.full_like(coder.encoder.bias.data, lowest)}
 
 
+def step_loss(coder, x: torch.Tensor, y: torch.Tensor, k: int, asleep: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """(share of y that is missed, loss that wakes features up, features that were used). On average k features per word may be used."""
+    with torch.autocast(x.device.type, dtype=torch.bfloat16, enabled=x.is_cuda and torch.cuda.is_bf16_supported()):
+        w, b = coder.encoder.weight, coder.encoder.bias
+        with torch.no_grad():
+            pre = torch.relu(x @ w.T + b).float()
+            top, at = pre.topk(min(8 * k, pre.shape[1]), dim=1, sorted=False)
+            n = len(x) * k
+            on = (top >= top.flatten().kthvalue(top.numel() - n + 1).values) & (top > 0)
+            row, col = on.nonzero()[:, 0], at[on]
+        acts = (x[row] * w[col]).sum(1) + b[col]
+        new = torch.zeros_like(y).index_add(0, row, (acts[:, None] * coder.W_dec[col]).to(y.dtype)) + coder.b_dec
+        e = y - new
+        total = (y - y.mean(0)).square().sum()
+        aux = e.new_tensor(0.0)
+        if (dead := int(asleep.sum())) > 0:
+            # As in sparsify: the strongest sleeping features try to rebuild what the others missed.
+            k_aux = y.shape[1] // 2
+            most = min(k_aux, dead)
+            where = asleep.nonzero().squeeze(1)
+            best, i = torch.relu(x @ w[where].T + b[where]).topk(most, dim=1, sorted=False)
+            back = torch.zeros(len(x), dead, device=x.device, dtype=best.dtype).scatter(1, i, best) @ coder.W_dec[where].to(best.dtype)
+            aux = min(dead / k_aux, 1.0) * (back - e.detach()).square().sum() / total
+        return e.square().sum() / total, aux, col
+
+
 @torch.no_grad()
 def lowest_value(coder, xs: list[torch.Tensor], k: int) -> float:
     """The value that on average k features per word exceed."""
@@ -147,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         measured = json.loads(args.quality.read_text(encoding="utf-8"))[like.id]["layers"]
         ks = {r["layer"]: max(1, round(r["active"])) for r in measured if r["layer"] in layers}
     settings = {"like": like.id, "layers": layers, "seeds": seeds, "k": [ks[i] for i in layers], "width": like.width, "words": args.words, "minutes": args.minutes,
-                "batch": BATCH, "context_length": CTX_LEN, "aux": AUX, "asleep": ASLEEP, "warm_up": WARM_UP}
+                "batch": BATCH, "context_length": CTX_LEN, "aux": AUX, "asleep": ASLEEP, "warm_up": WARM_UP, "k_is": "average"}
     args.out.mkdir(parents=True, exist_ok=True)
     plan = args.out / "settings.json"
     if plan.is_file() and json.loads(plan.read_text(encoding="utf-8")) != settings:
@@ -209,11 +236,11 @@ def main(argv: list[str] | None = None) -> int:
             for i, s in keys:
                 x, y = (v / f for v, f in zip(got[i], scale[i]))
                 asleep = quiet[i, s] > ASLEEP
-                out = coders[i, s](x, y, dead_mask=asleep)
-                (out.fvu + AUX * out.auxk_loss).backward()
+                missed, aux, used = step_loss(coders[i, s], x, y, ks[i], asleep)
+                (missed + AUX * aux).backward()
                 quiet[i, s] += len(x)
-                quiet[i, s][out.latent_indices.unique()] = 0
-                miss[i, s] = out.fvu.detach()
+                quiet[i, s][used.unique()] = 0
+                miss[i, s] = missed.detach()
             opt.step()
             opt.zero_grad()
             step += 1

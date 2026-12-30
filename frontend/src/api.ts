@@ -52,6 +52,8 @@ import {
   type StorageKind,
   type FeatureQuality,
   type StorageOverview,
+  type ModelComparison,
+  type ModelComparisonRow,
   type WatchDetail,
   type WatchMark,
   type WatchRow,
@@ -460,6 +462,9 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     openSetupFile: (setup: unknown, projectId: string | null) =>
       request<{ id: string }>("POST", `/setup-file${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ""}`, setup),
     featureQuality: () => request<Record<string, FeatureQuality>>("GET", "/feature-quality"),
+    listModelComparisons: async () => (await request<{ comparisons: ModelComparisonRow[] }>("GET", "/comparisons")).comparisons,
+    getModelComparison: (id: string) => request<ModelComparison>("GET", `/comparisons/${encodeURIComponent(id)}`),
+    deleteModelComparison: (id: string) => request<void>("DELETE", `/comparisons/${encodeURIComponent(id)}`),
     listWatch: async () => (await request<{ comparisons: WatchRow[] }>("GET", "/watch")).comparisons,
     getWatch: (id: string) => request<WatchDetail>("GET", `/watch/${encodeURIComponent(id)}`),
     markWatch: (id: string, body: { layer: number; feature: number; mark: WatchMark["mark"]; reason: string }) => request<WatchDetail>("POST", `/watch/${encodeURIComponent(id)}/marks`, body),

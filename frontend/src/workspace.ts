@@ -81,3 +81,8 @@ export function fileKind(start: Uint8Array): "project" | "setup" | null {
   const text = new TextDecoder().decode(start).replace(/^\uFEFF/, "").trimStart();
   return text.startsWith("{") ? "setup" : null;
 }
+
+/** Splits a note into text and web addresses. Only http and https become links. */
+export function withLinks(text: string): { text: string; href: string | null }[] {
+  return text.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:!?)\]])/).filter(Boolean).map((t) => ({ text: t, href: /^https?:\/\//.test(t) ? t : null }));
+}

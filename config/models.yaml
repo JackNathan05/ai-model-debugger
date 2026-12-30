@@ -28,7 +28,7 @@ models:
     backend: transformerlens
     role: development
     gated: true                  # requires accepting Meta's license on Hugging Face
-    n_params: 1235814400
+    n_params: 1498482688         # 1235814400 stored, plus the copy of the output matrix
     n_layers: 16
     d_model: 2048
     d_mlp: 8192

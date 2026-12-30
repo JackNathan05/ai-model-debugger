@@ -1,0 +1,130 @@
+{
+ "name": "Facts and habits in three small models",
+ "sets": [
+  "qwen3-0.6b-plt-lowl0",
+  "gemma-3-1b-scope2-16k-big",
+  "llama-3.2-1b-plt"
+ ],
+ "kinds": {
+  "capital": [
+   [
+    "The capital of France is",
+    "Paris"
+   ],
+   [
+    "The capital of Japan is",
+    "Tokyo"
+   ],
+   [
+    "The capital of Italy is",
+    "Rome"
+   ],
+   [
+    "The capital of Spain is",
+    "Madrid"
+   ],
+   [
+    "The capital of Germany is",
+    "Berlin"
+   ],
+   [
+    "The capital of Russia is",
+    "Moscow"
+   ],
+   [
+    "The capital of Egypt is",
+    "Cairo"
+   ]
+  ],
+  "language": [
+   [
+    "The official language of Brazil is",
+    "Portuguese"
+   ],
+   [
+    "The official language of France is",
+    "French"
+   ],
+   [
+    "The official language of Germany is",
+    "German"
+   ],
+   [
+    "The official language of Italy is",
+    "Italian"
+   ],
+   [
+    "The official language of Japan is",
+    "Japanese"
+   ],
+   [
+    "The official language of Mexico is",
+    "Spanish"
+   ],
+   [
+    "The official language of Russia is",
+    "Russian"
+   ]
+  ],
+  "opposite": [
+   [
+    "The opposite of hot is",
+    "cold"
+   ],
+   [
+    "The opposite of big is",
+    "small"
+   ],
+   [
+    "The opposite of up is",
+    "down"
+   ],
+   [
+    "The opposite of black is",
+    "white"
+   ],
+   [
+    "The opposite of good is",
+    "bad"
+   ],
+   [
+    "The opposite of left is",
+    "right"
+   ],
+   [
+    "The opposite of day is",
+    "night"
+   ]
+  ],
+  "next": [
+   [
+    "Monday, Tuesday, Wednesday,",
+    "Thursday"
+   ],
+   [
+    "One, two, three, four,",
+    "five"
+   ],
+   [
+    "January, February, March,",
+    "April"
+   ],
+   [
+    "A, B, C, D,",
+    "E"
+   ],
+   [
+    "first, second, third,",
+    "fourth"
+   ],
+   [
+    "spring, summer, autumn,",
+    "winter"
+   ],
+   [
+    "10, 20, 30, 40,",
+    "50"
+   ]
+  ]
+ }
+}

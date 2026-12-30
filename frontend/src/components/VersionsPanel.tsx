@@ -83,7 +83,7 @@ function Comparison({ w, onBack, onChange, onError, onInvestigate }: { w: WatchD
   const head = (alarm: boolean) => <thead><tr><th>Feature</th><th>Change</th><th>Prompts it fires on</th><th title="Both happened on the same prompt. Whether one causes the other needs a test.">Same prompt as a changed answer</th>{alarm && <th></th>}</tr></thead>;
   return (
     <>
-      <button type="button" className="link-btn" onClick={onBack}>Back to the list</button>
+      <button type="button" className="link-btn investigation-back" onClick={onBack}>Back to the list</button>
       <section className="card">
         <h3>{w.name}</h3>
         <p className="small muted">Before: {w.reference}<br />After: {w.new}</p>

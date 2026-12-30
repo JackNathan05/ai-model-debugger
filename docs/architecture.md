@@ -59,6 +59,10 @@ flowchart TD
 | `contracts.py` | The worker contract: `LoadConfig`, `JobRequest`, `JobInfo`, all `*Params` and `*Result` models, `ReproMetadata`, `GraphNode`/`GraphEdge`, `Experiment`. The single source of truth for shapes |
 | `ports.py` | `ExperimentStore` and `WorkerClient` Protocols, plus the shared errors (`NotFoundError`, `WorkerUnavailableError`, `WorkerRequestError`) |
 | `registry.py` | Loads and validates `config/models.yaml` (`ModelSpec`, `TranscoderSetSpec`); rejects unknown or mismatched model/transcoder pairs |
+| `families.py` | What each model family does differently (ADR-014): start marker, loading, attention, first positions. A family without an entry is refused |
+| `check_model.py` | The five checks a model must pass (ADR-014). Its results are in `config/model_checks.json` |
+| `compare.py` | Command: the same prompts in several models (ADR-017). Saves to `data/compare/` |
+| `watch.py` | Command: two versions of one model on a watch list (ADR-018). Saves to `data/watch/` |
 | `fitcheck.py` | Memory estimate for a `LoadConfig` against a worker's capabilities |
 | `activations.py` | Activation capture from a TransformerLens model and its Parquet read/write |
 | `api/__main__.py` | Entry point; reads the environment variables in section 5 |
@@ -70,6 +74,9 @@ flowchart TD
 | `api/plan_routes.py` | Suggested experiments: saving, editing, approving and running them (ADR-009) |
 | `api/agent.py` | The research agent (ADR-011): the loop, its limits, stop and restart, the simple rule. All state is in the saved steps |
 | `api/agent_claude.py` | What the agent asks Claude, and the checks on its answers and text |
+| `api/rivals.py` | Explanations that exclude each other (ADR-019): what each expects of a test, and the fixed rule that favours one. No I/O |
+| `api/readings.py` | What the stronger circuit tests say, in fixed words (ADR-016). No I/O |
+| `api/watch_routes.py` | Saved comparisons of versions and of models |
 | `api/agent_routes.py`, `api/agent_report.py` | Investigations: endpoints and report |
 | `api/workspace_routes.py` | Projects, notes, comparing, project and setup files, storage (ADR-012) |
 | `api/project_file.py` | Saves and opens project files. An opened file is untrusted: limits, checksums, every value checked, then a trial in a temporary store |
@@ -88,6 +95,7 @@ flowchart TD
 | `worker/runtime.py` | `TorchRuntime`: circuit-tracer `ReplacementModel` on TransformerLens; load with pinned revisions, generate, capture, extract, attribute (prune, caps, reserve), intervene |
 | `worker/lean_load.py` | Loads Qwen3 and Llama without extra full copies in main memory (same weights, bit for bit). Other models use circuit-tracer's own loading |
 | `worker/torch_intervene.py` | Real intervention passes (attention fixed / free, controls, changed features) |
+| `worker/advanced.py`, `worker/odds.py` | Stronger tests on the real model (ADR-016, 017, 019): a circuit alone, two groups together, attention heads, other prompts, each word, changed texts. Log-odds |
 | `worker/interventions.py` | Intervention logic shared by both runtimes (validation, targets, controls). No torch |
 | `worker/suggest.py` | Reads a saved graph for testable features: influence, what feeds what, available controls (ADR-009). No model |
 | `worker/circuits.py` | Finds a circuit in a saved graph (ADR-008). NumPy only, no model |
@@ -95,6 +103,9 @@ flowchart TD
 | `dictionary/build_examples.py` | Offline GPU build of each feature's top corpus examples and stats |
 | `dictionary/store.py` | Read side of the dictionary (pyarrow only) |
 | `dictionary/label.py` | Claude-written descriptions, appended to `labels.jsonl` |
+| `dictionary/quality.py` | Command: how good a feature set is (ADR-015). Results in `config/feature_quality.json` |
+| `dictionary/train.py` | Command: trains an own feature set (ADR-015). Needs `eai-sparsify` |
+| `dictionary/match.py` | Command: which features of two sets fire alike (ADR-017) |
 
 ### UI (`frontend/src/`)
 
@@ -112,6 +123,10 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | `components/AttributionGraph.tsx` | Cytoscape graph view |
 | `components/PlanPanel.tsx`, `plans.ts` | Suggested experiments: review, approve, results next to the prediction |
 | `components/InvestigationPanel.tsx`, `investigations.ts` | The research agent: setup, rounds, steps, conclusion |
+| `components/RivalsView.tsx`, `rivals.ts` | Competing explanations in an investigation |
+| `components/QualityPanel.tsx`, `quality.ts` | The page "Feature sets" |
+| `components/VersionsPanel.tsx`, `versions.ts` | The page "Versions" |
+| `components/ModelsPanel.tsx`, `compareModels.ts` | The page "Compare models" |
 | `components/ProjectPanel.tsx`, `ComparePanel.tsx`, `StoragePanel.tsx`, `Notes.tsx`, `workspace.ts` | Projects, comparing, storage and notes |
 | `components/CircuitPanel.tsx` | Finding, showing, testing and comparing circuits |
 | `components/InterventionControls.tsx`, `InterventionLab.tsx`, `labContext.ts` | Intervention laboratory |
@@ -123,6 +138,7 @@ The rule is: **pure logic in `.ts` files** (unit-tested with vitest), **renderin
 | Path | |
 |---|---|
 | `config/models.yaml` | The model and transcoder registry |
+| `config/model_checks.json`, `config/feature_quality.json` | Measured, not written by hand: checks and feature quality |
 | `docker/worker/` | Worker image (`Dockerfile`, pinned `requirements.txt`) |
 | `experiments/` | Measurement scripts (`memory_test.py`, `intervention_test.py`, `validate_level1.py`) and their JSON results in `experiments/results/` |
 | `tests/` | pytest suite |
@@ -244,6 +260,8 @@ All under `/api`. Full request and response shapes: [api-spec.md](api-spec.md).
 | Interventions | submitted as `intervene` jobs; `POST /jobs/{job_id}/reproduce` |
 | Feature dictionary | `GET /dictionary/{set}`, `GET /dictionary/{set}/features/{layer}/{feature}`, `GET /dictionary/{set}/labels`, `POST /dictionary/{set}/features/{layer}/{feature}/label` |
 | Investigations | `GET, POST /investigations`, `GET, DELETE /investigations/{id}`, `POST /investigations/{id}/setup`, `/decide`, `/continue`, `/stop`, `/replay`, `GET /investigations/{id}/report` |
+| Feature quality | `GET /feature-quality` |
+| Comparisons | `GET /watch`, `GET, DELETE /watch/{id}`, `POST /watch/{id}/marks`, `GET /comparisons`, `GET, DELETE /comparisons/{id}` |
 | Projects and sharing | `/projects`, `/notes`, `/compare`, `/storage`, `/setup-file`: see [api-spec.md](api-spec.md#projects-notes-and-project-files) |
 | Reports and export | `GET /experiments/{id}/report?format=html\|md`, `GET /experiments/{id}/export?activations=` |
 
@@ -304,7 +322,8 @@ npm --prefix frontend run build             # tsc type check + vite build
 ## 9. Adding a model
 
 Models are predefined (ADR-001 decision 4). A model needs circuit-tracer support on the
-TransformerLens backend and a per-layer transcoder set (ADR-002).
+TransformerLens backend and a per-layer transcoder set (ADR-002). Its family must be described in
+`src/aimd/families.py`; the app refuses any other (ADR-014).
 
 1. **Add the model** under `models:` in `config/models.yaml`. Required fields (`ModelSpec` in
    `src/aimd/registry.py`): `id`, `display_name`, `hf_repo`, `revision` (a pinned commit hash,
@@ -317,14 +336,17 @@ TransformerLens backend and a per-layer transcoder set (ADR-002).
    `n_layers`, `d_model`, `width`, `stored_dtype`, `has_skip`, `download_gb`,
    `feature_input_hook`, `feature_output_hook`. The registry refuses to load if `n_layers` or
    `d_model` differ from the model's, or if ids are duplicated.
-3. **Check the fit** with the fit check (`POST /api/fit-check`, or the memory check in the
+3. **Run the check:** `python -m aimd.check_model <set>` on a GPU that nothing else uses. It saves its result in
+   `config/model_checks.json`, and the app shows it beside the model: "checked", "runs" or "not checked". A result counts only
+   for the exact versions it was made with. Then measure the features: `python -m aimd.dictionary.quality <set>`.
+4. **Check the fit** with the fit check (`POST /api/fit-check`, or the memory check in the
    new-experiment form), which uses these numbers. `experiments/memory_test.py` measures the real
    peak on a GPU.
-4. **Build its feature dictionary** (optional, needed for example texts, labels and out-of-range
+5. **Build its feature dictionary** (optional, needed for example texts, labels and out-of-range
    flags): `python -m aimd.dictionary.build_examples --transcoder-set <id>`. The labelling prompt
    currently names Qwen3 0.6B (`src/aimd/dictionary/label.py`); change it before labelling another
    model's features (ADR-002 follow-up).
-5. **Run the tests** (`pytest -q`), which load and validate the real registry, then restart the
+6. **Run the tests** (`pytest -q`), which load and validate the real registry, then restart the
    API and worker. The new model appears in `GET /api/models` and in the UI's model list.
 
 Bump a `revision` deliberately: results record the revision they ran with, and a retrained

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApi } from "./api";
 import { mockFetch, resetMock } from "./mock";
-import { compareProblem, differenceText, fileKind, projectTree, readProject, sizeText, writeProject } from "./workspace";
+import { compareProblem, differenceText, fileKind, projectTree, readProject, sizeText, writeProject, withLinks } from "./workspace";
 import type { Experiment, Investigation, InvestigationSetup, LoadConfig } from "./types";
 
 const exp = (id: string, prompt: string, investigation_id: string | null = null) => ({ id, prompt, investigation_id }) as Experiment;
@@ -102,5 +102,12 @@ describe("projects and notes over the API", () => {
     await expect(refusing.openProjectFile(file)).rejects.toThrow("it is damaged");
     expect(seen[0]!.body).toBe(file);
     expect(seen[0]!.headers).toMatchObject({ "Content-Type": "application/zip" });
+  });
+});
+
+describe("links in notes", () => {
+  it("links web addresses only", () => {
+    expect(withLinks("See https://arxiv.org/abs/1. And javascript:alert(1)")).toEqual([
+      { text: "See ", href: null }, { text: "https://arxiv.org/abs/1", href: "https://arxiv.org/abs/1" }, { text: ". And javascript:alert(1)", href: null }]);
   });
 });

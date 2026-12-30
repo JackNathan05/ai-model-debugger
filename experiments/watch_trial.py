@@ -59,7 +59,6 @@ def main() -> None:
     tc = reg.transcoder_set(SET)
     spec = reg.model(tc.model_id)
     rt = TorchRuntime(reg, data_dir=tempfile.mkdtemp())
-    rt.keep_readers = True
     load = LoadConfig(model_id=spec.id, transcoder_set_id=tc.id, lazy_encoder=True, lazy_decoder=True)
     model = rt._ensure_loaded(load, JobType.generate, lambda *_: None)
     tok = model.tokenizer

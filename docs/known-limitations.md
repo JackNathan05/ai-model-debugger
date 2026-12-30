@@ -224,19 +224,37 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
   something else. You can raise the limit of 8 tests in the setup.
 - **What would lift it:** more questions, other models, and people who judge the reports.
 
+### 1.12 Competing explanations are only compared with each other
+
+**Source:** [ADR-019](../PRD_and_Documentation/ADRs/ADR-019%20Autonomous%20Research.md); `src/aimd/api/rivals.py`.
+
+- **"Favoured" is not "true".** It means: better than the one or two others that were named, by tests on which they disagree. An explanation nobody named may fit better still.
+- **The explanations are read as exclusive.** "It depends on this word" also claims that the other named words are not needed. If two causes work together, the result is
+  "none of these" or "the results contradict each other".
+- **Changing a word changes the text.** If the new word does not fit, the model may answer differently for that reason alone. Other prompts of the same form help.
+- **Not built:** Claude as a second reader of the result, and questions about several models at once.
+
+### 1.13 Comparing models and versions shows likeness, not sameness
+
+**Source:** [ADR-017](../PRD_and_Documentation/ADRs/ADR-017%20Cross-Model%20Comparison.md), [ADR-018](../PRD_and_Documentation/ADRs/ADR-018%20Model%20Monitoring.md).
+
+- **"No match found"** is about these two feature sets and these texts. It does not mean that the other model lacks something. Even two feature sets for one model share only part of their features.
+- **An alarm is a change, not a fault.** That a feature changed on the same prompt as the answer does not make it the cause.
+- **The features were made for the old version.** If they fit the new one clearly worse, the app calls every change uncertain.
+- **Not live:** both comparisons are commands that you start. The app can compare a new version, but not yet run its other tests on it.
+
 ## 2. Models and hardware
 
-### 2.1 Only the predefined models in the registry can be used
+### 2.1 Only models of described families can be used, and only with a feature set
 
-**Source:** ADR-001 decision 4; `config/models.yaml`; `src/aimd/registry.py`.
+**Source:** [ADR-014](../PRD_and_Documentation/ADRs/ADR-014%20Model%20Abstraction.md); `config/models.yaml`; `src/aimd/families.py`.
 
-The registry lists Qwen3 0.6B, Llama 3.2 1B and Gemma 2 2B, each with one per-layer transcoder
-set. Any other model or transcoder set is rejected with an error before any job runs.
+The registry lists Qwen3 0.6B, Llama 3.2 1B, Gemma 3 270M and 1B, and Gemma 2 2B. Any other model or feature set is rejected before a job runs.
 
-- **What it means for you:** you can't load your own model from the UI. A developer can add one
-  to `config/models.yaml` if circuit-tracer supports it (see [architecture.md](architecture.md#9-adding-a-model)).
-- **What would lift it:** bring-your-own models, deferred to the model adapter work in PRD
-  Phase 3.1.
+- **What it means for you:** you can't load your own model from the screen. A developer can add one ([architecture.md](architecture.md#9-adding-a-model)); it must pass five checks first.
+- **"Checked" says that the app computes the model correctly** and that luck seldom passes as a result. It does not say that the features explain the model well.
+- **Only features that belong to one layer.** Sets that write to several layers at once (cross-layer) are refused.
+- **What would lift it:** training a feature set for the model you want (ADR-015), which was tried only for one small model.
 
 ### 2.2 Qwen3 0.6B needs lazy transcoder loading on a 6 GB GPU
 
@@ -282,18 +300,14 @@ this project.
   support as unverified.
 - **What would lift it:** Hugging Face access, then the memory test from ADR-001.
 
-### 2.5 Per-head attention patterns are not captured
+### 2.5 Attention heads are tested only one feature at a time
 
-**Source:** ADR-001 decision 5; `ActivationComponent` in `src/aimd/contracts.py`.
+**Source:** ADR-001 decision 5; [ADR-016](../PRD_and_Documentation/ADRs/ADR-016%20Advanced%20Circuits.md) decision 4.
 
-The activation inspector captures the residual stream, MLP inputs and outputs, attention block
-outputs and logits. Per-head attention patterns were deferred because of their memory cost.
-Interventions on attention heads and error nodes are also out of scope for Level 1 (ADR-004
-decision 2).
+The activation inspector shows what the attention block as a whole writes, not which head attends where. The test "Attention heads" shows which heads carry one
+feature's effect to the answer, and holds the strongest ones fixed in the real model.
 
-- **What it means for you:** you can see what the attention block as a whole writes, but not which
-  head attends where.
-- **What would lift it:** no date is set; ADR-001 defers it.
+- **What it means for you:** a head can only be found this way if it carries a feature that you ask about. Why a head attends to a word is not explained.
 
 ### 2.6 One GPU worker at a time, one job at a time
 

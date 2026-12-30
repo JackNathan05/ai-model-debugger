@@ -1,4 +1,4 @@
-"""Saved comparisons of model versions (aimd.watch, ADR-018): read them, mark an alarm, delete one."""
+"""Saved comparisons: versions of one model (aimd.watch, ADR-018: read, mark an alarm, delete) and different models (aimd.compare, ADR-017: read, delete)."""
 
 from __future__ import annotations
 
@@ -25,15 +25,16 @@ class Mark(BaseModel):
 
 def install_watch_routes(app: FastAPI, data_dir: Path | None) -> None:
     folder = Path(data_dir) / "watch" if data_dir else None
+    models = Path(data_dir) / "compare" if data_dir else None
     lock = threading.Lock()
 
-    def path(watch_id: str) -> Path:
+    def path(watch_id: str, folder: Path | None = folder) -> Path:
         try:
             p = folder / f"{uuid.UUID(watch_id)}.json" if folder else None
         except ValueError:
             p = None
         if p is None or not p.is_file():
-            raise not_found("comparison of versions", watch_id)
+            raise not_found("comparison", watch_id)
         return p
 
     @app.get("/api/watch")
@@ -69,3 +70,16 @@ def install_watch_routes(app: FastAPI, data_dir: Path | None) -> None:
     def delete(watch_id: str) -> None:
         with lock:
             path(watch_id).unlink()
+
+    @app.get("/api/comparisons")
+    def comparisons() -> dict:
+        rows = [json.loads(f.read_text(encoding="utf-8")) for f in models.glob("*.json")] if models and models.is_dir() else []
+        return {"comparisons": sorted(({k: r[k] for k in ("id", "created_at", "name", "sets")} for r in rows), key=lambda r: r["created_at"], reverse=True)}
+
+    @app.get("/api/comparisons/{comparison_id}")
+    def comparison(comparison_id: str) -> dict:
+        return json.loads(path(comparison_id, models).read_text(encoding="utf-8"))
+
+    @app.delete("/api/comparisons/{comparison_id}", status_code=204)
+    def delete_comparison(comparison_id: str) -> None:
+        path(comparison_id, models).unlink()

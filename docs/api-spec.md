@@ -170,6 +170,25 @@ Semantics: [ADR-008](../PRD_and_Documentation/ADRs/ADR-008%20Circuit%20Definitio
 
 **Testing one:** an intervene job with `circuit_job_id` set, suppressing exactly that circuit's features; anything else is a 400. The API sets the target token and `control_match: "loose"` (ADR-004 Amendment 2), and ignores any `control_match` a client sends. The result carries `control_quality` (`within_half`, `same_layer`, `total_activation`).
 
+### Stronger tests of a circuit, words and changed texts
+
+Semantics: [ADR-016](../PRD_and_Documentation/ADRs/ADR-016%20Advanced%20Circuits.md), [ADR-017](../PRD_and_Documentation/ADRs/ADR-017%20Cross-Model%20Comparison.md) and
+[ADR-019](../PRD_and_Documentation/ADRs/ADR-019%20Autonomous%20Research.md). All run on the model. `GET /api/jobs/{id}/reading` turns a finished one into fixed words; no request can change them.
+
+| Job `kind` | Main fields | What it measures |
+|---|---|---|
+| `alone` | `features[]`, `controls` | Every other active feature is switched off |
+| `elsewhere` | `features[]`, `others[]` | "Needed" and "enough" on this prompt and up to 10 others |
+| `interact` | `a[]`, `b[]` | Two groups switched off apart and together, in log-odds |
+| `heads` | `feature`, `top` | How much of a feature's connection to the answer each attention head carries, then the strongest heads held fixed in the model |
+| `words` | `graph_job_id`, `per_piece` | For each word: what the graph finds there, switched off together |
+| `swaps` | `groups[]` of texts | How likely the same answer is when the text is changed. Nothing is switched off |
+
+### Feature quality and comparisons
+
+`GET /api/feature-quality` returns `config/feature_quality.json`, by feature set. `GET /api/watch` and `GET /api/comparisons` list what the commands `aimd.watch` and `aimd.compare` saved;
+`/{id}` returns one, `DELETE` removes it. `POST /api/watch/{id}/marks` (`layer`, `feature`, `mark`: `expected`, `not_important` or `null` to take it back, `reason`) keeps every earlier mark.
+
 ### Suggested experiments
 
 Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Generation%20and%20Approval.md). A `suggest` job (`graph_job_id`, `target_token_id`) reads a saved graph on the CPU, without the model, and returns up to 20 candidate features with their influence, the features each one feeds, and how many similar features exist as controls. The API turns that into plans from fixed templates: `needed`, `circuit`, `contributes`, `direct`, `two_prompts`, `unexpected`, `together`, `swap`, and on request `amplify` and `across`. `swap` needs another prompt of the same shape (as many tokens, at least half of them the same) with another answer and a saved circuit. Up to 10 more such prompts, each with an answer of its own, are used as comparisons.
@@ -188,7 +207,11 @@ Semantics: [ADR-009](../PRD_and_Documentation/ADRs/ADR-009%20Experiment%20Genera
 
 ### Investigations
 
-Semantics: [ADR-011](../PRD_and_Documentation/ADRs/ADR-011%20Research%20Agent%20Architecture.md). `status` is `running`, `waiting`, `paused`, `stopped` or `finished`. `chooser` is `rule`, `claude` or `replay`. `waiting.kind` is `setup`, `round`, `prompts`, `question` or `wrong_answer`; `waiting.step` must be sent back with the decision. `steps` only grows: every choice with its options and reason, every text sent to Claude, and every job started. `conclusion.kind` (`repeated`, `found`, `lead`, `none`, `not_enough`) follows from the verdicts, and no request can change it. Experiments it makes carry `investigation_id`.
+Semantics: [ADR-011](../PRD_and_Documentation/ADRs/ADR-011%20Research%20Agent%20Architecture.md). `status` is `running`, `waiting`, `paused`, `stopped` or `finished`. `chooser` is `rule`, `claude` or `replay`. `waiting.kind` is `setup`, `round`, `prompts`, `question`, `wrong_answer` or `explanations`; `waiting.step` must be sent back with the decision. `steps` only grows: every choice with its options and reason, every text sent to Claude, and every job started. `conclusion.kind` (`repeated`, `found`, `lead`, `none`, `not_enough`) follows from the verdicts, and no request can change it. Experiments it makes carry `investigation_id`.
+
+With `setup.compare` the investigation lets explanations compete (ADR-019). `waiting.candidates[]` lists what can be tested, with the changed texts each would use; `decide` takes 2 or 3 of them as `explanations`.
+The step `locked` holds what each expects of every test, before the first one runs. `rivals` in the answer has the tests, results and `verdict`. `conclusion.kind` is then `favoured`, `favoured_here`,
+`undecided`, `contradict` or `none_of_these`. `earlier[]` names finished work on the same model and prompt; it never counts as evidence.
 
 ### Projects, notes and project files
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { withLinks } from "../workspace";
 import type { Note, NoteTarget } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { useLab } from "./labContext";
@@ -64,7 +65,7 @@ export function Notes({ target, targetId, projectId = null, compact }: Props) {
             </>
           ) : (
             <>
-              <p>{n.text}</p>
+              <p>{withLinks(n.text).map((t, i) => t.href ? <a key={i} href={t.href} target="_blank" rel="noopener noreferrer">{t.text}</a> : t.text)}</p>
               <span className="small muted">
                 {n.from_file ? "From the opened project file" : "Your note"}, {date(n.updated_at)}{n.updated_at !== n.created_at && " (changed)"}
                 {!n.from_file && (
@@ -78,7 +79,7 @@ export function Notes({ target, targetId, projectId = null, compact }: Props) {
           )}
         </div>
       ))}
-      <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} aria-label={`New note on ${WHAT[target]}`} placeholder={`A note on ${WHAT[target]}`} />
+      <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} aria-label={`New note on ${WHAT[target]}`} placeholder={`A note on ${WHAT[target]}${target === "project" ? ", such as a link to a paper" : ""}`} />
       <div className="run-row">
         <button type="button" className="btn btn-small" disabled={busy || !text.trim()} onClick={() => void change(() => api.addNote({ target, target_id: targetId, project_id: projectId, text }), () => setText(""))}>Add note</button>
         <span className="small muted">Never counted as evidence, and never sent to Claude.</span>

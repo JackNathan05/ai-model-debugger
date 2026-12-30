@@ -20,6 +20,7 @@ import { ProjectPanel } from "./components/ProjectPanel";
 import { Sidebar, type View } from "./components/Sidebar";
 import { QualityPanel } from "./components/QualityPanel";
 import { VersionsPanel } from "./components/VersionsPanel";
+import { ModelsPanel } from "./components/ModelsPanel";
 import { StoragePanel } from "./components/StoragePanel";
 import { WorkerStatus } from "./components/WorkerStatus";
 import { ModeContext, ProgressContext, type ModeContextValue, type ReportProgress } from "./components/modeContext";
@@ -483,6 +484,7 @@ export default function App() {
             {fileError !== null && <ErrorBox error={fileError} onDismiss={() => setFileError(null)} />}
             {view === "storage" && <StoragePanel />}
             {view === "quality" && <QualityPanel models={models} sets={registry?.transcoder_sets ?? []} modelId={load.model_id} />}
+            {view === "models" && <ModelsPanel models={models} sets={registry?.transcoder_sets ?? []} />}
             {view === "versions" && <VersionsPanel onInvestigate={(q) => { setAsked(q); setInvestigationId(null); setView("investigations"); }} />}
             {view === "project" && projectDetail && (
               <ProjectPanel key={projectId ?? "none"} detail={projectDetail} projects={projects?.projects ?? []} messages={fileMessages} onChanged={refreshExperiments}

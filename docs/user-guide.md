@@ -158,6 +158,17 @@ Build an attribution graph first, then use the **Circuits** panel below it:
    sets. Only evidence level 2 makes it a *tested* circuit, and even then it is not the only one.
 6. **Compare with other circuits** shows which features two circuits share, and which repeat across prompts.
 
+**Stronger tests** ask more than "is it needed?". Each runs on the real model:
+
+| Test | Question | Limit, fixed in advance |
+|---|---|---|
+| Alone | Is the circuit enough? Every other active feature is switched off | It keeps at least half of what all features give the answer, and more than each of 10 random sets |
+| Other prompts | Does it hold on 5 or more prompts of the same kind? | On at least 4 of 5 |
+| Together | Do two groups do more, or less, together than apart? | A difference of at least 3 points, larger than with 10 random pairs |
+| Attention heads | Which heads carry a feature's effect to the answer? | A head counts only if holding it changes the effect, not because the graph names it |
+
+A circuit that is needed **and** enough here, and on most other prompts, is called "well tested". That is the highest word, and it is not proof that it is the whole mechanism.
+
 ### Suggested experiments
 
 The **Suggested experiments** panel, below Circuits, reads the attribution graph and proposes tests. Suggesting
@@ -193,6 +204,11 @@ Each of those prompts needs at least 4 similar features to compare with.
 
 ### Investigations
 
+**Is it this, or that?** In the setup you can let two or three explanations compete: a word of the prompt, a feature, a route, or a general habit. Each claims that the answer depends on
+its own part and not on what the others name. You choose them from what the app can test. It then locks what each one expects, and runs only tests on which they disagree. An explanation is
+favoured if none of its predictions failed, at least two different kinds came true, and one of the others was wrong. It must also hold on 4 of 5 other prompts, or the app says "here only".
+"None of these" is always possible. Give 5 or more other prompts of the same form, with one word changed: they also show what the model does when that word is different.
+
 Click **Investigations** to let the app work on a question by itself, within limits you set.
 
 1. Type your question. Choose who picks the tests: the app's ranking (nothing is sent anywhere) or Claude (you see what is sent and must agree).
@@ -218,6 +234,23 @@ other prompts in the setup. It pauses if something fails, for example when the w
 
 These words come from fixed rules, not from Claude. The app sometimes finds an answer. Its main use is testing ideas and ruling them out.
 Of 16 new questions on Qwen3 0.6B, 13 ended with "Found on this prompt" or better, but only 1 of 8 checks on other prompts held.
+
+### Comparing models and versions
+
+Both comparisons start with a command, because they load several large models one after another. The results appear in the app.
+
+- **Compare models** (button on the left): do several models answer the same prompts in the same way? The page shows their answers, which words matter to each, and which features have a partner in
+  the other model. Two features with the same firing are "fires alike". If switching off each one also changes the answer on 4 of 5 prompts, they have the "same role on these prompts".
+  "No match found" does not mean that the other model lacks a feature.
+- **Versions** (button on the left): did a new version of a model change inside? Write a watch list of at least 20 prompts. A feature gives an alarm if it changed too regularly to be chance, and by
+  at least 10%. You can mark an alarm as expected or not important, or start an investigation from it.
+
+```bash
+python -m aimd.compare experiments/facts.json work_folder
+python -m aimd.watch my_list.json qwen3-0.6b-plt-lowl0 --new path/to/new_version
+```
+
+- **Feature sets** (button on the left): how well each set of features copies its model, all measured on the same texts.
 
 ## 5. Projects
 

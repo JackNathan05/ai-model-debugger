@@ -1,19 +1,24 @@
-"""The trial of ADR-017: what can be said about the same facts in three models? Needs a GPU.
+"""What can be said about the same prompts in several models? (ADR-017). Needs a GPU; the models are loaded one after another.
 
-    python experiments/compare_models.py work_folder     # continues where it stopped; the models are loaded one after another
+    python -m aimd.compare experiments/facts.json work_folder       # continues where it stopped; the result appears in the app under Models
 
-1. Every model answers 28 prompts of four kinds. Kept are the prompts at least two models answer as expected, at most five of each kind.
+The file: {"name": "...", "sets": [feature sets, one per model], "kinds": {"capital": [["The capital of France is", "Paris"], ...], ...}}
+
+1. Every model answers every prompt. Kept are the prompts at least two models answer as expected, at most five of each kind.
 2. Per model and prompt: a graph, its circuit, and how much each word matters.
 3. The circuits' features are matched with every feature of the other models by when they fire.
 4. Both features of a match are switched off on each prompt of the same kind that both models know. "Same role on these prompts" needs "supported" for both on
-   at least 4 of 5.
+   at least 4 of 5. A feature without a match gets "No match found", which does not mean that the other model lacks it.
 """
 
 from __future__ import annotations
 
+import argparse
+import datetime as dt
 import json
 import sys
 import tempfile
+import uuid
 from itertools import permutations
 from pathlib import Path
 
@@ -26,13 +31,6 @@ from aimd.dictionary.build_examples import load_corpus_texts
 from aimd.registry import load_registry
 from aimd.worker.runtime import TorchRuntime
 
-SETS = ("qwen3-0.6b-plt-lowl0", "gemma-3-1b-scope2-16k-big", "llama-3.2-1b-plt")
-KINDS = {
-    "capital": [(f"The capital of {a} is", b) for a, b in (("France", "Paris"), ("Japan", "Tokyo"), ("Italy", "Rome"), ("Spain", "Madrid"), ("Germany", "Berlin"), ("Russia", "Moscow"), ("Egypt", "Cairo"))],
-    "language": [(f"The official language of {a} is", b) for a, b in (("Brazil", "Portuguese"), ("France", "French"), ("Germany", "German"), ("Italy", "Italian"), ("Japan", "Japanese"), ("Mexico", "Spanish"), ("Russia", "Russian"))],
-    "opposite": [(f"The opposite of {a} is", b) for a, b in (("hot", "cold"), ("big", "small"), ("up", "down"), ("black", "white"), ("good", "bad"), ("left", "right"), ("day", "night"))],
-    "next": [(f"{a}", b) for a, b in (("Monday, Tuesday, Wednesday,", "Thursday"), ("One, two, three, four,", "five"), ("January, February, March,", "April"), ("A, B, C, D,", "E"), ("first, second, third,", "fourth"), ("spring, summer, autumn,", "winter"), ("10, 20, 30, 40,", "50"))],
-}
 PER_KIND, NEEDED, WORDS = 5, 4, 250_000
 
 
@@ -42,7 +40,26 @@ def as_expected(token: str, answer: str) -> bool:
     return bool(t) and answer.startswith(t)
 
 
-def main(folder: Path) -> None:
+def read_list(path: Path) -> dict:
+    w = json.loads(path.read_text(encoding="utf-8"))
+    if len(w.get("sets", [])) < 2 or not w.get("kinds"):
+        raise ValueError("Name at least two feature sets, and at least one kind of prompt.")
+    return w
+
+
+def usable(answers: dict, kinds: dict) -> dict:
+    """Models are compared on a prompt only if at least two of them give the expected answer."""
+    return {k: [p for p, _ in v if sum(rows[p]["expected"] for rows in answers.values()) >= 2][:PER_KIND] for k, v in kinds.items()}
+
+
+def label(a: list[str], b: list[str]) -> str:
+    """``a`` and ``b``: the verdicts of switching off each feature of a matched pair, one per prompt."""
+    same = all(len(v) >= PER_KIND and sum(x == "supported" for x in v) / len(v) >= NEEDED / PER_KIND for v in (a, b))
+    return "Same role on these prompts" if same else "Fires alike"
+
+
+def run(watch: dict, folder: Path) -> dict:
+    SETS, KINDS = watch["sets"], watch["kinds"]
     folder.mkdir(parents=True, exist_ok=True)
     state = folder / "state.json"
     s: dict = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {"answers": {}, "models": {}, "matches": {}, "roles": {}}
@@ -66,7 +83,7 @@ def main(folder: Path) -> None:
                 s["answers"][t] = rows
                 save()
                 print(t, "answers as expected:", sum(r["expected"] for r in rows.values()), "of", len(rows), flush=True)
-        facts = {k: [p for p, _ in v if sum(s["answers"][t][p]["expected"] for t in SETS) >= 2][:PER_KIND] for k, v in KINDS.items()}
+        facts = usable(s["answers"], KINDS)
         s["facts"] = facts
 
         def of(t: str) -> list[str]:
@@ -127,20 +144,39 @@ def main(folder: Path) -> None:
             save()
             print(t, "tests:", len(out), "supported:", sum(r["verdict"] == "supported" for r in out), flush=True)
 
-    def good(t, kind, x) -> tuple[int, int]:
-        rows = [r for r in s["roles"][t] if r["kind"] == kind and tuple(r["feature"]) == x]
-        return sum(r["verdict"] == "supported" for r in rows), len(rows)
+    def verdicts(t: str, kind: str, x: tuple) -> list[str]:
+        return [r["verdict"] for r in s["roles"][t] if r["kind"] == kind and tuple(r["feature"]) == x]
 
-    labels = []
-    for kind, a, x, b, y in pairs:
-        ga, gb = good(a, kind, x), good(b, kind, y)
-        same = all(n >= PER_KIND and g / n >= NEEDED / PER_KIND for g, n in (ga, gb))
-        labels.append({"kind": kind, "a": [a, *x], "b": [b, *y], "supported": [ga, gb], "label": "Same role on these prompts" if same else "Fires alike"})
-    s["labels"] = labels
+    s["labels"] = [{"kind": kind, "a": [a, *x], "b": [b, *y], "supported": [[sum(v == "supported" for v in vs), len(vs)] for vs in (va, vb)], "label": label(va, vb)}
+                   for kind, a, x, b, y in pairs for va, vb in [(verdicts(a, kind, x), verdicts(b, kind, y))]]
     save()
-    print(json.dumps({"facts": facts, "labels": {k: sum(x["label"] == k for x in labels) for k in ("Same role on these prompts", "Fires alike")}}, indent=1, ensure_ascii=False))
+    return s
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("list", type=Path)
+    ap.add_argument("folder", type=Path)
+    ap.add_argument("--data", type=Path, default=Path("data"), help="the app's data folder")
+    ap.add_argument("--ceiling", type=float, help="share matched between two feature sets of ONE model, shown beside every share")
+    args = ap.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        watch = read_list(args.list)
+        s = run(watch, args.folder)
+    except (ValueError, OSError) as e:
+        print(f"Not compared: {e}", file=sys.stderr)
+        return 1
+    # Of a match, only the summary and the labels go into the app; every single feature stays in the work folder.
+    out = {"id": str(uuid.uuid4()), "created_at": dt.datetime.now(dt.timezone.utc).isoformat(), "name": watch.get("name") or args.list.stem, "sets": watch["sets"], "facts": s["facts"], "answers": s["answers"],
+           "models": s["models"], "matches": {k: {x: y for x, y in v.items() if x != "features"} for k, v in s["matches"].items()}, "labels": s["labels"], "ceiling": args.ceiling}
+    to = args.data / "compare"
+    to.mkdir(parents=True, exist_ok=True)
+    (to / f"{out['id']}.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    count = lambda k: sum(x["label"] == k for x in s["labels"])  # noqa: E731
+    print(f"{sum(map(len, s['facts'].values()))} prompts compared. Pairs that fire alike in circuits of the same kind: {len(s['labels'])}, of which with the same role on these prompts: {count('Same role on these prompts')}.")
+    return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
-    main(Path(sys.argv[1]))
+    sys.exit(main())

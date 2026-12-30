@@ -410,7 +410,7 @@ function SetupForm({ d, registry, busy, approve }: {
       <fieldset className="investigation-choice">
         <legend className="small"><strong>Does this answer your question?</strong></legend>
         <p className="small">You asked: <em>{d.question}</em></p>
-        <p className="small">The app looks for features that the answer <code>{s.answer || "..."}</code> depends on, for the prompt <code>{s.prompt || "..."}</code>. It cannot test anything else.</p>
+        <p className="small">The app {s.compare ? "tests which word, feature or route of the prompt" : "looks for features that"} the answer <code>{s.answer || "..."}</code> depends on, for the prompt <code>{s.prompt || "..."}</code>. It cannot test anything else.</p>
         <label><input type="radio" name="fits" checked={s.fits_question === true} onChange={() => set({ fits_question: true })} disabled={busy} /> Yes, that would answer my question.</label>
         <label><input type="radio" name="fits" checked={s.fits_question === false} onChange={() => set({ fits_question: false })} disabled={busy} /> No. Then nothing is run, and it ends with "Not enough information". You can also change the prompt.</label>
       </fieldset>

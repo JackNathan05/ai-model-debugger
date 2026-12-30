@@ -1147,3 +1147,26 @@ export interface WatchDetail extends Omit<WatchRow, "alarms" | "answers_changed"
   /** Every mark ever set, by "layer/feature". */
   marks: Record<string, WatchMark[]>;
 }
+
+// ---- Different models on the same prompts (ADR-017) ----------------------
+
+export interface ModelComparisonRow { id: string; created_at: string; name: string; sets: string[] }
+
+export interface ComparedPrompt {
+  prob: number; score: number; carried: number;
+  /** layer, position, feature */
+  features: [number, number, number][];
+  /** word, features switched off, change as a share of the answer's chance */
+  words: [string, number, number][];
+}
+
+export interface ModelComparison extends ModelComparisonRow {
+  /** Prompts compared further, by kind. */
+  facts: Record<string, string[]>;
+  answers: Record<string, Record<string, { answer: string; prob: number; expected: boolean }>>;
+  models: Record<string, Record<string, ComparedPrompt>>;
+  matches: Record<string, { a: string; b: string; asked: number; matched: number; share: number; matched_on_mixed_up_texts: number }>;
+  labels: { kind: string; a: [string, number, number]; b: [string, number, number]; supported: [[number, number], [number, number]]; label: string }[];
+  /** Share matched between two feature sets of one model. */
+  ceiling: number | null;
+}
