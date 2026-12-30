@@ -12,11 +12,13 @@ import { latestAttributeJob } from "./graph";
 import type { StagedItem } from "./lab";
 import { ErrorBox } from "./components/ErrorBox";
 import { FitCheckView } from "./components/FitCheckView";
+import { ModelCheckNote } from "./components/ModelCheckNote";
 import { Help } from "./components/Help";
 import { OutputView } from "./components/OutputView";
 import { Notes } from "./components/Notes";
 import { ProjectPanel } from "./components/ProjectPanel";
 import { Sidebar, type View } from "./components/Sidebar";
+import { QualityPanel } from "./components/QualityPanel";
 import { StoragePanel } from "./components/StoragePanel";
 import { WorkerStatus } from "./components/WorkerStatus";
 import { ModeContext, ProgressContext, type ModeContextValue, type ReportProgress } from "./components/modeContext";
@@ -478,6 +480,7 @@ export default function App() {
             {openingFile && <p className="progress" aria-live="polite"><span className="spinner" aria-hidden="true" /> Checking the file...</p>}
             {fileError !== null && <ErrorBox error={fileError} onDismiss={() => setFileError(null)} />}
             {view === "storage" && <StoragePanel />}
+            {view === "quality" && <QualityPanel models={models} sets={registry?.transcoder_sets ?? []} modelId={load.model_id} />}
             {view === "project" && projectDetail && (
               <ProjectPanel key={projectId ?? "none"} detail={projectDetail} projects={projects?.projects ?? []} messages={fileMessages} onChanged={refreshExperiments}
                 onDeleted={() => openProject(null)} onOpenInvestigation={openInvestigation} onOpenExperiment={(id) => void openExperiment(id)} />
@@ -544,6 +547,7 @@ export default function App() {
                 )}
               </p>
             )}
+            {tcSet && <ModelCheckNote set={tcSet} />}
             {model?.gated && (
               <p className="note small">
                 Gated model <Help term="gated" />: the worker needs a Hugging Face token that has accepted the license for{" "}
@@ -699,6 +703,7 @@ export default function App() {
                 featuresJob={output.featuresJob}
                 attributeJob={output.attributeJob}
                 transcoderSetId={output.repro?.transcoder_set_id ?? null}
+                reads={registry?.transcoder_sets.find((t) => t.id === output.repro?.transcoder_set_id)?.reads ?? undefined}
                 openFeature={openFeatureReq}
               />
               <InterventionLab key={`lab-${output.experimentId}`} experimentId={output.experimentId} prompt={output.prompt} />

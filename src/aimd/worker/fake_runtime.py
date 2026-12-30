@@ -23,17 +23,21 @@ import numpy as np
 from aimd import activations as act
 from aimd import fitcheck
 from aimd.contracts import (
+    ActivationChange,
     ActiveFeature,
+    AloneParams,
+    AloneResult,
+    AloneRun,
     AttributeParams,
     AttributeResult,
     CaptureActivationsParams,
     CaptureActivationsResult,
     CircuitParams,
-    SuggestParams,
-    ActivationChange,
     CollectFiringsParams,
     CollectFiringsResult,
     ControlRun,
+    ElsewhereParams,
+    ElsewhereResult,
     ErrorCode,
     ExtractFeaturesParams,
     ExtractFeaturesResult,
@@ -42,18 +46,31 @@ from aimd.contracts import (
     GenerateResult,
     GraphEdge,
     GraphNode,
+    HeadHold,
+    HeadShare,
+    HeadsParams,
+    HeadsResult,
+    InteractParams,
+    InteractResult,
+    InteractRun,
     InterveneParams,
     InterveneResult,
     InterventionRun,
     JobRequest,
+    JobType,
     LoadConfig,
+    PromptTest,
     ReproMetadata,
     SoftwareVersions,
-    JobType,
+    SuggestParams,
     TokenProb,
+    WordEffect,
+    WordsParams,
+    WordsResult,
     WorkerCapabilities,
 )
 from aimd.registry import Registry, load_registry
+from aimd.worker.odds import extra, share_kept, words_of
 from aimd.worker import JobFailure, ProgressFn, RunOutcome, resolve_load
 from aimd.worker import interventions as ivx
 from aimd.worker.circuits import CircuitGraph, find_circuit
@@ -213,6 +230,10 @@ class FakeRuntime:
             if p.generation is not None:
                 seed, generation = p.generation.seed, p.generation
             result = self._intervene(ids, p, model, tc)
+        elif isinstance(p, (AloneParams, InteractParams, HeadsParams, ElsewhereParams)):
+            result = self._advanced(ids, p, model, tc)
+        elif isinstance(p, WordsParams):
+            result = self._words(ids, p, model)
         else:  # pragma: no cover
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
 
@@ -493,6 +514,66 @@ class FakeRuntime:
             yield
         finally:
             self._hooks.pop()
+
+    def _words(self, ids, p: WordsParams, model) -> WordsResult:
+        """Later words matter more, in made-up numbers."""
+        base = self._dist(ids, model.vocab_size)
+        tid = p.target_token_id if p.target_token_id is not None else max(base, key=base.get)
+        words = {_vocab_id(w, model.vocab_size): w for w in VOCAB}
+        now = round(base.get(tid, 0.0), 6)
+        rows = [WordEffect(text=text, positions=at, n_features=p.per_piece * len(at), moved=dict.fromkeys(("frozen", "free"), -round(now * 0.8 * (i + 1) / len(ids), 6)))
+                for i, (text, at) in enumerate(words_of([self._tok_str(t) for t in ids], 1))]
+        return WordsResult(target=TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=now), words=rows, per_piece=p.per_piece, graph_job_id=p.graph_job_id)
+
+    def _advanced(self, ids, p, model, tc):
+        """The stronger circuit tests (ADR-016) with made-up but repeatable numbers."""
+        vocab = model.vocab_size
+        base = self._dist(ids, vocab)
+        tid = p.target_token_id if p.target_token_id is not None else max(base, key=base.get)
+        words = {_vocab_id(w, vocab): w for w in VOCAB}
+        now = round(base.get(tid, 0.0), 6)
+        target = TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=now)
+
+        def off(sites, frozen=False) -> float:
+            ivs = [(f.layer, f.position, f.feature, 0.0) for f in sites]
+            return round(self._dist(ids, vocab, self._effect(ids, ivs, tc.width, frozen)).get(tid, 0.0), 6)
+
+        def alone(q, there: TokenProb) -> AloneResult:
+            runs = []
+            for mode in q.modes:
+                empty, kept = there.prob * 0.1, there.prob * (0.6 if len(q.features) >= 10 else 0.2)
+                others = [there.prob * (0.1 + 0.005 * i) for i in range(q.controls)] if mode == "free" else []
+                share = lambda x: share_kept(there.prob, empty, x)  # noqa: E731
+                runs.append(AloneRun(mode=mode, prob_full=there.prob, prob_empty=empty, prob_alone=kept, share=share(kept), control_probs=others,
+                                     control_shares=[share(x) for x in others]))
+            return AloneResult(target=there, features=q.features, n_active=len(ids) * 40, runs=runs, circuit_job_id=q.circuit_job_id)
+
+        if isinstance(p, AloneParams):
+            return alone(p, target)
+        if isinstance(p, ElsewhereParams):
+            rows = []
+            for prompt in [p.prompt, *p.others]:
+                moved = off(p.features) - now
+                q = AloneParams(prompt=prompt, features=p.features, controls=p.controls, circuit_job_id=p.circuit_job_id)
+                rows.append(PromptTest(prompt=prompt, target=target, n_features=len(p.features), moved={"frozen": moved, "free": moved}, half=moved / 2,
+                                       random_moved=[-0.001 * i for i in range(p.controls)], alone=alone(q, target)))
+            return ElsewhereResult(target=target, features=p.features, prompts=rows, circuit_job_id=p.circuit_job_id)
+        if isinstance(p, InteractParams):
+            def run(mode, a, b, both) -> InteractRun:
+                lo, points = extra(now, a, b, both)
+                return InteractRun(mode=mode, prob_before=now, prob_a=a, prob_b=b, prob_both=both, extra_log_odds=lo, extra_points=points)
+
+            runs = [run(m, off(p.a, m == "frozen"), off(p.b, m == "frozen"), off([*p.a, *p.b], m == "frozen")) for m in p.modes]
+            return InteractResult(target=target, a=p.a, b=p.b, runs=runs, controls=[run("free", now * 0.99, now * 0.99, now * 0.98) for _ in range(p.controls)])
+        n_heads = 16
+        shares = [HeadShare(layer=la, head=h, amount=((la * 7 + h * 3) % 11 - 4) / 100 / (1 + la), to_position=len(ids) - 1, attention=0.2)
+                  for la in range(p.feature.layer + 1, model.n_layers) for h in range(n_heads)]
+        shares.sort(key=lambda h: -abs(h.amount))
+        moved = off([p.feature]) - now
+        tested = [*shares[:p.top], *shares[p.top:p.top + p.controls]]
+        holds = [HeadHold(layer=h.layer, head=h.head, random=i >= p.top, moved_attention_held=moved, moved_output_held=moved * (0.6 if i == 0 else 1)) for i, h in enumerate(tested)]
+        return HeadsResult(target=target, feature=p.feature, activation=self._act(ids, p.feature.layer, p.feature.position, p.feature.feature, tc.width),
+                           total=sum(h.amount for h in shares), straight=0.0, heads=shares[:20], n_heads=len(shares), rest=sum(h.amount for h in shares[20:]), moved=moved, holds=holds)
 
     def _intervene(self, ids, p: InterveneParams, model, tc) -> InterveneResult:
         vocab, width, n_layers = model.vocab_size, tc.width, model.n_layers

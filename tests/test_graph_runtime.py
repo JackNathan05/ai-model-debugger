@@ -200,7 +200,7 @@ def test_circuit_is_read_from_the_saved_graph_without_loading_the_model(tmp_path
 
     dec, loads = torch.arange(1.0, 11.0)[:, None] * torch.tensor([[3.0, 4.0]]), []
     tcs = {layer: SimpleNamespace(_get_decoder_vectors=lambda f: dec[f]) for layer in (0, 1)}
-    monkeypatch.setattr(rt, "resolve_load", lambda *_: (None, SimpleNamespace(hf_repo="r", revision="v")))
+    monkeypatch.setattr(rt, "resolve_load", lambda *_: (None, SimpleNamespace(hf_repo="r", subfolder=None, revision="v")))
     monkeypatch.setattr(hf_utils, "load_transcoder_from_hub", lambda ref, **_: loads.append(ref) or (tcs, {}))
     runtime.registry = None
     assert runtime._lengths(g, "g", None).tolist() == runtime._lengths(g, "g", None).tolist() == [30.0, 35.0, 40.0] and loads == ["r@v"]

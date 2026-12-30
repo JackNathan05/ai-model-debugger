@@ -19,6 +19,7 @@ from aimd.contracts import (
     OffloadMode,
     WorkerCapabilities,
 )
+from aimd.families import family
 from aimd.registry import DType, Registry
 
 GB = 1024**3
@@ -37,6 +38,11 @@ WORKSPACE_GB = {
     # One layer's full encoder is read to take the chosen rows (0.67 GB for Qwen3 0.6B in float32).
     # Measured 2026-12-24: 3.76 GB peak in all with 7 features.
     JobType.collect_firings: 1.25,
+    JobType.alone: 1.0,
+    JobType.interact: 0.75,
+    JobType.heads: 1.0,
+    JobType.words: 0.75,
+    JobType.elsewhere: 1.0,
     JobType.circuit: 0.0,  # reads a saved graph on the CPU
     JobType.suggest: 0.0,  # the same
 }
@@ -59,11 +65,13 @@ def estimate(registry: Registry, load: LoadConfig, job_type: JobType) -> MemoryB
     if not load.lazy_decoder:
         resident_tc_params += tc.params_per_matrix
 
+    # Without the lean loader, the largest table (words x width) is in memory twice for a moment while loading. A job never runs at that moment.
+    loading = 0.0 if family(model.architecture).lean else _gb(model.vocab_size * model.d_model * b)
     return MemoryBreakdown(
         cuda_context_gb=CUDA_CONTEXT_GB,
         model_weights_gb=_gb(model.n_params * b),
         transcoder_resident_gb=_gb(resident_tc_params * b),
-        workspace_gb=WORKSPACE_GB[job_type],
+        workspace_gb=max(WORKSPACE_GB[job_type], loading),
     )
 
 
@@ -78,7 +86,7 @@ def check(
     if worker.loaded_config == load:
         # Already on the GPU: the job reuses it and only needs working memory.
         available = round((worker.free_memory_gb + worker.reusable_memory_gb) * (1 - SAFETY_MARGIN), 3)
-        needed = breakdown.workspace_gb
+        needed = WORKSPACE_GB[job_type]
         warnings.append("This setup is already loaded on the worker, so only working memory is needed.")
     else:
         # A different loaded setup is freed before this one loads, so the memory it holds is available.

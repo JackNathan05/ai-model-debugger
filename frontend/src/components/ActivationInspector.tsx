@@ -9,7 +9,7 @@ import {
   rowsForPosition,
 } from "../activations";
 import { featureKey } from "../features";
-import { FEATURE_INPUT_COMPONENT, FEATURE_OUTPUT_COMPONENT, checkAlignment, featuresAt, jobSide, type InspectorSelection } from "../linking";
+import { FEATURE_OUTPUT_COMPONENT, checkAlignment, featuresAt, inputName, jobSide, type InspectorSelection } from "../linking";
 import { displayToken, statusLabel } from "../logic";
 import type { ActivationComponent, ActivationView, ExtractFeaturesResult, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
@@ -17,6 +17,8 @@ import { Help } from "./Help";
 import { CategoryTag } from "./CategoryTag";
 
 interface Props {
+  /** The captured value the features read. */
+  reads: ActivationComponent;
   experimentId: string;
   /** The experiment's prompt, sent unchanged (the API rejects a different prompt). */
   prompt: string;
@@ -41,6 +43,7 @@ const CHART_H = 140;
 const AXIS_H = 16;
 
 export function ActivationInspector({
+  reads,
   experimentId,
   prompt,
   captureJob,
@@ -284,11 +287,11 @@ export function ActivationInspector({
                   ) : (
                     <>
                       <p className="small muted">
-                        {component === FEATURE_INPUT_COMPONENT
-                          ? "These features were computed from this vector: feature activation = the layer's transcoder encoder applied to this MLP input."
+                        {component === reads
+                          ? `These features were computed from this vector: feature activation = the layer's transcoder encoder applied to this ${inputName(reads)}.`
                           : component === FEATURE_OUTPUT_COMPONENT
-                            ? "These features were computed from this layer's MLP input at this token; the transcoder's decoder writes them toward this MLP output."
-                            : "These features read this layer's MLP input at this token (switch the component to \"MLP input\" to see that vector)."}{" "}
+                            ? `These features were computed from this layer's ${inputName(reads)} at this token; the transcoder's decoder writes them toward this MLP output.`
+                            : `These features read this layer's ${inputName(reads)} at this token (switch the component to that to see the vector).`}{" "}
                         Click one to open it in the Feature explorer.
                       </p>
                       {activeHere.length === 0 ? (

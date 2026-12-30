@@ -22,6 +22,7 @@ from typing import Any, Callable, Iterable
 from aimd.api.paths_picture import PathPicture, draw
 from aimd.api.plans import compared_label
 from aimd.api.plans import signed as plan_points
+from aimd.api.readings import reading
 from aimd.contracts import Experiment, JobInfo, JobStatus, JobType, Note
 
 # ---------------------------------------------------------------------------
@@ -494,6 +495,37 @@ class _Builder:
             s.children.append(self.circuit(i, job, r, levels.get(job.job_id)))
         if self.labels_used:
             s.add("note", "Feature descriptions in [brackets] are Claude-written, not verified, unless a person wrote or corrected them.", tag=GENERATED)
+        strong = [(j, r) for kind in (JobType.interact, JobType.heads) for j, r in self.finished(kind)]
+        if strong:
+            more = Section("Parts of circuits, tested in the model", tag=OBSERVED)
+            for j, r in strong:
+                more.add("p", f"{self._parts(r)} {reading(r)['text']} (job {j.job_id})")
+            s.children.append(more)
+        return s
+
+    def _parts(self, r: dict) -> str:
+        """Which features a test of two groups, or of attention heads, is about."""
+        def names(sites: list[dict]) -> str:
+            return ", ".join(self.feature_name(f["layer"], f["feature"], f["position"]) for f in sites)
+
+        return (f"A: {names(r['a'])}. B: {names(r['b'])}." if r["kind"] == "interact" else
+                f"Attention heads that carry {names([r['feature']])} to {tok(r['target']['token'])}.")
+
+    def stronger(self, circuit_job_id: str) -> Section | None:
+        """Enough alone, and well tested (ADR-016): the newest result of each."""
+        found = [(name, [(j, r) for j, r in self.finished(kind) if r.get("circuit_job_id") == circuit_job_id])
+                 for name, kind in (("Enough alone?", JobType.alone), ("On several prompts?", JobType.elsewhere))]
+        if not any(runs for _, runs in found):
+            return None
+        s = Section("Stronger tests", tag=OBSERVED)
+        for name, runs in found:
+            if runs:
+                j, r = runs[-1]
+                said = reading(r)
+                s.add("p", f"{name} {said['text']} (job {j.job_id})")
+                if said.get("prompts"):
+                    s.add("table", [[p["prompt"], "yes" if p["needed"] else "no", "yes" if p["enough"] else "no", p["text"]] for p in said["prompts"]],
+                          headers=["Prompt", "Needed", "Enough alone", "Measured"])
         return s
 
     def circuit(self, i: int, job: JobInfo, r: dict, level: int | None) -> Section:
@@ -515,6 +547,8 @@ class _Builder:
         c.add("table", [[self.feature_name(f["layer"], f["feature"], f["position"]) + (" (broad)" if f.get("broad") else ""),
                          pct(f["importance"]), "raises" if f["net"] >= 0 else "lowers"] for f in feats.values()],
               headers=["Feature (token)", "Share of explained influence through it", f"Net effect on {target}"])
+        if (strong := self.stronger(job.job_id)) is not None:
+            c.children.append(strong)
         shared = [g for g in r.get("groups") or [] if len(g["members"]) > 1]
         if shared:
             c.add("p", "Features at one word with similar connections:")

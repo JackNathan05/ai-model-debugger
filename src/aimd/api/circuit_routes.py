@@ -12,8 +12,11 @@ from typing import Callable
 from fastapi import FastAPI, Query
 
 from aimd.api.errors import ApiError, not_found
+from aimd.api.readings import reading
 from aimd.contracts import (
+    AloneParams,
     CircuitParams,
+    ElsewhereParams,
     ErrorCode,
     Experiment,
     FeatureRef,
@@ -79,12 +82,28 @@ class CircuitSupport:
         return params.model_copy(update={"control_match": "loose",
                                          "target_token_id": circuit["target"]["token_id"]})
 
+    def prepare_alone(self, experiment: Experiment, params: AloneParams | ElsewhereParams) -> AloneParams | ElsewhereParams:
+        """Whether a circuit is enough, or well tested, is about exactly its features and its output token (ADR-016)."""
+        if isinstance(params, ElsewhereParams) and len({p.strip() for p in params.others} | {experiment.prompt.strip()}) != len(params.others) + 1:
+            raise _bad("Each other prompt must be different, and none can be the circuit's own prompt.")
+        if params.circuit_job_id is None:
+            return params
+        self._job(experiment, params.circuit_job_id, JobType.circuit, "circuit")
+        circuit = self.fetch_result(params.circuit_job_id)
+        members = {(f["layer"], f["position"], f["feature"]) for f in circuit["features"]}
+        if len(params.features) != len(members) or {(f.layer, f.position, f.feature) for f in params.features} != members:
+            raise _bad("This test must use exactly the features of that circuit.", "Use the buttons of the circuit.")
+        return params.model_copy(update={"target_token_id": circuit["target"]["token_id"]})
+
     # -- saved circuits ----------------------------------------------------------------------
     def saved(self, experiment: Experiment) -> list[dict]:
         """The experiment's finished circuits, newest first, with the best evidence any test of each reached."""
         jobs = [j for j in self.store.list_jobs(experiment.id) if j.status is JobStatus.succeeded]
         levels: dict[str, int] = {}
+        read: dict[str, dict[str, dict]] = {}  # circuit -> the newest reading of each stronger test
         for j in jobs:
+            if j.job_type in (JobType.alone, JobType.elsewhere) and (r := self._load(j.job_id)) and r.get("circuit_job_id"):
+                read.setdefault(r["circuit_job_id"], {})[j.job_type.value] = reading(r) | {"job_id": j.job_id}
             if j.job_type is JobType.intervene:
                 r = self._load(j.job_id)
                 level = ((r or {}).get("evidence") or {}).get("level")
@@ -96,6 +115,7 @@ class CircuitSupport:
             if r is not None:
                 out.append({"job_id": j.job_id, "experiment_id": experiment.id, "prompt": experiment.prompt,
                             "created_at": j.created_at.isoformat(), "evidence_level": levels.get(j.job_id),
+                            "enough": read.get(j.job_id, {}).get("alone"), "well_tested": read.get(j.job_id, {}).get("elsewhere"),
                             "graph_job_id": r["graph_job_id"], "target": r["target"], "size": r["size"],
                             "n_features": len(r["features"]), "share_carried": r["share_carried"],
                             "exclude_broad": r["exclude_broad"], "is_alternative": bool(r["excluded"]),

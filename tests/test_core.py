@@ -38,8 +38,8 @@ def rtx2060() -> WorkerCapabilities:
 # --- registry -------------------------------------------------------------------------
 
 
-def test_registry_loads_all_three_models(registry):
-    assert {m.id for m in registry.models} == {"qwen3-0.6b", "llama-3.2-1b", "gemma-2-2b"}
+def test_registry_loads_all_models(registry):
+    assert {m.id for m in registry.models} == {"qwen3-0.6b", "llama-3.2-1b", "gemma-2-2b", "gemma-3-270m", "gemma-3-1b"}
     assert registry.model("gemma-2-2b").role.value == "reference"
 
 
@@ -129,10 +129,10 @@ def test_worker_pins_registry_revisions():
     reg = load_registry()
     for tc in reg.transcoder_sets:
         ref = pinned_transcoder_ref(tc)
-        assert ref == f"{tc.hf_repo}@{tc.revision}"
+        assert ref == "/".join(filter(None, (tc.hf_repo, tc.subfolder))) + f"@{tc.revision}"
         from circuit_tracer.utils.hf_utils import HfUri
         uri = HfUri.from_str(ref)
-        assert (uri.repo_id, uri.revision) == (tc.hf_repo, tc.revision)
+        assert (uri.repo_id, uri.file_path, uri.revision) == (tc.hf_repo, tc.subfolder, tc.revision)
     for m in reg.models:
         assert pinned_model_kwargs(m) == {"revision": m.revision}
         assert len(m.revision) == 40  # a full commit hash, never a branch name

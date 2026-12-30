@@ -503,6 +503,18 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
             "rival": _rival(spec, checks, main[0]["met"] is True, results, main[-1]["met"] is not False), "against_graph": _against_graph(spec, results[0], sign)}
 
 
+CAPS = {"runs": "The app runs this model correctly, but on this model random features pass this kind of test too often, or that was not checked",
+        "not_checked": "This model did not pass the app's own check, or was never checked"}
+
+
+def cap(spec: PlanSpec, verdict: dict) -> dict:
+    """On a model that did not pass the whole check of ADR-014, no test ends higher than "partially supported"."""
+    if verdict["id"] != "supported" or spec.model_check not in CAPS:
+        return verdict
+    return verdict | {"id": "partial", "label": LABELS["partial"], "conclusion": CONCLUSIONS["partial"],
+                      "reasons": [f"{CAPS[spec.model_check]}. So no test on it can end higher than \"partially supported\".", *verdict["reasons"][1:]]}
+
+
 def effect_label(outcome: dict, verdict: dict) -> str | None:
     """Level 2 is about one comparison. When another check on the same effect did not hold, the label says so. The checks of a link
     are about B, and its level is about the answer."""

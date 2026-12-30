@@ -15,14 +15,18 @@ export interface InspectorSelection {
   position: number | null;
 }
 
-/** Component a transcoder feature reads from (its encoder input). */
+/** Component a transcoder feature reads from (its encoder input), for most models. The registry says it per feature set (`reads`). */
 export const FEATURE_INPUT_COMPONENT: ActivationComponent = "mlp_in";
+/** The same in plain words. */
+export function inputName(component: ActivationComponent): string {
+  return component === "resid_mid" ? "residual stream after attention" : "MLP input";
+}
 /** Component a transcoder feature writes to (its decoder output). */
 export const FEATURE_OUTPUT_COMPONENT: ActivationComponent = "mlp_out";
 
 /** Where the inspector should go to show the vector a feature was computed from at one token. */
-export function featureSource(layer: number, position: number): InspectorSelection {
-  return { component: FEATURE_INPUT_COMPONENT, layer, position };
+export function featureSource(layer: number, position: number, reads: ActivationComponent = FEATURE_INPUT_COMPONENT): InspectorSelection {
+  return { component: reads, layer, position };
 }
 
 export interface SourcePosition {

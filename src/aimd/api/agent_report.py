@@ -87,6 +87,15 @@ def linked(sentence: str, refs: dict[str, str]) -> list[tuple[str, str | None]]:
     return [x for x in [*out, (sentence[at:], None)] if x[0]]
 
 
+def checked(tests: list[dict]) -> list[tuple[str, str]]:
+    """What was known about this model's own check when the tests were locked (ADR-014)."""
+    known = {c for t in tests if (c := t["view"]["spec"].get("model_check"))}
+    said = {"checked": "Passed: the app's results were checked on this model",
+            "runs": "Runs, but some checks failed. No verdict here can be more than partially supported",
+            "not_checked": "Not checked. No verdict here can be more than partially supported"}
+    return [("Check of this model", "; ".join(said[k] for k in said if k in known))] if known else []
+
+
 def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] | None:
     """A replay next to the investigation it repeats."""
     if inv.replay_of is None:
@@ -219,7 +228,7 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
             ("Prompt", s.prompt), ("Answer to explain", tok(s.answer)), ("What counts as an answer", s.criterion),
             ("Would finding what this answer depends on answer the question?", {True: "Yes", False: "No", None: "Not asked"}[s.fits_question]
              + (", said by you before the first test" if s.fits_question is not None else "")),
-            ("Model", f"{l.model_id}, {l.dtype.value}"), ("Features", l.transcoder_set_id), ("Approval of tests", (
+            ("Model", f"{l.model_id}, {l.dtype.value}"), ("Features", l.transcoder_set_id), *checked(tests), ("Approval of tests", (
                 "All in advance, within the limits. You did not see the predictions first, but each was locked before its test ran."
                 if s.unattended and tests else "All in advance, but no test ran." if s.unattended else "By you, round by round."))]).add("table", [
                 [k, str(used[k]), str(limits[k])] for k in limits], headers=["Limit", "Used", "Allowed"]))

@@ -50,7 +50,10 @@ import {
   type ProjectList,
   type ReplayCheck,
   type StorageKind,
+  type FeatureQuality,
   type StorageOverview,
+  AdvancedParams,
+  Reading,
 } from "./types";
 import type { GraphNeighbours, GraphSummary } from "./graph";
 
@@ -388,6 +391,23 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
       return { job, result: await api.getCircuit(job.job_id, cb.signal) };
     },
 
+    /** Run a stronger circuit test (ADR-016) and fetch what it says. */
+    async runAdvanced(experimentId: string, params: AdvancedParams, cb: { signal?: AbortSignal; intervalMs?: number; onJob?: (job: JobInfo) => void } = {}): Promise<Reading> {
+      const submitted = await sent(api.submitJob(experimentId, params), cb.signal);
+      cb.onJob?.(submitted);
+      const job = await api.pollJob(submitted.job_id, { intervalMs: cb.intervalMs, signal: cb.signal, onUpdate: cb.onJob });
+      if (job.status !== "succeeded") throw jobFailure(job);
+      const { reading } = await request<{ reading: Reading }>("GET", `/jobs/${encodeURIComponent(job.job_id)}/reading`, undefined, cb.signal);
+      if (params.kind !== "heads") return reading;
+      const raw = (await api.getJobResult(job.job_id, cb.signal)) as unknown as {
+        total: number;
+        heads: { layer: number; head: number; amount: number; to_position: number }[];
+        holds: { layer: number; head: number; moved_output_held: number }[];
+      };
+      const held = (h: { layer: number; head: number }) => raw.holds.find((x) => x.layer === h.layer && x.head === h.head)?.moved_output_held ?? null;
+      return { ...reading, total: raw.total, heads: raw.heads.map((h) => ({ ...h, held: held(h) })) };
+    },
+
     /** The research agent (ADR-011). */
     listInvestigations: (signal?: AbortSignal) => request<{ investigations: Investigation[]; consent: string }>("GET", "/investigations", undefined, signal),
     getInvestigation: (id: string, signal?: AbortSignal) => request<InvestigationDetail>("GET", `/investigations/${encodeURIComponent(id)}`, undefined, signal),
@@ -436,6 +456,7 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     /** Fills in the setup of a new investigation, which still waits for approval. */
     openSetupFile: (setup: unknown, projectId: string | null) =>
       request<{ id: string }>("POST", `/setup-file${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ""}`, setup),
+    featureQuality: () => request<Record<string, FeatureQuality>>("GET", "/feature-quality"),
     storage: () => request<StorageOverview>("GET", "/storage"),
     deleteBigFiles: (project_id: string | null, kinds: StorageKind[]) => request<{ deleted: number; freed: number }>("POST", "/storage/delete-big", { project_id, kinds }),
 

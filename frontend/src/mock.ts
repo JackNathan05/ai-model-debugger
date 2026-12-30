@@ -87,7 +87,7 @@ export const MOCK_REGISTRY: ModelsResponse = {
     {
       id: "gemma-2-2b", display_name: "Gemma 2 2B", hf_repo: "google/gemma-2-2b",
       revision: "c5ebcd40d208330abc697524c919956e692655cf", architecture: "gemma2", backend: "transformerlens",
-      role: "reference", gated: true, n_params: 2614341888, n_layers: 26, d_model: 2304, d_mlp: 9216,
+      role: "reference", gated: true, n_params: 3204165888, n_layers: 26, d_model: 2304, d_mlp: 9216,
       vocab_size: 256000, native_dtype: "float32",
     },
   ],
@@ -728,6 +728,8 @@ function submitJob(exp: Experiment, params: JobParams, now: number, finished = f
   } else if (params.kind === "extract_features") {
     const ids = exp.input_token_ids ?? mockTokenize(params.prompt).map(tokenId);
     outcome = fakeFeatures(params.prompt, r.model.n_layers, params.prompt.includes("#retokenize") ? [1, ...ids] : ids);
+  } else if (["alone", "elsewhere", "interact", "heads"].includes(params.kind)) {
+    outcome = { error: { code: "invalid_request", message: "The demo without a backend cannot run this test.", hint: "Start the API and a worker, or the worker's dry run." } };
   } else {
     const input = mockTokenize(params.prompt);
     const nRows = input.length * (r.model.n_layers * 4 + 1);
@@ -981,6 +983,9 @@ async function mockWorkspace(method: string, path: string, url: URL, init: Reque
     if (method === "DELETE") { mockNotes.delete(n.id); return new Response(null, { status: 204 }); }
     Object.assign(n, await readBody<{ text: string }>(init), { updated_at: at });
     return json(200, n);
+  }
+  if (path === "/api/feature-quality") {
+    return json(200, { "qwen3-0.6b-plt-lowl0": { date: "2026-12-30", words: 252000, average: { miss: 0.2, kl: 0.05, active: 30, never: 0.29, broad: 0.004, steady: 0.95, similar: 0.01 }, all_replaced_kl: 1.4, replacement_score: 0.45 } });
   }
   if (path === "/api/storage") {
     return json(200, { projects: [{ project_id: null, title: "Not in a project", results: 62e6, graphs: 1415e6, activations: 76e6, n_graphs: 34, n_activations: 5 }], unknown: { bytes: 0, files: 0 }, free: 1e11,

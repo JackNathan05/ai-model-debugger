@@ -27,15 +27,18 @@ from aimd.api.errors import (
     worker_unavailable,
 )
 from aimd.contracts import (
-    RESULT_SCHEMA_VERSION,
     ActivationComponent,
+    AloneParams,
+    CircuitParams,
     CollectFiringsParams,
+    ElsewhereParams,
     ErrorCode,
     Experiment,
     ExperimentCreate,
     ExperimentUpdate,
     FitCheckRequest,
     FitCheckResponse,
+    InterveneParams,
     JobError,
     JobInfo,
     JobParams,
@@ -43,8 +46,7 @@ from aimd.contracts import (
     JobResult,
     JobStatus,
     JobType,
-    CircuitParams,
-    InterveneParams,
+    RESULT_SCHEMA_VERSION,
     SuggestParams,
     WorkerCapabilities,
 )
@@ -68,6 +70,7 @@ from aimd.api.experiment_routes import SETTINGS_SUFFIX, install_experiment_route
 from aimd.api.graph_routes import install_graph_routes, split_graph_reserve
 from aimd.api.intervention_routes import InterventionSupport, install_intervention_routes
 from aimd.api.plan_routes import PlanSupport, install_plan_routes
+from aimd.api.readings import reading
 from aimd.api.ui import install_ui
 from aimd.api.workspace_routes import install_workspace_routes, notes_of
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
@@ -296,6 +299,16 @@ def create_app(
     def models() -> ModelsResponse:
         return ModelsResponse(models=reg.models, transcoder_sets=reg.transcoder_sets)
 
+    @app.get("/api/feature-quality")
+    def feature_quality() -> dict[str, dict]:
+        """What was measured about each feature set (ADR-015), without the single layers. Only for the exact weights in use."""
+        out = {}
+        for t in reg.transcoder_sets:
+            q = reg.quality.get(t.id)
+            if q and q["transcoder_revision"] == t.revision:
+                out[t.id] = {k: v for k, v in q.items() if k != "layers"} | {"words": q["layers"][0]["words"]}
+        return out
+
     @app.get("/api/worker", response_model=WorkerCapabilities)
     def worker_capabilities() -> WorkerCapabilities:
         return _capabilities()
@@ -385,6 +398,8 @@ def create_app(
             params = circuits.prepare_test(experiment, interventions.prepare(experiment, params))
         elif isinstance(params, CircuitParams):
             params = circuits.prepare(experiment, params)
+        elif isinstance(params, (AloneParams, ElsewhereParams)):
+            params = circuits.prepare_alone(experiment, params)
         elif isinstance(params, SuggestParams):
             if plans is None:
                 raise ApiError(400, ErrorCode.invalid_request, "This installation cannot store planned experiments.")
@@ -416,7 +431,8 @@ def create_app(
     plans: PlanSupport | None = None
     if isinstance(store, PlanStore):
         plans = PlanSupport(store, lambda job_id: _load_result(job_id), interventions._dictionary,
-                            interventions.params_of, _refresh, _submit, _check_room)
+                            interventions.params_of, _refresh, _submit, _check_room,
+                            lambda set_id: next((t.check.value for t in reg.transcoder_sets if t.id == set_id), None))
         install_plan_routes(app, plans)
     install_intervention_routes(app, store, interventions, _submit)
     projects = isinstance(store, WorkspaceStore)
@@ -426,6 +442,11 @@ def create_app(
     @app.get("/api/jobs/{job_id}", response_model=JobInfo)
     def get_job(job_id: str) -> JobInfo:
         return _refresh_and_keep(_get_job(job_id))
+
+    @app.get("/api/jobs/{job_id}/reading")
+    def get_reading(job_id: str) -> dict:
+        """What a stronger circuit test says, in the app's fixed words (ADR-016). ``reading`` is None for any other job."""
+        return {"job_id": job_id, "reading": reading(_load_result(job_id))}
 
     @app.post("/api/jobs/{job_id}/cancel", response_model=JobInfo)
     def cancel_job(job_id: str) -> JobInfo:

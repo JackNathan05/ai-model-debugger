@@ -3,6 +3,7 @@ import { api } from "../api";
 import { LIMIT_WORDS, STATUS_WORDS, isEnded, limitProblem, linkedParts, nowText, otherPromptsProblem, promptLines, stepText } from "../investigations";
 import { defaultLoad, defaultModelId, displayToken, reconcileTranscoder, transcodersFor } from "../logic";
 import { TEMPLATE_NAMES, VERDICT_BADGE, minutes } from "../plans";
+import { ModelCheckNote } from "./ModelCheckNote";
 import type { ExperimentPlan, Investigation, InvestigationDecision, InvestigationDetail, InvestigationLimits, InvestigationSetup, ModelsResponse, ReplayCheck } from "../types";
 import { differenceText } from "../workspace";
 import { ErrorBox } from "./ErrorBox";
@@ -347,6 +348,7 @@ function SetupForm({ d, registry, busy, approve }: {
   const failed = d.chooser === "claude" && !given;
   const lines = s.unattended ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
   const final = { ...s, unattended: !!s.unattended, other_prompts: lines };
+  const setSpec = registry.transcoder_sets.find((t) => t.id === s.load.transcoder_set_id);
   const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits)
     ?? (typeof s.fits_question === "boolean" ? null : "Say whether this answers your question.");
   return (
@@ -368,6 +370,7 @@ function SetupForm({ d, registry, busy, approve }: {
             {transcodersFor(registry.transcoder_sets, s.load.model_id).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
           </select></label>
       </div>
+      {setSpec && <ModelCheckNote set={setSpec} />}
       <label className="field"><span>What would count as an answer to your question?</span>
         <textarea rows={2} value={s.criterion} onChange={(e) => set({ criterion: e.target.value })} disabled={busy} placeholder="A feature about Texas that the answer needs" /></label>
       <div className="row">

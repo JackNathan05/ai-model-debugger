@@ -8,6 +8,7 @@ import { featureKey } from "../features";
 import { displayToken, statusLabel } from "../logic";
 import type { AttributeResult, CircuitList, CircuitResult, FeatureLabel, InterveneResult, JobInfo } from "../types";
 import { CategoryTag, LabelMark } from "./CategoryTag";
+import { CircuitTests } from "./CircuitTests";
 import { ErrorBox } from "./ErrorBox";
 import { Notes } from "./Notes";
 import { Help } from "./Help";
@@ -161,6 +162,10 @@ export function CircuitPanel({ experimentId, prompt, graph, transcoderSetId, onS
           key={open.id}
           circuit={open.result}
           level={summary?.evidence_level ?? null}
+          wellTested={summary?.well_tested?.id === "well_tested"}
+          tests={(nodeText) => (
+            <CircuitTests experimentId={experimentId} prompt={prompt} id={open.id} circuit={open.result} summary={summary} nodeText={nodeText} onSaved={() => setVersion((v) => v + 1)} />
+          )}
           labels={labels}
           onShowInGraph={onShowInGraph}
           onOpenFeature={onOpenFeature}
@@ -212,15 +217,17 @@ function featureText(labels: Map<string, FeatureLabel>, layer: number, feature: 
 interface ViewProps {
   circuit: CircuitResult;
   level: number | null;
+  wellTested: boolean;
+  tests: (nodeText: (id: string) => string) => ReactNode;
   labels: Map<string, FeatureLabel>;
   onShowInGraph: (h: GraphHighlight) => void;
   onOpenFeature: (layer: number, feature: number) => void;
   actions: ReactNode;
 }
 
-function CircuitView({ circuit: c, level, labels, onShowInGraph, onOpenFeature, actions }: ViewProps) {
+function CircuitView({ circuit: c, level, wellTested, tests, labels, onShowInGraph, onOpenFeature, actions }: ViewProps) {
   const byId = useMemo(() => featuresById(c), [c]);
-  const status = circuitStatus(level);
+  const status = circuitStatus(level, wellTested);
   const word = (p: number) => displayToken(c.input_tokens[p] ?? `token ${p}`);
   const target = displayToken(c.target.token);
   const nodeText = (id: string): string => {
@@ -249,6 +256,7 @@ function CircuitView({ circuit: c, level, labels, onShowInGraph, onOpenFeature, 
         <dd>{c.exclude_broad ? "left out" : c.n_broad == null ? "not known" : `${c.n_broad} of ${c.features.length}`}</dd>
       </dl>
       {actions}
+      {tests(nodeText)}
       <Diagram circuit={c} nodeText={nodeText} onPick={(members) => onShowInGraph(highlightFor(c, members))} />
       <h4>Features</h4>
       <p className="small muted">

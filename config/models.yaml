@@ -1,5 +1,5 @@
 # Registry of supported (predefined) models and interpretability assets.
-# ADR-001: predefined models only. Bring-your-own models are deferred to Phase 3.1.
+# ADR-014: a model needs a family described in src/aimd/families.py, and then the check: python -m aimd.check_model <set>.
 #
 # Sizes and shapes were read from Hugging Face safetensors metadata on 2026-12-14.
 # Revisions are pinned for reproducibility (PRD §10.3); bump them deliberately.
@@ -35,6 +35,36 @@ models:
     vocab_size: 128256
     native_dtype: bfloat16
 
+  - id: gemma-3-270m
+    display_name: Gemma 3 270M
+    hf_repo: google/gemma-3-270m
+    revision: 9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1
+    architecture: gemma3
+    backend: transformerlens
+    role: development
+    gated: true                  # requires accepting Gemma terms on Hugging Face
+    n_params: 435870336          # 268098176 stored, plus the output matrix, which the library keeps as a copy
+    n_layers: 18
+    d_model: 640
+    d_mlp: 2048
+    vocab_size: 262144
+    native_dtype: bfloat16
+
+  - id: gemma-3-1b
+    display_name: Gemma 3 1B
+    hf_repo: google/gemma-3-1b-pt
+    revision: fcf18a2a879aab110ca39f8bffbccd5d49d8eb29
+    architecture: gemma3
+    backend: transformerlens
+    role: development
+    gated: true
+    n_params: 1301875840         # 999885952 stored, plus the copy of the output matrix
+    n_layers: 26
+    d_model: 1152
+    d_mlp: 6912
+    vocab_size: 262144
+    native_dtype: bfloat16
+
   - id: gemma-2-2b
     display_name: Gemma 2 2B
     hf_repo: google/gemma-2-2b
@@ -43,7 +73,7 @@ models:
     backend: transformerlens
     role: reference
     gated: true                  # requires accepting Gemma terms on Hugging Face
-    n_params: 2614341888
+    n_params: 3204165888         # 2614341888 stored, plus the copy of the output matrix
     n_layers: 26
     d_model: 2304
     d_mlp: 9216
@@ -94,4 +124,68 @@ transcoder_sets:
     has_skip: false
     download_gb: 7.86
     feature_input_hook: ln2.hook_normalized
+    feature_output_hook: hook_mlp_out
+
+  - id: gemma-3-270m-scope2-16k-small
+    model_id: gemma-3-270m
+    hf_repo: mwhanna/gemma-scope-2-270m-pt
+    subfolder: transcoder_all/width_16k_l0_small
+    revision: c59a37d220f436b0bf1df012300826ed46a75504
+    circuit_tracer_ref: mwhanna/gemma-scope-2-270m-pt/transcoder_all/width_16k_l0_small
+    kind: per_layer
+    n_layers: 18
+    d_model: 640
+    width: 16384
+    stored_dtype: float32
+    has_skip: false
+    download_gb: 1.51
+    feature_input_hook: mlp.hook_in
+    feature_output_hook: hook_mlp_out
+
+  - id: gemma-3-270m-scope2-16k-big
+    model_id: gemma-3-270m
+    hf_repo: mwhanna/gemma-scope-2-270m-pt
+    subfolder: transcoder_all/width_16k_l0_big
+    revision: c59a37d220f436b0bf1df012300826ed46a75504
+    circuit_tracer_ref: mwhanna/gemma-scope-2-270m-pt/transcoder_all/width_16k_l0_big
+    kind: per_layer
+    n_layers: 18
+    d_model: 640
+    width: 16384
+    stored_dtype: float32
+    has_skip: false
+    download_gb: 1.51
+    feature_input_hook: mlp.hook_in
+    feature_output_hook: hook_mlp_out
+
+  - id: gemma-3-1b-scope2-16k-small
+    model_id: gemma-3-1b
+    hf_repo: mwhanna/gemma-scope-2-1b-pt
+    subfolder: transcoder_all/width_16k_l0_small
+    revision: 0801cdc31cc68ebaca5739ebad3198fa40270e2d
+    circuit_tracer_ref: mwhanna/gemma-scope-2-1b-pt/transcoder_all/width_16k_l0_small
+    kind: per_layer
+    n_layers: 26
+    d_model: 1152
+    width: 16384
+    stored_dtype: float32
+    has_skip: false
+    download_gb: 3.93
+    feature_input_hook: mlp.hook_in
+    feature_output_hook: hook_mlp_out
+
+  - id: gemma-3-1b-scope2-16k-big
+    model_id: gemma-3-1b
+    hf_repo: mwhanna/gemma-scope-2-1b-pt
+    subfolder: transcoder_all/width_16k_l0_big
+    revision: 0801cdc31cc68ebaca5739ebad3198fa40270e2d
+    circuit_tracer_ref: mwhanna/gemma-scope-2-1b-pt/transcoder_all/width_16k_l0_big
+    kind: per_layer
+    n_layers: 26
+    d_model: 1152
+    width: 16384
+    stored_dtype: float32
+    has_skip: false
+    download_gb: 3.93
+    feature_input_hook: mlp.hook_in
     feature_output_hook: hook_mlp_out

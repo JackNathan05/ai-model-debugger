@@ -5,7 +5,7 @@ export type DType = "float32" | "float16" | "bfloat16";
 export type ModelRole = "development" | "reference";
 export type OffloadMode = "none" | "cpu" | "disk";
 
-export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit" | "suggest";
+export type JobType = "generate" | "capture_activations" | "extract_features" | "attribute" | "intervene" | "circuit" | "suggest" | "alone" | "elsewhere" | "interact" | "heads";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
 export type ErrorCode =
@@ -56,7 +56,28 @@ export interface TranscoderSetSpec {
   download_gb: number;
   feature_input_hook: string;
   feature_output_hook: string;
+  /** The captured value its features read; null when the app does not capture it. */
+  reads?: ActivationComponent | null;
+  check?: ModelCheck;
+  checked_on?: string | null;
+  /** For a set trained here (ADR-015). */
+  folder?: string | null;
+  like?: string | null;
+  problems?: string[];
 }
+
+/** What `aimd.dictionary.quality` measured for a feature set. Averages are over the layers. */
+export interface FeatureQuality {
+  date: string;
+  words: number;
+  average: { miss: number; kl: number; active: number; never: number; broad: number; steady: number | null; similar: number };
+  all_replaced_kl?: number;
+  replacement_score?: number;
+  stable?: number | null;
+}
+
+/** What the app's own check found for a model with this feature set (ADR-014). */
+export type ModelCheck = "checked" | "runs" | "not_checked";
 
 export interface ModelsResponse {
   models: ModelSpec[];
@@ -128,7 +149,7 @@ export interface GenerateParams {
 }
 
 /** Components the worker captures (contracts.ActivationComponent). */
-export type ActivationComponent = "resid_pre" | "mlp_in" | "mlp_out" | "attn_out" | "logits";
+export type ActivationComponent = "resid_pre" | "resid_mid" | "mlp_in" | "mlp_out" | "attn_out" | "logits";
 
 export interface CaptureActivationsParams {
   kind: "capture_activations";
@@ -228,6 +249,25 @@ export interface CircuitParams {
   exclude?: { layer: number; feature: number }[];
 }
 
+type SiteRef = { layer: number; position: number; feature: number };
+/** The stronger circuit tests (ADR-016, contracts.AloneParams and the three after it). */
+export type AdvancedParams =
+  | { kind: "alone"; prompt: string; features: SiteRef[]; circuit_job_id?: string | null }
+  | { kind: "elsewhere"; prompt: string; features: SiteRef[]; others: string[]; circuit_job_id?: string | null }
+  | { kind: "interact"; prompt: string; a: SiteRef[]; b: SiteRef[]; target_token_id?: number | null }
+  | { kind: "heads"; prompt: string; feature: SiteRef; target_token_id?: number | null };
+
+/** What such a test says, in the app's fixed words (GET /api/jobs/{id}/reading). */
+export interface Reading {
+  id: string;
+  text: string;
+  job_id?: string;
+  prompts?: { prompt: string; needed: boolean; enough: boolean; text: string }[];
+  /** Only for attention heads, added from the raw result. */
+  total?: number;
+  heads?: { layer: number; head: number; amount: number; to_position: number; held: number | null }[];
+}
+
 /** Read what a saved graph offers for testing (contracts.SuggestParams). Does not use the GPU and changes nothing. */
 export interface SuggestParams {
   kind: "suggest";
@@ -236,7 +276,7 @@ export interface SuggestParams {
   target_token_id?: number | null;
 }
 
-export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams | CircuitParams | SuggestParams;
+export type JobParams = GenerateParams | CaptureActivationsParams | ExtractFeaturesParams | AttributeParams | InterveneParams | CircuitParams | SuggestParams | AdvancedParams;
 
 export interface JobError {
   code: ErrorCode;
@@ -518,6 +558,9 @@ export interface CircuitSummary {
   share_carried: number;
   exclude_broad: boolean;
   is_alternative: boolean;
+  /** The newest reading of each stronger test; null = not run. */
+  enough?: Reading | null;
+  well_tested?: Reading | null;
 }
 
 /** A feature in the circuits of two or more prompts. */

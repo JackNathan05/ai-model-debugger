@@ -93,7 +93,8 @@ class PlanSupport:
     def __init__(self, store: ExperimentStore, fetch_result: Callable[[str], dict],
                  dictionary: Callable[[str], DictionaryStore | None], params_of: Callable[[str], InterveneParams | None],
                  refresh: Callable[[JobInfo], JobInfo], submit: Callable[[Experiment, InterveneParams], JobInfo],
-                 check_room: Callable[[str, int], None] = lambda experiment_id, more: None):
+                 check_room: Callable[[str, int], None] = lambda experiment_id, more: None,
+                 model_check: Callable[[str], str | None] = lambda transcoder_set_id: None):
         self.store = store
         self.fetch_result = fetch_result
         self.dictionary = dictionary
@@ -101,6 +102,7 @@ class PlanSupport:
         self.refresh = refresh
         self.submit = submit
         self.check_room = check_room
+        self.model_check = model_check
         self.lock = threading.Lock()  # suggestions are counted, then added
 
     # -- lookups -------------------------------------------------------------------------------
@@ -281,6 +283,7 @@ class PlanSupport:
         return tpl.Builder(experiment, suggest_job_id, found, self.facts(experiment.load.transcoder_set_id), circuit, other)
 
     def _new(self, experiment_id: str, spec: PlanSpec, known: str | None = None) -> ExperimentPlan:
+        spec = spec.model_copy(update={"model_check": self.model_check(self.experiment(experiment_id).load.transcoder_set_id)})
         return ExperimentPlan(id=str(uuid.uuid4()), experiment_id=experiment_id, created_at=datetime.now(timezone.utc),
                               status="known" if known else "suggested", spec=spec, fingerprint=tpl.fingerprint(spec),
                               test_key=tpl.test_key(spec), job_ids=[known] if known else [])
@@ -532,7 +535,7 @@ class PlanSupport:
                     out["state"], out["message"] = "failed", "A result of this experiment could not be read."
                     return
         if many:
-            out["verdict"] = verdicts.assess_across(spec, results, halves)
+            out["verdict"] = verdicts.cap(spec, verdicts.assess_across(spec, results, halves))
             out["outcome"] = tpl.outcome_across(spec, results, [m["says"] for m in out["verdict"]["prompts"]["moved"]], halves)
             if out["verdict"]["id"] == "supported":
                 out["outcome"] |= {"evidence_level": 3, "evidence_label": out["verdict"]["conclusion"]}
@@ -541,7 +544,7 @@ class PlanSupport:
             out["outcome"] = tpl.outcome(spec, results, others)
             if halves[0] is not None:
                 out["outcome"]["answer"]["half"] = tpl.answer_move(halves[0])["moved"]
-            out["verdict"] = verdicts.assess(spec, results, halves[0], others)
+            out["verdict"] = verdicts.cap(spec, verdicts.assess(spec, results, halves[0], others))
             out["outcome"]["evidence_label"] = verdicts.effect_label(out["outcome"], out["verdict"])
 
     @staticmethod

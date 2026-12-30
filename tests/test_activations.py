@@ -32,7 +32,7 @@ def _capture(model, tokens, **kw):
 
 
 def test_hook_names_exist_on_model(tiny_model):
-    for c in [C.resid_pre, C.mlp_in, C.mlp_out, C.attn_out]:
+    for c in [C.resid_pre, C.resid_mid, C.mlp_in, C.mlp_out, C.attn_out]:
         for layer in range(tiny_model.cfg.n_layers):
             assert act.hook_name(c, layer) in tiny_model.hook_dict
 
@@ -43,7 +43,7 @@ def test_capture_shapes(tiny_model, tokens):
     assert cap.tensors[(C.resid_pre, 0)].shape == (5, 16)
     assert cap.tensors[(C.mlp_in, 2)].shape == (5, 16)
     assert cap.tensors[(C.logits, act.LOGITS_LAYER)].shape == (5, 50)
-    assert len(cap.tensors) == 4 * 3 + 1
+    assert len(cap.tensors) == 5 * 3 + 1
 
 
 def test_capture_does_not_change_weights(tiny_model, tokens):
@@ -80,7 +80,7 @@ def test_parquet_roundtrip_and_filtered_reads(tiny_model, tokens, tmp_path):
     idx = act.index(path)
     assert idx["metadata"] == {"model_id": "tiny", "seed": 0}
     assert {"component": "logits", "layer": -1} in idx["components"]
-    assert idx["n_rows"] == 5 * (4 * 3 + 1)
+    assert idx["n_rows"] == 5 * (5 * 3 + 1)
 
 
 def test_mixed_width_read_is_rejected(tiny_model, tokens, tmp_path):

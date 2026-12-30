@@ -34,6 +34,7 @@ SCHEMA_VERSION = "1"
 _HOOKS: dict[ActivationComponent, str] = {
     ActivationComponent.resid_pre: "blocks.{layer}.hook_resid_pre",
     ActivationComponent.mlp_in: "blocks.{layer}.ln2.hook_normalized",
+    ActivationComponent.resid_mid: "blocks.{layer}.hook_resid_mid",
     ActivationComponent.mlp_out: "blocks.{layer}.hook_mlp_out",
     ActivationComponent.attn_out: "blocks.{layer}.hook_attn_out",
 }

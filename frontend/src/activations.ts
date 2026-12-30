@@ -8,6 +8,7 @@ export const TOP_DIMS = 16;
 /** Components the inspector offers, in model order within a block. */
 export const INSPECTOR_COMPONENTS: readonly { id: ActivationComponent; label: string }[] = [
   { id: "resid_pre", label: "Residual stream (block input)" },
+  { id: "resid_mid", label: "Residual stream after attention" },
   { id: "mlp_in", label: "MLP input (normalized)" },
   { id: "mlp_out", label: "MLP output" },
   { id: "attn_out", label: "Attention output" },

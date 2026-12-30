@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApi } from "./api";
 import {
   BOX, MAX_CIRCUIT_SIZE, alternativeExclusions, circuitDiagram, circuitStatus, circuitTestParams, compareCircuits, highlightFor,
-  pathwayHighlight, percent, sizeProblem,
+  alonePromptProblem, otherPrompts, pathwayHighlight, percent, routes, sizeProblem,
 } from "./circuits";
 import { controlsSummary } from "./lab";
 import { mockFetch, resetMock } from "./mock";
@@ -111,4 +111,30 @@ describe("with the mock backend", () => {
     expect(circuits.map((c) => [c.job_id, c.is_alternative])).toEqual([[alt.job.job_id, true], [found.job.job_id, false]]);
     expect(circuits[1]!.evidence_level).toBe(test.result.evidence!.level);
   }, 30000);
+});
+
+describe("stronger tests (ADR-016)", () => {
+  const f = (n: number) => `f:L1:P1:${n}`;
+  const path = (nodes: string[], share: number, in_circuit = true) => ({ nodes, share, sign: 1, n_features: nodes.length - 2, in_circuit });
+  const circuit = (groups: string[][], pathways: unknown[]) =>
+    ({ groups: groups.map((members) => ({ members, position: 1, importance: 0.1 })), pathways }) as unknown as CircuitResult;
+
+  it("keeps only routes that share no feature, also not through a group of similar ones", () => {
+    const c = circuit([[f(1), f(2)], [f(3)], [f(4)]], [
+      path(["t:P0", f(3), "l:0"], 0.02), path(["t:P0", f(1), "l:0"], 0.05), path(["t:P1", f(2), f(4), "l:0"], 0.04), path(["t:P1", f(9), "l:0"], 0.5, false),
+    ]);
+    expect(routes(c).map((r) => [r.share, r.groups])).toEqual([[0.05, [[f(1), f(2)]]], [0.02, [[f(3)]]]]);
+  });
+
+  it("reads one prompt per line and refuses the circuit's own", () => {
+    expect(otherPrompts("a b \n\n c\n")).toEqual(["a b", " c"]);
+    expect(alonePromptProblem(["a"], "b")).toBeNull();
+    expect(alonePromptProblem(["a", "a"], "b")).not.toBeNull();
+    expect(alonePromptProblem(["b "], "b")).not.toBeNull();
+  });
+
+  it("says well tested only when the whole test passed", () => {
+    expect(circuitStatus(2, true).text).toBe("Well tested on these prompts");
+    expect(circuitStatus(2).text).toContain("evidence level 2");
+  });
 });

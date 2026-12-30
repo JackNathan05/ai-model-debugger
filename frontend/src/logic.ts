@@ -109,8 +109,15 @@ const WORKSPACE_GB: Record<JobType, number> = {
   intervene: 0.5,
   circuit: 0,
   suggest: 0,
+  alone: 1,
+  elsewhere: 1,
+  interact: 0.75,
+  heads: 1,
 };
 export const SAFETY_MARGIN = 0.1;
+
+/** Families the worker loads without a second copy (aimd.families). */
+const LEAN = new Set(["qwen3", "llama"]);
 
 const nbytes = (d: DType) => (d === "float32" ? 4 : 2);
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -127,7 +134,8 @@ export function estimateMemory(model: ModelSpec, tc: TranscoderSetSpec, load: Lo
     cuda_context_gb: CUDA_CONTEXT_GB,
     model_weights_gb: round3((model.n_params * b) / GiB),
     transcoder_resident_gb: round3((resident * b) / GiB),
-    workspace_gb: WORKSPACE_GB[jobType],
+    // Outside the lean loader the largest table is in memory twice for a moment while loading.
+    workspace_gb: Math.max(WORKSPACE_GB[jobType], LEAN.has(model.architecture) ? 0 : round3((model.vocab_size * model.d_model * b) / GiB)),
   };
 }
 

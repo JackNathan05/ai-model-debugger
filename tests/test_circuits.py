@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from aimd.api import create_app as create_api
 from aimd.contracts import AppliedIntervention, CircuitParams, FeatureIntervention, FeatureRef, TokenProb
 from aimd.dictionary import set_dir
-from aimd.registry import load_registry
+from aimd.registry import CheckStatus, load_registry
 from aimd.storage import SqlExperimentStore
 from aimd.worker import JobFailure
 from aimd.worker.circuits import CircuitGraph, find_circuit, influence, strongest_paths, traceable
@@ -177,6 +177,7 @@ def test_circuit_controls_loosen_instead_of_giving_up():
 @pytest.fixture
 def api(tmp_path):
     reg = load_registry()
+    reg.transcoder_set(SET_ID).check = CheckStatus.checked  # these tests are about the rules, not about which models passed the check
     d = set_dir(tmp_path / "dictionary", SET_ID, reg.transcoder_set(SET_ID).revision)
     d.mkdir(parents=True)
     (d / "manifest.json").write_text(json.dumps({"corpus": {"n_contexts": 10, "ctx_len": 128}}))

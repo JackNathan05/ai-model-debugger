@@ -16,9 +16,9 @@ import {
   type FeatureSort,
   type FeatureSummary,
 } from "../features";
-import { FEATURE_INPUT_COMPONENT, checkAlignment, jobSide, sourcePositions } from "../linking";
+import { checkAlignment, inputName, jobSide, sourcePositions } from "../linking";
 import { displayToken, statusLabel } from "../logic";
-import type { ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } from "../types";
+import type { ActivationComponent, ActivationView, ExtractFeaturesResult, FeatureLabel, JobInfo } from "../types";
 import { ErrorBox } from "./ErrorBox";
 import { FeatureDictionary, withLabel } from "./FeatureDictionary";
 import { FeatureSearch } from "./FeatureSearch";
@@ -30,6 +30,8 @@ import { useExploration } from "./modeContext";
 import { firstSentence, strengthReference } from "../modes";
 
 interface Props {
+  /** The captured value the features read. */
+  reads: ActivationComponent;
   experimentId: string;
   /** The experiment's prompt, sent unchanged (the API rejects a different prompt). */
   prompt: string;
@@ -64,6 +66,7 @@ const SORTS: { id: FeatureSort; label: string }[] = [
 ];
 
 export function FeatureExplorer({
+  reads,
   experimentId,
   prompt,
   initialJob,
@@ -410,6 +413,7 @@ export function FeatureExplorer({
 
             {selected ? (
               <FeatureDetails
+                reads={reads}
                 experimentId={experimentId}
                 prompt={prompt}
                 feature={selected}
@@ -451,6 +455,7 @@ function valueFor(s: FeatureSummary, sort: FeatureSort, position: number | null)
 }
 
 function FeatureDetails({
+  reads,
   experimentId,
   prompt,
   feature,
@@ -464,6 +469,7 @@ function FeatureDetails({
   onLabel,
   label,
 }: {
+  reads: ActivationComponent;
   label: FeatureLabel | null;
   experimentId: string;
   prompt: string;
@@ -491,13 +497,13 @@ function FeatureDetails({
     if (!captureId) return;
     const ctl = new AbortController();
     api
-      .getActivations(captureId, { component: FEATURE_INPUT_COMPONENT, layer: feature.layer, summary: true }, ctl.signal)
+      .getActivations(captureId, { component: reads, layer: feature.layer, summary: true }, ctl.signal)
       .then(setMlpIn)
       .catch((e) => {
         if (!ctl.signal.aborted) setMlpInError(e);
       });
     return () => ctl.abort();
-  }, [captureId, feature.layer]);
+  }, [captureId, feature.layer, reads]);
 
   // The feature's maximum on the dictionary corpus, for the strength word. The same cached request the
   // Intervene section makes for its out-of-range check, so no extra API call.
@@ -596,12 +602,11 @@ function FeatureDetails({
         }}
       />
 
-      <MoreOptions summary="Where it reads from (MLP input)">
+      <MoreOptions summary={`Where it reads from (${inputName(reads)})`}>
       <h5>Where it reads from</h5>
       <p className="small muted">
-        A layer-{feature.layer} transcoder reads the layer-{feature.layer} MLP input (<code>mlp_in</code>, the normalized input to
-        the MLP) and writes to the layer-{feature.layer} MLP output. Feature activation = transcoder encoder applied to this MLP
-        input at the same token.
+        A layer-{feature.layer} transcoder reads the layer-{feature.layer} {inputName(reads)} (<code>{reads}</code>{reads === "mlp_in" ? ", the normalized input to the MLP" : ""}) and writes to the layer-{feature.layer} MLP output. Feature activation = transcoder encoder applied to this
+        value at the same token.
       </p>
       {!alignment.ok ? (
         <p className="note small">{alignment.reason} The feature is not linked to the captured activations.</p>
@@ -612,7 +617,7 @@ function FeatureDetails({
               <button type="button" className="btn btn-secondary" onClick={onRequestCapture}>
                 Capture activations first
               </button>{" "}
-              <span className="muted">to see the MLP input each activation was computed from.</span>
+              <span className="muted">to see the {inputName(reads)} each activation was computed from.</span>
             </p>
           )}
           {mlpInError !== null && <ErrorBox error={mlpInError} onDismiss={() => setMlpInError(null)} />}
@@ -621,7 +626,7 @@ function FeatureDetails({
               <tr>
                 <th>Token</th>
                 <th title="Transcoder feature activation at this token">Feature act.</th>
-                <th title={`L2 norm of the layer-${feature.layer} MLP input at this token (measured)`}>MLP input norm</th>
+                <th title={`L2 norm of the layer-${feature.layer} ${inputName(reads)} at this token (measured)`}>{reads === "mlp_in" ? "MLP input norm" : "Input norm"}</th>
                 <th />
               </tr>
             </thead>
@@ -641,7 +646,7 @@ function FeatureDetails({
                           type="button"
                           className="link-btn"
                           onClick={() => onShowSource?.(feature.layer, s.position)}
-                          title={`Show the layer-${feature.layer} MLP input at position ${s.position} in the Activation inspector`}
+                          title={`Show the layer-${feature.layer} ${inputName(reads)} at position ${s.position} in the Activation inspector`}
                         >
                           Show in Activation inspector
                         </button>

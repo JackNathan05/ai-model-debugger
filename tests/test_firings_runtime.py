@@ -18,6 +18,7 @@ class TinyModel:
 
     cfg = SimpleNamespace(d_vocab=4, n_layers=2)
     feature_input_hook = "mlp.hook_in"
+    zero_positions = slice(0, 1)
 
     def __init__(self, act):
         W = torch.tensor([[1.0, 0, 0, 0], [0, 2.0, 0, 0], [0, 0, -1.0, 3.0]])

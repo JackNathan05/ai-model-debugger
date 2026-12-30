@@ -6,7 +6,10 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("transformer_lens")
 
 from aimd.registry import load_registry  # noqa: E402
-from aimd.worker.lean_load import LEAN_ARCHITECTURES, _EmptyOn, copy_weights  # noqa: E402
+from aimd.families import FAMILIES  # noqa: E402
+from aimd.worker.lean_load import _EmptyOn, copy_weights  # noqa: E402
+
+LEAN_ARCHITECTURES = {f.id for f in FAMILIES.values() if f.lean}
 
 
 def tiny(arch: str):

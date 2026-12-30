@@ -1,0 +1,16 @@
+{
+ "tests": 172,
+ "runs": 1825,
+ "changed": [],
+ "largest_difference": {
+  "tested": 0.0,
+  "comparison": 0.0
+ },
+ "verdicts": {
+  "supported": 51,
+  "partial": 36,
+  "not_supported": 70,
+  "inconclusive": 15,
+  "invalid": 0
+ }
+}

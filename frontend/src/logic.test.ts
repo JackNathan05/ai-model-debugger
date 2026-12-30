@@ -80,12 +80,13 @@ describe("fit-check estimate (port of aimd.fitcheck)", () => {
     expect(r.suggestions.length).toBeGreaterThan(0);
   });
 
-  it("gemma float32 does not fit but float16 is suggested, and gated is warned", () => {
+  it("gemma 2 2b does not fit in either number format, and gated is warned", () => {
     const r = fc({}, "gemma-2-2b", "gemma-scope-plt-16k");
     expect(r.fits).toBe(false);
-    expect(r.suggestions.some((s) => s.startsWith("use float16"))).toBe(true);
+    expect(r.breakdown.model_weights_gb).toBeCloseTo(11.94, 1); // with the copy of the output matrix that is really loaded
+    expect(r.suggestions.some((s) => s.startsWith("use float16"))).toBe(false);
     expect(r.warnings.some((w) => w.includes("gated"))).toBe(true);
-    expect(fc({ dtype: "float16" }, "gemma-2-2b", "gemma-scope-plt-16k").fits).toBe(true);
+    expect(fc({ dtype: "float16" }, "gemma-2-2b", "gemma-scope-plt-16k").fits).toBe(false);
   });
 });
 

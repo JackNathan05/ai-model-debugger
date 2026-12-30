@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { featureSource, type InspectorSelection } from "../linking";
-import type { AttributeResult, ExtractFeaturesResult, JobInfo } from "../types";
+import type { ActivationComponent, AttributeResult, ExtractFeaturesResult, JobInfo } from "../types";
 import { featureKey } from "../features";
 import { ActivationInspector } from "./ActivationInspector";
 import type { GraphHighlight } from "../circuits";
@@ -22,6 +22,8 @@ interface Props {
   /** Newest succeeded attribute job of the experiment, if any. */
   attributeJob?: JobInfo | null;
   transcoderSetId?: string | null;
+  /** The captured value this feature set reads. */
+  reads?: ActivationComponent;
   /** Select this feature in the Feature explorer (from the Intervention laboratory). The nonce re-triggers it. */
   openFeature?: { layer: number; feature: number; nonce: number } | null;
 }
@@ -31,7 +33,7 @@ interface Props {
  * can point at the other: the capture job, the inspector's component/layer/position, the loaded extraction
  * and the selected feature. Mount with key={experimentId} so everything resets per experiment.
  */
-export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, attributeJob, transcoderSetId, openFeature }: Props) {
+export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCapture, featuresJob, attributeJob, transcoderSetId, reads = "mlp_in", openFeature }: Props) {
   const [captureJob, setCaptureJob] = useState<JobInfo | null>(initialCapture ?? null);
   const [captureRequest, setCaptureRequest] = useState(0);
   const [selection, setSelection] = useState<InspectorSelection>({ component: "resid_pre", layer: null, position: null });
@@ -71,6 +73,7 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
     <>
       <div ref={inspectorRef}>
         <ActivationInspector
+          reads={reads}
           experimentId={experimentId}
           prompt={prompt}
           captureJob={captureJob}
@@ -87,6 +90,7 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
       </div>
       <div ref={featuresRef} id="panel-features">
         <FeatureExplorer
+          reads={reads}
           experimentId={experimentId}
           prompt={prompt}
           initialJob={featuresJob}
@@ -96,7 +100,7 @@ export function LinkedAnalysis({ experimentId, prompt, captureJob: initialCaptur
           onResult={onResult}
           captureJob={captureJob}
           onShowSource={(layer, position) => {
-            setSelection(featureSource(layer, position));
+            setSelection(featureSource(layer, position, reads));
             scrollTo(inspectorRef.current);
           }}
           onRequestCapture={() => {

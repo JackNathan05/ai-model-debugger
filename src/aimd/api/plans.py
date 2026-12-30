@@ -109,7 +109,10 @@ def _hash(data: object) -> str:
 
 
 def fingerprint(spec: PlanSpec) -> str:
-    return _hash(spec.model_dump(mode="json"))
+    data = spec.model_dump(mode="json")
+    if data["model_check"] is None:  # tests saved before there was a model check keep their fingerprint
+        del data["model_check"]
+    return _hash(data)
 
 
 def _changes(p: InterveneParams) -> list:

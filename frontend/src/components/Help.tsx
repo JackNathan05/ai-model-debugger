@@ -41,6 +41,14 @@ export const GLOSSARY = {
     "Of all the influence that can be followed from the input words to this output through features, the share that stays inside this circuit, counting what goes straight from a word to the output. Features outside the circuit carry the rest.",
   circuitTest:
     "Switches off every feature of the circuit at once and runs the model again. For comparison, 10 other runs each switch off the same number of random active features, in the same layers where possible and with similar strength where possible. The circuit must change the output more than all 10.",
+  enoughTest:
+    "Switches off every active feature except this circuit's, and looks how much of the answer is left. It passes if at least half of what all features give is left (counted in log-odds), and more than with each of 10 random sets of the same size. The part of the model that features miss stays on.",
+  wellTested:
+    "The highest level a circuit can reach here: the answer needs it, and it is enough alone, on its own prompt and on at least 4 of 5 other prompts of the same kind. On the other prompts the same features are used wherever they are active.",
+  interaction:
+    "Switches off A, B, and both. If the effects simply add up, there is no interaction. One is only reported if the difference is at least 3 points and larger than in 10 similar pairs.",
+  headShares:
+    "Features at one word can only reach a later word through attention. The table splits the graph's connection by the first head it goes through. Then the feature is switched off again with one head kept as normal: if the effect gets smaller, that head carries part of it.",
   suggestedExperiment:
     "Each suggestion comes from a fixed template filled in from the graph, not from an AI model. It says what it expects, what else could explain the result, and what would run. How strongly the graph suggests it only sets the order: it is never evidence.",
   lockedPrediction:

@@ -24,10 +24,13 @@ import torch
 
 from aimd import activations as act
 from aimd import fitcheck
+from aimd.families import family
 from aimd.contracts import (
     ActiveFeature,
+    AloneParams,
     AttributeParams,
     AttributeResult,
+    ElsewhereParams,
     CaptureActivationsParams,
     CaptureActivationsResult,
     CircuitParams,
@@ -44,6 +47,8 @@ from aimd.contracts import (
     GenerateResult,
     GraphEdge,
     GraphNode,
+    HeadsParams,
+    InteractParams,
     InterveneParams,
     InterveneResult,
     JobRequest,
@@ -53,6 +58,7 @@ from aimd.contracts import (
     ReproMetadata,
     SoftwareVersions,
     TokenProb,
+    WordsParams,
     WorkerCapabilities,
 )
 from aimd.registry import DType, Registry, load_registry
@@ -60,7 +66,7 @@ from aimd.worker import JobFailure, JobStopped, ProgressFn, RunOutcome, resolve_
 from aimd.worker.circuits import CircuitGraph, find_circuit
 from aimd.worker.suggest import ActiveFeatures, rated_highest, suggest
 from aimd.worker.torch_intervene import decoder_lengths
-from aimd.worker.lean_load import LEAN_ARCHITECTURES, load_replacement_model
+from aimd.worker.lean_load import LOCAL, keep_readers, load_replacement_model, load_transcoders
 
 log = logging.getLogger("aimd.worker.runtime")
 
@@ -105,17 +111,16 @@ def _is_gated_error(exc: BaseException) -> bool:
     return False
 
 
-# Architectures TransformerLens loads without a BOS token (mirrors its own list).
-_NO_BOS_ARCHITECTURES = {"qwen3", "olmo", "olmoe", "olmo2", "phi"}
-
-
 def pinned_transcoder_ref(tc) -> str:
     """circuit-tracer reference that pins the transcoder repo to the registry revision.
 
     circuit-tracer parses `repo@revision` and passes the revision to hf_hub_download /
     snapshot_download, so the exact registry commit is loaded, not whatever `main` is today.
     """
-    return f"{tc.hf_repo}@{tc.revision}"
+    if getattr(tc, "folder", None):
+        return f"{LOCAL}{tc.folder}"
+    path = f"{tc.hf_repo}/{tc.subfolder}" if tc.subfolder else tc.hf_repo
+    return f"{path}@{tc.revision}"
 
 
 def pinned_model_kwargs(model_spec) -> dict:
@@ -132,7 +137,7 @@ def load_pinned_tokenizer(model_spec):
     from transformers import AutoTokenizer
 
     kwargs = {}
-    if model_spec.architecture.lower() not in _NO_BOS_ARCHITECTURES:
+    if family(model_spec.architecture).start_marker:
         kwargs["add_bos_token"] = True
     return AutoTokenizer.from_pretrained(model_spec.hf_repo, revision=model_spec.revision, **kwargs)
 
@@ -295,6 +300,7 @@ class TorchRuntime:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self._model = None
         self._load: LoadConfig | None = None
+        self.keep_readers = False  # for measurements on a large GPU: much faster, same numbers
         self._lock = threading.Lock()
         self._cache_scan: tuple[float, list[str]] | None = None
         if self.device.type == "cuda" and cap_to_free_memory:
@@ -334,7 +340,7 @@ class TorchRuntime:
         except Exception:  # no cache dir yet, permission problems...
             revs = {}
         ids = [m.id for m in self.registry.models if m.revision in revs.get(m.hf_repo, set())]
-        ids += [t.id for t in self.registry.transcoder_sets if t.revision in revs.get(t.hf_repo, set())]
+        ids += [t.id for t in self.registry.transcoder_sets if t.folder or t.revision in revs.get(t.hf_repo, set())]
         self._cache_scan = (now, ids)
         return ids
 
@@ -399,17 +405,18 @@ class TorchRuntime:
         try:
             # Pin every download to the registry's immutable commit (PRD 10.4): model config and
             # weights via `revision`, tokenizer loaded at the same revision, transcoders via repo@rev.
-            if model_spec.architecture.lower() in LEAN_ARCHITECTURES:
+            if family(model_spec.architecture).lean:
                 model = load_replacement_model(
                     model_spec.hf_repo, model_spec.revision, pinned_transcoder_ref(tc),
                     tokenizer=load_pinned_tokenizer(model_spec), device=self.device, dtype=TORCH_DTYPES[load.dtype],
                     lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
                 )
             else:
-                model = ReplacementModel.from_pretrained(
-                    model_spec.hf_repo, pinned_transcoder_ref(tc), backend="transformerlens",
-                    device=self.device, dtype=TORCH_DTYPES[load.dtype],
-                    lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder,
+                dtype = TORCH_DTYPES[load.dtype]
+                transcoders, _ = load_transcoders(pinned_transcoder_ref(tc), device=self.device, dtype=dtype,
+                                                  lazy_encoder=load.lazy_encoder, lazy_decoder=load.lazy_decoder)
+                model = ReplacementModel.from_pretrained_and_transcoders(
+                    model_spec.hf_repo, transcoders, backend="transformerlens", device=self.device, dtype=dtype,
                     tokenizer=load_pinned_tokenizer(model_spec),
                     **pinned_model_kwargs(model_spec),
                 )
@@ -426,6 +433,8 @@ class TorchRuntime:
                 ) from e
             raise
         model.eval()
+        if self.keep_readers:
+            keep_readers(model)
         self._model, self._load = model, load
         log.info("loaded %s + %s in %.1fs", model_spec.id, tc.id, time.perf_counter() - t0)
         return model
@@ -520,6 +529,19 @@ class TorchRuntime:
             result = self._intervene(model, tokens, p, tc.width)
         elif isinstance(p, CollectFiringsParams):
             result = self._collect_firings(model, p, tc.width, progress)
+        elif isinstance(p, (AloneParams, InteractParams, HeadsParams, ElsewhereParams)):
+            from aimd.worker import advanced
+
+            work = {"alone": advanced.alone, "interact": advanced.interact, "heads": advanced.heads, "elsewhere": advanced.elsewhere}[p.kind]
+            try:
+                result = work(model, tokens, p, tc.width, progress)
+            finally:
+                model.reset_hooks()
+        elif isinstance(p, WordsParams):
+            from aimd.worker import advanced
+
+            graph = circuit_graph(self._saved_graph(p.graph_job_id, ids, progress)[0])
+            result = advanced.words(model, tokens, p, tc.width, graph, strs, progress)
         else:  # pragma: no cover
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
         progress(1.0, "done")
@@ -640,7 +662,7 @@ class TorchRuntime:
                 def hook(x, hook):  # noqa: ARG001
                     a = torch.nn.functional.linear(x.to(w.dtype), w, b)
                     a = a * (a > threshold)
-                    a[:, 0] = 0  # prefix token, as in the dictionary
+                    a[:, model.zero_positions] = 0  # first tokens, as in the dictionary
                     out[layer] = a
                 return hook
 
@@ -744,11 +766,9 @@ class TorchRuntime:
         """Saved with the graph. For a graph from before that, read once from the feature set's files, without the model."""
         path = lengths_path(self.data_dir / "graphs" / f"{graph_job_id}.pt")
         if not path.is_file():
-            from circuit_tracer.utils.hf_utils import load_transcoder_from_hub
-
             _, tc = resolve_load(self.registry, load)
-            transcoders, _ = load_transcoder_from_hub(pinned_transcoder_ref(tc), device=torch.device("cpu"), dtype=torch.float32,
-                                                      lazy_encoder=True, lazy_decoder=True)
+            transcoders, _ = load_transcoders(pinned_transcoder_ref(tc), device=torch.device("cpu"), dtype=torch.float32,
+                                              lazy_encoder=True, lazy_decoder=True)
             np.save(path, graph_lengths(graph, transcoders))
         return np.load(path)
 

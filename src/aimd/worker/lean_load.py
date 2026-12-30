@@ -14,13 +14,14 @@ which is checked).
 from __future__ import annotations
 
 import gc
+import json
+from pathlib import Path
 
 import torch
 from torch.overrides import TorchFunctionMode
 
-# Architectures whose TransformerLens weight converter only renames, reshapes and transposes. Others
+# Only for families whose TransformerLens weight converter just renames, reshapes and transposes (``Family.lean``). Others
 # (Gemma scales its embedding, for example) must be converted at full precision by the library.
-LEAN_ARCHITECTURES = {"qwen3", "llama"}
 
 
 class _EmptyOn(TorchFunctionMode):
@@ -55,15 +56,30 @@ def copy_weights(model: torch.nn.Module, state_dict: dict[str, torch.Tensor]) ->
             params[key].copy_(value)
 
 
+LOCAL = "folder:"  # in place of a Hugging Face reference: a set trained here
+
+
+def load_transcoders(ref: str, **kw):
+    """circuit-tracer's own loading, from Hugging Face or from a folder that aimd.dictionary.train wrote."""
+    from circuit_tracer.utils import hf_utils
+
+    if not ref.startswith(LOCAL):
+        return hf_utils.load_transcoder_from_hub(ref, **kw)
+    folder = Path(ref.removeprefix(LOCAL))
+    s = json.loads((folder / "set.json").read_text(encoding="utf-8"))
+    config = {"model_kind": "transcoder_set", "scan_name": s["fingerprint"], "feature_input_hook": s["feature_input_hook"], "feature_output_hook": s["feature_output_hook"],
+              "transcoders": [str(folder / f"layer_{i}.safetensors") for i in range(s["n_layers"])]}
+    return hf_utils.load_transcoders(config, **kw), config
+
+
 def load_replacement_model(hf_repo: str, revision: str, transcoder_ref: str, *, tokenizer, device: torch.device,
                            dtype: torch.dtype, lazy_encoder: bool, lazy_decoder: bool):
     """Same result as circuit-tracer's `ReplacementModel.from_pretrained(..., backend="transformerlens")`."""
     from circuit_tracer.replacement_model.replacement_model_transformerlens import TransformerLensReplacementModel
-    from circuit_tracer.utils.hf_utils import load_transcoder_from_hub
     from transformer_lens import loading_from_pretrained as loading
     from transformers import AutoModelForCausalLM
 
-    transcoders, _ = load_transcoder_from_hub(
+    transcoders, _ = load_transcoders(
         transcoder_ref, device=device, dtype=dtype, lazy_encoder=lazy_encoder, lazy_decoder=lazy_decoder)
     name = loading.get_official_model_name(hf_repo)
     cfg = loading.get_pretrained_model_config(name, hf_cfg={}, fold_ln=False, device=device, dtype=dtype, revision=revision)
@@ -77,3 +93,25 @@ def load_replacement_model(hf_repo: str, revision: str, transcoder_ref: str, *, 
     model.move_model_modules_to_device()
     model._configure_replacement_model(transcoders)
     return model
+
+
+def keep_readers(model) -> None:
+    """Keep the weights that read features on the GPU, in the number format of their file, instead of reading them from disk at every use.
+
+    The numbers used are the same as without this: each layer is converted when it is needed. A set stored in bfloat16 takes half of
+    what `lazy_encoder=False` takes in float32.
+    """
+    from circuit_tracer.transcoder.single_layer_transcoder import SingleLayerTranscoder
+    from safetensors import safe_open
+
+    class Kept(SingleLayerTranscoder):
+        def __getattr__(self, name):
+            if name == "W_enc" and (stored := self.__dict__.get("stored_enc")) is not None:
+                return stored.to(self.dtype)
+            return super().__getattr__(name)
+
+    for t in model.transcoders:
+        if t.lazy_encoder:
+            with safe_open(t.transcoder_path, framework="pt", device=str(t.device)) as f:
+                t.__dict__["stored_enc"] = f.get_tensor("W_enc")
+            t.__class__ = Kept

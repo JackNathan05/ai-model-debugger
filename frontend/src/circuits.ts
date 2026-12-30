@@ -16,8 +16,9 @@ export function sizeProblem(size: number): string | null {
   return Number.isInteger(size) && size >= 1 && size <= MAX_CIRCUIT_SIZE ? null : `Use a whole number of features from 1 to ${MAX_CIRCUIT_SIZE}.`;
 }
 
-/** "Tested circuit" only at evidence level 2 (ADR-008 decision 1). */
-export function circuitStatus(level: number | null | undefined): { text: string; tested: boolean } {
+/** "Tested circuit" only at evidence level 2 (ADR-008 decision 1), "well tested" only after the whole test on several prompts (ADR-016 decision 6). */
+export function circuitStatus(level: number | null | undefined, wellTested = false): { text: string; tested: boolean } {
+  if (wellTested) return { text: "Well tested on these prompts", tested: true };
   if (level == null) return { text: "Candidate circuit, not tested", tested: false };
   if (level >= TESTED_LEVEL) return { text: `Tested circuit (evidence level ${level})`, tested: true };
   return { text: `Candidate circuit, test reached evidence level ${level}`, tested: false };
@@ -48,6 +49,29 @@ export function alternativeExclusions(c: CircuitResult): { layer: number; featur
 export function circuitTestParams(prompt: string, circuitJobId: string, c: CircuitResult): Omit<InterveneParams, "kind"> {
   const off = c.features.map((f) => ({ layer: f.layer, position: f.position, feature: f.feature, value: 0, op: "suppress" as const }));
   return { ...buildInterveneParams(prompt, off, { ...DEFAULT_SETTINGS, targetTokenId: c.target.token_id }), circuit_job_id: circuitJobId };
+}
+
+/** One prompt per line; blank lines do not count. */
+export function otherPrompts(text: string): string[] {
+  return text.split("\n").map((x) => x.trimEnd()).filter((x) => x.trim() !== "");
+}
+
+export function alonePromptProblem(others: string[], own: string): string | null {
+  if (others.length > 10) return "Use at most 10 other prompts.";
+  return new Set([own, ...others].map((x) => x.trim())).size === others.length + 1 ? null : "Each prompt must be different, and none can be the circuit's own prompt.";
+}
+
+/** Pathways inside the circuit that share no feature, strongest first, with the group of similar features at each step. */
+export function routes(c: CircuitResult): { nodes: string[]; share: number; groups: string[][] }[] {
+  const used = new Set<string>();
+  const groupOf = new Map(c.groups.flatMap((g) => g.members.map((m) => [m, g.members] as const)));
+  return [...c.pathways].filter((p) => p.in_circuit && p.n_features > 0).sort((a, b) => b.share - a.share).flatMap((p) => {
+    const features = p.nodes.filter((n) => n.startsWith("f:"));
+    const members = features.flatMap((n) => groupOf.get(n) ?? [n]);
+    if (members.some((m) => used.has(m))) return [];
+    members.forEach((m) => used.add(m));
+    return [{ nodes: p.nodes, share: p.share, groups: features.map((n) => groupOf.get(n) ?? [n]) }];
+  });
 }
 
 // ---- diagram -------------------------------------------------------------------

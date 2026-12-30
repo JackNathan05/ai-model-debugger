@@ -93,6 +93,11 @@ class JobType(str, Enum):
     collect_firings = "collect_firings"
     circuit = "circuit"
     suggest = "suggest"
+    alone = "alone"
+    words = "words"
+    interact = "interact"
+    heads = "heads"
+    elsewhere = "elsewhere"
 
 
 class MemoryBreakdown(BaseModel):
@@ -136,6 +141,7 @@ class ActivationComponent(str, Enum):
 
     resid_pre = "resid_pre"
     mlp_in = "mlp_in"
+    resid_mid = "resid_mid"  # after attention, before the MLP's normalization: what Llama's features read
     mlp_out = "mlp_out"
     attn_out = "attn_out"
     logits = "logits"
@@ -314,6 +320,69 @@ class SuggestParams(BaseModel):
     swap_circuit: list[ActiveFeature] | None = Field(default=None, description="API -> worker only: its features there")
 
 
+class AloneParams(BaseModel):
+    """Is a circuit enough? Every other active feature is switched off (ADR-016 decision 1)."""
+
+    kind: Literal["alone"] = "alone"
+    prompt: str
+    features: list[FeatureSite] = Field(min_length=1, max_length=64)
+    target_token_id: int | None = None
+    modes: list[InterventionMode] = Field(default_factory=lambda: ["free", "frozen"])
+    controls: int = Field(default=10, ge=0, le=20)
+    control_seed: int = 0
+    circuit_job_id: str | None = None
+
+
+class InteractParams(BaseModel):
+    """Do two groups of features do more, or less, together than apart? (ADR-016 decisions 2 and 3)"""
+
+    kind: Literal["interact"] = "interact"
+    prompt: str
+    a: list[FeatureSite] = Field(min_length=1, max_length=32)
+    b: list[FeatureSite] = Field(min_length=1, max_length=32)
+    target_token_id: int | None = None
+    modes: list[InterventionMode] = Field(default_factory=lambda: ["free", "frozen"])
+    controls: int = Field(default=10, ge=0, le=20)
+    control_seed: int = 0
+
+
+class HeadsParams(BaseModel):
+    """Which attention heads carry the connection from a feature to the answer? (ADR-016 decision 4)"""
+
+    kind: Literal["heads"] = "heads"
+    prompt: str
+    feature: FeatureSite
+    target_token_id: int | None = None
+    top: int = Field(default=5, ge=1, le=10, description="How many of the strongest heads are also tested in the model")
+    controls: int = Field(default=5, ge=0, le=20, description="Heads picked at random for comparison")
+    control_seed: int = 0
+
+
+class ElsewhereParams(BaseModel):
+    """Both tests of a circuit, on its own prompt and on others of the same kind (ADR-016 decision 6). On another prompt the same features are used at every
+    word at which they are active, and the answer is the model's most likely next word there."""
+
+    kind: Literal["elsewhere"] = "elsewhere"
+    prompt: str
+    features: list[FeatureSite] = Field(min_length=1, max_length=64)
+    target_token_id: int | None = None
+    others: list[str] = Field(default_factory=list, max_length=10)
+    controls: int = Field(default=10, ge=0, le=20)
+    control_seed: int = 0
+    circuit_job_id: str | None = None
+
+
+class WordsParams(BaseModel):
+    """Which words of the prompt does the answer depend on? (ADR-017 decision 1.) At each word, the features the graph finds most important there are
+    switched off together. The words are split at spaces, so that models that cut text differently can be compared."""
+
+    kind: Literal["words"] = "words"
+    prompt: str
+    graph_job_id: str
+    target_token_id: int | None = None
+    per_piece: int = Field(default=10, ge=1, le=64, description="Features switched off for each piece of a word")
+
+
 class CollectFiringsParams(BaseModel):
     """Find every place chosen features fire on the dictionary's texts (ADR-007). It has no prompt:
     the API sends the texts' token ids, because the worker may be on a machine without them."""
@@ -327,7 +396,7 @@ class CollectFiringsParams(BaseModel):
 
 JobParams = Annotated[
     Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams,
-          CollectFiringsParams, CircuitParams, SuggestParams],
+          CollectFiringsParams, CircuitParams, SuggestParams, AloneParams, InteractParams, HeadsParams, ElsewhereParams, WordsParams],
     Field(discriminator="kind"),
 ]
 
@@ -677,9 +746,114 @@ class SuggestResult(BaseModel):
     swap_quality: ControlQuality | None = None
 
 
+class AloneRun(BaseModel):
+    mode: InterventionMode
+    prob_full: float = Field(description="Of the answer, in the unchanged model")
+    prob_empty: float = Field(description="With every active feature switched off")
+    prob_alone: float = Field(description="With every active feature switched off except the circuit")
+    share: float | None = Field(description="Of the log-odds all features together give the answer, what the circuit keeps. None = they give too little to divide by")
+    control_probs: list[float] = Field(default_factory=list)
+    control_shares: list[float | None] = Field(default_factory=list)
+
+
+class AloneResult(BaseModel):
+    kind: Literal["alone"] = "alone"
+    target: TokenProb
+    features: list[FeatureSite]
+    n_active: int = Field(description="Active features on this prompt, over all words and layers")
+    runs: list[AloneRun]
+    controls_note: str | None = None
+    control_quality: ControlQuality | None = None
+    circuit_job_id: str | None = None
+
+
+class PromptTest(BaseModel):
+    prompt: str
+    target: TokenProb
+    n_features: int = Field(description="Of the circuit's features, how many places they are active at here")
+    moved: dict[str, float] = Field(default_factory=dict, description="Change of the answer with the circuit off, by attention mode")
+    half: float = 0.0
+    random_moved: list[float] = Field(default_factory=list)
+    alone: AloneResult | None = None
+
+
+class ElsewhereResult(BaseModel):
+    kind: Literal["elsewhere"] = "elsewhere"
+    target: TokenProb
+    features: list[FeatureSite]
+    prompts: list[PromptTest] = Field(description="The circuit's own prompt first")
+    circuit_job_id: str | None = None
+
+
+class InteractRun(BaseModel):
+    mode: InterventionMode
+    prob_before: float
+    prob_a: float = Field(description="With A switched off")
+    prob_b: float
+    prob_both: float
+    extra_log_odds: float = Field(description="Both off, beyond the sum of the two single effects")
+    extra_points: float = Field(description="The same as a change of the answer's probability")
+
+
+class InteractResult(BaseModel):
+    kind: Literal["interact"] = "interact"
+    target: TokenProb
+    a: list[FeatureSite]
+    b: list[FeatureSite]
+    runs: list[InteractRun]
+    controls: list[InteractRun] = Field(description="Similar groups, with attention free")
+    controls_note: str | None = None
+    control_quality: ControlQuality | None = None
+
+
+class HeadShare(BaseModel):
+    layer: int
+    head: int
+    amount: float = Field(description="Of the connection: the part that first goes through this head (an estimate with attention held fixed)")
+    to_position: int = Field(description="The word it mostly carries it to")
+    attention: float = Field(description="How much that word looks at the feature's word through this head")
+
+
+class HeadHold(BaseModel):
+    layer: int
+    head: int
+    random: bool = Field(description="Picked at random for comparison")
+    moved_attention_held: float = Field(description="Change of the answer when the feature is off and this head looks where it normally looks")
+    moved_output_held: float = Field(description="Change of the answer when the feature is off and this head passes on what it normally does")
+
+
+class WordEffect(BaseModel):
+    text: str
+    positions: list[int]
+    n_features: int
+    moved: dict[str, float] = Field(description="Change of the answer's chance when they are switched off, by mode")
+
+
+class WordsResult(BaseModel):
+    kind: Literal["words"] = "words"
+    target: TokenProb
+    words: list[WordEffect]
+    per_piece: int
+    graph_job_id: str
+
+
+class HeadsResult(BaseModel):
+    kind: Literal["heads"] = "heads"
+    target: TokenProb
+    feature: FeatureSite
+    activation: float
+    total: float = Field(description="The whole connection, as in the graph")
+    straight: float = Field(description="The part that goes through no head")
+    heads: list[HeadShare]
+    n_heads: int
+    rest: float = Field(description="The part of all heads that are not listed")
+    moved: float = Field(description="Measured: change of the answer when the feature is switched off, attention free")
+    holds: list[HeadHold]
+
+
 JobResult = Annotated[
     Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult,
-          CollectFiringsResult, CircuitResult, SuggestResult],
+          CollectFiringsResult, CircuitResult, SuggestResult, AloneResult, InteractResult, HeadsResult, ElsewhereResult, WordsResult],
     Field(discriminator="kind"),
 ]
 
@@ -840,6 +1014,8 @@ class PlanSpec(BaseModel):
     rival: str
     rival_ruled_out: str = Field(description="Whether this test can rule the rival explanation out")
     why_suggested: PlanReason
+    model_check: Literal["checked", "runs", "not_checked"] | None = Field(default=None, description=(
+        "What the check of ADR-014 had found for this model when the test was suggested. Anything but 'checked' caps the verdict; None = from before that check"))
     checks: PlanChecks
 
 
