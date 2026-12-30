@@ -721,7 +721,8 @@ table of numbers stays. Then the limit is judged once more.
 - **One case the text above did not name:** a test on one prompt where the attention modes disagree *and* another part has failed (for example "acts mostly directly") is "not supported", not "inconclusive". It
   follows from the same rule. None of the saved tests is such a case.
 - **Instead of "It stands"** the report says "Not excluded: 2 of its 10 comparisons ...", or "Not settled, because what did as much went the other way: ...".
-- Still to do: 12 new questions with the limits of ADR-013.
+- **12 new questions (2026-12-29):** the error this amendment corrects did not come back (75 tests, no problems). "Too strong" still failed, on another sentence: "The result does not carry over to them", about
+  prompts where nothing was tested (`experiments/results/level2_new2_reading.md`). That is the fifth failure, so the fixed end applies.
 
 ### Decisions (Jack, 2026-12-29: yes to all)
 

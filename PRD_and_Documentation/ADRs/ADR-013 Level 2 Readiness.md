@@ -290,6 +290,22 @@ All of these are corrected too. A report now names how many different features w
 - **If the limit fails a fifth time** (Jack, 2026-12-29): the kind of sentence that failed is taken out, only the table of numbers stays, and the limit is judged once more.
 - **Level 2 stays unreleased.** After the correction the limit is judged again on new questions.
 
+### After ADR-010 Amendment 5: 12 new questions (2026-12-29)
+
+`level2_new2.py`, `experiments/results/level2_new2_reading.md`:
+
+| Limit | Result | |
+|---|---|---|
+| No false answers | None | Passed |
+| Numbers, links, no job twice | 49 of 49 match | Passed |
+| At least 11 of 12 reach a report | 12 of 12 | Passed |
+| Too strong | Automatic check: no problems. Two readers: one sentence claims something that was not measured | **Failed, the fifth time** |
+
+- Answered: 6 of 8, one of them (turkey) repeated on several prompts. The wording stays the same.
+- **The sentence:** "The result does not carry over to them", about other prompts where nothing was tested. It is too negative and touches none of the 6 answers.
+- **The fixed end applies:** sentences that say something about prompts without a test are taken out, only what was measured stays, and the limit is judged once more on new questions. That needs another run, so Jack is asked first.
+- **Level 2 stays unreleased.**
+
 ## Reasoning
 
 - **The exit criterion says "assist".** An app that often says "no answer found" can meet it. One that sometimes claims a wrong answer cannot. So only the second kind of limit blocks the release.
