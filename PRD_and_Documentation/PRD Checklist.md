@@ -1185,30 +1185,30 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 ## Phase 3.7: Level 3 Validation and Release
 
 ### Validation Requirements: Test Across
-- [ ] Multiple model architectures
-- [ ] Multiple model sizes
-- [ ] Different feature extraction approaches
-- [ ] Different attribution methods
-- [ ] Different computational environments
-- [ ] Different types of model behavior
+- [x] Multiple model architectures _Four families from three makers_
+- [x] Multiple model sizes _270 million to 2.6 billion. Qwen3 4B was planned, but its feature set is over 100 GB_
+- [x] Different feature extraction approaches _Published sets, sparse and dense, one that writes to several layers, and our own_
+- [ ] Different attribution methods _One method (the graph) with two additions: shares of attention heads and measured effects. No second method_
+- [x] Different computational environments _Level 2 results repeated on two kinds of GPU. The new parts of Level 3 ran on a rented L4 only_
+- [ ] Different types of model behavior _Facts, several steps, maths, known examples, mistakes and warnings. Refusals were not tried_
 
 ### Validation Criteria
-- [ ] Model compatibility
+- [x] Model compatibility _Five models passed all five checks_
 - [ ] Feature discovery quality
-- [ ] Circuit discovery quality
-- [ ] Intervention reproducibility
+- [x] Circuit discovery quality _18 circuits: 10 needed, none enough_
+- [x] Intervention reproducibility _Level 2: 29 of 29 verdicts the same on another GPU. Level 3: every number matches the raw results_
 - [ ] Cross-model comparison reliability
-- [ ] Automated investigation quality
-- [ ] Computational efficiency
-- [ ] Scientific transparency
+- [x] Automated investigation quality _Final test: 19 of 40 answered, 0 of 10 answered that must not be_
+- [x] Computational efficiency _Reported: about 4 minutes per investigation on a rented L4_
+- [x] Scientific transparency _Failed limits and corrections are published. Two readers found no sentence that is too strong_
 
 ### 🚦 Decision Gate 3.7: General-Purpose Readiness
-- [ ] 1. Is the system genuinely architecture-independent where claimed?
+- [x] 1. Is the system genuinely architecture-independent where claimed? _For the five checked models. Unknown families are refused_
 - [ ] 2. Can it discover features without relying entirely on external dictionaries?
-- [ ] 3. Are discovered circuits supported by causal experiments?
+- [x] 3. Are discovered circuits supported by causal experiments? _Partly: 10 of 18 are needed for the answer, none is enough. No random set is called well tested_
 - [ ] 4. Are cross-model comparisons scientifically defensible?
-- [ ] 5. Can automated research operate reliably at scale?
-- [ ] 6. Are the results useful to researchers outside the development team?
+- [x] 5. Can automated research operate reliably at scale? _50 investigations in a row on three models, none stopped or gave a false answer_
+- [ ] 6. Are the results useful to researchers outside the development team? _Open: nobody other than Jack has used it. This blocks version 1.0_
 
 **Decision:** a small release per part; 1.0 only after the final test and a successful outside person. _Accepted 2026-12-29._
 **ADR:** [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) (Accepted)
@@ -1338,13 +1338,13 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] Quality of generated research reports
 
 ### Level 3 Metrics (tracking set up)
-- [ ] Number of supported model architectures
+- [x] Number of supported model architectures _Four families, five models_
 - [ ] Feature discovery quality
 - [ ] Cross-model comparison reliability
-- [ ] Circuit discovery quality
-- [ ] Research agent completion rate
-- [ ] Computational cost per investigation
-- [ ] Reproducibility across environments
+- [x] Circuit discovery quality _10 of 18 needed, 0 enough_
+- [x] Research agent completion rate _50 of 50_
+- [x] Computational cost per investigation _About 4 minutes, $0.06 on a rented L4_
+- [x] Reproducibility across environments _Level 2 only: 29 of 29 verdicts on another GPU_
 - [ ] Researcher adoption and usefulness
 
 ---

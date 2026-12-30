@@ -26,8 +26,9 @@ def reader(values: torch.Tensor, n_layers: int) -> Reader:
     r.width, r.n_layers, r.n_words = values.shape[1] // n_layers, n_layers, len(values)
     r.model = type("M", (), {"cfg": type("C", (), {"device": "cpu"})})
 
-    def firing(layer: int):
+    def firing(layer: int, only=None):
         part = values[:, layer * r.width:(layer + 1) * r.width]
+        part = part if only is None else part[:, only]
         for start in (0, len(values) // 2):
             w, f = part[start:start + len(values) // 2].nonzero(as_tuple=True)
             yield w + start, f, part[w + start, f]
@@ -56,6 +57,24 @@ def test_correlations_are_exact(known):
     assert np.allclose(top.numpy()[live], exact.max(1)[live], atol=1e-4)
     assert [4 * la + f for la, f in who][2] == 7 and who[4] == (2, 1)
     assert torch.equal(reader(a, 2).values([(1, 0), (0, 2)]), a[:, [4, 2]])
+
+
+@pytest.mark.parametrize("kind", ["relu", "jump", "topk"])
+def test_only_the_asked_features_gives_the_same_values(kind):
+    from circuit_tracer.transcoder.activation_functions import JumpReLU, TopK
+
+    rng = torch.Generator().manual_seed(1)
+    act = {"relu": torch.nn.functional.relu, "jump": JumpReLU(torch.rand(40, generator=rng)), "topk": TopK(5)}[kind]
+    t = type("T", (), {"W_enc": torch.randn(40, 6, generator=rng), "b_enc": torch.randn(40, generator=rng) * 0.1, "activation_function": staticmethod(act)})()
+    r = object.__new__(Reader)
+    r.width, r.n_layers, r.n_words, r.inputs = 40, 1, 100, {0: torch.randn(150, 6, generator=rng)}
+    r.at = torch.arange(150) * 100 // 150  # some words have two pieces
+    r.model = type("M", (), {"cfg": type("C", (), {"device": "cpu"}), "transcoders": [t]})
+    every = torch.zeros(100, 40)
+    for word, feature, value in r.firing(0):
+        every[word, feature] = value
+    assert (every > 0).any()
+    assert torch.allclose(r.values([(0, 31), (0, 3), (0, 17)]), every[:, [31, 3, 17]], atol=1e-5)
 
 
 def test_a_match_needs_the_best_partner_on_both_sides(known):

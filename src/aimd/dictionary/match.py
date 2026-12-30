@@ -99,21 +99,37 @@ class Reader:
             raise ValueError(f"{set_id} reads values that are too large for half precision.")
 
     @torch.inference_mode()
-    def firing(self, layer: int, rows: int | None = None):
-        """Part by part: (word, feature, value) of everything that fires in a layer, one entry per word and feature."""
+    def firing(self, layer: int, only: list[int] | None = None):
+        """Part by part: (word, feature, value) of everything that fires in a layer, one entry per word and feature.
+        `only`: these features (feature then counts within the list). Not computing the rest makes it hundreds of times less work."""
         t, dev = self.model.transcoders[layer], self.model.cfg.device
-        rows = rows or min(8192, 2**26 // self.width)  # a quarter of a gigabyte per step, however many features there are
-        enc = t.W_enc.to(dev)
+        enc, bias, act = t.W_enc.to(dev), t.b_enc, t.activation_function
+        limit = getattr(act, "threshold", None)
+        if only is not None and (limit is not None or act is F.relu):  # each feature by itself; with "the k strongest" all are needed
+            enc, bias = enc[only], bias[only]
+            if limit is not None:
+                limit = limit[only] if limit.dim() else limit
+                act = lambda x: x * (x > limit)  # noqa: E731
+            only = None
+        width = len(enc)
+        rows = min(8192, 2**25 // width)  # 128 MB per step, however many features there are
+        place = None
+        if only is not None:
+            place = torch.full((width,), -1, device=dev)
+            place[only] = torch.arange(len(only), device=dev)
         start = 0
         while start < len(self.at):
             end = min(start + rows, len(self.at))
             while end < len(self.at) and self.at[end] == self.at[end - 1]:  # a word is never split over two parts
                 end += 1
-            acts = t.activation_function(F.linear(self.inputs[layer][start:end].to(dev, enc.dtype), enc, t.b_enc))
+            acts = act(F.linear(self.inputs[layer][start:end].to(dev, enc.dtype), enc, bias))
             piece, feature = acts.nonzero(as_tuple=True)
-            key, back = torch.unique(self.at[start:end][piece] * self.width + feature, return_inverse=True)
+            if place is not None:
+                kept = place[feature] >= 0
+                piece, feature = piece[kept], feature[kept]
+            key, back = torch.unique(self.at[start:end][piece] * width + feature, return_inverse=True)
             value = torch.zeros(len(key), device=dev).scatter_reduce_(0, back, acts[piece, feature].float(), "amax", include_self=False)
-            yield key // self.width, key % self.width, value
+            yield key // width, key % width if place is None else place[key % width], value
             start = end
 
     def values(self, features: list[tuple[int, int]]) -> torch.Tensor:
@@ -123,13 +139,10 @@ class Reader:
             return self.values(once)[:, [once.index(f) for f in features]]
         out = torch.zeros(self.n_words, len(features), device=self.model.cfg.device)
         for layer in sorted({f[0] for f in features}):
-            column = torch.full((self.width,), -1, device=out.device)
-            for j, (la, f) in enumerate(features):
-                if la == layer:
-                    column[f] = j
-            for word, feature, value in self.firing(layer):
-                c = column[feature]
-                out[word[c >= 0], c[c >= 0]] = value[c >= 0]
+            here = [j for j, (la, _) in enumerate(features) if la == layer]
+            column = torch.tensor(here, device=out.device)
+            for word, feature, value in self.firing(layer, [features[j][1] for j in here]):
+                out[word, column[feature]] = value
         return out
 
     def best(self, asked: torch.Tensor) -> tuple[torch.Tensor, list[tuple[int, int]]]:
@@ -188,14 +201,19 @@ def run(rt, set_a: str, set_b: str, asked: list[tuple[int, int]] | int, texts: l
     n = len(mine)
     # Values moved to other texts: once to see how many would pass the limit (the first k), and the rest to set it.
     times = -(-MIXED // max(1, len(asked)))
-    moved = torch.cat([mine.roll(n // 2, 0), *[mine.roll((i + 1) * n // (2 * times + 3), 0) for i in range(times)]], 1)
+    # Filled in place: a list of parts and their joined copy would take the space twice.
+    k = len(asked)
+    columns = torch.empty(n, k * (times + 2), device=mine.device)
+    for i, by in enumerate([0, n // 2, *((j + 1) * n // (2 * times + 3) for j in range(times))]):
+        columns[:, i * k:(i + 1) * k] = mine.roll(by, 0)
+    mine = mine.cpu()
     if set_b == set_a:
         b = a
     else:
         del a
         b = Reader(rt, set_b, texts, per_text)
-    top, who = b.best(torch.cat([mine, moved], 1))
-    k = len(asked)
+    top, who = b.best(columns)
+    del columns
     theirs = b.values(who[:k])
     theirs_mixed = b.values(who[k:2 * k])
     mixed = top[2 * k:]

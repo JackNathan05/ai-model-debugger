@@ -6,11 +6,11 @@ with interventions.
 
 It is built on [circuit-tracer](https://github.com/safety-research/circuit-tracer) and
 transcoders. The development model is Qwen3 0.6B with the `qwen3-0.6b-plt-lowl0` per-layer
-transcoders, which fit on a 6 GB GPU; Gemma 2 2B with Gemma Scope is the reference model
-(see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
+transcoders, which fit on a 6 GB GPU. Gemma 3 270M and 1B, Llama 3.2 1B and Gemma 2 2B also passed the
+app's checks; other models are refused (see [ADR-001](PRD_and_Documentation/ADRs/ADR-001%20Reference%20Model%20and%20Execution%20Architecture.md)).
 
-**Status:** early, version 0.2.0. Level 1 (manual investigations) and Level 2 (investigations the app runs itself) of the
-[PRD](PRD_and_Documentation/PRD.md) are done. Nobody other than the author has tested it yet. Progress is tracked in the
+**Status:** early, version 0.8.0. Level 1 (manual investigations) and Level 2 (investigations the app runs itself) of the
+[PRD](PRD_and_Documentation/PRD.md) are done. Level 3 (more models, comparisons, own features) is built and tested. Nobody other than the author has tested it yet, so there is no version 1.0. Progress is tracked in the
 [PRD checklist](PRD_and_Documentation/PRD%20Checklist.md). A worked example, tracing how the
 model answers "the currency of the country containing Tokyo is the" with " yen", is in
 [PoC Demo Tokyo to Yen](PRD_and_Documentation/Research/PoC%20Demo%20Tokyo%20to%20Yen.md).
@@ -33,6 +33,9 @@ model answers "the currency of the country containing Tokyo is the" with " yen",
 - **Investigations:** ask a question in plain words. The app works through the steps above within fixed limits, and you approve
   the tests in small rounds. Claude can choose the tests, if you agree to what is sent. In a check with 8 questions on Qwen3 0.6B, Claude did not find more answers than the app's own ranking.
   See [how often it finds an answer](#how-often-the-app-finds-an-answer).
+- **Competing explanations:** name two or three, and the app looks for tests on which they disagree. In a check it never favoured a wrong one, and seldom the right one.
+- **Comparisons:** between models, and between two versions of a model. Both are started as commands; the app shows the results.
+- **Feature sets:** how good each one is, and a command to train your own for a small model.
 - **Research record:** write down a hypothesis and what the evidence showed.
 - **Reports:** download an experiment as one web page or Markdown, or export all its data.
 - **Projects:** collect the work on one question, add notes, compare investigations, and share it all as one file that
