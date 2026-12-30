@@ -74,9 +74,11 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
   6.5% of random features passed the first test, above the limit of 5% set beforehand. After the change in the next point it was 1.9%, on 12 other prompts.
 - **Many comparisons in tests approved before 2026-12-29 were easy to beat.** About 4 of 5 were switched off at another word than the tested one,
   and there they hardly ever move the answer. The report shows how many were at the tested word. Those tests keep their verdict.
-- **The new comparisons were not checked on the real model yet.** New tests compare only at the tested word, in the same layer or up to 2 layers away, with a
-  similar strength (ADR-010 Amendment 4). How often a random feature passes, and how strong these comparisons are, was not measured. "Similar" is about
-  how large the change is, not about what the feature stands for.
+- **The strongest effects may have nothing to compare with.** New tests compare only at the tested word, in the same layer or up to 2 layers away, with a
+  similar strength (ADR-010 Amendment 4). On Qwen3 0.6B, 1.8% of random features passed the first test, but 18 of 110 tests had fewer than 5 comparisons.
+  Those cannot be "supported", even at -69 points. "Similar" is about how large the change is, not about what the feature stands for.
+- **"Could not be judged" can hide a failure.** In tests on several prompts and tests of a link between two features, the report can say that something could not be checked although
+  another part of the prediction had already failed. Read the numbers of each prompt.
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".

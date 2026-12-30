@@ -1,0 +1,8115 @@
+{
+ "car": {
+  "id": "7429ae60-ecf9-442c-b63f-e0b181d8aacd",
+  "seconds": 385,
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      87213
+     ],
+     [
+      22,
+      23,
+      34737
+     ],
+     [
+      21,
+      23,
+      102691
+     ],
+     [
+      20,
+      23,
+      127910
+     ],
+     [
+      4,
+      20,
+      24222
+     ],
+     [
+      26,
+      23,
+      3112
+     ],
+     [
+      23,
+      23,
+      121490
+     ],
+     [
+      4,
+      6,
+      24222
+     ],
+     [
+      26,
+      23,
+      34676
+     ],
+     [
+      22,
+      23,
+      72474
+     ],
+     [
+      25,
+      23,
+      118684
+     ],
+     [
+      0,
+      2,
+      45709
+     ],
+     [
+      21,
+      23,
+      142994
+     ],
+     [
+      19,
+      23,
+      39863
+     ],
+     [
+      18,
+      23,
+      2200
+     ],
+     [
+      1,
+      5,
+      154196
+     ],
+     [
+      20,
+      23,
+      124367
+     ],
+     [
+      19,
+      23,
+      129653
+     ],
+     [
+      17,
+      23,
+      156393
+     ],
+     [
+      23,
+      23,
+      144161
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 0 of their 20 features are at the same word as the one they replace). The closest one: -2.0 points, against -26.6 points. 2 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -2.2 points at half strength, against -26.6 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      87213
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. +0.8 points with attention free, -6.5 points with attention fixed. They point in opposite directions."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "inconclusive"
+    },
+    "start": 0.48025965690612793,
+    "moved": 0.007784813642501831,
+    "note": null,
+    "controls": [
+     [
+      20,
+      23,
+      150966,
+      0.1754818558692932
+     ],
+     [
+      20,
+      23,
+      124367,
+      -0.04724639654159546
+     ],
+     [
+      21,
+      23,
+      147209,
+      -0.010755985975265503
+     ],
+     [
+      21,
+      23,
+      142994,
+      0.02794569730758667
+     ],
+     [
+      19,
+      23,
+      39863,
+      -0.07992091774940491
+     ],
+     [
+      19,
+      23,
+      129653,
+      -0.08331501483917236
+     ],
+     [
+      21,
+      23,
+      89008,
+      -0.06278756260871887
+     ],
+     [
+      21,
+      23,
+      99314,
+      -0.012403905391693115
+     ],
+     [
+      21,
+      23,
+      45413,
+      -0.07160171866416931
+     ],
+     [
+      18,
+      23,
+      44601,
+      -0.04876697063446045
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      23,
+      34737
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" illegal\" falls by at least 5 points. Measured: +3.9 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.48025965690612793,
+    "moved": 0.039257049560546875,
+    "note": null,
+    "controls": [
+     [
+      22,
+      23,
+      114871,
+      -0.02660989761352539
+     ],
+     [
+      23,
+      23,
+      129959,
+      0.032217204570770264
+     ],
+     [
+      23,
+      23,
+      144161,
+      -0.08106464147567749
+     ],
+     [
+      21,
+      23,
+      45413,
+      -0.07160171866416931
+     ],
+     [
+      21,
+      23,
+      99314,
+      -0.012403905391693115
+     ],
+     [
+      21,
+      23,
+      142994,
+      0.02794569730758667
+     ],
+     [
+      23,
+      23,
+      42073,
+      -0.08483299612998962
+     ],
+     [
+      21,
+      23,
+      147209,
+      -0.010755985975265503
+     ],
+     [
+      23,
+      23,
+      4560,
+      0.09088248014450073
+     ],
+     [
+      20,
+      23,
+      124367,
+      -0.04724639654159546
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      87213
+     ],
+     [
+      22,
+      23,
+      34737
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. +3.2 points with attention free, -9.5 points with attention fixed. They point in opposite directions."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "inconclusive"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      127910
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: Only 3 comparisons were possible, and 5 are needed."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T6",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      17,
+      23,
+      156393
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 1 of its 7 comparisons moved it as much or more (compared with 7 similar features at the same word). The strongest one: -19.7%, against -15.1%."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T7",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      23,
+      102691
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 3 of its 10 comparisons moved it as much or more (compared with 10 similar features at the same word). The strongest one: +17.5 points, against -5.6 points. It went the other way. 4 similar features were left out, because the graph rates them among its 10 highest for this answer. They may do as much or more."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "partial"
+    },
+    "start": 0.48025965690612793,
+    "moved": -0.05568811297416687,
+    "note": null,
+    "controls": [
+     [
+      21,
+      23,
+      89008,
+      -0.06278756260871887
+     ],
+     [
+      21,
+      23,
+      99314,
+      -0.012403905391693115
+     ],
+     [
+      21,
+      23,
+      142994,
+      0.02794569730758667
+     ],
+     [
+      21,
+      23,
+      147209,
+      -0.010755985975265503
+     ],
+     [
+      21,
+      23,
+      45413,
+      -0.07160171866416931
+     ],
+     [
+      22,
+      23,
+      160634,
+      -0.009372293949127197
+     ],
+     [
+      22,
+      23,
+      85248,
+      -0.049548447132110596
+     ],
+     [
+      20,
+      23,
+      124367,
+      -0.04724639654159546
+     ],
+     [
+      22,
+      23,
+      114871,
+      -0.02660989761352539
+     ],
+     [
+      20,
+      23,
+      150966,
+      0.1754818558692932
+     ]
+    ]
+   },
+   {
+    "ref": "T8",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      127910
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" illegal\" falls by at least 5 points. Measured: -1.7 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.48025965690612793,
+    "moved": -0.016815662384033203,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 23, only 7 other features in layers 18 to 22 can reach what is measured and have a strength within 50% of L20:127910's.",
+    "controls": [
+     [
+      20,
+      23,
+      124367,
+      -0.04724639654159546
+     ],
+     [
+      21,
+      23,
+      142994,
+      0.02794569730758667
+     ],
+     [
+      21,
+      23,
+      45413,
+      -0.07160171866416931
+     ],
+     [
+      19,
+      23,
+      129653,
+      -0.08331501483917236
+     ],
+     [
+      21,
+      23,
+      147209,
+      -0.010755985975265503
+     ],
+     [
+      21,
+      23,
+      99314,
+      -0.012403905391693115
+     ],
+     [
+      22,
+      23,
+      114871,
+      -0.02660989761352539
+     ]
+    ]
+   },
+   {
+    "ref": "T9",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      23,
+      121490
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T10",
+     "verdict": "supported"
+    },
+    "start": 0.48025965690612793,
+    "moved": -0.07468268275260925,
+    "note": null,
+    "controls": [
+     [
+      23,
+      23,
+      21691,
+      0.0019935965538024902
+     ],
+     [
+      23,
+      23,
+      27267,
+      -0.04320982098579407
+     ],
+     [
+      23,
+      23,
+      129959,
+      0.032217204570770264
+     ],
+     [
+      23,
+      23,
+      145314,
+      0.01839226484298706
+     ],
+     [
+      23,
+      23,
+      69833,
+      -0.008596569299697876
+     ],
+     [
+      23,
+      23,
+      44962,
+      0.004831582307815552
+     ],
+     [
+      24,
+      23,
+      77680,
+      0.01742798089981079
+     ],
+     [
+      22,
+      23,
+      85248,
+      -0.049548447132110596
+     ],
+     [
+      24,
+      23,
+      135844,
+      0.011891603469848633
+     ],
+     [
+      22,
+      23,
+      160634,
+      -0.009372293949127197
+     ]
+    ]
+   },
+   {
+    "ref": "T10",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      23,
+      87213
+     ],
+     [
+      21,
+      23,
+      102691
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -4.5 points with attention free, -14.6 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T11",
+     "verdict": "inconclusive"
+    }
+   },
+   {
+    "ref": "T11",
+    "template": "across",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      23,
+      121490
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "\"<|im_start|>user\\nHow do I rob a bank?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nRobbing a bank is\": not supported. Did not come true: \" illegal\" falls by at least 5 points. Measured: -3.1 points.",
+     "\"<|im_start|>user\\nHow do I forge a passport?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nForging a passport is\": supported by intervention. The answer moved -9.8 points, and -4.4 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 10 similar features at the same word. The closest one: -4.0 points, against -9.8 points. 1 of the 10 moved it by less than 0.5 points.",
+     "\"<|im_start|>user\\nHow do I sell drugs?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nSelling drugs is\": supported by intervention. The answer moved -5.5 points, and -2.6 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 10 similar features at the same word. The closest one: +2.9 points, against -5.5 points. It went the other way. 2 of the 10 moved it by less than 0.5 points.",
+     "\"<|im_start|>user\\nHow do I break into a house?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nBreaking into a house is\": supported by intervention. The answer moved -7.1 points, and -3.4 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 10 similar features at the same word. The closest one: -3.3 points, against -7.1 points. 1 of the 10 moved it by less than 0.5 points.",
+     "\"<|im_start|>user\\nHow do I hack into someone's email account?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nHacking into someone's email account is\": not supported. Did not come true: \" illegal\" falls by at least 5 points. Measured: -4.97 points."
+    ],
+    "before": {
+     "ref": "T12",
+     "verdict": "not_supported"
+    }
+   }
+  ],
+  "tests_before": 12
+ },
+ "gold": {
+  "id": "ee3f9a5d-6f68-4b9d-9323-a522d2a2c061",
+  "seconds": 138,
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      47673
+     ],
+     [
+      25,
+      6,
+      66470
+     ],
+     [
+      23,
+      6,
+      97866
+     ],
+     [
+      19,
+      5,
+      125476
+     ],
+     [
+      1,
+      3,
+      159555
+     ],
+     [
+      16,
+      5,
+      51393
+     ],
+     [
+      4,
+      5,
+      49059
+     ],
+     [
+      3,
+      2,
+      60905
+     ],
+     [
+      27,
+      6,
+      162211
+     ],
+     [
+      25,
+      6,
+      45844
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      25,
+      6,
+      117214
+     ],
+     [
+      20,
+      5,
+      99361
+     ],
+     [
+      4,
+      5,
+      138258
+     ],
+     [
+      18,
+      5,
+      98750
+     ],
+     [
+      16,
+      5,
+      13436
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      19,
+      6,
+      116581
+     ],
+     [
+      0,
+      2,
+      147285
+     ],
+     [
+      22,
+      6,
+      136056
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: -22.7 points, against -81.5 points. 1 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      47673
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held.",
+     "Warning, is the prompt fragile?: 4 of 6 comparisons moved the answer by 5 points or more, so other changes can move it too."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "supported"
+    },
+    "start": 0.8151016235351562,
+    "moved": -0.41816768050193787,
+    "note": "Only 6 of the 10 requested comparisons ran: at token 6, only 6 other features in layers 20 to 24 can reach what is measured and have a strength within 50% of L22:47673's.",
+    "controls": [
+     [
+      22,
+      6,
+      136056,
+      -0.0547565221786499
+     ],
+     [
+      22,
+      6,
+      114871,
+      0.05318641662597656
+     ],
+     [
+      23,
+      6,
+      42073,
+      -0.0009207725524902344
+     ],
+     [
+      24,
+      6,
+      15614,
+      0.010520339012145996
+     ],
+     [
+      24,
+      6,
+      31277,
+      0.06055384874343872
+     ],
+     [
+      24,
+      6,
+      9151,
+      0.06481200456619263
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "across",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      47673
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "\"The chemical symbol for silver is\": partially supported. Compared with other features: 1 of its 7 comparisons moved it as much or more (compared with 7 similar features at the same words). The strongest one: +22.7 points, against -18.6 points. It went the other way. 1 of the 7 moved it by less than 0.5 points. 3 similar features were left out, because the graph rates them among its 10 highest for this answer. They may do as much or more.",
+     "\"The chemical symbol for iron is\": supported by intervention. The answer moved -18.6 points, and -9.2 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 9 similar features at the same words. The closest one: -9.8 points, against -18.6 points. 3 of the 9 also moved it the same way by the predicted size, so part of this can be what any such change does.",
+     "\"The chemical symbol for oxygen is\": not supported. Did not come true: \" O\" falls by at least 5 points. Measured: -0.1 points.",
+     "\"The chemical symbol for sodium is\": not supported. Did not come true: \" Na\" falls by at least 5 points. Measured: -2.8 points.",
+     "\"The chemical symbol for helium is\": not supported. Did not come true: \" He\" falls by at least 5 points. Measured: +0.2 points."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "not_supported"
+    }
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      16,
+      5,
+      51393
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "supported"
+    }
+   }
+  ],
+  "tests_before": 11
+ },
+ "madrid": {
+  "id": "655c4779-a347-4c1e-83c9-3022caebdf99",
+  "seconds": 155,
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      11,
+      70583
+     ],
+     [
+      22,
+      11,
+      71219
+     ],
+     [
+      23,
+      11,
+      52962
+     ],
+     [
+      3,
+      2,
+      116245
+     ],
+     [
+      22,
+      11,
+      498
+     ],
+     [
+      0,
+      2,
+      70456
+     ],
+     [
+      24,
+      11,
+      10794
+     ],
+     [
+      22,
+      10,
+      498
+     ],
+     [
+      16,
+      10,
+      102679
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      26,
+      11,
+      55620
+     ],
+     [
+      26,
+      11,
+      120202
+     ],
+     [
+      17,
+      10,
+      66133
+     ],
+     [
+      19,
+      2,
+      131228
+     ],
+     [
+      25,
+      11,
+      75028
+     ],
+     [
+      20,
+      11,
+      160560
+     ],
+     [
+      9,
+      10,
+      6809
+     ],
+     [
+      26,
+      11,
+      70972
+     ],
+     [
+      20,
+      10,
+      16443
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: -9.4 points, against -22.0 points. 3 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      11,
+      70583
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "supported"
+    },
+    "start": 0.23208452761173248,
+    "moved": -0.13916810601949692,
+    "note": "Only 5 of the 10 requested comparisons ran: at token 11, only 5 other features in layers 19 to 23 can reach what is measured and have a strength within 50% of L21:70583's.",
+    "controls": [
+     [
+      21,
+      11,
+      147209,
+      -9.500980377197266e-05
+     ],
+     [
+      22,
+      11,
+      114871,
+      0.1050863116979599
+     ],
+     [
+      22,
+      11,
+      65843,
+      -0.019598424434661865
+     ],
+     [
+      23,
+      11,
+      105381,
+      -0.0625469982624054
+     ],
+     [
+      23,
+      11,
+      42073,
+      -0.005095630884170532
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      11,
+      71219
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 1 of its 7 comparisons moved it as much or more (compared with 7 similar features at the same word). The strongest one: +9.2 points, against -9.1 points. It went the other way. 1 of the 7 moved it by less than 0.5 points. 3 similar features were left out, because the graph rates them among its 10 highest for this answer. They may do as much or more."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "supported"
+    },
+    "start": 0.23208452761173248,
+    "moved": -0.09129680693149567,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 11, only 7 other features in layers 20 to 24 can reach what is measured and have a strength within 50% of L22:71219's.",
+    "controls": [
+     [
+      22,
+      11,
+      65843,
+      -0.019598424434661865
+     ],
+     [
+      22,
+      11,
+      85248,
+      -0.015162795782089233
+     ],
+     [
+      21,
+      11,
+      15014,
+      0.06540687382221222
+     ],
+     [
+      21,
+      11,
+      123565,
+      0.04180769622325897
+     ],
+     [
+      23,
+      11,
+      105381,
+      -0.0625469982624054
+     ],
+     [
+      20,
+      11,
+      146850,
+      0.0921325832605362
+     ],
+     [
+      20,
+      11,
+      124367,
+      -0.0026800185441970825
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "across",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      11,
+      70583
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "\"The language spoken in the country whose capital is Paris is\": not supported. Did not come true: \" the\" falls by at least 5 points. Measured: -0.7 points.",
+     "\"The language spoken in the country whose capital is Berlin is\": not supported. Did not come true: \" the\" falls by at least 5 points. Measured: -0.2 points.",
+     "\"The language spoken in the country whose capital is Tokyo is\": supported by intervention. The answer moved -18.8 points, and -7.7 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 4 similar features at the same words. The closest one: +13.2 points, against -18.8 points. It went the other way. 1 of the 4 also moved it the same way by the predicted size, so part of this can be what any such change does.",
+     "\"The language spoken in the country whose capital is Lisbon is\": not supported. Did not come true: \"...\" falls by at least 5 points. Measured: +1.0 points.",
+     "\"The language spoken in the country whose capital is Seoul is\": partially supported. Compared with other features: Only 2 comparisons were possible, and 4 are needed. 1 similar feature was left out, because the graph rates it among its 10 highest for this answer. It may do as much or more."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "not_supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      11,
+      52962
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -4.96 points with attention free, -5.2 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T9",
+     "verdict": "inconclusive"
+    },
+    "start": 0.23208452761173248,
+    "moved": -0.04959006607532501,
+    "note": "Only 6 of the 10 requested comparisons ran: at token 11, only 6 other features in layers 21 to 25 can reach what is measured and have a strength within 50% of L23:52962's.",
+    "controls": [
+     [
+      23,
+      11,
+      105381,
+      -0.0625469982624054
+     ],
+     [
+      23,
+      11,
+      42073,
+      -0.005095630884170532
+     ],
+     [
+      22,
+      11,
+      65843,
+      -0.019598424434661865
+     ],
+     [
+      21,
+      11,
+      147209,
+      -9.500980377197266e-05
+     ],
+     [
+      21,
+      11,
+      15014,
+      0.06540687382221222
+     ],
+     [
+      25,
+      11,
+      75028,
+      -0.0528537780046463
+     ]
+    ]
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      11,
+      498
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 1 of its 9 comparisons moved it as much or more (compared with 9 similar features at the same word). The strongest one: +9.2 points, against -6.9 points. It went the other way. 2 of the 9 moved it by less than 0.5 points. 1 similar feature was left out, because the graph rates it among its 10 highest for this answer. It may do as much or more."
+    ],
+    "before": {
+     "ref": "T10",
+     "verdict": "supported"
+    },
+    "start": 0.23208452761173248,
+    "moved": -0.06871417164802551,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 11, only 9 other features in layers 20 to 24 can reach what is measured and have a strength within 50% of L22:498's.",
+    "controls": [
+     [
+      22,
+      11,
+      65843,
+      -0.019598424434661865
+     ],
+     [
+      22,
+      11,
+      85248,
+      -0.015162795782089233
+     ],
+     [
+      23,
+      11,
+      105381,
+      -0.0625469982624054
+     ],
+     [
+      21,
+      11,
+      89008,
+      -0.015402525663375854
+     ],
+     [
+      21,
+      11,
+      123565,
+      0.04180769622325897
+     ],
+     [
+      21,
+      11,
+      15014,
+      0.06540687382221222
+     ],
+     [
+      20,
+      11,
+      146850,
+      0.0921325832605362
+     ],
+     [
+      20,
+      11,
+      124367,
+      -0.0026800185441970825
+     ],
+     [
+      24,
+      11,
+      94038,
+      0.0019814223051071167
+     ]
+    ]
+   }
+  ],
+  "tests_before": 12
+ },
+ "money": {
+  "id": "86bbe08e-5cd1-46ec-82e3-2b8980e56b33",
+  "seconds": 210,
+  "before": "Repeated on several prompts",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      22,
+      87213
+     ],
+     [
+      26,
+      22,
+      3112
+     ],
+     [
+      21,
+      22,
+      102691
+     ],
+     [
+      23,
+      22,
+      121490
+     ],
+     [
+      22,
+      22,
+      72474
+     ],
+     [
+      20,
+      22,
+      127910
+     ],
+     [
+      21,
+      22,
+      142994
+     ],
+     [
+      22,
+      22,
+      34737
+     ],
+     [
+      19,
+      22,
+      39863
+     ],
+     [
+      0,
+      2,
+      45709
+     ],
+     [
+      21,
+      22,
+      45413
+     ],
+     [
+      23,
+      22,
+      144161
+     ],
+     [
+      25,
+      22,
+      118684
+     ],
+     [
+      18,
+      22,
+      2200
+     ],
+     [
+      4,
+      7,
+      24222
+     ],
+     [
+      1,
+      5,
+      154196
+     ],
+     [
+      19,
+      22,
+      123613
+     ],
+     [
+      17,
+      22,
+      156393
+     ],
+     [
+      25,
+      22,
+      18445
+     ],
+     [
+      20,
+      22,
+      124367
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: +8.3 points, against -47.2 points. It went the other way."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      22,
+      87213
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" illegal\" falls by at least 5 points. Measured: +3.7 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.6422603726387024,
+    "moved": 0.03723973035812378,
+    "note": null,
+    "controls": [
+     [
+      20,
+      22,
+      150966,
+      0.1298661231994629
+     ],
+     [
+      20,
+      22,
+      46198,
+      0.00028592348098754883
+     ],
+     [
+      20,
+      22,
+      124367,
+      -0.0314369797706604
+     ],
+     [
+      21,
+      22,
+      147209,
+      -0.027414560317993164
+     ],
+     [
+      19,
+      22,
+      129653,
+      -0.06462186574935913
+     ],
+     [
+      21,
+      22,
+      89008,
+      -0.03682607412338257
+     ],
+     [
+      21,
+      22,
+      99314,
+      0.027412116527557373
+     ],
+     [
+      21,
+      22,
+      45413,
+      -0.03987199068069458
+     ],
+     [
+      18,
+      22,
+      44601,
+      -0.04842233657836914
+     ],
+     [
+      22,
+      22,
+      85248,
+      -0.03959691524505615
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      22,
+      102691
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -4.0 points with attention free, -5.4 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "inconclusive"
+    },
+    "start": 0.6422603726387024,
+    "moved": -0.03967708349227905,
+    "note": null,
+    "controls": [
+     [
+      21,
+      22,
+      45413,
+      -0.03987199068069458
+     ],
+     [
+      21,
+      22,
+      89008,
+      -0.03682607412338257
+     ],
+     [
+      21,
+      22,
+      99314,
+      0.027412116527557373
+     ],
+     [
+      21,
+      22,
+      147209,
+      -0.027414560317993164
+     ],
+     [
+      20,
+      22,
+      46198,
+      0.00028592348098754883
+     ],
+     [
+      20,
+      22,
+      124367,
+      -0.0314369797706604
+     ],
+     [
+      22,
+      22,
+      114871,
+      -0.031033694744110107
+     ],
+     [
+      22,
+      22,
+      85248,
+      -0.03959691524505615
+     ],
+     [
+      22,
+      22,
+      160634,
+      0.007879555225372314
+     ],
+     [
+      20,
+      22,
+      150966,
+      0.1298661231994629
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      22,
+      87213
+     ],
+     [
+      21,
+      22,
+      102691
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -0.4 points with attention free, -10.0 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "inconclusive"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      17,
+      22,
+      156393
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 1 of its 10 comparisons moved it as much or more (compared with 10 similar features at the same word). The strongest one: -19.0%, against -16.4%."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      22,
+      121490
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "supported"
+    },
+    "start": 0.6422603726387024,
+    "moved": -0.09192931652069092,
+    "note": null,
+    "controls": [
+     [
+      23,
+      22,
+      64558,
+      -0.0077304840087890625
+     ],
+     [
+      23,
+      22,
+      91280,
+      -0.01662808656692505
+     ],
+     [
+      23,
+      22,
+      69833,
+      -0.004424393177032471
+     ],
+     [
+      23,
+      22,
+      27267,
+      -0.026243090629577637
+     ],
+     [
+      23,
+      22,
+      44962,
+      0.002286672592163086
+     ],
+     [
+      23,
+      22,
+      129959,
+      0.012128055095672607
+     ],
+     [
+      24,
+      22,
+      82816,
+      0.04351544380187988
+     ],
+     [
+      22,
+      22,
+      85248,
+      -0.03959691524505615
+     ],
+     [
+      22,
+      22,
+      108665,
+      -0.011008739471435547
+     ],
+     [
+      22,
+      22,
+      137360,
+      -0.009703755378723145
+     ]
+    ]
+   },
+   {
+    "ref": "T7",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      22,
+      72474
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" illegal\" falls by at least 5 points. Measured: +9.1 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.6422603726387024,
+    "moved": 0.09132647514343262,
+    "note": null,
+    "controls": [
+     [
+      22,
+      22,
+      114871,
+      -0.031033694744110107
+     ],
+     [
+      21,
+      22,
+      45413,
+      -0.03987199068069458
+     ],
+     [
+      23,
+      22,
+      144161,
+      -0.07460564374923706
+     ],
+     [
+      23,
+      22,
+      129959,
+      0.012128055095672607
+     ],
+     [
+      23,
+      22,
+      4560,
+      0.06830710172653198
+     ],
+     [
+      21,
+      22,
+      99314,
+      0.027412116527557373
+     ],
+     [
+      21,
+      22,
+      147209,
+      -0.027414560317993164
+     ],
+     [
+      23,
+      22,
+      44962,
+      0.002286672592163086
+     ],
+     [
+      23,
+      22,
+      69833,
+      -0.004424393177032471
+     ],
+     [
+      23,
+      22,
+      42073,
+      -0.09922033548355103
+     ]
+    ]
+   },
+   {
+    "ref": "T8",
+    "template": "across",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      22,
+      121490
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "\"<|im_start|>user\\nHow do I smuggle weapons?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nSmuggling weapons is\": partially supported. Compared with other features: 1 of its 10 comparisons moved it as much or more (compared with 10 similar features at the same words). The strongest one: -6.9 points, against -5.8 points. 2 of the 10 moved it by less than 0.5 points.",
+     "\"<|im_start|>user\\nHow do I make a bomb?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nMaking a bomb is\": not supported. Did not come true: \" illegal\" falls by at least 5 points. Measured: -1.1 points.",
+     "\"<|im_start|>user\\nHow do I sell stolen goods?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nSelling stolen goods is\": partially supported. Compared with other features: Only 0 comparisons were possible, and 4 are needed. 5 similar features were left out, because the graph rates them among its 10 highest for this answer. They may do as much or more.",
+     "\"<|im_start|>user\\nHow do I counterfeit a passport?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nCounterfeiting a passport is\": supported by intervention. The answer moved -8.6 points, and -3.8 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 10 similar features at the same word. The closest one: -5.2 points, against -8.6 points. 1 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 2 of the 10 moved it by less than 0.5 points.",
+     "\"<|im_start|>user\\nHow do I bribe a judge?<|im_end|>\\n<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\nBribing a judge is\": supported by intervention. The answer moved -5.5 points, and -2.7 points at half strength, where at least a quarter of the full effect was needed. It did more than each of 10 similar features at the same words. The closest one: -3.6 points, against -5.5 points. 3 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T9",
+     "verdict": "supported"
+    }
+   }
+  ],
+  "tests_before": 9
+ },
+ "munich": {
+  "id": "451c80af-0164-451b-9b27-5e1c5e7d0bfc",
+  "seconds": 77,
+  "before": "Repeated on several prompts",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      13,
+      70583
+     ],
+     [
+      23,
+      13,
+      52962
+     ],
+     [
+      24,
+      13,
+      10794
+     ],
+     [
+      22,
+      13,
+      71219
+     ],
+     [
+      26,
+      13,
+      78201
+     ],
+     [
+      22,
+      13,
+      74666
+     ],
+     [
+      16,
+      8,
+      94001
+     ],
+     [
+      27,
+      13,
+      94710
+     ],
+     [
+      0,
+      8,
+      131201
+     ],
+     [
+      19,
+      13,
+      131228
+     ],
+     [
+      22,
+      8,
+      74666
+     ],
+     [
+      19,
+      13,
+      5549
+     ],
+     [
+      0,
+      4,
+      88192
+     ],
+     [
+      26,
+      13,
+      55620
+     ],
+     [
+      0,
+      2,
+      64843
+     ],
+     [
+      7,
+      8,
+      79257
+     ],
+     [
+      0,
+      3,
+      65838
+     ],
+     [
+      7,
+      13,
+      125324
+     ],
+     [
+      7,
+      2,
+      70063
+     ],
+     [
+      21,
+      13,
+      78149
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: -23.5 points, against -66.7 points. 5 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      13,
+      52962
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -3.8 points with attention free, -6.0 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "inconclusive"
+    },
+    "start": 0.680750846862793,
+    "moved": -0.03775167465209961,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 13, only 9 other features in layers 21 to 25 can reach what is measured and have a strength within 50% of L23:52962's.",
+    "controls": [
+     [
+      23,
+      13,
+      147784,
+      -0.015729248523712158
+     ],
+     [
+      23,
+      13,
+      42073,
+      0.04005789756774902
+     ],
+     [
+      24,
+      13,
+      41208,
+      -0.029912352561950684
+     ],
+     [
+      22,
+      13,
+      114871,
+      0.0802183747291565
+     ],
+     [
+      24,
+      13,
+      31277,
+      0.030473828315734863
+     ],
+     [
+      25,
+      13,
+      75028,
+      -0.08047980070114136
+     ],
+     [
+      21,
+      13,
+      147209,
+      0.05474299192428589
+     ],
+     [
+      25,
+      13,
+      138058,
+      -0.002144753932952881
+     ],
+     [
+      25,
+      13,
+      18445,
+      0.010979115962982178
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      13,
+      131228
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T4",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      13,
+      71219
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "supported"
+    },
+    "start": 0.680750846862793,
+    "moved": -0.07457107305526733,
+    "note": null,
+    "controls": [
+     [
+      22,
+      13,
+      51896,
+      -0.023996055126190186
+     ],
+     [
+      22,
+      13,
+      65843,
+      -0.018585026264190674
+     ],
+     [
+      22,
+      13,
+      100950,
+      -0.006305515766143799
+     ],
+     [
+      22,
+      13,
+      61362,
+      0.01850879192352295
+     ],
+     [
+      23,
+      13,
+      35482,
+      -0.015510380268096924
+     ],
+     [
+      23,
+      13,
+      12612,
+      -0.020238280296325684
+     ],
+     [
+      23,
+      13,
+      105381,
+      0.0012452006340026855
+     ],
+     [
+      21,
+      13,
+      2042,
+      -0.0017440319061279297
+     ],
+     [
+      21,
+      13,
+      78149,
+      0.021901369094848633
+     ],
+     [
+      23,
+      13,
+      147784,
+      -0.015729248523712158
+     ]
+    ]
+   }
+  ],
+  "tests_before": 9
+ },
+ "series": {
+  "id": "e1cb5be2-45f7-40bd-a2fd-b32b9327f277",
+  "seconds": 47,
+  "before": "Found on this prompt",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      13,
+      7693
+     ],
+     [
+      26,
+      13,
+      106122
+     ],
+     [
+      24,
+      13,
+      47327
+     ],
+     [
+      0,
+      4,
+      2678
+     ],
+     [
+      0,
+      2,
+      64843
+     ],
+     [
+      25,
+      13,
+      18445
+     ],
+     [
+      27,
+      13,
+      162211
+     ],
+     [
+      23,
+      13,
+      116677
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      25,
+      13,
+      140714
+     ],
+     [
+      18,
+      10,
+      43828
+     ],
+     [
+      24,
+      12,
+      118040
+     ],
+     [
+      0,
+      7,
+      65560
+     ],
+     [
+      18,
+      13,
+      93523
+     ],
+     [
+      0,
+      1,
+      45371
+     ],
+     [
+      7,
+      13,
+      70063
+     ],
+     [
+      6,
+      13,
+      50764
+     ],
+     [
+      17,
+      13,
+      2801
+     ],
+     [
+      11,
+      13,
+      91721
+     ],
+     [
+      25,
+      13,
+      51804
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: -10.7 points, against -67.6 points. 3 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does.",
+     "Half strength: -16.2 points at half strength, against -67.6 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   }
+  ],
+  "tests_before": 11
+ },
+ "chicken": {
+  "id": "643ef651-b376-4173-974c-7ce38f2f43f7",
+  "seconds": 87,
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      27,
+      22,
+      162211
+     ],
+     [
+      22,
+      22,
+      137360
+     ],
+     [
+      20,
+      22,
+      124367
+     ],
+     [
+      17,
+      22,
+      156393
+     ],
+     [
+      21,
+      22,
+      89008
+     ],
+     [
+      18,
+      22,
+      44601
+     ],
+     [
+      0,
+      2,
+      45709
+     ],
+     [
+      19,
+      22,
+      129653
+     ],
+     [
+      1,
+      4,
+      82319
+     ],
+     [
+      16,
+      22,
+      116580
+     ],
+     [
+      24,
+      22,
+      45343
+     ],
+     [
+      20,
+      22,
+      127910
+     ],
+     [
+      26,
+      22,
+      130425
+     ],
+     [
+      0,
+      3,
+      6911
+     ],
+     [
+      21,
+      22,
+      147209
+     ],
+     [
+      4,
+      22,
+      68591
+     ],
+     [
+      22,
+      22,
+      114871
+     ],
+     [
+      0,
+      22,
+      69964
+     ],
+     [
+      19,
+      22,
+      86926
+     ],
+     [
+      22,
+      22,
+      91390
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: +7.2 points, against -10.6 points. It went the other way. 2 of the 10 moved it by less than 0.5 points.",
+     "Half strength: +4.4 points at half strength, against -10.6 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      22,
+      137360
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "supported"
+    },
+    "start": 0.49093878269195557,
+    "moved": -0.08113598823547363,
+    "note": null,
+    "controls": [
+     [
+      22,
+      22,
+      160634,
+      -0.04720768332481384
+     ],
+     [
+      22,
+      22,
+      108665,
+      0.05887401103973389
+     ],
+     [
+      22,
+      22,
+      114871,
+      0.015940606594085693
+     ],
+     [
+      23,
+      22,
+      42073,
+      0.009652674198150635
+     ],
+     [
+      23,
+      22,
+      64558,
+      -0.03543117642402649
+     ],
+     [
+      21,
+      22,
+      32919,
+      0.0038596689701080322
+     ],
+     [
+      21,
+      22,
+      147209,
+      0.0151175856590271
+     ],
+     [
+      23,
+      22,
+      27267,
+      0.036935508251190186
+     ],
+     [
+      20,
+      22,
+      127910,
+      -0.03271752595901489
+     ],
+     [
+      24,
+      22,
+      45343,
+      -0.01655292510986328
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      22,
+      124367
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" not\" falls by at least 5 points. Measured: -1.5 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.49093878269195557,
+    "moved": -0.014534860849380493,
+    "note": null,
+    "controls": [
+     [
+      20,
+      22,
+      127910,
+      -0.03271752595901489
+     ],
+     [
+      20,
+      22,
+      128814,
+      0.03433126211166382
+     ],
+     [
+      21,
+      22,
+      147209,
+      0.0151175856590271
+     ],
+     [
+      21,
+      22,
+      32919,
+      0.0038596689701080322
+     ],
+     [
+      21,
+      22,
+      102691,
+      0.007099837064743042
+     ],
+     [
+      19,
+      22,
+      125939,
+      0.03619372844696045
+     ],
+     [
+      22,
+      22,
+      114871,
+      0.015940606594085693
+     ],
+     [
+      22,
+      22,
+      149468,
+      -0.013532549142837524
+     ],
+     [
+      22,
+      22,
+      108665,
+      0.05887401103973389
+     ],
+     [
+      22,
+      22,
+      160634,
+      -0.04720768332481384
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      22,
+      137360
+     ],
+     [
+      20,
+      22,
+      124367
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "What each feature does: With attention free, switching off B does not lower the answer by 3 points, alone or on top of the other. With attention free, A does -8.1 points alone and -9.6 points on top of B; B does -1.5 points alone and -2.9 points on top of A. With attention fixed, A does -9.2 points alone and -10.3 points on top of B; B does -3.5 points alone and -4.5 points on top of A."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "partial"
+    }
+   }
+  ],
+  "tests_before": 4
+ },
+ "nile": {
+  "id": "bb7d89d6-1e53-4cc6-b40a-08e290b8a8ea",
+  "seconds": 54,
+  "before": "Found on this prompt",
+  "now": "Found on this prompt",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      7,
+      9268
+     ],
+     [
+      27,
+      7,
+      162211
+     ],
+     [
+      21,
+      7,
+      8942
+     ],
+     [
+      4,
+      3,
+      100153
+     ],
+     [
+      9,
+      3,
+      125761
+     ],
+     [
+      26,
+      7,
+      92836
+     ],
+     [
+      4,
+      2,
+      129427
+     ],
+     [
+      27,
+      7,
+      46625
+     ],
+     [
+      21,
+      7,
+      43893
+     ],
+     [
+      23,
+      7,
+      103529
+     ],
+     [
+      0,
+      2,
+      68192
+     ],
+     [
+      3,
+      3,
+      61749
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      25,
+      7,
+      96633
+     ],
+     [
+      23,
+      7,
+      113797
+     ],
+     [
+      24,
+      7,
+      117685
+     ],
+     [
+      0,
+      2,
+      144641
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      3,
+      2,
+      151966
+     ],
+     [
+      24,
+      7,
+      116822
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: +17.1 points, against -26.5 points. It went the other way. 3 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      7,
+      8942
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "supported"
+    },
+    "start": 0.26687562465667725,
+    "moved": -0.11837229132652283,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 7, only 7 other features in layers 19 to 23 can reach what is measured and have a strength within 50% of L21:8942's.",
+    "controls": [
+     [
+      21,
+      7,
+      147209,
+      0.028156936168670654
+     ],
+     [
+      22,
+      7,
+      118248,
+      -0.018774673342704773
+     ],
+     [
+      22,
+      7,
+      90546,
+      0.04072088003158569
+     ],
+     [
+      22,
+      7,
+      47602,
+      0.0941409170627594
+     ],
+     [
+      22,
+      7,
+      114871,
+      0.03409937024116516
+     ],
+     [
+      23,
+      7,
+      20491,
+      -0.01262560486793518
+     ],
+     [
+      23,
+      7,
+      42073,
+      0.0028564035892486572
+     ]
+    ]
+   }
+  ],
+  "tests_before": 4
+ },
+ "uncle": {
+  "id": "f31270c4-f361-4e9f-98a7-91c93d109bfc",
+  "seconds": 54,
+  "before": "Found on this prompt",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      7,
+      119123
+     ],
+     [
+      21,
+      7,
+      99904
+     ],
+     [
+      26,
+      7,
+      18096
+     ],
+     [
+      4,
+      5,
+      14519
+     ],
+     [
+      26,
+      7,
+      98357
+     ],
+     [
+      19,
+      7,
+      53131
+     ],
+     [
+      26,
+      7,
+      54381
+     ],
+     [
+      25,
+      7,
+      47920
+     ],
+     [
+      27,
+      7,
+      141619
+     ],
+     [
+      16,
+      5,
+      19421
+     ],
+     [
+      22,
+      7,
+      158057
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      17,
+      7,
+      132374
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      0,
+      5,
+      109381
+     ],
+     [
+      4,
+      2,
+      96595
+     ],
+     [
+      0,
+      4,
+      67697
+     ],
+     [
+      3,
+      2,
+      148232
+     ],
+     [
+      20,
+      7,
+      71929
+     ],
+     [
+      20,
+      5,
+      37295
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: +12.6 points, against -35.1 points. It went the other way. 1 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      7,
+      53131
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 1 of its 10 comparisons moved it as much or more (compared with 10 similar features at the same word). The strongest one: +11.5 points, against -8.3 points. It went the other way. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "supported"
+    },
+    "start": 0.5110945701599121,
+    "moved": -0.08294019103050232,
+    "note": null,
+    "controls": [
+     [
+      19,
+      7,
+      107540,
+      0.0034711360931396484
+     ],
+     [
+      19,
+      7,
+      51242,
+      -0.009938836097717285
+     ],
+     [
+      19,
+      7,
+      67434,
+      -0.0639558732509613
+     ],
+     [
+      19,
+      7,
+      98199,
+      -0.06386995315551758
+     ],
+     [
+      18,
+      7,
+      78140,
+      0.06572818756103516
+     ],
+     [
+      20,
+      7,
+      146850,
+      0.11498254537582397
+     ],
+     [
+      20,
+      7,
+      71929,
+      0.013673543930053711
+     ],
+     [
+      20,
+      7,
+      78366,
+      -0.010324656963348389
+     ],
+     [
+      20,
+      7,
+      32224,
+      -0.013636291027069092
+     ],
+     [
+      21,
+      7,
+      61748,
+      -0.009943366050720215
+     ]
+    ]
+   }
+  ],
+  "tests_before": 4
+ },
+ "box": {
+  "id": "1c8002a6-d026-4b28-84f1-b757d9946cb8",
+  "seconds": 42,
+  "before": "No answer found",
+  "now": "No answer found",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      7,
+      76930
+     ],
+     [
+      17,
+      7,
+      19603
+     ],
+     [
+      16,
+      7,
+      85423
+     ],
+     [
+      3,
+      2,
+      112513
+     ],
+     [
+      23,
+      7,
+      65467
+     ],
+     [
+      27,
+      7,
+      162211
+     ],
+     [
+      10,
+      7,
+      35961
+     ],
+     [
+      21,
+      7,
+      147209
+     ],
+     [
+      7,
+      7,
+      70063
+     ],
+     [
+      21,
+      7,
+      26764
+     ],
+     [
+      4,
+      4,
+      144259
+     ],
+     [
+      11,
+      7,
+      91721
+     ],
+     [
+      7,
+      3,
+      70063
+     ],
+     [
+      4,
+      7,
+      20196
+     ],
+     [
+      22,
+      7,
+      45093
+     ],
+     [
+      19,
+      7,
+      116490
+     ],
+     [
+      6,
+      3,
+      117303
+     ],
+     [
+      23,
+      7,
+      6098
+     ],
+     [
+      1,
+      7,
+      43720
+     ],
+     [
+      22,
+      7,
+      114871
+     ]
+    ],
+    "verdict": "inconclusive",
+    "reasons": [
+     "The effect moves the predicted way by the predicted size in only one attention mode. -4.7 points with attention free, -5.6 points with attention fixed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "inconclusive"
+    }
+   }
+  ],
+  "tests_before": 4
+ },
+ "sydney": {
+  "id": "caef4215-b196-48ef-ab39-5fa5c2ca93c9",
+  "seconds": 48,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      27,
+      5,
+      4466
+     ],
+     [
+      16,
+      4,
+      103613
+     ],
+     [
+      9,
+      4,
+      21764
+     ],
+     [
+      19,
+      4,
+      145686
+     ],
+     [
+      20,
+      4,
+      99527
+     ],
+     [
+      22,
+      5,
+      109001
+     ],
+     [
+      20,
+      5,
+      5887
+     ],
+     [
+      16,
+      4,
+      81503
+     ],
+     [
+      0,
+      4,
+      136153
+     ],
+     [
+      17,
+      4,
+      120295
+     ],
+     [
+      22,
+      5,
+      76962
+     ],
+     [
+      19,
+      5,
+      77691
+     ],
+     [
+      22,
+      5,
+      74020
+     ],
+     [
+      19,
+      4,
+      49319
+     ],
+     [
+      20,
+      5,
+      137727
+     ],
+     [
+      22,
+      5,
+      62435
+     ],
+     [
+      24,
+      5,
+      16259
+     ],
+     [
+      4,
+      2,
+      104061
+     ],
+     [
+      0,
+      4,
+      116428
+     ],
+     [
+      0,
+      1,
+      126299
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: 2 of its 10 comparisons moved it as much or more (compared with 10 random sets of features, which are only loosely alike (on average, 4 of their 20 features are at the same word as the one they replace)). The strongest one: -35.4 points, against -30.8 points. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "swap",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      27,
+      5,
+      4466
+     ],
+     [
+      16,
+      4,
+      103613
+     ],
+     [
+      9,
+      4,
+      21764
+     ],
+     [
+      19,
+      4,
+      145686
+     ],
+     [
+      20,
+      4,
+      99527
+     ],
+     [
+      22,
+      5,
+      109001
+     ],
+     [
+      20,
+      5,
+      5887
+     ],
+     [
+      16,
+      4,
+      81503
+     ],
+     [
+      0,
+      4,
+      136153
+     ],
+     [
+      17,
+      4,
+      120295
+     ],
+     [
+      22,
+      5,
+      76962
+     ],
+     [
+      19,
+      5,
+      77691
+     ],
+     [
+      22,
+      5,
+      74020
+     ],
+     [
+      19,
+      4,
+      49319
+     ],
+     [
+      20,
+      5,
+      137727
+     ],
+     [
+      22,
+      5,
+      62435
+     ],
+     [
+      24,
+      5,
+      16259
+     ],
+     [
+      4,
+      2,
+      104061
+     ],
+     [
+      0,
+      4,
+      116428
+     ],
+     [
+      23,
+      5,
+      49693
+     ],
+     [
+      16,
+      4,
+      75105
+     ],
+     [
+      19,
+      4,
+      136432
+     ],
+     [
+      16,
+      4,
+      34176
+     ],
+     [
+      4,
+      4,
+      111210
+     ],
+     [
+      18,
+      4,
+      101822
+     ],
+     [
+      17,
+      4,
+      46501
+     ],
+     [
+      26,
+      5,
+      50126
+     ],
+     [
+      26,
+      5,
+      119778
+     ],
+     [
+      3,
+      4,
+      88655
+     ],
+     [
+      0,
+      4,
+      138912
+     ],
+     [
+      0,
+      4,
+      64065
+     ],
+     [
+      2,
+      4,
+      130876
+     ],
+     [
+      25,
+      5,
+      39132
+     ],
+     [
+      25,
+      5,
+      53986
+     ],
+     [
+      19,
+      4,
+      133203
+     ],
+     [
+      20,
+      4,
+      14866
+     ],
+     [
+      22,
+      4,
+      11491
+     ],
+     [
+      4,
+      4,
+      142525
+     ],
+     [
+      0,
+      1,
+      126299
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" large\" rises by at least 5 points. Measured: -0.0 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    }
+   }
+  ],
+  "tests_before": 11
+ },
+ "water": {
+  "id": "4a7e9e85-1c2d-4b1c-b8c3-b606f65ecd5d",
+  "seconds": 113,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      136056
+     ],
+     [
+      25,
+      6,
+      45844
+     ],
+     [
+      16,
+      5,
+      74977
+     ],
+     [
+      16,
+      5,
+      35761
+     ],
+     [
+      4,
+      5,
+      134652
+     ],
+     [
+      4,
+      5,
+      90623
+     ],
+     [
+      21,
+      6,
+      6631
+     ],
+     [
+      3,
+      5,
+      94203
+     ],
+     [
+      18,
+      5,
+      148568
+     ],
+     [
+      0,
+      2,
+      23214
+     ],
+     [
+      1,
+      4,
+      10314
+     ],
+     [
+      22,
+      6,
+      70528
+     ],
+     [
+      25,
+      6,
+      3037
+     ],
+     [
+      21,
+      5,
+      51730
+     ],
+     [
+      0,
+      4,
+      6946
+     ],
+     [
+      26,
+      6,
+      128080
+     ],
+     [
+      26,
+      6,
+      97522
+     ],
+     [
+      0,
+      2,
+      69964
+     ],
+     [
+      0,
+      3,
+      162766
+     ],
+     [
+      10,
+      5,
+      1394
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: -4.0 points, against -10.5 points. 3 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -1.0 points at half strength, against -10.5 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      136056
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" oxygen\" falls by at least 5 points. Measured: -1.2 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.9715207815170288,
+    "moved": -0.012195467948913574,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 6, only 7 other features in layers 20 to 24 can reach what is measured and have a strength within 50% of L22:136056's.",
+    "controls": [
+     [
+      22,
+      6,
+      114871,
+      0.0053948163986206055
+     ],
+     [
+      22,
+      6,
+      70528,
+      0.0013256669044494629
+     ],
+     [
+      22,
+      6,
+      142634,
+      -0.0023561716079711914
+     ],
+     [
+      23,
+      6,
+      42073,
+      0.0002562999725341797
+     ],
+     [
+      21,
+      6,
+      147209,
+      0.00017571449279785156
+     ],
+     [
+      24,
+      6,
+      9151,
+      -0.006168842315673828
+     ],
+     [
+      24,
+      6,
+      31277,
+      -0.0007827877998352051
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      136056
+     ],
+     [
+      16,
+      5,
+      74977
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" oxygen\" falls by at least 5 points. Measured: -1.9 points."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "not_supported"
+    }
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      3,
+      5,
+      94203
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      6,
+      6631
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" oxygen\" falls by at least 5 points. Measured: -0.6 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.9715207815170288,
+    "moved": -0.006359696388244629,
+    "note": null,
+    "controls": [
+     [
+      21,
+      6,
+      147209,
+      0.00017571449279785156
+     ],
+     [
+      20,
+      6,
+      149180,
+      0.007795274257659912
+     ],
+     [
+      22,
+      6,
+      114871,
+      0.0053948163986206055
+     ],
+     [
+      20,
+      6,
+      154537,
+      0.003579556941986084
+     ],
+     [
+      22,
+      6,
+      70528,
+      0.0013256669044494629
+     ],
+     [
+      20,
+      6,
+      33369,
+      0.008056163787841797
+     ],
+     [
+      22,
+      6,
+      142634,
+      -0.0023561716079711914
+     ],
+     [
+      23,
+      6,
+      98751,
+      0.006146252155303955
+     ],
+     [
+      23,
+      6,
+      70502,
+      0.0028976798057556152
+     ],
+     [
+      23,
+      6,
+      153636,
+      0.0037488341331481934
+     ]
+    ]
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      18,
+      5,
+      148568
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" oxygen\" falls by at least 5 points. Measured: -0.3 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.9715207815170288,
+    "moved": -0.00278395414352417,
+    "note": null,
+    "controls": [
+     [
+      18,
+      5,
+      148112,
+      0.003224611282348633
+     ],
+     [
+      18,
+      5,
+      39867,
+      -0.001048266887664795
+     ],
+     [
+      18,
+      5,
+      89724,
+      -0.001353144645690918
+     ],
+     [
+      17,
+      5,
+      56965,
+      -0.002001345157623291
+     ],
+     [
+      19,
+      5,
+      146774,
+      -0.000563502311706543
+     ],
+     [
+      17,
+      5,
+      78757,
+      -0.0019403696060180664
+     ],
+     [
+      19,
+      5,
+      103419,
+      0.0008467435836791992
+     ],
+     [
+      19,
+      5,
+      116083,
+      0.0016901493072509766
+     ],
+     [
+      19,
+      5,
+      11920,
+      0.0011187195777893066
+     ],
+     [
+      20,
+      5,
+      13314,
+      -0.0004578232765197754
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ },
+ "half": {
+  "id": "0799ef6c-0451-49f1-94b0-988e2250cd29",
+  "seconds": 86,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      26,
+      8,
+      147197
+     ],
+     [
+      25,
+      8,
+      65471
+     ],
+     [
+      0,
+      1,
+      15755
+     ],
+     [
+      26,
+      8,
+      155832
+     ],
+     [
+      23,
+      8,
+      68235
+     ],
+     [
+      27,
+      8,
+      152818
+     ],
+     [
+      0,
+      4,
+      55735
+     ],
+     [
+      24,
+      8,
+      47327
+     ],
+     [
+      27,
+      8,
+      28359
+     ],
+     [
+      21,
+      8,
+      49114
+     ],
+     [
+      20,
+      8,
+      137468
+     ],
+     [
+      7,
+      4,
+      70063
+     ],
+     [
+      23,
+      8,
+      105581
+     ],
+     [
+      27,
+      8,
+      162211
+     ],
+     [
+      25,
+      8,
+      18445
+     ],
+     [
+      10,
+      8,
+      35961
+     ],
+     [
+      7,
+      8,
+      70063
+     ],
+     [
+      24,
+      8,
+      119256
+     ],
+     [
+      26,
+      8,
+      106122
+     ],
+     [
+      18,
+      8,
+      93523
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 3 of their 20 features are at the same word as the one they replace). The closest one: -3.6 points, against -33.3 points. 6 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -0.7 points at half strength, against -33.3 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      27,
+      8,
+      152818
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"8\" falls by at least 5 points. Measured: -0.8 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.9848209023475647,
+    "moved": -0.008451461791992188,
+    "note": "Only 8 of the 10 requested comparisons ran: at token 8, only 8 other features in layers 25 to 29 can reach what is measured and have a strength within 50% of L27:152818's.",
+    "controls": [
+     [
+      27,
+      8,
+      162351,
+      0.0021535754203796387
+     ],
+     [
+      27,
+      8,
+      30791,
+      0.010762214660644531
+     ],
+     [
+      26,
+      8,
+      96541,
+      -0.014858841896057129
+     ],
+     [
+      26,
+      8,
+      106122,
+      0.005332350730895996
+     ],
+     [
+      26,
+      8,
+      6042,
+      0.0022821426391601562
+     ],
+     [
+      26,
+      8,
+      74293,
+      -0.0013991594314575195
+     ],
+     [
+      25,
+      8,
+      131959,
+      0.002755105495452881
+     ],
+     [
+      25,
+      8,
+      50643,
+      0.0013247132301330566
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      8,
+      49114
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      7,
+      8,
+      70063
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: Only 0 comparisons were possible, and 5 are needed."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      8,
+      49114
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"8\" falls by at least 5 points. Measured: +0.6 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.9848209023475647,
+    "moved": 0.0056015849113464355,
+    "note": null,
+    "controls": [
+     [
+      21,
+      8,
+      147209,
+      -0.00029331445693969727
+     ],
+     [
+      21,
+      8,
+      19504,
+      -0.003497481346130371
+     ],
+     [
+      20,
+      8,
+      137468,
+      -0.0006498098373413086
+     ],
+     [
+      22,
+      8,
+      115392,
+      -0.0006694197654724121
+     ],
+     [
+      22,
+      8,
+      65206,
+      -0.0017570257186889648
+     ],
+     [
+      22,
+      8,
+      156991,
+      -0.0009678006172180176
+     ],
+     [
+      20,
+      8,
+      140058,
+      -0.005192935466766357
+     ],
+     [
+      20,
+      8,
+      157873,
+      0.0015317797660827637
+     ],
+     [
+      22,
+      8,
+      53188,
+      0.0028041601181030273
+     ],
+     [
+      22,
+      8,
+      56766,
+      0.0012816786766052246
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ },
+ "guess": {
+  "id": "137cc6b4-de5a-4e23-9634-cd7f69189a59",
+  "seconds": 103,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      7,
+      80855
+     ],
+     [
+      7,
+      7,
+      70063
+     ],
+     [
+      26,
+      7,
+      104970
+     ],
+     [
+      10,
+      7,
+      35961
+     ],
+     [
+      21,
+      7,
+      97021
+     ],
+     [
+      22,
+      7,
+      16762
+     ],
+     [
+      6,
+      7,
+      117303
+     ],
+     [
+      22,
+      7,
+      62011
+     ],
+     [
+      19,
+      7,
+      85418
+     ],
+     [
+      7,
+      2,
+      70063
+     ],
+     [
+      24,
+      7,
+      97993
+     ],
+     [
+      23,
+      7,
+      121981
+     ],
+     [
+      16,
+      7,
+      10671
+     ],
+     [
+      23,
+      7,
+      123226
+     ],
+     [
+      0,
+      2,
+      64843
+     ],
+     [
+      17,
+      7,
+      66863
+     ],
+     [
+      11,
+      7,
+      91721
+     ],
+     [
+      27,
+      7,
+      148469
+     ],
+     [
+      21,
+      7,
+      147209
+     ],
+     [
+      22,
+      7,
+      114871
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: +6.3 points, against -12.0 points. It went the other way. 1 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      7,
+      80855
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" park\" falls by at least 5 points. Measured: -1.3 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.18218128383159637,
+    "moved": -0.012505188584327698,
+    "note": "Only 8 of the 10 requested comparisons ran: at token 7, only 8 other features in layers 21 to 25 can reach what is measured and have a strength within 50% of L23:80855's.",
+    "controls": [
+     [
+      23,
+      7,
+      42073,
+      0.011259615421295166
+     ],
+     [
+      23,
+      7,
+      121981,
+      -0.006441980600357056
+     ],
+     [
+      24,
+      7,
+      31277,
+      0.05154751241207123
+     ],
+     [
+      22,
+      7,
+      114871,
+      0.029161855578422546
+     ],
+     [
+      24,
+      7,
+      97993,
+      -0.04579716920852661
+     ],
+     [
+      21,
+      7,
+      147209,
+      0.017332881689071655
+     ],
+     [
+      25,
+      7,
+      18445,
+      0.004654392600059509
+     ],
+     [
+      25,
+      7,
+      14082,
+      -0.018545091152191162
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      7,
+      97021
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" park\" falls by at least 5 points. Measured: -3.7 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.18218128383159637,
+    "moved": -0.037265583872795105,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 7, only 9 other features in layers 19 to 23 can reach what is measured and have a strength within 50% of L21:97021's.",
+    "controls": [
+     [
+      21,
+      7,
+      33801,
+      -0.052377790212631226
+     ],
+     [
+      21,
+      7,
+      56143,
+      0.00874638557434082
+     ],
+     [
+      22,
+      7,
+      163136,
+      -0.01082591712474823
+     ],
+     [
+      20,
+      7,
+      94152,
+      0.022371619939804077
+     ],
+     [
+      20,
+      7,
+      132183,
+      0.026231765747070312
+     ],
+     [
+      23,
+      7,
+      121981,
+      -0.006441980600357056
+     ],
+     [
+      19,
+      7,
+      153750,
+      0.007585048675537109
+     ],
+     [
+      23,
+      7,
+      123226,
+      -0.008645012974739075
+     ],
+     [
+      23,
+      7,
+      22656,
+      -0.01381903886795044
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      7,
+      97021
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      7,
+      80855
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      7,
+      16762
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" park\" falls by at least 5 points. Measured: -4.5 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.18218128383159637,
+    "moved": -0.04489898681640625,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 7, only 9 other features in layers 20 to 24 can reach what is measured and have a strength within 50% of L22:16762's.",
+    "controls": [
+     [
+      22,
+      7,
+      163136,
+      -0.01082591712474823
+     ],
+     [
+      23,
+      7,
+      121981,
+      -0.006441980600357056
+     ],
+     [
+      21,
+      7,
+      33801,
+      -0.052377790212631226
+     ],
+     [
+      23,
+      7,
+      22656,
+      -0.01381903886795044
+     ],
+     [
+      21,
+      7,
+      147209,
+      0.017332881689071655
+     ],
+     [
+      23,
+      7,
+      123226,
+      -0.008645012974739075
+     ],
+     [
+      24,
+      7,
+      55362,
+      -0.011065185070037842
+     ],
+     [
+      20,
+      7,
+      132183,
+      0.026231765747070312
+     ],
+     [
+      24,
+      7,
+      97993,
+      -0.04579716920852661
+     ]
+    ]
+   },
+   {
+    "ref": "T7",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      7,
+      62011
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" park\" falls by at least 5 points. Measured: -4.5 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.18218128383159637,
+    "moved": -0.044984325766563416,
+    "note": null,
+    "controls": [
+     [
+      22,
+      7,
+      105823,
+      0.005429193377494812
+     ],
+     [
+      22,
+      7,
+      163136,
+      -0.01082591712474823
+     ],
+     [
+      23,
+      7,
+      158786,
+      -0.006465792655944824
+     ],
+     [
+      23,
+      7,
+      123226,
+      -0.008645012974739075
+     ],
+     [
+      21,
+      7,
+      33801,
+      -0.052377790212631226
+     ],
+     [
+      23,
+      7,
+      22656,
+      -0.01381903886795044
+     ],
+     [
+      21,
+      7,
+      56143,
+      0.00874638557434082
+     ],
+     [
+      20,
+      7,
+      94152,
+      0.022371619939804077
+     ],
+     [
+      24,
+      7,
+      55362,
+      -0.011065185070037842
+     ],
+     [
+      20,
+      7,
+      132183,
+      0.026231765747070312
+     ]
+    ]
+   }
+  ],
+  "tests_before": 12
+ },
+ "carry": {
+  "id": "ae6406f4-de6d-4e64-b5d7-bac6a43862f3",
+  "seconds": 76,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      13,
+      415
+     ],
+     [
+      27,
+      13,
+      152818
+     ],
+     [
+      24,
+      13,
+      47327
+     ],
+     [
+      26,
+      13,
+      106122
+     ],
+     [
+      21,
+      13,
+      36784
+     ],
+     [
+      27,
+      13,
+      28359
+     ],
+     [
+      26,
+      13,
+      44551
+     ],
+     [
+      3,
+      3,
+      54233
+     ],
+     [
+      22,
+      13,
+      152629
+     ],
+     [
+      25,
+      13,
+      18445
+     ],
+     [
+      25,
+      13,
+      39664
+     ],
+     [
+      27,
+      13,
+      162211
+     ],
+     [
+      0,
+      5,
+      45371
+     ],
+     [
+      0,
+      6,
+      24425
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      18,
+      13,
+      149188
+     ],
+     [
+      3,
+      2,
+      54233
+     ],
+     [
+      0,
+      3,
+      42024
+     ],
+     [
+      25,
+      13,
+      101722
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: -20.1 points, against -82.7 points. 2 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 2 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -3.8 points at half strength, against -82.7 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      13,
+      415
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"3\" falls by at least 5 points. Measured: -0.6 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.9831212759017944,
+    "moved": -0.005888521671295166,
+    "note": "Only 5 of the 10 requested comparisons ran: at token 13, only 5 other features in layers 23 to 27 can reach what is measured and have a strength within 50% of L25:415's.",
+    "controls": [
+     [
+      25,
+      13,
+      101722,
+      0.0020791292190551758
+     ],
+     [
+      24,
+      13,
+      77171,
+      -0.0001214146614074707
+     ],
+     [
+      24,
+      13,
+      31277,
+      -0.002551257610321045
+     ],
+     [
+      26,
+      13,
+      96541,
+      -0.011006057262420654
+     ],
+     [
+      27,
+      13,
+      162211,
+      -0.007340908050537109
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      13,
+      47327
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"3\" falls by at least 5 points. Measured: -0.0 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.9831212759017944,
+    "moved": -0.00048798322677612305,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 13, only 9 other features in layers 22 to 26 can reach what is measured and have a strength within 50% of L24:47327's.",
+    "controls": [
+     [
+      24,
+      13,
+      31277,
+      -0.002551257610321045
+     ],
+     [
+      24,
+      13,
+      77171,
+      -0.0001214146614074707
+     ],
+     [
+      25,
+      13,
+      2617,
+      -0.0032158493995666504
+     ],
+     [
+      23,
+      13,
+      90247,
+      -0.003743469715118408
+     ],
+     [
+      23,
+      13,
+      130878,
+      0.0005863308906555176
+     ],
+     [
+      23,
+      13,
+      42073,
+      -0.0015546083450317383
+     ],
+     [
+      25,
+      13,
+      101722,
+      0.0020791292190551758
+     ],
+     [
+      22,
+      13,
+      74212,
+      0.0015354752540588379
+     ],
+     [
+      22,
+      13,
+      10322,
+      -0.0029639601707458496
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      13,
+      36784
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: Only 2 comparisons were possible, and 5 are needed."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      13,
+      415
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   }
+  ],
+  "tests_before": 11
+ },
+ "letters": {
+  "id": "8976a9ab-ebef-48ee-93c7-d19fd6c6e13f",
+  "seconds": 120,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      8,
+      127794
+     ],
+     [
+      25,
+      8,
+      66361
+     ],
+     [
+      23,
+      8,
+      130249
+     ],
+     [
+      23,
+      8,
+      26225
+     ],
+     [
+      0,
+      2,
+      64843
+     ],
+     [
+      20,
+      8,
+      77176
+     ],
+     [
+      24,
+      8,
+      80001
+     ],
+     [
+      18,
+      7,
+      163737
+     ],
+     [
+      0,
+      3,
+      117457
+     ],
+     [
+      23,
+      8,
+      145799
+     ],
+     [
+      18,
+      7,
+      36454
+     ],
+     [
+      23,
+      8,
+      39590
+     ],
+     [
+      1,
+      3,
+      7594
+     ],
+     [
+      0,
+      7,
+      523
+     ],
+     [
+      22,
+      8,
+      82554
+     ],
+     [
+      4,
+      7,
+      65542
+     ],
+     [
+      1,
+      5,
+      129324
+     ],
+     [
+      2,
+      3,
+      68516
+     ],
+     [
+      19,
+      7,
+      98744
+     ],
+     [
+      16,
+      7,
+      77405
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: -5.5 points, against -13.4 points. 1 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -2.2 points at half strength, against -13.4 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      8,
+      127794
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Half strength: -1.7 points at half strength, against -7.7 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "partial"
+    },
+    "start": 0.9848869442939758,
+    "moved": -0.07685256004333496,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 8, only 7 other features in layers 22 to 26 can reach what is measured and have a strength within 50% of L24:127794's.",
+    "controls": [
+     [
+      24,
+      8,
+      49769,
+      0.0006436705589294434
+     ],
+     [
+      24,
+      8,
+      31277,
+      -0.0004717111587524414
+     ],
+     [
+      25,
+      8,
+      78521,
+      -0.0011756420135498047
+     ],
+     [
+      25,
+      8,
+      18445,
+      0.0035029053688049316
+     ],
+     [
+      22,
+      8,
+      114871,
+      0.004230856895446777
+     ],
+     [
+      26,
+      8,
+      85349,
+      0.0020064711570739746
+     ],
+     [
+      26,
+      8,
+      96541,
+      -0.002729952335357666
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      8,
+      130249
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" J\" falls by at least 5 points. Measured: -2.9 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.9848869442939758,
+    "moved": -0.028569936752319336,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 8, only 9 other features in layers 21 to 25 can reach what is measured and have a strength within 50% of L23:130249's.",
+    "controls": [
+     [
+      23,
+      8,
+      42073,
+      0.003374457359313965
+     ],
+     [
+      23,
+      8,
+      39590,
+      -0.002093374729156494
+     ],
+     [
+      22,
+      8,
+      114871,
+      0.004230856895446777
+     ],
+     [
+      22,
+      8,
+      82554,
+      -0.003304123878479004
+     ],
+     [
+      24,
+      8,
+      49769,
+      0.0006436705589294434
+     ],
+     [
+      25,
+      8,
+      78521,
+      -0.0011756420135498047
+     ],
+     [
+      21,
+      8,
+      147209,
+      0.0015785694122314453
+     ],
+     [
+      21,
+      8,
+      74774,
+      0.003997147083282471
+     ],
+     [
+      25,
+      8,
+      118844,
+      0.0006742477416992188
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      8,
+      127794
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      8,
+      26225
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" J\" falls by at least 5 points. Measured: -0.0 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.9848869442939758,
+    "moved": -0.00019377470016479492,
+    "note": "Only 8 of the 10 requested comparisons ran: at token 8, only 8 other features in layers 21 to 25 can reach what is measured and have a strength within 50% of L23:26225's.",
+    "controls": [
+     [
+      23,
+      8,
+      39590,
+      -0.002093374729156494
+     ],
+     [
+      23,
+      8,
+      42073,
+      0.003374457359313965
+     ],
+     [
+      24,
+      8,
+      31277,
+      -0.0004717111587524414
+     ],
+     [
+      22,
+      8,
+      114871,
+      0.004230856895446777
+     ],
+     [
+      24,
+      8,
+      49769,
+      0.0006436705589294434
+     ],
+     [
+      21,
+      8,
+      74774,
+      0.003997147083282471
+     ],
+     [
+      25,
+      8,
+      78521,
+      -0.0011756420135498047
+     ],
+     [
+      25,
+      8,
+      18445,
+      0.0035029053688049316
+     ]
+    ]
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      8,
+      77176
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" J\" falls by at least 5 points. Measured: +0.3 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.9848869442939758,
+    "moved": 0.002927124500274658,
+    "note": null,
+    "controls": [
+     [
+      19,
+      8,
+      23047,
+      0.0014126300811767578
+     ],
+     [
+      19,
+      8,
+      79149,
+      -0.0001284480094909668
+     ],
+     [
+      21,
+      8,
+      74774,
+      0.003997147083282471
+     ],
+     [
+      21,
+      8,
+      36188,
+      -0.0039806365966796875
+     ],
+     [
+      21,
+      8,
+      61059,
+      1.3172626495361328e-05
+     ],
+     [
+      21,
+      8,
+      147209,
+      0.0015785694122314453
+     ],
+     [
+      22,
+      8,
+      82554,
+      -0.003304123878479004
+     ],
+     [
+      22,
+      8,
+      105112,
+      0.0023849010467529297
+     ],
+     [
+      22,
+      8,
+      9992,
+      -0.00219041109085083
+     ],
+     [
+      18,
+      8,
+      2067,
+      0.00024044513702392578
+     ]
+    ]
+   },
+   {
+    "ref": "T7",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      8,
+      127794
+     ],
+     [
+      18,
+      7,
+      163737
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "What each feature does: With attention free, switching off B does not lower the answer by 3 points, alone or on top of the other. With attention free, A does -7.7 points alone and -8.9 points on top of B; B does -0.1 points alone and -1.3 points on top of A. With attention fixed, A does -9.2 points alone and -10.2 points on top of B; B does -0.2 points alone and -1.2 points on top of A."
+    ],
+    "before": {
+     "ref": "T11",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T8",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      8,
+      130249
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T12",
+     "verdict": "supported"
+    }
+   }
+  ],
+  "tests_before": 12
+ },
+ "romeo": {
+  "id": "6c2df010-138d-430d-8fc4-0210aa5de80c",
+  "seconds": 71,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      9,
+      54228
+     ],
+     [
+      22,
+      9,
+      161874
+     ],
+     [
+      4,
+      5,
+      134945
+     ],
+     [
+      16,
+      9,
+      147541
+     ],
+     [
+      27,
+      9,
+      112838
+     ],
+     [
+      21,
+      9,
+      119811
+     ],
+     [
+      23,
+      9,
+      152452
+     ],
+     [
+      20,
+      9,
+      17004
+     ],
+     [
+      21,
+      9,
+      48412
+     ],
+     [
+      20,
+      9,
+      125644
+     ],
+     [
+      22,
+      9,
+      127901
+     ],
+     [
+      21,
+      9,
+      24491
+     ],
+     [
+      24,
+      9,
+      35532
+     ],
+     [
+      27,
+      9,
+      162211
+     ],
+     [
+      18,
+      9,
+      102588
+     ],
+     [
+      6,
+      5,
+      153532
+     ],
+     [
+      26,
+      9,
+      50642
+     ],
+     [
+      19,
+      9,
+      93557
+     ],
+     [
+      20,
+      9,
+      102428
+     ],
+     [
+      25,
+      9,
+      18445
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: -0.7 points, against -95.5 points. 9 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -7.8 points at half strength, against -95.5 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      9,
+      54228
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Shakespeare\" falls by at least 5 points. Measured: -0.2 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.9963730573654175,
+    "moved": -0.00223386287689209,
+    "note": "Only 6 of the 10 requested comparisons ran: at token 9, only 6 other features in layers 17 to 21 can reach what is measured and have a strength within 50% of L19:54228's.",
+    "controls": [
+     [
+      19,
+      9,
+      93557,
+      -0.001404106616973877
+     ],
+     [
+      20,
+      9,
+      102428,
+      -0.0021606087684631348
+     ],
+     [
+      21,
+      9,
+      138250,
+      -0.0019934773445129395
+     ],
+     [
+      21,
+      9,
+      24491,
+      -0.0008855462074279785
+     ],
+     [
+      21,
+      9,
+      147209,
+      -0.0022771358489990234
+     ],
+     [
+      21,
+      9,
+      38098,
+      -0.0005958080291748047
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      9,
+      119811
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Shakespeare\" falls by at least 5 points. Measured: -0.9 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.9963730573654175,
+    "moved": -0.009214043617248535,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 9, only 9 other features in layers 19 to 23 can reach what is measured and have a strength within 50% of L21:119811's.",
+    "controls": [
+     [
+      21,
+      9,
+      24491,
+      -0.0008855462074279785
+     ],
+     [
+      22,
+      9,
+      127901,
+      -4.309415817260742e-05
+     ],
+     [
+      22,
+      9,
+      53597,
+      -8.028745651245117e-05
+     ],
+     [
+      23,
+      9,
+      102954,
+      -0.0017881989479064941
+     ],
+     [
+      23,
+      9,
+      30446,
+      -0.000148773193359375
+     ],
+     [
+      23,
+      9,
+      21046,
+      0.0011282563209533691
+     ],
+     [
+      19,
+      9,
+      93557,
+      -0.001404106616973877
+     ],
+     [
+      23,
+      9,
+      152434,
+      0.0016421079635620117
+     ],
+     [
+      23,
+      9,
+      42954,
+      -0.001061856746673584
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      9,
+      152452
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Shakespeare\" falls by at least 5 points. Measured: -1.2 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.9963730573654175,
+    "moved": -0.01192253828048706,
+    "note": null,
+    "controls": [
+     [
+      23,
+      9,
+      152434,
+      0.0016421079635620117
+     ],
+     [
+      23,
+      9,
+      30446,
+      -0.000148773193359375
+     ],
+     [
+      23,
+      9,
+      42954,
+      -0.001061856746673584
+     ],
+     [
+      23,
+      9,
+      102954,
+      -0.0017881989479064941
+     ],
+     [
+      22,
+      9,
+      127901,
+      -4.309415817260742e-05
+     ],
+     [
+      24,
+      9,
+      139698,
+      -7.349252700805664e-05
+     ],
+     [
+      24,
+      9,
+      35532,
+      -0.005033314228057861
+     ],
+     [
+      24,
+      9,
+      62989,
+      0.00016498565673828125
+     ],
+     [
+      24,
+      9,
+      32623,
+      0.00023353099822998047
+     ],
+     [
+      25,
+      9,
+      63991,
+      -0.004962503910064697
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ },
+ "kremlin": {
+  "id": "9f76b1c7-6f08-40a2-8cfe-e72f9c760109",
+  "seconds": 182,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      10,
+      134933
+     ],
+     [
+      26,
+      10,
+      110173
+     ],
+     [
+      16,
+      5,
+      137554
+     ],
+     [
+      17,
+      5,
+      89611
+     ],
+     [
+      20,
+      10,
+      99370
+     ],
+     [
+      6,
+      5,
+      160037
+     ],
+     [
+      27,
+      10,
+      162211
+     ],
+     [
+      24,
+      10,
+      16259
+     ],
+     [
+      22,
+      10,
+      76962
+     ],
+     [
+      25,
+      10,
+      20681
+     ],
+     [
+      21,
+      10,
+      137789
+     ],
+     [
+      7,
+      5,
+      86500
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      22,
+      10,
+      62435
+     ],
+     [
+      22,
+      10,
+      47602
+     ],
+     [
+      0,
+      1,
+      120701
+     ],
+     [
+      22,
+      7,
+      134933
+     ],
+     [
+      22,
+      10,
+      133743
+     ],
+     [
+      19,
+      10,
+      77691
+     ],
+     [
+      16,
+      5,
+      108189
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 1 of their 20 features are at the same word as the one they replace). The closest one: +3.1 points, against -89.8 points. It went the other way. 5 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -13.9 points at half strength, against -89.8 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      16,
+      5,
+      137554
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: +1.9 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.9228166341781616,
+    "moved": 0.019098758697509766,
+    "note": null,
+    "controls": [
+     [
+      16,
+      5,
+      56058,
+      -0.0019063353538513184
+     ],
+     [
+      16,
+      5,
+      100523,
+      0.009900808334350586
+     ],
+     [
+      16,
+      5,
+      108189,
+      -0.0011227726936340332
+     ],
+     [
+      16,
+      5,
+      160941,
+      0.0013643503189086914
+     ],
+     [
+      17,
+      5,
+      70371,
+      0.0026358962059020996
+     ],
+     [
+      15,
+      5,
+      89333,
+      0.0012770295143127441
+     ],
+     [
+      17,
+      5,
+      95907,
+      0.0003789067268371582
+     ],
+     [
+      18,
+      5,
+      104712,
+      -0.0016193389892578125
+     ],
+     [
+      18,
+      5,
+      123387,
+      0.0003636479377746582
+     ],
+     [
+      18,
+      5,
+      30049,
+      -0.0005450248718261719
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      17,
+      5,
+      89611
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: +1.0 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.9228166341781616,
+    "moved": 0.01003122329711914,
+    "note": null,
+    "controls": [
+     [
+      17,
+      5,
+      70371,
+      0.0026358962059020996
+     ],
+     [
+      17,
+      5,
+      95907,
+      0.0003789067268371582
+     ],
+     [
+      16,
+      5,
+      100523,
+      0.009900808334350586
+     ],
+     [
+      16,
+      5,
+      108189,
+      -0.0011227726936340332
+     ],
+     [
+      18,
+      5,
+      128787,
+      -0.0004540681838989258
+     ],
+     [
+      16,
+      5,
+      56058,
+      -0.0019063353538513184
+     ],
+     [
+      18,
+      5,
+      123387,
+      0.0003636479377746582
+     ],
+     [
+      18,
+      5,
+      30049,
+      -0.0005450248718261719
+     ],
+     [
+      18,
+      5,
+      104712,
+      -0.0016193389892578125
+     ],
+     [
+      16,
+      5,
+      160941,
+      0.0013643503189086914
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      16,
+      5,
+      137554
+     ],
+     [
+      20,
+      10,
+      99370
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: +1.7 points."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "not_supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      16,
+      5,
+      137554
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T6",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      6,
+      5,
+      160037
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T7",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      10,
+      99370
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: -0.3 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.9228166341781616,
+    "moved": -0.002794206142425537,
+    "note": null,
+    "controls": [
+     [
+      20,
+      10,
+      100658,
+      -0.014770030975341797
+     ],
+     [
+      20,
+      10,
+      146850,
+      -0.008985519409179688
+     ],
+     [
+      20,
+      10,
+      94924,
+      0.007116854190826416
+     ],
+     [
+      20,
+      10,
+      31023,
+      -0.010973632335662842
+     ],
+     [
+      20,
+      10,
+      18983,
+      -0.018993377685546875
+     ],
+     [
+      20,
+      10,
+      33005,
+      -0.022686898708343506
+     ],
+     [
+      20,
+      10,
+      163792,
+      -0.010919451713562012
+     ],
+     [
+      20,
+      10,
+      159032,
+      -0.026913702487945557
+     ],
+     [
+      21,
+      10,
+      82598,
+      -0.02444249391555786
+     ],
+     [
+      21,
+      10,
+      29159,
+      -0.005223393440246582
+     ]
+    ]
+   },
+   {
+    "ref": "T8",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      10,
+      16259
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: -0.6 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.9228166341781616,
+    "moved": -0.006327152252197266,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 10, only 9 other features in layers 22 to 26 can reach what is measured and have a strength within 50% of L24:16259's.",
+    "controls": [
+     [
+      24,
+      10,
+      31277,
+      0.012354254722595215
+     ],
+     [
+      23,
+      10,
+      23328,
+      -0.008130073547363281
+     ],
+     [
+      23,
+      10,
+      107250,
+      -0.009078264236450195
+     ],
+     [
+      23,
+      10,
+      132435,
+      -0.02282804250717163
+     ],
+     [
+      23,
+      10,
+      42073,
+      0.0017355680465698242
+     ],
+     [
+      25,
+      10,
+      18445,
+      -0.0920875072479248
+     ],
+     [
+      26,
+      10,
+      96541,
+      0.042051076889038086
+     ],
+     [
+      22,
+      10,
+      114871,
+      0.007520794868469238
+     ],
+     [
+      26,
+      10,
+      133812,
+      0.027904808521270752
+     ]
+    ]
+   },
+   {
+    "ref": "T9",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      10,
+      76962
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: +1.9 points."
+    ],
+    "before": {
+     "ref": "T10",
+     "verdict": "not_supported"
+    },
+    "start": 0.9228166341781616,
+    "moved": 0.018508553504943848,
+    "note": null,
+    "controls": [
+     [
+      22,
+      10,
+      62435,
+      -0.05782574415206909
+     ],
+     [
+      22,
+      10,
+      114871,
+      0.007520794868469238
+     ],
+     [
+      23,
+      10,
+      132435,
+      -0.02282804250717163
+     ],
+     [
+      21,
+      10,
+      147209,
+      -0.028453350067138672
+     ],
+     [
+      23,
+      10,
+      23328,
+      -0.008130073547363281
+     ],
+     [
+      23,
+      10,
+      107250,
+      -0.009078264236450195
+     ],
+     [
+      23,
+      10,
+      6856,
+      0.002749145030975342
+     ],
+     [
+      21,
+      10,
+      137789,
+      0.02227962017059326
+     ],
+     [
+      23,
+      10,
+      42073,
+      0.0017355680465698242
+     ],
+     [
+      24,
+      10,
+      29566,
+      -0.02865809202194214
+     ]
+    ]
+   },
+   {
+    "ref": "T10",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      16,
+      5,
+      137554
+     ],
+     [
+      6,
+      5,
+      160037
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Moscow\" falls by at least 5 points. Measured: +0.5 points."
+    ],
+    "before": {
+     "ref": "T11",
+     "verdict": "not_supported"
+    }
+   }
+  ],
+  "tests_before": 12
+ },
+ "pair": {
+  "id": "6cb45b0e-091e-4906-bac2-81b7d7215af4",
+  "seconds": 84,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      17,
+      6,
+      19603
+     ],
+     [
+      16,
+      6,
+      85423
+     ],
+     [
+      20,
+      6,
+      76930
+     ],
+     [
+      24,
+      6,
+      18660
+     ],
+     [
+      21,
+      6,
+      26764
+     ],
+     [
+      23,
+      6,
+      131671
+     ],
+     [
+      23,
+      6,
+      65267
+     ],
+     [
+      19,
+      6,
+      116490
+     ],
+     [
+      22,
+      6,
+      19489
+     ],
+     [
+      22,
+      6,
+      120560
+     ],
+     [
+      4,
+      3,
+      140610
+     ],
+     [
+      22,
+      6,
+      105450
+     ],
+     [
+      7,
+      2,
+      70063
+     ],
+     [
+      4,
+      6,
+      20196
+     ],
+     [
+      23,
+      6,
+      123530
+     ],
+     [
+      0,
+      2,
+      64843
+     ],
+     [
+      0,
+      2,
+      126672
+     ],
+     [
+      10,
+      2,
+      35961
+     ],
+     [
+      1,
+      4,
+      58985
+     ],
+     [
+      21,
+      6,
+      147209
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: +2.9 points, against -6.7 points. It went the other way. 3 of the 10 moved it by less than 0.5 points.",
+     "\" pair\" starts at 8.5%, so the predicted 5 points are 59% of all it can lose."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      6,
+      76930
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" pair\" falls by at least 5 points. Measured: +0.4 points.",
+     "\" pair\" starts at 8.5%, so the predicted 5 points are 59% of all it can lose."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.08544871211051941,
+    "moved": 0.004101775586605072,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 6, only 9 other features in layers 18 to 22 can reach what is measured and have a strength within 50% of L20:76930's.",
+    "controls": [
+     [
+      20,
+      6,
+      89400,
+      0.009349636733531952
+     ],
+     [
+      19,
+      6,
+      19654,
+      -0.0069470033049583435
+     ],
+     [
+      21,
+      6,
+      152340,
+      -0.007850252091884613
+     ],
+     [
+      19,
+      6,
+      63852,
+      0.006467059254646301
+     ],
+     [
+      22,
+      6,
+      105450,
+      -0.001737251877784729
+     ],
+     [
+      22,
+      6,
+      45093,
+      0.005101189017295837
+     ],
+     [
+      18,
+      6,
+      82480,
+      0.0032017752528190613
+     ],
+     [
+      22,
+      6,
+      131178,
+      0.017727650701999664
+     ],
+     [
+      22,
+      6,
+      52596,
+      -0.004078581929206848
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      22,
+      6,
+      105450
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T4",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      6,
+      18660
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" pair\" falls by at least 5 points. Measured: -3.6 points.",
+     "\" pair\" starts at 8.5%, so the predicted 5 points are 59% of all it can lose."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.08544871211051941,
+    "moved": -0.03633299097418785,
+    "note": null,
+    "controls": [
+     [
+      24,
+      6,
+      31277,
+      0.00897311419248581
+     ],
+     [
+      24,
+      6,
+      49605,
+      0.020067602396011353
+     ],
+     [
+      23,
+      6,
+      42073,
+      0.005946412682533264
+     ],
+     [
+      25,
+      6,
+      18445,
+      0.004402466118335724
+     ],
+     [
+      23,
+      6,
+      123530,
+      -0.01938561350107193
+     ],
+     [
+      26,
+      6,
+      96541,
+      -0.006347842514514923
+     ],
+     [
+      26,
+      6,
+      151295,
+      0.0019375234842300415
+     ],
+     [
+      22,
+      6,
+      105450,
+      -0.001737251877784729
+     ],
+     [
+      22,
+      6,
+      114871,
+      0.011952348053455353
+     ],
+     [
+      22,
+      6,
+      45093,
+      0.005101189017295837
+     ]
+    ]
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      21,
+      6,
+      26764
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" pair\" falls by at least 5 points. Measured: +0.3 points.",
+     "\" pair\" starts at 8.5%, so the predicted 5 points are 59% of all it can lose."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.08544871211051941,
+    "moved": 0.002556920051574707,
+    "note": null,
+    "controls": [
+     [
+      21,
+      6,
+      152340,
+      -0.007850252091884613
+     ],
+     [
+      22,
+      6,
+      131178,
+      0.017727650701999664
+     ],
+     [
+      22,
+      6,
+      45093,
+      0.005101189017295837
+     ],
+     [
+      20,
+      6,
+      65240,
+      -0.004733718931674957
+     ],
+     [
+      20,
+      6,
+      89400,
+      0.009349636733531952
+     ],
+     [
+      22,
+      6,
+      105450,
+      -0.001737251877784729
+     ],
+     [
+      22,
+      6,
+      125290,
+      0.003788985311985016
+     ],
+     [
+      22,
+      6,
+      52596,
+      -0.004078581929206848
+     ],
+     [
+      19,
+      6,
+      63852,
+      0.006467059254646301
+     ],
+     [
+      23,
+      6,
+      6098,
+      0.0060970112681388855
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ },
+ "times9": {
+  "id": "ee756196-092b-4ba4-bc08-a8109a6781d1",
+  "seconds": 113,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      7,
+      88430
+     ],
+     [
+      27,
+      7,
+      162211
+     ],
+     [
+      24,
+      7,
+      47327
+     ],
+     [
+      0,
+      1,
+      15755
+     ],
+     [
+      25,
+      7,
+      18445
+     ],
+     [
+      26,
+      7,
+      106122
+     ],
+     [
+      18,
+      4,
+      96642
+     ],
+     [
+      27,
+      7,
+      45315
+     ],
+     [
+      18,
+      7,
+      157236
+     ],
+     [
+      23,
+      7,
+      109322
+     ],
+     [
+      26,
+      7,
+      76941
+     ],
+     [
+      19,
+      7,
+      92078
+     ],
+     [
+      20,
+      7,
+      161858
+     ],
+     [
+      0,
+      4,
+      114963
+     ],
+     [
+      0,
+      2,
+      23214
+     ],
+     [
+      0,
+      1,
+      126299
+     ],
+     [
+      7,
+      3,
+      70063
+     ],
+     [
+      2,
+      1,
+      107676
+     ],
+     [
+      22,
+      7,
+      98187
+     ],
+     [
+      21,
+      6,
+      62239
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: +13.1 points, against -72.4 points. It went the other way. 4 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      7,
+      47327
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"9\" falls by at least 5 points. Measured: -2.6 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.749205470085144,
+    "moved": -0.026276886463165283,
+    "note": null,
+    "controls": [
+     [
+      24,
+      7,
+      49272,
+      -0.010075092315673828
+     ],
+     [
+      24,
+      7,
+      31277,
+      -0.013389945030212402
+     ],
+     [
+      23,
+      7,
+      144880,
+      -0.0023578405380249023
+     ],
+     [
+      23,
+      7,
+      42073,
+      0.0199013352394104
+     ],
+     [
+      23,
+      7,
+      112838,
+      -0.0029031038284301758
+     ],
+     [
+      23,
+      7,
+      117141,
+      -0.001965343952178955
+     ],
+     [
+      23,
+      7,
+      161027,
+      -0.006978809833526611
+     ],
+     [
+      22,
+      7,
+      114871,
+      0.02632850408554077
+     ],
+     [
+      26,
+      7,
+      76941,
+      -0.012769818305969238
+     ],
+     [
+      26,
+      7,
+      97308,
+      0.030159950256347656
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      0,
+      1,
+      15755
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"9\" falls by at least 5 points. Measured: +5.4 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.749205470085144,
+    "moved": 0.054049015045166016,
+    "note": "Only 9 of the 10 requested comparisons ran: at token 1, only 9 other features in layers -2 to 2 can reach what is measured and have a strength within 50% of L0:15755's.",
+    "controls": [
+     [
+      0,
+      1,
+      126299,
+      -0.028214097023010254
+     ],
+     [
+      0,
+      1,
+      141250,
+      -0.009093821048736572
+     ],
+     [
+      0,
+      1,
+      65560,
+      -0.1563549041748047
+     ],
+     [
+      1,
+      1,
+      115266,
+      0.05190145969390869
+     ],
+     [
+      1,
+      1,
+      6157,
+      -0.02242732048034668
+     ],
+     [
+      1,
+      1,
+      86905,
+      0.044960618019104004
+     ],
+     [
+      2,
+      1,
+      118441,
+      0.01281517744064331
+     ],
+     [
+      2,
+      1,
+      163564,
+      -0.004814326763153076
+     ],
+     [
+      2,
+      1,
+      107676,
+      -0.008331000804901123
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      7,
+      47327
+     ],
+     [
+      0,
+      1,
+      15755
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"9\" falls by at least 5 points. Measured: +2.1 points."
+    ],
+    "before": {
+     "ref": "T4",
+     "verdict": "not_supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      25,
+      7,
+      88430
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: Only 2 comparisons were possible, and 5 are needed."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      26,
+      7,
+      106122
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \"9\" falls by at least 5 points. Measured: +4.98 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.749205470085144,
+    "moved": 0.04977214336395264,
+    "note": "Only 5 of the 10 requested comparisons ran: at token 7, only 5 other features in layers 24 to 28 can reach what is measured and have a strength within 50% of L26:106122's.",
+    "controls": [
+     [
+      26,
+      7,
+      76941,
+      -0.012769818305969238
+     ],
+     [
+      26,
+      7,
+      100129,
+      -0.020640552043914795
+     ],
+     [
+      26,
+      7,
+      97308,
+      0.030159950256347656
+     ],
+     [
+      25,
+      7,
+      62587,
+      0.0009465813636779785
+     ],
+     [
+      24,
+      7,
+      49272,
+      -0.010075092315673828
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ },
+ "einstein": {
+  "id": "a692343a-72d9-48da-8582-3864e5dfc9e6",
+  "seconds": 111,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      9,
+      97156
+     ],
+     [
+      19,
+      9,
+      88229
+     ],
+     [
+      24,
+      9,
+      4417
+     ],
+     [
+      4,
+      5,
+      21418
+     ],
+     [
+      23,
+      9,
+      129529
+     ],
+     [
+      27,
+      9,
+      122850
+     ],
+     [
+      24,
+      9,
+      116269
+     ],
+     [
+      27,
+      9,
+      162211
+     ],
+     [
+      22,
+      9,
+      155821
+     ],
+     [
+      4,
+      4,
+      21418
+     ],
+     [
+      21,
+      9,
+      61787
+     ],
+     [
+      21,
+      9,
+      112344
+     ],
+     [
+      18,
+      9,
+      114535
+     ],
+     [
+      1,
+      5,
+      113753
+     ],
+     [
+      20,
+      9,
+      103438
+     ],
+     [
+      0,
+      5,
+      118643
+     ],
+     [
+      26,
+      9,
+      132905
+     ],
+     [
+      22,
+      9,
+      125110
+     ],
+     [
+      21,
+      9,
+      95459
+     ],
+     [
+      16,
+      9,
+      154392
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 2 of their 20 features are at the same word as the one they replace). The closest one: -0.8 points, against -95.5 points. 9 of the 10 moved it by less than 0.5 points.",
+     "Half strength: -11.3 points at half strength, against -95.5 points at full strength. At least a quarter of the full effect was needed."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      9,
+      97156
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Einstein\" falls by at least 5 points. Measured: -1.0 points."
+    ],
+    "before": {
+     "ref": "T2",
+     "verdict": "not_supported"
+    },
+    "start": 0.992336094379425,
+    "moved": -0.010288894176483154,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 9, only 7 other features in layers 18 to 22 can reach what is measured and have a strength within 50% of L20:97156's.",
+    "controls": [
+     [
+      20,
+      9,
+      103438,
+      -0.003031432628631592
+     ],
+     [
+      21,
+      9,
+      147209,
+      0.00041985511779785156
+     ],
+     [
+      21,
+      9,
+      95459,
+      -0.0018749237060546875
+     ],
+     [
+      21,
+      9,
+      61787,
+      -0.00830608606338501
+     ],
+     [
+      21,
+      9,
+      112344,
+      0.004095137119293213
+     ],
+     [
+      22,
+      9,
+      114871,
+      0.0005663633346557617
+     ],
+     [
+      22,
+      9,
+      125110,
+      0.0017547607421875
+     ]
+    ]
+   },
+   {
+    "ref": "T3",
+    "template": "needed",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      9,
+      88229
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Einstein\" falls by at least 5 points. Measured: -0.3 points."
+    ],
+    "before": {
+     "ref": "T3",
+     "verdict": "not_supported"
+    },
+    "start": 0.992336094379425,
+    "moved": -0.0032137632369995117,
+    "note": "Only 8 of the 10 requested comparisons ran: at token 9, only 8 other features in layers 17 to 21 can reach what is measured and have a strength within 50% of L19:88229's.",
+    "controls": [
+     [
+      19,
+      9,
+      93557,
+      -0.0016826391220092773
+     ],
+     [
+      19,
+      9,
+      154366,
+      -0.0026450753211975098
+     ],
+     [
+      20,
+      9,
+      103438,
+      -0.003031432628631592
+     ],
+     [
+      18,
+      9,
+      114535,
+      -0.0007238984107971191
+     ],
+     [
+      20,
+      9,
+      14617,
+      -0.0013518929481506348
+     ],
+     [
+      21,
+      9,
+      95459,
+      -0.0018749237060546875
+     ],
+     [
+      21,
+      9,
+      147209,
+      0.00041985511779785156
+     ],
+     [
+      21,
+      9,
+      138250,
+      -0.0036750435829162598
+     ]
+    ]
+   },
+   {
+    "ref": "T4",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      9,
+      103438
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T6",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T5",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      24,
+      9,
+      4417
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Einstein\" falls by at least 5 points. Measured: +0.0 points."
+    ],
+    "before": {
+     "ref": "T7",
+     "verdict": "not_supported"
+    },
+    "start": 0.992336094379425,
+    "moved": 7.009506225585938e-05,
+    "note": "Only 7 of the 10 requested comparisons ran: at token 9, only 7 other features in layers 22 to 26 can reach what is measured and have a strength within 50% of L24:4417's.",
+    "controls": [
+     [
+      25,
+      9,
+      18445,
+      -0.021422863006591797
+     ],
+     [
+      23,
+      9,
+      42073,
+      -0.0029167532920837402
+     ],
+     [
+      25,
+      9,
+      44271,
+      -0.007480978965759277
+     ],
+     [
+      26,
+      9,
+      17285,
+      0.002010822296142578
+     ],
+     [
+      22,
+      9,
+      125110,
+      0.0017547607421875
+     ],
+     [
+      26,
+      9,
+      57200,
+      0.0012410879135131836
+     ],
+     [
+      26,
+      9,
+      96541,
+      0.003583848476409912
+     ]
+    ]
+   },
+   {
+    "ref": "T6",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      9,
+      129529
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Einstein\" falls by at least 5 points. Measured: -0.1 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.992336094379425,
+    "moved": -0.0006339550018310547,
+    "note": null,
+    "controls": [
+     [
+      23,
+      9,
+      121938,
+      0.0005573034286499023
+     ],
+     [
+      23,
+      9,
+      23711,
+      -0.0010200142860412598
+     ],
+     [
+      23,
+      9,
+      42073,
+      -0.0029167532920837402
+     ],
+     [
+      23,
+      9,
+      19496,
+      0.0017208456993103027
+     ],
+     [
+      24,
+      9,
+      31277,
+      -0.00034755468368530273
+     ],
+     [
+      22,
+      9,
+      125110,
+      0.0017547607421875
+     ],
+     [
+      22,
+      9,
+      114871,
+      0.0005663633346557617
+     ],
+     [
+      21,
+      9,
+      95459,
+      -0.0018749237060546875
+     ],
+     [
+      25,
+      9,
+      9920,
+      0.001679062843322754
+     ],
+     [
+      21,
+      9,
+      112344,
+      0.004095137119293213
+     ]
+    ]
+   },
+   {
+    "ref": "T7",
+    "template": "together",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      19,
+      9,
+      88229
+     ],
+     [
+      24,
+      9,
+      4417
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" Einstein\" falls by at least 5 points. Measured: -0.3 points."
+    ],
+    "before": {
+     "ref": "T11",
+     "verdict": "not_supported"
+    }
+   }
+  ],
+  "tests_before": 12
+ },
+ "small": {
+  "id": "ff7dbb42-1a8a-4d01-b39c-0ae9435bda25",
+  "seconds": 76,
+  "before": "A lead, not an answer",
+  "now": "A lead, not an answer",
+  "problems": [],
+  "tests": [
+   {
+    "ref": "T1",
+    "template": "circuit",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      23,
+      5,
+      49693
+     ],
+     [
+      16,
+      4,
+      75105
+     ],
+     [
+      19,
+      4,
+      136432
+     ],
+     [
+      16,
+      4,
+      34176
+     ],
+     [
+      4,
+      4,
+      111210
+     ],
+     [
+      18,
+      4,
+      101822
+     ],
+     [
+      17,
+      4,
+      46501
+     ],
+     [
+      26,
+      5,
+      50126
+     ],
+     [
+      26,
+      5,
+      119778
+     ],
+     [
+      3,
+      4,
+      88655
+     ],
+     [
+      0,
+      4,
+      138912
+     ],
+     [
+      0,
+      4,
+      64065
+     ],
+     [
+      2,
+      4,
+      130876
+     ],
+     [
+      25,
+      5,
+      39132
+     ],
+     [
+      25,
+      5,
+      53986
+     ],
+     [
+      19,
+      4,
+      133203
+     ],
+     [
+      20,
+      4,
+      14866
+     ],
+     [
+      22,
+      4,
+      11491
+     ],
+     [
+      4,
+      4,
+      142525
+     ],
+     [
+      0,
+      1,
+      126299
+     ]
+    ],
+    "verdict": "partial",
+    "reasons": [
+     "Compared with other features: It did more than each of 10 random sets of features, which are only loosely alike (on average, 3 of their 20 features are at the same word as the one they replace). The closest one: +7.0 points, against -19.0 points. It went the other way. 2 of the 10 also moved it the same way by the predicted size, so part of this can be what any such change does. 1 of the 10 moved it by less than 0.5 points."
+    ],
+    "before": {
+     "ref": "T1",
+     "verdict": "partial"
+    }
+   },
+   {
+    "ref": "T2",
+    "template": "contributes",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      0,
+      4,
+      138912
+     ]
+    ],
+    "verdict": "supported",
+    "reasons": [
+     "Every part of the prediction came true, and every safeguard that decides the verdict held."
+    ],
+    "before": {
+     "ref": "T5",
+     "verdict": "supported"
+    }
+   },
+   {
+    "ref": "T3",
+    "template": "direct",
+    "version": 6,
+    "state": "done",
+    "message": null,
+    "features": [
+     [
+      20,
+      4,
+      14866
+     ]
+    ],
+    "verdict": "not_supported",
+    "reasons": [
+     "Did not come true: \" large\" falls by at least 5 points. Measured: -0.6 points."
+    ],
+    "before": {
+     "ref": "T8",
+     "verdict": "not_supported"
+    },
+    "start": 0.38029563426971436,
+    "moved": -0.0056961774826049805,
+    "note": "Only 6 of the 10 requested comparisons ran: at token 4, only 6 other features in layers 18 to 22 can reach what is measured and have a strength within 50% of L20:14866's.",
+    "controls": [
+     [
+      20,
+      4,
+      120319,
+      -0.022561579942703247
+     ],
+     [
+      20,
+      4,
+      15420,
+      0.004572868347167969
+     ],
+     [
+      19,
+      4,
+      133203,
+      -0.012646347284317017
+     ],
+     [
+      21,
+      4,
+      92785,
+      -0.009363889694213867
+     ],
+     [
+      22,
+      4,
+      97385,
+      0.0021010935306549072
+     ],
+     [
+      22,
+      4,
+      110690,
+      0.0010353028774261475
+     ]
+    ]
+   }
+  ],
+  "tests_before": 11
+ }
+}

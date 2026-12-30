@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its texts passed the reading, not checked on the real model yet
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its comparisons passed the check on the real model 2026-12-29. Its texts failed on new questions (ADR-013)
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -610,6 +610,17 @@ Of the 14 findings of one feature on Qwen in the two checks, 9 had 0 to 2 compar
 - **Too few or loose comparisons:** the text about the other explanation then says that they say little about it.
 - **Reading the 30 rebuilt reports:** failed in rounds 1 to 3, corrected each time, **passed in round 4**: none of four new Claude readers found a sentence that says too much. No verdict changed.
   Smaller points that were left are listed in `experiments/results/amendment4_reading.md`. The texts were corrected on these same reports, so only new questions can show whether they hold in general.
+
+### Checked on the real model (2026-12-29)
+
+Everything is in `experiments/results/level2_new_reading.md`.
+
+- **Luck: held.** 1.8% of random features pass the first test (at most 4%).
+- **Not too easy: held.** Comparisons from other layers move the answer 0.68 times as much as those from the same layer (at least 0.5).
+- **The 14 earlier findings:** 8 still beat their comparisons. 5 are beaten by a comparison that *raises* the answer more, and 1 has only 4 comparisons.
+- **The price:** 18 of 110 tests have fewer than 5 comparisons and cannot be "supported", however large the effect (kremlin T9: -69.4 points, no comparison).
+- The first run looked at only 54 of the 110 tests, because a repeat skips tests that are no longer suggested. The other 56 were added after seeing that. Both limits hold either way.
+- **The texts failed on new questions:** when one safeguard is missing, a prediction that has already failed is still called "could not be judged". See ADR-013.
 
 ## Revisit If
 

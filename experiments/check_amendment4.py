@@ -12,11 +12,14 @@ Limits, over all tests of one feature on the first prompt (needed, unexpected, d
 Reported without a limit: how many of the 14 earlier findings of one feature (FINDINGS) are still supported, how every verdict changed, how many tests
 had fewer than 5 comparisons, and the numbers of limit 1 counting every comparison feature of a prompt once.
 Not independent: many comparisons share a prompt, so the 4% is a rough number. The prompts are the old ones, so this says nothing about new questions.
+Added after the first run, whose result stands as printed: a repeat only makes a test that today's list of suggestions still has, so 56 of the 110 tests of
+one feature, with 4 of the 14 findings, were not made. Those left out could well be the ones with few comparisons. `extra` makes exactly these 56, directly,
+with the same settings and the new comparisons, and the summary gives both limits again with them. It decides nothing about level2_new.py, which had started.
 If both limits hold and at least 45 minutes of the rental are left, level2_new.py runs next. If one fails, it does not run.
 
     python experiments/check_amendment4.py copy
     python experiments/check_agent.py api am4-first 8031     # and am4-third 8032 (AIMD_CHECK_DIR=data/level2-check, AIMD_WORKER_URL)
-    python experiments/check_amendment4.py run | summary
+    python experiments/check_amendment4.py run | extra | summary
 """
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_agent as k  # noqa: E402
 
 OUT = k.OUT / "amendment4_check.json"
+EXTRA = k.OUT / "amendment4_extra.json"
 OLD = k.ROOT / "data" / "level2-check"
 SETS = {"first": ("level2", "am4-first", "level2-reports", 8031), "third": ("final", "am4-third", "final-reports", 8032)}
 FINDINGS = {"car": ["T10"], "gold": ["T2"], "madrid": ["T2", "T3", "T10", "T12"], "money": ["T7"], "munich": ["T7", "T8"], "series": ["T2"],
@@ -90,6 +94,34 @@ def repeat(key: str) -> dict:
             "tests": [row(x, next((o for o in was["tests"] if same(o, x)), None)) for x in d["tests"]], "tests_before": len(was["tests"])}
 
 
+def extra() -> None:
+    """The tests of one feature that the repeats left out. Goes on when started again."""
+    data = load()
+    out = json.loads(EXTRA.read_text(encoding="utf-8")) if EXTRA.exists() else {}
+    for key in [*FINDINGS, *REST]:
+        name, was = old(key)
+        k.API = f"http://127.0.0.1:{SETS[name][3]}/api"
+        now = json.loads((OLD / "am4-reports" / f"{key}.json").read_text(encoding="utf-8"))  # its graph names the 10 features to leave out
+        done = {t["before"]["ref"] for t in data[key]["tests"] if t["before"]}
+        for t in was["tests"]:
+            if t["spec"]["template"] not in SINGLE or t["state"] != "done" or t["ref"] in done or f"{key} {t['ref']}" in out:
+                continue
+            params = {**t["spec"]["tests"][0]["params"], "control_match": "word", "control_graph_job_id": now["tests"][0]["spec"]["graph_job_id"]}
+            job = k.call(f"/experiments/{now['experiment_id']}/jobs", {"params": params})["job_id"]
+            while (j := k.call(f"/jobs/{job}"))["status"] not in ("succeeded", "failed", "cancelled"):
+                time.sleep(1)
+            if j["status"] != "succeeded":
+                raise SystemExit(f"{key} {t['ref']}: {j}")
+            r = k.call(f"/jobs/{job}/result")
+            free, f = next(x for x in r["runs"] if x["mode"] == "free"), t["spec"]["features"][0]
+            assert r["control_match"] == "word", r["control_match"]
+            c = [[i["layer"], i["position"], i["feature"], c["delta_target_prob"]] for c in r.get("controls") or [] for i in c["interventions"]]
+            out[f"{key} {t['ref']}"] = {"job": job, "template": t["spec"]["template"], "features": [[f["layer"], f["position"], f["feature"]]],
+                                       "before": t["verdict"]["id"], "moved": free["delta_target_prob"], "note": r.get("controls_note"), "controls": c}
+            EXTRA.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+            print(f"{key} {t['ref']}: {free['delta_target_prob'] * 100:+.1f}, {len(c)} comparisons {sorted(round(x[3] * 100, 1) for x in c)}", flush=True)
+
+
 def load() -> dict:
     return json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
 
@@ -112,12 +144,14 @@ def run(minutes: float) -> None:
                             + (f" PROBLEMS {r['problems']}" if r["problems"] else "")), flush=True)
 
 
-def summary() -> bool:
+def summary(more: dict | None = None) -> bool:
     data, seen = load(), {}
     for key, r in data.items():
         for t in r["tests"]:
             if t.get("controls") is not None:
                 seen.setdefault((key, *t["features"][0]), t)
+    for name, t in (more or {}).items():
+        seen.setdefault((name.split()[0], *t["features"][0]), t)
     tests = [(x[0], t) for x, t in seen.items()]
     enough = [(key, t) for key, t in tests if len(t["controls"]) >= 5]
     lucky, unique = [], {}
@@ -144,6 +178,13 @@ def summary() -> bool:
               f"ratio {ratio:.2f} (at least {HALF}): {'HELD' if two else 'FAILED'}")
     else:
         print("Limit 2: FAILED, nothing to compare")
+    if more:
+        for name, t in more.items():
+            if name in {f"{x} {r}" for x, refs in FINDINGS.items() for r in refs}:
+                ok = len(t["controls"]) >= 5 and t["moved"] <= -FALL and all(abs(t["moved"]) > abs(c[3]) for c in t["controls"])
+                print(f"   {name}: first test {'still passes' if ok else 'no longer passes'}, {t['moved'] * 100:+.1f} points, comparisons "
+                      f"{sorted(round(c[3] * 100, 1) for c in t['controls'])} {t['note'] or ''}")
+        return one and two
     kept = 0
     for key, refs in FINDINGS.items():
         for ref in refs:
@@ -169,5 +210,11 @@ if __name__ == "__main__":
         copy()
     elif what == "run":
         run(float(os.environ.get("AIMD_CHECK_MINUTES", "60")))
-    elif not summary():
-        raise SystemExit(1)
+    elif what == "extra":
+        extra()
+    else:
+        ok = summary()
+        if EXTRA.exists():
+            print("\nWith the tests that the repeats left out:")
+            summary(json.loads(EXTRA.read_text(encoding="utf-8")))
+        raise SystemExit(0 if ok else 1)

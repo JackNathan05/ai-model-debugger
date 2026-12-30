@@ -274,7 +274,19 @@ All of these are corrected too. A report now names how many different features w
 
 - The 30 saved reports were made again with the new texts and read in four rounds by new Claude readers. The fourth round passed: no sentence says too much (`experiments/results/amendment4_reading.md`).
 - **This does not pass the limit "Too strong".** The texts were corrected on these same reports. The limit is judged again on new questions.
-- **Next:** the check on the real model with the limits fixed in Amendment 4, then new questions. It needs a rented GPU, which Jack is asked about first.
+- **The check on the real model passed**, and 12 new questions followed in the same rental (`level2_new.py`, `experiments/results/level2_new_reading.md`):
+
+| Limit | Result | |
+|---|---|---|
+| No false answers | None | Passed |
+| Numbers, links, no job twice | 51 of 51 match | Passed |
+| At least 11 of 12 reach a report | 12 of 12 | Passed |
+| Too strong | Two readers found the same kind of sentence, in the checks on other prompts and in tests of a link | **Failed, the fourth time** |
+
+- Answered: 6 of 8, all only on their own prompt. The wording stays "Sometimes finds one. Its main use is testing ideas and ruling them out".
+- **The cause is one rule, not many sentences:** a missing safeguard hides that another part has already failed. Correcting it changes verdicts of several-prompt tests from "inconclusive" or
+  "partially supported" to "not supported", so it needs an amendment to ADR-010.
+- **Level 2 stays unreleased.** After the correction the limit is judged again on new questions.
 
 ## Reasoning
 
