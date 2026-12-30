@@ -101,18 +101,61 @@ def convert(coder, scale: tuple[float, float], lowest: float) -> dict[str, torch
             "activation_function.threshold": torch.full_like(coder.encoder.bias.data, lowest)}
 
 
+def sparse(row: torch.Tensor, col: torch.Tensor, value: torch.Tensor, shape: tuple[int, int]) -> torch.Tensor:
+    """A matrix that is almost empty. The rows must be in ascending order."""
+    start = torch.zeros(shape[0] + 1, dtype=torch.long, device=row.device)
+    start[1:] = torch.bincount(row, minlength=shape[0]).cumsum(0)
+    # .contiguous() matters: on a GPU the product silently reads wrong columns from a slice such as at[:, 1]. A test on the processor does not show it.
+    return torch.sparse_csr_tensor(start, col.contiguous(), value.contiguous(), shape, check_invariants=False)
+
+
+class Rebuild(torch.autograd.Function):
+    """What the used features write, one row per word. Same gradients as plain autograd, which keeps four copies of a weight row per used feature (16 GB)
+    and is many times slower. `acts` are the values of (x @ w.T + b) at (row, col), each pair once and ascending in row."""
+
+    @staticmethod
+    def forward(ctx, x, w, b, dec, row, col, acts):
+        ctx.save_for_backward(x, dec, row, col, acts)
+        ctx.width = len(w)
+        return sparse(row, col, acts, (len(x), len(w))) @ dec
+
+    @staticmethod
+    def backward(ctx, g):
+        x, dec, row, col, acts = ctx.saved_tensors
+        of_act = (g @ dec.T)[row, col]
+        order = col.argsort()
+        c, r, shape = col[order], row[order], (ctx.width, len(x))
+        return None, sparse(c, r, of_act[order], shape) @ x, torch.zeros(ctx.width, device=g.device).index_add_(0, col, of_act), sparse(c, r, acts[order], shape) @ g, None, None, None
+
+
+def strongest(pre: torch.Tensor, n: int, most: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """(row, column) of the n highest values above zero, at most `most` of one word. Without that cap a few words with extreme values take so many
+    features that the training blows up. Every 16th word gives a value that is safely too low; only what exceeds it is sorted."""
+    part = pre[::16].flatten()
+    low = part.topk(min(len(part), max(1, 3 * n * len(part) // (2 * pre.numel())))).values[-1]
+    for least in (low, low.new_tensor(0.0)):
+        on = pre > least
+        many = (on.sum(1) > most).nonzero()[:, 0]
+        if len(many):
+            on[many] = torch.zeros_like(on[many]).scatter_(1, pre[many].topk(most, dim=1, sorted=False).indices, True) & on[many]
+        at = on.nonzero()
+        if len(at) >= n:
+            break
+    value = pre[at[:, 0], at[:, 1]]
+    if len(value) > n:
+        at = at[value >= value.kthvalue(len(value) - n + 1).values]
+    return at[:, 0], at[:, 1]
+
+
 def step_loss(coder, x: torch.Tensor, y: torch.Tensor, k: int, asleep: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """(share of y that is missed, loss that wakes features up, features that were used). On average k features per word may be used."""
+    w, b = coder.encoder.weight, coder.encoder.bias
+    with torch.no_grad():
+        pre = torch.relu(x @ w.T + b)
+        row, col = strongest(pre, len(x) * k, 8 * k)
+        acts = pre[row, col]
+    new = Rebuild.apply(x, w, b, coder.W_dec, row, col, acts) + coder.b_dec
     with torch.autocast(x.device.type, dtype=torch.bfloat16, enabled=x.is_cuda and torch.cuda.is_bf16_supported()):
-        w, b = coder.encoder.weight, coder.encoder.bias
-        with torch.no_grad():
-            pre = torch.relu(x @ w.T + b).float()
-            top, at = pre.topk(min(8 * k, pre.shape[1]), dim=1, sorted=False)
-            n = len(x) * k
-            on = (top >= top.flatten().kthvalue(top.numel() - n + 1).values) & (top > 0)
-            row, col = on.nonzero()[:, 0], at[on]
-        acts = (x[row] * w[col]).sum(1) + b[col]
-        new = torch.zeros_like(y).index_add(0, row, (acts[:, None] * coder.W_dec[col]).to(y.dtype)) + coder.b_dec
         e = y - new
         total = (y - y.mean(0)).square().sum()
         aux = e.new_tensor(0.0)
@@ -250,7 +293,9 @@ def main(argv: list[str] | None = None) -> int:
                 row = {"step": step, "words": step * BATCH * (CTX_LEN - 1), "minutes": round(spent / 60, 2),
                        "miss": round(float(torch.stack(list(miss.values())).mean()), 4), "asleep": round(float(torch.stack([(q > ASLEEP).float().mean() for q in quiet.values()]).mean()), 4)}
                 history.append(row)
-                if step % 500 == 0 or done >= 1:
+                if not row["miss"] < 2:
+                    raise ValueError(f"The training blew up: {row}")
+                if step % 500 == 0 or step < 500 or done >= 1:
                     print(row, f"peak {torch.cuda.max_memory_allocated() / 2**30:.1f} GB", flush=True)
             if time.monotonic() - saved_at > 900:
                 save_state()

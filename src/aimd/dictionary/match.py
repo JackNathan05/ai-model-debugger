@@ -99,9 +99,10 @@ class Reader:
             raise ValueError(f"{set_id} reads values that are too large for half precision.")
 
     @torch.inference_mode()
-    def firing(self, layer: int, rows: int = 8192):
+    def firing(self, layer: int, rows: int | None = None):
         """Part by part: (word, feature, value) of everything that fires in a layer, one entry per word and feature."""
         t, dev = self.model.transcoders[layer], self.model.cfg.device
+        rows = rows or min(8192, 2**26 // self.width)  # a quarter of a gigabyte per step, however many features there are
         enc = t.W_enc.to(dev)
         start = 0
         while start < len(self.at):
@@ -140,20 +141,22 @@ class Reader:
             both = torch.zeros(self.width, asked.shape[1], device=asked.device)
             s, sq, times = (torch.zeros(self.width, device=asked.device) for _ in range(3))
             for word, feature, value in self.firing(layer):
-                for i in range(0, len(word), 200_000):
-                    part = slice(i, i + 200_000)
+                for i in range(0, len(word), 25_000):
+                    part = slice(i, i + 25_000)
                     both.index_add_(0, feature[part], asked[word[part]] * value[part, None])
                 s.index_add_(0, feature, value)
                 sq.index_add_(0, feature, value**2)
                 times.index_add_(0, feature, torch.ones_like(value))
             own = (sq / n - (s / n) ** 2).clamp_min(0).sqrt()
-            r = (both / n - (s / n)[:, None] * mean) / (own[:, None] * spread).clamp_min(1e-12)
-            r[times < LEAST] = -1
-            v, f = r.max(0)
-            better = v > top
-            top = torch.where(better, v, top)
-            b = better.cpu()
-            who[b, 0], who[b, 1] = layer, f.cpu()[b]
+            for i in range(0, self.width, 16_384):  # in parts: a wide set would take several gigabytes at once
+                part = slice(i, i + 16_384)
+                r = (both[part] / n - (s[part] / n)[:, None] * mean) / (own[part, None] * spread).clamp_min(1e-12)
+                r[times[part] < LEAST] = -1
+                v, f = r.max(0)
+                better = v > top
+                top = torch.where(better, v, top)
+                b = better.cpu()
+                who[b, 0], who[b, 1] = layer, f.cpu()[b] + i
         return top, [tuple(x) for x in who.tolist()]
 
 
