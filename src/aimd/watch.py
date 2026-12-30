@@ -174,7 +174,11 @@ def same_words(tokenizer, where: str, kw: dict, prompts: list[str]) -> None:
 
 
 def snapshot(model, prompts: list[dict]) -> dict:
-    """What is measured on each prompt: next words, every active feature's highest strength, and how well the features copy each layer."""
+    return snapshots(model, [prompts])[0]
+
+
+def snapshots(model, lists: list[list[dict]]) -> list[dict]:
+    """For each watch list, what is measured on each prompt: next words, every active feature's highest strength, and how well the features copy each layer."""
     import torch
 
     zero, n = model.zero_positions, model.cfg.n_layers
@@ -183,36 +187,36 @@ def snapshot(model, prompts: list[dict]) -> dict:
     hooks = [(f"blocks.{i}.{name}", lambda v, hook, to=to[i]: to.append(v[0].clone())) for i in range(n) for name, to in ((model.feature_input_hook, ins), (model.feature_output_hook, outs))]
     rows = []
     with torch.inference_mode():
-        for p in prompts:
+        for p in (p for x in lists for p in x):
             probs = torch.softmax(model.run_with_hooks(model.ensure_tokenized(p["prompt"])[None], fwd_hooks=hooks)[0, -1].float(), -1)
             top = probs.topk(TOP)
             rows.append({"prompt": p["prompt"], "expected": p.get("expected"), "all": {}, "ranked": [],
                          "top": [{"token_id": t, "token": model.tokenizer.decode([t]), "prob": q} for t, q in zip(top.indices.tolist(), top.values.tolist())]})
-        words = sum(len(x) - zero.stop for x in ins[0])
-        layers = []
+        of = [n for n, x in enumerate(lists) for _ in x]  # the list each prompt belongs to
+        layers: list[list[dict]] = [[] for _ in lists]
         for i, tc in enumerate(model.transcoders):
-            enc, dec = tc.W_enc, tc.W_dec  # read from disk once per layer and list
+            enc, dec = tc.W_enc, tc.W_dec  # read from disk once per layer
             norms = dec.norm(dim=-1).float()
-            missed = total = active = 0.0
-            for r, x, y in zip(rows, ins[i], outs[i]):
+            sums = [[0.0] * 4 for _ in lists]
+            for r, x, y, n_list in zip(rows, ins[i], outs[i], of):
                 acts = tc.activation_function(torch.nn.functional.linear(x.to(enc.dtype), enc, tc.b_enc))
                 acts[zero] = 0
                 new = acts @ dec + tc.b_dec
                 if tc.W_skip is not None:
                     new = new + tc.compute_skip(x)
                 a, b = y[zero.stop:].float(), new[zero.stop:].float()
-                missed += float((a - b).square().sum())
-                total += float(a.square().sum())
-                active += float((acts > 0).sum())
+                for j, v in enumerate((float((a - b).square().sum()), float(a.square().sum()), float((acts > 0).sum()), len(x) - zero.stop)):
+                    sums[n_list][j] += v
                 best = acts.max(0).values.float()
                 on = best.nonzero().squeeze(1)
                 keys, strength = [(i, f) for f in on.tolist()], best[on]
                 r["all"] |= dict(zip(keys, strength.tolist()))
                 r["ranked"] += zip((strength * norms[on]).tolist(), keys)
-            layers.append({"layer": i, "missed": missed, "total": total, "miss": missed / max(total, 1e-12), "active": active / max(words, 1)})
+            for out, (missed, total, active, words) in zip(layers, sums):
+                out.append({"layer": i, "missed": missed, "total": total, "miss": missed / max(total, 1e-12), "active": active / max(words, 1)})
     for r in rows:
         r["strongest"] = [k for _, k in sorted(r.pop("ranked"), reverse=True)[:KEEP]]
-    return {"prompts": rows, "layers": layers}
+    return [{"prompts": [r for r, n_list in zip(rows, of) if n_list == j], "layers": layers[j]} for j in range(len(lists))]
 
 
 def is_the_same_model(model, hf, prompts: list[str], half: bool) -> dict:

@@ -74,10 +74,10 @@ def main() -> None:
     lists = [[{"prompt": t} for t in texts[i * SIZE:(i + 1) * SIZE]] for i in range(LISTS)]
     save = lambda: path.write_text(json.dumps(out, indent=1))  # noqa: E731
     hf = AutoModelForCausalLM.from_pretrained(spec.hf_repo, revision=spec.revision, dtype=torch.float32)
-    old = [watch.snapshot(model, x) for x in lists]
+    old = watch.snapshots(model, lists)
 
     def against() -> list[dict]:
-        return [short(watch.compare(a, watch.snapshot(model, x))) for a, x in zip(old, lists)]
+        return [short(watch.compare(a, b)) for a, b in zip(old, watch.snapshots(model, lists))]
 
     out["check"] = watch.is_the_same_model(model, hf, texts[:20], False)
     hf.to("cpu")
