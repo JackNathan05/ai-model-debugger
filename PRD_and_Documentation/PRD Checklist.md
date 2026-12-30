@@ -30,13 +30,13 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.5 Automated research agent | ✅ | ✅ | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) accepted 2026-12-27 and built: question, setup, approval by round, limits, stop, report, repeat. Checked on Qwen3 0.6B on a rented GPU: a stop, a restart, and 8 investigations each with the app's ranking and with Claude. Claude did not answer more, so the ranking stays the default. Running unattended is built, and ran 3 times on the real model without a question |
 | | 2.6 Research workspace & reporting | ✅ | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. All 5 checks passed. An investigation from the rented L4, repeated on the RTX 2060, gave the same 9 verdicts and numbers within 0.0000032 |
 | | 2.7 Level 2 validation & release | ✅ | ✅ | [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) accepted 2026-12-28. The 16 questions and Dallas on Gemma ran 2026-12-28: no false claims, 6 of 11 answered. Repeats on another GPU passed with new questions, after two fixes. Reading of the 6 reports (by Claude, at Jack's request): main conclusions hold, but texts about single tests said too much, also in 12 other reports. Corrected. "Supported" now needs 5 different compared features (ADR-010 Amendment 3): 5 of 11 answered by that rule. Checked on 12 new questions (2026-12-29): 3 of 8 answered, no false answers, but the texts failed again, and some comparisons cannot act at all. ADR-010 Amendment 4 (fairer comparisons, numbers instead of strong words) accepted and built; its texts passed the reading of the 30 rebuilt reports in the fourth round. The new comparisons passed their check on the real model. 12 more new questions (2026-12-29): 6 of 8 answered, no false answers, 51 of 51 numbers match, 12 of 12 finished, but "too strong" failed again: a prediction that already failed is sometimes called "could not be judged". That rule is corrected (ADR-010 Amendment 5, accepted and built); four readers found nothing too strong in 34 rebuilt reports. 12 new questions (2026-12-29): 6 of 8 answered, one of them repeated on several prompts, no false answers, 49 of 49 numbers match, 12 of 12 finished. "Too strong" failed a fifth time, on one sentence about prompts that were not tested. That kind of sentence was taken out, and the last 12 new questions passed all limits (2026-12-29): 7 of 8 answered, none held on other prompts, no false answers, 54 of 54 numbers match, no sentence too strong. So every must-pass limit has passed. Jack accepted the result (2026-12-29). [v0.2.0](https://github.com/JackNathan05/ai-model-debugger/releases/tag/v0.2.0) is published (2026-12-29). Whether the app saves work was not measured |
-| **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | 🟨 | [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) drafted 2026-12-29, waits for Jack. Nothing is built |
-| | 3.2 Automated feature discovery | ⬜ | ⬜ | |
-| | 3.3 Advanced circuit discovery | ⬜ | ⬜ | |
-| | 3.4 Cross-model comparison | ⬜ | ⬜ | |
-| | 3.5 Continuous monitoring | ⬜ | ⬜ | |
-| | 3.6 Advanced research agent | ⬜ | ⬜ | |
-| | 3.7 Level 3 validation & release | ⬜ | ⬜ | |
+| **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ⬜ | ✅ | [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) accepted 2026-12-29. Not built yet |
+| | 3.2 Automated feature discovery | ⬜ | 🟨 | [ADR-015](ADRs/ADR-015%20Feature%20Discovery.md) drafted 2026-12-29, waits for Jack |
+| | 3.3 Advanced circuit discovery | ⬜ | 🟨 | [ADR-016](ADRs/ADR-016%20Advanced%20Circuits.md) drafted 2026-12-29, waits for Jack |
+| | 3.4 Cross-model comparison | ⬜ | 🟨 | [ADR-017](ADRs/ADR-017%20Cross-Model%20Comparison.md) drafted 2026-12-29, waits for Jack |
+| | 3.5 Continuous monitoring | ⬜ | 🟨 | [ADR-018](ADRs/ADR-018%20Model%20Monitoring.md) drafted 2026-12-29, waits for Jack |
+| | 3.6 Advanced research agent | ⬜ | 🟨 | [ADR-019](ADRs/ADR-019%20Autonomous%20Research.md) drafted 2026-12-29, waits for Jack |
+| | 3.7 Level 3 validation & release | ⬜ | 🟨 | [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) drafted 2026-12-29, waits for Jack |
 | **Cross-cutting** | §8 Architecture · §9 Data structures · §10 NFRs · §11 Metrics · §12 Risks · §13 ADRs | ⬜ | n/a | |
 
 ---
@@ -945,16 +945,16 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] Compatibility testing framework
 
 ### 🚦 Decision Gate 3.1: Universal Model Interface
-- [ ] 1. Which internal components can be standardized?
-- [ ] 2. Which components need architecture-specific implementations?
-- [ ] 3. How are non-transformer architectures supported?
-- [ ] 4. Should multimodal models be supported?
-- [ ] 5. Which model execution backends are supported?
-- [ ] 6. How are architecture-specific interpretability methods integrated?
-- [ ] **Required outcome:** stable abstraction layer that handles architectural differences without forcing every model into an inaccurate common representation
+- [x] 1. Which internal components can be standardized?
+- [x] 2. Which components need architecture-specific implementations?
+- [x] 3. How are non-transformer architectures supported?
+- [x] 4. Should multimodal models be supported?
+- [x] 5. Which model execution backends are supported?
+- [x] 6. How are architecture-specific interpretability methods integrated?
+- [x] **Required outcome:** stable abstraction layer that handles architectural differences without forcing every model into an inaccurate common representation
 
-**Decision:** _<fill in>_
-**ADR:** [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) (Proposed)
+**Decision:** one description per model family, and a fixed check each model must pass before it counts as supported. Gemma 3 first. _Accepted 2026-12-29._
+**ADR:** [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) (Accepted)
 
 ---
 
@@ -1006,7 +1006,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] **Required outcome:** validated feature discovery and quality assessment strategy
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-015](ADRs/ADR-015%20Feature%20Discovery.md) (Proposed)
 
 ---
 
@@ -1053,7 +1053,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] **Required outcome:** consistent framework for representing and evaluating complex circuits
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-016](ADRs/ADR-016%20Advanced%20Circuits.md) (Proposed)
 
 ---
 
@@ -1092,7 +1092,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] **Required outcome:** defensible cross-model comparison methodology
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-017](ADRs/ADR-017%20Cross-Model%20Comparison.md) (Proposed)
 
 ---
 
@@ -1133,7 +1133,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] **Required outcome:** monitoring architecture balancing computational cost, scientific usefulness and performance
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-018](ADRs/ADR-018%20Model%20Monitoring.md) (Proposed)
 
 ---
 
@@ -1178,7 +1178,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] **Required outcome:** autonomy framework that allows complex investigations while preserving scientific reliability and user control
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-019](ADRs/ADR-019%20Autonomous%20Research.md) (Proposed)
 
 ---
 
@@ -1211,7 +1211,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [ ] 6. Are the results useful to researchers outside the development team?
 
 **Decision:** _<fill in>_
-**ADR:** _<ADR-XXX>_
+**ADR:** [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) (Proposed)
 
 ### ✅ Level 3 Exit Criteria
 - [ ] The platform supports a broad range of models and interpretability approaches, with automated feature discovery, circuit investigation, causal testing and research workflows
@@ -1383,10 +1383,10 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 | ✅ | Causal evidence standards | 2.4 | [ADR-010](ADRs/ADR-010%20Causal%20Evidence%20Standards.md) (Accepted) | Jack | 2026-12-26 |
 | ✅ | Agent autonomy | 2.5 | [ADR-011](ADRs/ADR-011%20Research%20Agent%20Architecture.md) (Accepted) | Jack | 2026-12-27 |
 | ✅ | Research data and collaboration | 2.6 | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) (Accepted) | Jack | 2026-12-27 |
-| 🟨 | Model abstraction architecture | 3.1 | [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) (Proposed) | Jack | |
-| ⬜ | Feature discovery methodology | 3.2 | | | |
-| ⬜ | Cross-model alignment | 3.4 | | | |
-| ⬜ | Autonomous research boundaries | 3.6 | | | |
+| 🟨 | Model abstraction architecture | 3.1 | [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) (Accepted) | Jack | 2026-12-29 |
+| 🟨 | Feature discovery methodology | 3.2 | [ADR-015](ADRs/ADR-015%20Feature%20Discovery.md) (Proposed) | Jack | |
+| 🟨 | Cross-model alignment | 3.4 | [ADR-017](ADRs/ADR-017%20Cross-Model%20Comparison.md) (Proposed) | Jack | |
+| 🟨 | Autonomous research boundaries | 3.6 | [ADR-019](ADRs/ADR-019%20Autonomous%20Research.md) (Proposed) | Jack | |
 
 ---
 

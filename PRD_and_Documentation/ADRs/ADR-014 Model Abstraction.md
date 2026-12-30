@@ -1,6 +1,6 @@
 # ADR-014: Model Abstraction
 
-**Status:** Proposed. Nothing is built
+**Status:** Accepted (Jack, 2026-12-29), with all three proposed choices. Nothing is built yet
 **Date:** 2026-12-29
 **Decision gate:** DG 3.1 (Universal Model Interface)
 **Owner:** Jack
@@ -13,7 +13,7 @@
 - **A model counts as supported only after it passes a fixed check** against the original model. Loading without an error is not enough: today Gemma 3 would load, and give wrong results.
 - First new models: **Gemma 3 270M, then Gemma 3 1B**. By the app's estimate both fit your PC. Then Llama 3.2 1B on a rented GPU.
 - Not in this phase: images and sound, models that are not transformers, a second way of running models, and cross-layer features.
-- Three points need your decision. See "To be decided by Jack".
+- Jack accepted the three proposed choices. See "Decided by Jack".
 
 ## Problem
 
@@ -86,7 +86,7 @@ The app needs a feature set with one part per layer (ADR-002). "Memory" is the a
 - **Advantages:** could take in later models that the present library does not know.
 - **Disadvantages:** every measurement would have to be built and checked twice. No model in the table above needs it, unless Gemma 3 fails the check on the present way.
 
-## Decision (proposed)
+## Decision
 
 ### 1. What is the same for every model
 
@@ -168,7 +168,7 @@ Steps 3, 5 and 6 need your PC to have more free memory than now (1.6 GB of 16 GB
 - **Small models first.** They run on your PC, cost nothing, and cover a second family with other attention and other features.
 - **No invented sameness.** Where Llama and Qwen differ, the app says so. That is what the PRD asks for.
 
-## To be decided by Jack
+## Decided by Jack (2026-12-29: all three as proposed)
 
 1. **The first new models.** Proposed: Gemma 3 270M and 1B on your PC, then Llama 3.2 1B on a rented GPU. Alternative: larger models, which know more, but every run then costs rented time.
 2. **Verdicts on a model whose limits were not checked.** Proposed: never higher than "partially supported". Alternative: allow "supported" with a warning.
