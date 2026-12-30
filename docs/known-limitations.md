@@ -34,8 +34,7 @@ cross-layer ones would.
   much of that layer's computation is not described by any feature you can click. The app shows how
   much of what drives the outputs features explain (the replacement score): 38% to 41% on five
   prompts with Qwen3 0.6B. Graphs built before 2026-12-24 have no score until they are built again.
-- **What would lift it:** cross-layer transcoders, which ADR-002 names as the next feature method
-  to add (Gemma 2 2B and Llama 3.2 1B have them).
+- **What would lift it:** feature sets that miss less. A published set of cross-layer features did not (2.1).
 
 ### 1.2 Attribution edges are linear estimates, computed with attention frozen
 
@@ -260,7 +259,8 @@ The registry lists Qwen3 0.6B, Llama 3.2 1B, Gemma 3 270M and 1B, and Gemma 2 2B
 
 - **What it means for you:** you can't load your own model from the screen. A developer can add one ([architecture.md](architecture.md#9-adding-a-model)); it must pass five checks first.
 - **"Checked" says that the app computes the model correctly** and that luck seldom passes as a result. It does not say that the features explain the model well.
-- **Only features that belong to one layer.** Sets that write to several layers at once (cross-layer) are refused.
+- **Only features that belong to one layer.** Sets that write to several layers at once (cross-layer) are refused. A published one explained no more than the per-layer set on
+  10 prompts with Gemma 2 2B (69.5% against 69.6%).
 - **What would lift it:** training a feature set for the model you want (ADR-015), which was tried only for one small model.
 
 ### 2.2 Qwen3 0.6B needs lazy transcoder loading on a 6 GB GPU

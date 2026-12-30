@@ -1,0 +1,151 @@
+{
+ "per_layer": [
+  {
+   "prompt": "The capital of the state containing Dallas is",
+   "replacement": 0.7121,
+   "completeness": 0.9222,
+   "active": 7144,
+   "answer": " Austin"
+  },
+  {
+   "prompt": "The opposite of small is",
+   "replacement": 0.7498,
+   "completeness": 0.933,
+   "active": 4136,
+   "answer": " big"
+  },
+  {
+   "prompt": "The Eiffel Tower is in the city of",
+   "replacement": 0.6558,
+   "completeness": 0.9078,
+   "active": 6422,
+   "answer": " Paris"
+  },
+  {
+   "prompt": "Monday, Tuesday, Wednesday,",
+   "replacement": 0.751,
+   "completeness": 0.9339,
+   "active": 5633,
+   "answer": " Thursday"
+  },
+  {
+   "prompt": "A baby dog is called a",
+   "replacement": 0.688,
+   "completeness": 0.9194,
+   "active": 5378,
+   "answer": " puppy"
+  },
+  {
+   "prompt": "The chemical symbol for gold is",
+   "replacement": 0.6595,
+   "completeness": 0.9092,
+   "active": 5579,
+   "answer": " Au"
+  },
+  {
+   "prompt": "36 + 59 = 9",
+   "replacement": 0.7016,
+   "completeness": 0.9256,
+   "active": 6214,
+   "answer": "5"
+  },
+  {
+   "prompt": "The official language of the country containing Munich is",
+   "replacement": 0.7163,
+   "completeness": 0.927,
+   "active": 8216,
+   "answer": " German"
+  },
+  {
+   "prompt": "The novel 1984 was written by George",
+   "replacement": 0.6378,
+   "completeness": 0.9028,
+   "active": 9104,
+   "answer": " Orwell"
+  },
+  {
+   "prompt": "He is a king and she is a",
+   "replacement": 0.6841,
+   "completeness": 0.9184,
+   "active": 6986,
+   "answer": " queen"
+  }
+ ],
+ "cross_layer": [
+  {
+   "prompt": "The capital of the state containing Dallas is",
+   "replacement": 0.7157,
+   "completeness": 0.9103,
+   "active": 2117,
+   "answer": " Austin"
+  },
+  {
+   "prompt": "The opposite of small is",
+   "replacement": 0.7278,
+   "completeness": 0.9128,
+   "active": 1357,
+   "answer": " big"
+  },
+  {
+   "prompt": "The Eiffel Tower is in the city of",
+   "replacement": 0.6768,
+   "completeness": 0.8985,
+   "active": 1986,
+   "answer": " Paris"
+  },
+  {
+   "prompt": "Monday, Tuesday, Wednesday,",
+   "replacement": 0.7622,
+   "completeness": 0.9249,
+   "active": 1537,
+   "answer": " Thursday"
+  },
+  {
+   "prompt": "A baby dog is called a",
+   "replacement": 0.72,
+   "completeness": 0.9149,
+   "active": 1663,
+   "answer": " puppy"
+  },
+  {
+   "prompt": "The chemical symbol for gold is",
+   "replacement": 0.6175,
+   "completeness": 0.878,
+   "active": 1610,
+   "answer": " Au"
+  },
+  {
+   "prompt": "36 + 59 = 9",
+   "replacement": 0.6866,
+   "completeness": 0.9046,
+   "active": 2248,
+   "answer": "5"
+  },
+  {
+   "prompt": "The official language of the country containing Munich is",
+   "replacement": 0.7109,
+   "completeness": 0.9109,
+   "active": 2422,
+   "answer": " German"
+  },
+  {
+   "prompt": "The novel 1984 was written by George",
+   "replacement": 0.6521,
+   "completeness": 0.8955,
+   "active": 2761,
+   "answer": " Orwell"
+  },
+  {
+   "prompt": "He is a king and she is a",
+   "replacement": 0.6811,
+   "completeness": 0.9017,
+   "active": 2248,
+   "answer": " queen"
+  }
+ ],
+ "mean": {
+  "per_layer": 0.6956000000000001,
+  "cross_layer": 0.69507
+ },
+ "worth_it": false
+}

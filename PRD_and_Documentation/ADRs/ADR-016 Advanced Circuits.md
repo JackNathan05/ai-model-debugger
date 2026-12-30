@@ -148,6 +148,10 @@ On Qwen3 0.6B, with 18 circuits from earlier investigations (`experiments/well_t
 **What this means:** the limit against luck holds, but only because nothing passes. The circuits the app shows (up to 20 features) are parts that an answer needs, never the whole
 of it. The rules stay as they are. Making them easier so that something passes would say less, not more.
 
+**Features that write to several layers (decision 8):** on Gemma 2 2B and 10 prompts, the published cross-layer set reaches a replacement score of 69.5% on average, and the app's per-layer
+set 69.6% (`experiments/cross_layer.py`). The limit was 10 points more. So such sets **stay refused**. They do reach the same score with about a third of the active features, which would make graphs
+smaller. That was not what we asked, so it does not change the decision.
+
 ## Reasoning
 
 - **"Needed" alone is weak.** Switching off something that breaks the model also passes it. "Enough" catches that.
