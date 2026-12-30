@@ -1,6 +1,7 @@
 // Pure logic for investigations (ADR-011). The API runs them, checks them and picks the words of the conclusion; this file
 // only decides how they are listed and worded.
 
+import { RESULT_WORDS } from "./rivals";
 import type { Investigation, InvestigationDetail, InvestigationLimits, InvestigationStep } from "./types";
 
 export const STATUS_WORDS: Record<Investigation["status"], string> = {
@@ -24,7 +25,8 @@ export function nowText(d: InvestigationDetail): string {
     prompt: "Running the prompt...", graph: "Building the attribution graph...", circuit: "Looking for a circuit...",
     suggest: "Looking for tests...", test: "Running the approved tests, one after another...",
     across: "Preparing a check on other prompts...", describe: "Describing a feature...", finish: "Writing the report...",
-    not_enough: "Writing the report...",
+    not_enough: "Writing the report...", words: "Testing each word...", explain: "Looking for explanations that exclude each other...",
+    trials: "Running the tests that tell the explanations apart...", reserve: "Running the test kept for contradicting results...", elsewhere: "Testing it on other prompts...",
   };
   return (doing && words[doing]) || "Working...";
 }
@@ -35,6 +37,7 @@ const DO: Record<string, string> = {
   prompt: "run the prompt", graph: "build the graph", circuit: "look for a circuit", suggest: "look for tests", test: "propose tests",
   vary: "prepare a follow-up test", across: "check on other prompts", describe: "describe a feature", ask: "ask you a question",
   finish: "finish", not_enough: "finish: these tests cannot answer it", skip: "nothing possible here",
+  words: "test each word", explain: "choose the explanations", trials: "run the tests that tell them apart", reserve: "run the test kept for contradicting results", elsewhere: "test it on other prompts",
 };
 
 /** One line of the record, or null for lines that only matter to the app itself. */
@@ -42,7 +45,7 @@ export function stepText(s: InvestigationStep): string | null {
   const d = s.data;
   switch (s.kind) {
     case "consent": return "You agreed to what is sent to Claude.";
-    case "asked": return `Sent to Claude: ${{ setup: "your question", choice: "what to do next", text: "the text of the report" }[d.purpose as string] ?? "public example texts of a feature"}.`;
+    case "asked": return `Sent to Claude: ${{ setup: "your question", choice: "what to do next", explain: "which explanations can be tested", text: "the text of the report" }[d.purpose as string] ?? "public example texts of a feature"}.`;
     case "unusable": return `Claude's answer could not be used: ${d.why}.`;
     case "proposal": return "Claude proposed a setup.";
     case "setup": return "You approved the setup. It is locked.";
@@ -52,11 +55,15 @@ export function stepText(s: InvestigationStep): string | null {
     }
     case "done": return d.text ?? null;
     case "decision":
+      if (d.kind === "explanations") return d.auto ? "The explanations were chosen in advance." : "You chose the explanations.";
       if (d.auto) return d.kind === "round" ? `Approved in advance: ${Object.keys(d.approve ?? {}).length} chosen, predictions locked.` : `Uses the ${d.prompts?.length ?? 0} other prompts you gave in the setup.`;
       if (d.kind === "round") return `You approved ${Object.keys(d.approve ?? {}).length} of the proposed tests.`;
       if (d.kind === "prompts") return d.skip ? "You skipped the check on other prompts." : `You approved ${d.prompts?.length ?? 0} prompts.`;
       if (d.kind === "question") return `You answered: ${d.answer}`;
       return "You decided how to go on.";
+    case "advice": return `Claude suggested explanations: ${d.reason}`;
+    case "locked": return `Locked: ${d.explanations?.length ?? 0} explanations, and what each expects of ${d.tests?.length ?? 0} tests.`;
+    case "trial": return `${d.id}: ${RESULT_WORDS(d.answer as unknown as boolean | null)}. ${d.measured}`;
     case "skipped": return `A test was not run. ${d.why}`;
     case "retry": return `A run was lost, so it runs once more. ${d.why ?? ""}`.trim();
     case "paused": return `Paused: ${d.message}`;

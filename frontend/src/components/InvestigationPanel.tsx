@@ -9,6 +9,7 @@ import { differenceText } from "../workspace";
 import { ErrorBox } from "./ErrorBox";
 import { Help } from "./Help";
 import { Notes } from "./Notes";
+import { ExplanationChoice, RivalsView } from "./RivalsView";
 
 const POLL_MS = 1500;
 const LIMITS: InvestigationLimits = { tests: 8, jobs: 60, minutes: 60, prompts: 10, questions: 25 };
@@ -18,6 +19,8 @@ interface Props {
   /** New ones go into this project, and only its investigations are listed. null = in no project. */
   projectId: string | null;
   openId: string | null;
+  /** A question another page suggests. It still has to be started here. */
+  asked?: string;
   onOpen: (id: string | null) => void;
   onOpenExperiment: (id: string) => void;
   /** It made a new experiment, so the list beside it is out of date. */
@@ -25,7 +28,7 @@ interface Props {
 }
 
 /** The research agent (ADR-011): a question, an approved setup, tests approved round by round, and a report. */
-export function InvestigationPanel({ registry, projectId, openId, onOpen, onOpenExperiment, onNewExperiment }: Props) {
+export function InvestigationPanel({ registry, projectId, openId, asked = "", onOpen, onOpenExperiment, onNewExperiment }: Props) {
   const [list, setList] = useState<Investigation[] | null>(null);
   const [consent, setConsent] = useState("");
   const [detail, setDetail] = useState<InvestigationDetail | null>(null);
@@ -83,7 +86,7 @@ export function InvestigationPanel({ registry, projectId, openId, onOpen, onOpen
       {error !== null && <ErrorBox error={error} onDismiss={() => setError(null)} />}
       {openId === null ? (
         <>
-          <StartForm consent={consent} busy={busy} start={(b) => act(() => api.startInvestigation({ ...b, project_id: projectId }))} />
+          <StartForm asked={asked} consent={consent} busy={busy} start={(b) => act(() => api.startInvestigation({ ...b, project_id: projectId }))} />
           {list && list.length > 0 && (
             <section className="card">
               <h3>Earlier investigations</h3>
@@ -117,11 +120,11 @@ export function InvestigationPanel({ registry, projectId, openId, onOpen, onOpen
   );
 }
 
-function StartForm({ consent, busy, start }: {
-  consent: string; busy: boolean;
+function StartForm({ consent, busy, start, asked }: {
+  asked: string; consent: string; busy: boolean;
   start: (b: { question: string; use_claude: boolean; consent: boolean; share_saved: boolean }) => Promise<void>;
 }) {
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(asked);
   const [claude, setClaude] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [share, setShare] = useState(false);
@@ -230,7 +233,7 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
           <div className="graph-node-actions">
             <a className="btn btn-small btn-secondary" href={api.investigationReportUrl(d.id, "html")} download>Report</a>
             <a className="link-btn small" href={api.investigationReportUrl(d.id, "md")} download>Report as Markdown</a>
-            {d.steps.some((s) => s.kind === "result") && (
+            {d.steps.some((s) => s.kind === "result" || s.kind === "trial") && (
               <button type="button" className="link-btn small" disabled={busy || checking} title="The same setup and tests, without Claude. You approve each round again."
                 onClick={() => { setChecking(true); api.replayCheck(d.id).then(setCheck).catch((e) => setCheck({ rows: [], note: String(e instanceof Error ? e.message : e) })).finally(() => setChecking(false)); }}>
                 {checking ? "Checking..." : "Repeat the same tests..."}</button>
@@ -246,6 +249,7 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
         <SetupForm key={d.id} d={d} registry={registry} busy={busy} approve={(s, use_rule) => act(() => api.approveInvestigation(d.id, { ...s, use_rule }))} />
       )}
       {w?.kind === "round" && <Round key={w.step} d={d} busy={busy} approve={(approve) => decide({ approve })} />}
+      {w?.kind === "explanations" && <ExplanationChoice key={w.step} d={d} busy={busy} choose={(explanations) => decide({ explanations })} />}
       {w?.kind === "prompts" && <Prompts key={w.step} d={d} busy={busy} decide={decide} />}
       {w?.kind === "question" && <Question key={w.step} text={w.text ?? ""} busy={busy} answer={(answer) => decide({ answer })} />}
       {w?.kind === "wrong_answer" && (
@@ -274,6 +278,14 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <dt>Model</dt><dd>{d.setup.load.model_id}, {d.setup.load.transcoder_set_id}</dd>
           </dl>
         </details>
+      )}
+      {d.rivals && <RivalsView r={d.rivals} />}
+      {(d.earlier?.length ?? 0) > 0 && (
+        <section className="card">
+          <h3>Seen before</h3>
+          <p className="small muted">Earlier work on the same model. It is listed for you and does not count as evidence here.</p>
+          <ul className="small">{d.earlier!.map((x) => <li key={x.id}>{x.question}: {x.label} ({x.why})</li>)}</ul>
+        </section>
       )}
       {d.tests.length > 0 && (
         <section className="card plans">
@@ -346,7 +358,7 @@ function SetupForm({ d, registry, busy, approve }: {
   const set = (change: Partial<InvestigationSetup>) => setS((x) => ({ ...x, ...change }));
   const [others, setOthers] = useState((given?.other_prompts ?? []).join("\n"));
   const failed = d.chooser === "claude" && !given;
-  const lines = s.unattended ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
+  const lines = s.unattended || s.compare ? promptLines(others).filter((l) => l !== s.prompt.trimEnd()) : [];
   const final = { ...s, unattended: !!s.unattended, other_prompts: lines };
   const setSpec = registry.transcoder_sets.find((t) => t.id === s.load.transcoder_set_id);
   const block = !s.prompt.trim() || !s.answer.trim() || !s.criterion.trim() ? "Fill in the prompt, the answer and what counts as an answer." : limitProblem(s.limits) ?? otherPromptsProblem(lines, s.limits)
@@ -381,14 +393,19 @@ function SetupForm({ d, registry, busy, approve }: {
         ))}
       </div>
       <fieldset className="investigation-choice">
+        <legend className="small"><strong>What kind of investigation?</strong></legend>
+        <label><input type="radio" name="compare" checked={!s.compare} onChange={() => set({ compare: false })} disabled={busy} /> One idea after another: is this feature needed? The quick one.</label>
+        <label><input type="radio" name="compare" checked={!!s.compare} onChange={() => set({ compare: true, limits: { ...s.limits, tests: Math.max(20, s.limits.tests || 0) } })} disabled={busy} /> Is it this, or that? Two or three explanations compete, and only tests on which they disagree are run.</label>
+      </fieldset>
+      <fieldset className="investigation-choice">
         <legend className="small"><strong>Who approves the tests?</strong></legend>
-        <label><input type="radio" name="approval" checked={!s.unattended} onChange={() => set({ unattended: false })} disabled={busy} /> I do, up to 4 at a time. I see every prediction before it is tested.</label>
+        <label><input type="radio" name="approval" checked={!s.unattended} onChange={() => set({ unattended: false })} disabled={busy} /> {s.compare ? "I choose the explanations. Their tests then run without asking." : "I do, up to 4 at a time. I see every prediction before it is tested."}</label>
         <label><input type="radio" name="approval" checked={!!s.unattended} onChange={() => set({ unattended: true })} disabled={busy} /> I approve all tests now, within the limits above. It runs without asking, and I see the predictions afterwards. Each is still locked before its test. Stop works at any time.</label>
       </fieldset>
-      {s.unattended && (
+      {(s.unattended || s.compare) && (
         <label className="field"><span>Other prompts of the same kind, 5 to 9, one per line (optional)</span>
           <textarea rows={5} spellCheck={false} value={others} onChange={(e) => setOthers(e.target.value)} disabled={busy} placeholder={"The capital of the state containing Miami is\nThe capital of the state containing Chicago is"} />
-          <span className="small muted">Used to check whether a supported result holds elsewhere. Without them, it stops and asks you at that point. It also asks you if the model does not give the answer above.</span></label>
+          <span className="small muted">Used to check whether a supported result holds elsewhere{s.compare && ", and to replace words by others that fit. Prompts of the same form, with one word changed, work best"}. Without them, it stops and asks you at that point. It also asks you if the model does not give the answer above.</span></label>
       )}
       <fieldset className="investigation-choice">
         <legend className="small"><strong>Does this answer your question?</strong></legend>

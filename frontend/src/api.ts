@@ -52,6 +52,9 @@ import {
   type StorageKind,
   type FeatureQuality,
   type StorageOverview,
+  type WatchDetail,
+  type WatchMark,
+  type WatchRow,
   AdvancedParams,
   Reading,
 } from "./types";
@@ -457,6 +460,10 @@ export function createApi(fetchImpl: FetchLike, base = "/api") {
     openSetupFile: (setup: unknown, projectId: string | null) =>
       request<{ id: string }>("POST", `/setup-file${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ""}`, setup),
     featureQuality: () => request<Record<string, FeatureQuality>>("GET", "/feature-quality"),
+    listWatch: async () => (await request<{ comparisons: WatchRow[] }>("GET", "/watch")).comparisons,
+    getWatch: (id: string) => request<WatchDetail>("GET", `/watch/${encodeURIComponent(id)}`),
+    markWatch: (id: string, body: { layer: number; feature: number; mark: WatchMark["mark"]; reason: string }) => request<WatchDetail>("POST", `/watch/${encodeURIComponent(id)}/marks`, body),
+    deleteWatch: (id: string) => request<void>("DELETE", `/watch/${encodeURIComponent(id)}`),
     storage: () => request<StorageOverview>("GET", "/storage"),
     deleteBigFiles: (project_id: string | null, kinds: StorageKind[]) => request<{ deleted: number; freed: number }>("POST", "/storage/delete-big", { project_id, kinds }),
 

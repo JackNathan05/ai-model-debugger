@@ -7,6 +7,7 @@ import re
 from datetime import datetime
 
 from aimd.api import agent_claude as cl
+from aimd.api import rivals
 from aimd.api.agent import ENDED, Agent, every, last, same_elsewhere
 from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
 from aimd.api.report import MEASURED, OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
@@ -21,6 +22,12 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
     """What this investigation leaves open. Filled in by the app, never by Claude."""
     out = []
     views = [t["view"] for t in tests]
+    seen = agent.rivals(steps)
+    if seen is not None:
+        out += [f"Whether {t['id']} speaks for or against an explanation: {t['result']['measured']}." for t in seen["tests"] if t["result"] and t["result"]["answer"] is None]
+        if not seen["elsewhere"] and seen["verdict"]["favoured"]:
+            out.append("Whether it holds on other prompts.")
+        out.append("Whether an explanation that nobody named fits better than these.")
     if inv.chooser != "claude" and tests:
         out.append("Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.")
     if any((v.get("verdict") or {}).get("id") == "supported" for v in views) and not any(
@@ -96,10 +103,65 @@ def checked(tests: list[dict]) -> list[tuple[str, str]]:
     return [("Check of this model", "; ".join(said[k] for k in said if k in known))] if known else []
 
 
+SAYS = {True: "yes", False: "no", None: "cannot say"}
+
+
+def earlier(agent: Agent, inv: Investigation) -> list[dict]:
+    """Finished work on the same model and prompt or feature. Shown as "seen before", never counted as evidence (ADR-019 decision 5)."""
+    def parts(i: Investigation) -> set:
+        steps = agent.store.list_steps(i.id)
+        locked = last(steps, "locked")
+        sites = [f for e in locked.data["explanations"] for f in e["features"]] if locked else [
+            f for t in agent.tests(steps) if len(t["view"]["spec"]["features"]) == 1 for f in t["view"]["spec"]["features"]]
+        return {(f["layer"], f["feature"]) for f in sites}
+    out, mine = [], None
+    for i in agent.store.list_investigations(list(ENDED)):
+        if i.id == inv.id or i.setup is None or i.conclusion is None or i.created_at > inv.created_at or i.setup.load.transcoder_set_id != inv.setup.load.transcoder_set_id:
+            continue
+        mine = parts(inv) if mine is None else mine
+        same = "the same prompt" if i.setup.prompt == inv.setup.prompt else None
+        both = sorted(mine & parts(i)) if mine else []
+        if same or both:
+            out.append({"id": i.id, "question": i.question, "label": i.conclusion["label"], "why": same or "also tested " + ", ".join(f"L{a}:{b}" for a, b in both[:3])})
+    return out[:10]
+
+
+def rival_sections(seen: dict) -> list[Section]:
+    """The explanations, what each expected and what came out. Wrong predictions come first (ADR-019 decision 5)."""
+    v, given = seen["verdict"], seen["explanations"]
+    s = Section("The explanations", tag=OBSERVED).add("table", [
+        [r["id"], next(e["text"] for e in given if e["id"] == r["id"]), ", ".join(r["wrong"]) or "none", ", ".join(r["right"]) or "none", ", ".join(r["unclear"]) or "none"]
+        for r in sorted(v["rows"], key=lambda r: -len(r["wrong"]))], headers=["", "Explanation", "Wrong in", "Right in", "No clear result"])
+    s.add("p", "Each explanation claims that the answer depends on its own part and not on the parts the others name. \"None of these\" is always possible.")
+    wrong = {x for r in v["rows"] for x in r["wrong"]}
+    t = Section("What each expected, and what came out", tag=OBSERVED).add("table", [
+        [x["id"], x["text"], *({True: "yes", False: "no", None: "-"}[x["expects"][e["id"]]] for e in given), SAYS[x["result"]["answer"]] if x["result"] else "not run", x["result"]["measured"] if x["result"] else ""]
+        for x in sorted(seen["tests"], key=lambda x: x["id"] not in wrong)], headers=["Test", "Question", *(e["id"] for e in given), "Result", "Measured"])
+    t.add("p", "What each explanation expects was locked before the first of these tests ran. \"-\": it says nothing about this test. A test on which all agree was left out. "
+               f"A change counts from {rivals.MIN_CHANGE * 100:.0f} points, and only if it is larger than with {rivals.CONTROLS} random sets of features of the same size.")
+    off = [x["id"] for x in seen["tests"] if not x["as_noted"]]
+    t.add("p", "Checked again from the raw results for this report: " + (f"{listed(off)} came out differently from what was noted during the run." if off else "every result is the same as noted during the run."))
+    out = [s, t]
+    if seen["elsewhere"]:
+        out.append(Section("On other prompts", tag=OBSERVED).add("table", [[r["prompt"], "yes" if r["holds"] else "no", r["measured"]] for r in seen["elsewhere"]], headers=["Prompt", "Holds", "Measured"]))
+    return out
+
+
+
 def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] | None:
     """A replay next to the investigation it repeats."""
     if inv.replay_of is None:
         return None
+    if inv.setup is not None and inv.setup.compare:
+        try:
+            theirs, mine = agent.rivals(agent.store.list_steps(inv.replay_of)), agent.rivals(agent.store.list_steps(inv.id))
+        except NotFoundError:
+            return None
+        now = {t["text"]: t["result"] for t in (mine or {"tests": []})["tests"]}
+        say = lambda r: f"{SAYS[r['answer']]}: {r['measured']}" if r else "not run"  # noqa: E731
+        return [{"id": t["id"], "hypothesis": t["text"], "before": say(t["result"]), "now": say(now.get(t["text"])),
+                 "same": None if not now.get(t["text"]) or not t["result"] else now[t["text"]]["answer"] == t["result"]["answer"], "rules_changed": False,
+                 "max_diff": None, "numbers": None} for t in (theirs or {"tests": []})["tests"]]
     try:
         theirs = agent.tests(agent.store.list_steps(inv.replay_of))
         agent.store.get_investigation(inv.replay_of)
@@ -208,6 +270,12 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
                f"{c['luck']}%. That comes from earlier saved tests, where about 1 in 23 random features passed. The second run at half strength lowers it, but by "
                "how much is not known." + (" Tests of links, pairs, circuits and other prompts are not counted in it." if c["tests"] > c["single"] else "") if c["single"] else ""))
     sections = [top]
+    seen = agent.rivals(steps)
+    if seen is not None:
+        sections += rival_sections(seen)
+    if inv.setup is not None and (before := earlier(agent, inv)):
+        sections.append(Section("Seen before").add("p", "Earlier work on the same model. It is listed for you and did not count as evidence here.").add(
+            "table", [[b["question"], b["label"], b["why"]] for b in before], headers=["Question", "How it ended", "In common"]))
     text = last(steps, "text")
     if text is not None:
         refs = agent.facts(inv, steps, tests).refs()

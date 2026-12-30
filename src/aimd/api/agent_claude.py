@@ -129,6 +129,24 @@ def read_setup(a: dict, models: list[tuple[str, LoadConfig]]) -> tuple[dict, str
     return setup.model_dump(mode="json"), a["note"].strip()
 
 
+def explanations_question(question: str, prompt: str, answer: str, offered: list[dict]) -> Question:
+    """Claude picks which explanations compete. It writes no numbers and no predictions: the app does that (ADR-019 decision 2)."""
+    listed = "\n".join(f"{e['id']}: {e['text']}" for e in offered)
+    return Question(
+        "You help to set up a comparison of explanations for why a small language model gives an answer. From the list, pick two or three that compete: if one "
+        "is true, another should be false. Always take the general habit unless three others are clearly better. Pick what the user's question asks about, not what "
+        "you believe to be true. The tool then tests all of them, and fixed rules decide.",
+        f"Prompt: {prompt}\nAnswer: {answer}\n\nExplanations:\n{listed}\n\nThe user's question:\n{question}",
+        _object(ids={"type": "array", "items": {"type": "string", "enum": [e["id"] for e in offered]}}, reason=_text("One plain sentence: why these compete")))
+
+
+def read_explanations(a: dict, known: list[str]) -> tuple[list[str], str]:
+    ids = list(dict.fromkeys(a["ids"]))
+    if not 2 <= len(ids) <= 3 or not set(ids) <= set(known):
+        raise Unusable("pick two or three explanations from the list")
+    return ids, a["reason"].strip()[:500]
+
+
 # -- summary ----------------------------------------------------------------------------------------
 
 

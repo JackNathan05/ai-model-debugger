@@ -33,6 +33,10 @@ from aimd.contracts import (
     InteractRun,
     InterveneParams,
     PromptTest,
+    SwapGroupResult,
+    SwapProb,
+    SwapsParams,
+    SwapsResult,
     TokenProb,
     WordEffect,
     WordsParams,
@@ -350,7 +354,7 @@ def words(model, tokens: torch.Tensor, p: WordsParams, width: int, graph, pieces
         layer, pos, f = (int(x) for x in graph.features[i])
         if score[i] > 0 and len(best.setdefault(pos, [])) < p.per_piece:
             best[pos].append((layer, pos, f))
-    rows, found = [], words_of(pieces, model.zero_positions.stop)
+    rows, found = [], words_of(pieces, 1)  # the first piece is the start marker
     for n, (text, at) in enumerate(found):
         progress(0.2 + 0.75 * n / len(found), f"word {n + 1} of {len(found)}")
         where = [s for i in at for s in best.get(i, [])]
@@ -359,5 +363,22 @@ def words(model, tokens: torch.Tensor, p: WordsParams, width: int, graph, pieces
             off = [FeatureIntervention(layer=a, position=b, feature=c, op="suppress") for a, b, c in where]
             r = intervene(model, tokens, InterveneParams(prompt=p.prompt, interventions=off, modes=["frozen", "free"], target_token_id=target.token_id, capture_changes=False), width)
             moved = {x.mode: x.delta_target_prob for x in r.runs}
-        rows.append(WordEffect(text=text, positions=at, n_features=len(where), moved=moved))
+        rows.append(WordEffect(text=text, positions=at, n_features=len(where), moved=moved,
+                               features=[FeatureSite(layer=a, position=b, feature=c) for a, b, c in where]))
     return WordsResult(target=target, words=rows, per_piece=p.per_piece, graph_job_id=p.graph_job_id)
+
+
+@torch.no_grad()
+def swaps(model, p: SwapsParams, progress=lambda *_: None) -> SwapsResult:
+    """The chance of one next word after each text. Each text gets a pass of its own: padding would change the numbers a little."""
+    out, n = [], sum(1 + len(g.others) for g in p.groups)
+    for g in p.groups:
+        rows = []
+        target = None
+        for text in [g.prompt, *g.others]:
+            probs = last_probs(model(model.ensure_tokenized(text)))
+            target = target or target_of(model, probs, p.target_token_id)
+            rows.append(SwapProb(prompt=text, prob=float(probs[target.token_id])))
+            progress(0.1 + 0.85 * (sum(1 + len(x.others) for x in out) + len(rows)) / n, "reading the texts")
+        out.append(SwapGroupResult(prompt=g.prompt, target=target, prob=rows[0].prob, others=rows[1:]))
+    return SwapsResult(groups=out)

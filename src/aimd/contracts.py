@@ -95,6 +95,7 @@ class JobType(str, Enum):
     suggest = "suggest"
     alone = "alone"
     words = "words"
+    swaps = "swaps"
     interact = "interact"
     heads = "heads"
     elsewhere = "elsewhere"
@@ -383,6 +384,20 @@ class WordsParams(BaseModel):
     per_piece: int = Field(default=10, ge=1, le=64, description="Features switched off for each piece of a word")
 
 
+class SwapGroup(BaseModel):
+    prompt: str
+    others: list[str] = Field(min_length=1, max_length=20, description="Versions of the prompt, or other prompts")
+
+
+class SwapsParams(BaseModel):
+    """How likely is the same answer when the text changes? (ADR-019.) One plain pass per text, nothing is switched off."""
+
+    kind: Literal["swaps"] = "swaps"
+    prompt: str
+    groups: list[SwapGroup] = Field(min_length=1, max_length=10)
+    target_token_id: int | None = Field(default=None, description="None: for each group the most likely next word of its first text")
+
+
 class CollectFiringsParams(BaseModel):
     """Find every place chosen features fire on the dictionary's texts (ADR-007). It has no prompt:
     the API sends the texts' token ids, because the worker may be on a machine without them."""
@@ -396,7 +411,7 @@ class CollectFiringsParams(BaseModel):
 
 JobParams = Annotated[
     Union[GenerateParams, CaptureActivationsParams, ExtractFeaturesParams, AttributeParams, InterveneParams,
-          CollectFiringsParams, CircuitParams, SuggestParams, AloneParams, InteractParams, HeadsParams, ElsewhereParams, WordsParams],
+          CollectFiringsParams, CircuitParams, SuggestParams, AloneParams, InteractParams, HeadsParams, ElsewhereParams, WordsParams, SwapsParams],
     Field(discriminator="kind"),
 ]
 
@@ -827,6 +842,7 @@ class WordEffect(BaseModel):
     positions: list[int]
     n_features: int
     moved: dict[str, float] = Field(description="Change of the answer's chance when they are switched off, by mode")
+    features: list[FeatureSite] = Field(default_factory=list, description="Those switched off, most important first")
 
 
 class WordsResult(BaseModel):
@@ -835,6 +851,23 @@ class WordsResult(BaseModel):
     words: list[WordEffect]
     per_piece: int
     graph_job_id: str
+
+
+class SwapProb(BaseModel):
+    prompt: str
+    prob: float
+
+
+class SwapGroupResult(BaseModel):
+    prompt: str
+    target: TokenProb
+    prob: float
+    others: list[SwapProb]
+
+
+class SwapsResult(BaseModel):
+    kind: Literal["swaps"] = "swaps"
+    groups: list[SwapGroupResult]
 
 
 class HeadsResult(BaseModel):
@@ -853,7 +886,7 @@ class HeadsResult(BaseModel):
 
 JobResult = Annotated[
     Union[GenerateResult, CaptureActivationsResult, ExtractFeaturesResult, AttributeResult, InterveneResult,
-          CollectFiringsResult, CircuitResult, SuggestResult, AloneResult, InteractResult, HeadsResult, ElsewhereResult, WordsResult],
+          CollectFiringsResult, CircuitResult, SuggestResult, AloneResult, InteractResult, HeadsResult, ElsewhereResult, WordsResult, SwapsResult],
     Field(discriminator="kind"),
 ]
 
@@ -1054,6 +1087,25 @@ class InvestigationLimits(BaseModel):
     questions: int = Field(default=25, ge=3, le=60, description="Questions to Claude")
 
 
+class Explanation(BaseModel):
+    """One of the competing explanations (ADR-019 decision 2)."""
+
+    model_config = {"extra": "forbid"}
+
+    id: str = Field(default="", max_length=10)
+    kind: Literal["feature", "route", "words", "attention", "habit"]
+    words: list[int] = Field(default_factory=list, max_length=20, description="words: which words of the prompt, split at spaces, from 0")
+    features: list[FeatureSite] = Field(default_factory=list, max_length=20, description="feature: every word it is used at. route: first and last. attention: one")
+    text: str = Field(default="", max_length=300)
+
+    @model_validator(mode="after")
+    def _fits(self) -> "Explanation":
+        need = {"feature": (0, 1), "route": (0, 2), "attention": (0, 1), "words": (1, 0), "habit": (0, 0)}[self.kind]
+        if len(self.features) < need[1] or len(self.words) < need[0] or (self.kind == "habit" and (self.words or self.features)):
+            raise ValueError(f"an explanation of kind {self.kind} does not have the parts it needs")
+        return self
+
+
 class InvestigationSetup(BaseModel):
     """What is investigated. Locked once the user approves it."""
 
@@ -1068,6 +1120,8 @@ class InvestigationSetup(BaseModel):
     fits_question: bool | None = Field(default=None, description="Whether finding what this answer depends on would answer the question, said by "
                                        "the user before any test (ADR-013). None: from before this was asked")
     other_prompts: list[str] = Field(default=[], max_length=10, description="unattended: prompts the user approved for a check on other prompts")
+    compare: bool = Field(default=False, description="Test competing explanations against each other (ADR-019) instead of one idea after another")
+    explanations: list[Explanation] = Field(default=[], max_length=3, description="compare: chosen before the start. Empty: chosen after the graph is built")
 
 
 InvestigationStatus = Literal["running", "waiting", "paused", "stopped", "finished"]

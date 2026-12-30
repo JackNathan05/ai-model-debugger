@@ -11,10 +11,10 @@ from pydantic import BaseModel, Field
 from aimd.api import agent_claude as cl
 from aimd.api import agent_report, verdicts
 from aimd.api import plans as tpl
-from aimd.api.agent import ENDED, Agent, every
+from aimd.api.agent import ENDED, Agent, every, last
 from aimd.api.errors import ApiError, not_found
 from aimd.api.report import render_html, render_markdown
-from aimd.contracts import ErrorCode, Investigation, InvestigationSetup
+from aimd.contracts import ErrorCode, Explanation, Investigation, InvestigationSetup
 from aimd.ports import NotFoundError
 from aimd.registry import RegistryError
 
@@ -44,6 +44,7 @@ class Decision(BaseModel):
     skip: bool = False
     answer: str | None = Field(default=None, max_length=2000)
     do: Literal["model", "expected", "stop"] | None = None
+    explanations: list[Explanation] | None = Field(default=None, max_length=3, description="explanations: the two or three that compete")
 
 
 def _bad(message: str, hint: str | None = None, status: int = 409) -> ApiError:
@@ -76,6 +77,7 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
                 "used": agent.used(inv, steps), "refs": refs, "worker_down": inv.status == "running" and inv.id in agent.down,
                 "asking": inv.id in agent.asking, "elsewhere": agent.elsewhere, "experiments": [{"id": e.id, "prompt": e.prompt} for e in agent.experiments(inv)],
                 "unknowns": agent_report.unknowns(agent, inv, steps, tests) if inv.status in ENDED else [],
+                "rivals": agent.rivals(steps), "earlier": agent_report.earlier(agent, inv) if inv.setup else [],
                 "compared": agent_report.compare(agent, inv, tests), "repeated": agent_report.repeated_here(agent, inv) if inv.from_file else None}
 
     @app.get("/api/investigations")
@@ -108,7 +110,9 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
         if setup.fits_question is None:
             raise _bad("Say whether finding what this answer depends on would answer your question.", status=422)
         setup.other_prompts = agent.clean_prompts(setup, setup.other_prompts)
-        if setup.other_prompts and not setup.unattended:
+        if setup.explanations and not setup.compare:
+            raise _bad("Explanations are only given when they are compared.", status=422)
+        if setup.other_prompts and not (setup.unattended or setup.compare):
             raise _bad("Other prompts are only given in advance when it runs without asking you.", status=422)
         most = min(tpl.MAX_PROMPTS, setup.limits.prompts - 1)
         if setup.other_prompts and not verdicts.MIN_PROMPTS <= len(setup.other_prompts) <= most:
@@ -146,6 +150,12 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
                 if not body.skip and not w["min"] <= len(prompts) <= w["max"]:
                     raise _bad(f"Give {w['min']} to {w['max']} different prompts, one per line, or skip this check.", status=422)
                 data = {"prompts": prompts, "skip": body.skip}
+            elif w["kind"] == "explanations":
+                given = [e.model_dump(mode="json") for e in body.explanations or []]
+                words = agent.load_result(agent.last_job(inv, "words"))
+                if (why := agent.not_rivals(agent.numbered(given, words), words)) is not None:
+                    raise _bad(why, status=422)
+                data = {"explanations": given}
             elif w["kind"] == "question":
                 if not (body.answer or "").strip():
                     raise _bad("Type an answer.", status=422)
@@ -176,14 +186,16 @@ def install_agent_routes(app: FastAPI, agent: Agent) -> None:
     def replay(investigation_id: str) -> dict:
         """The same setup and choices again, without Claude. Its tests are approved again, round by round."""
         old = get(investigation_id)
-        if old.status not in ENDED or old.setup is None or not every(store.list_steps(old.id), "result"):
+        if old.status not in ENDED or old.setup is None or not every(store.list_steps(old.id), "result", "trial"):
             raise _bad("Only an ended investigation with at least one test can be repeated.")
         try:
             agent.registry.resolve(old.setup.load.model_id, old.setup.load.transcoder_set_id)
         except RegistryError as exc:
             raise ApiError(400, ErrorCode.incompatible_assets, f"This installation does not have its model: {exc}") from None
         inv = agent.create(old.question, "replay", replay_of=old.id, project_id=old.project_id)
-        agent.approve_setup(inv, old.setup.model_copy(update={"unattended": False, "other_prompts": []}))  # that approval was for one investigation
+        locked = last(store.list_steps(old.id), "locked")
+        same = [Explanation.model_validate({**e, "text": ""}) for e in locked.data["explanations"]] if locked else []
+        agent.approve_setup(inv, old.setup.model_copy(update={"unattended": False, "other_prompts": old.setup.other_prompts if old.setup.compare else [], "explanations": same}))  # that approval was for one investigation
         return view(get(inv.id))
 
     @app.get("/api/investigations/{investigation_id}/replay-check")

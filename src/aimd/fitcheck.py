@@ -42,6 +42,7 @@ WORKSPACE_GB = {
     JobType.interact: 0.75,
     JobType.heads: 1.0,
     JobType.words: 0.75,
+    JobType.swaps: 0.5,
     JobType.elsewhere: 1.0,
     JobType.circuit: 0.0,  # reads a saved graph on the CPU
     JobType.suggest: 0.0,  # the same

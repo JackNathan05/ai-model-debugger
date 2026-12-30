@@ -72,6 +72,7 @@ from aimd.api.intervention_routes import InterventionSupport, install_interventi
 from aimd.api.plan_routes import PlanSupport, install_plan_routes
 from aimd.api.readings import reading
 from aimd.api.ui import install_ui
+from aimd.api.watch_routes import install_watch_routes
 from aimd.api.workspace_routes import install_workspace_routes, notes_of
 from aimd.registry import ModelSpec, Registry, RegistryError, TranscoderSetSpec, load_registry
 
@@ -481,6 +482,8 @@ def create_app(
         install_agent_routes(app, agent)
         if projects:
             install_workspace_routes(app, agent, saved_data, data_dir)
+
+    install_watch_routes(app, data_dir)
 
     @app.get("/api/jobs/{job_id}/result")
     def get_result(job_id: str) -> dict:

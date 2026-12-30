@@ -40,6 +40,8 @@ from aimd.contracts import (
     ErrorCode,
     Experiment,
     ExperimentPlan,
+    Explanation,
+    FeatureSite,
     FileOrigin,
     GraphNode,
     Investigation,
@@ -96,7 +98,8 @@ class _Shape(BaseModel):
 
 
 class _Action(_Shape):
-    do: Literal["prompt", "graph", "circuit", "suggest", "test", "vary", "across", "describe", "ask", "finish", "not_enough", "skip"]
+    do: Literal["prompt", "graph", "circuit", "suggest", "test", "vary", "across", "describe", "ask", "finish", "not_enough", "skip",
+                "words", "explain", "trials", "reserve", "elsewhere"]
     plan_id: str = ""
     fingerprint: str = ""
     kind: Literal["amplify", "other_words"] | None = None
@@ -171,7 +174,8 @@ class _Done(_Shape):
 
 class _Decision(_Shape):
     choice: int
-    kind: Literal["round", "prompts", "question", "wrong_answer"]
+    kind: Literal["round", "prompts", "question", "wrong_answer", "explanations"]
+    explanations: list[Explanation] = []
     auto: bool = False
     approve: dict[str, str] = {}
     prompts: list[str] = []
@@ -245,6 +249,56 @@ class _Unusable(_Shape):
     usage: dict | None = None
 
 
+class _Trial(_Shape):
+    id: str
+    kind: Literal["off", "rest", "swap", "held", "head"]
+    of: str
+    text: str
+    jobs: list[JobParams] = Field(min_length=1, max_length=2)
+    words: list[int]
+    features: list[FeatureSite]
+    whole: bool
+    first: list[FeatureSite]
+    prompts: list[str] = []
+    expects: dict[str, bool | None]
+
+
+class _Locked(_Shape):
+    choice: int
+    explanations: list[Explanation] = Field(min_length=2, max_length=3)
+    tests: list[_Trial]
+    reserve: list[_Trial]
+
+
+class _TrialRan(_Shape):
+    choice: int
+    id: str
+    answer: bool | None
+    measured: str
+    job_ids: list[str] = Field(min_length=1, max_length=2)
+
+
+class _Row(_Shape):
+    prompt: str
+    holds: bool
+    measured: str
+
+
+class _Elsewhere(_Shape):
+    choice: int
+    id: str
+    rows: list[_Row]
+    job_id: str
+
+
+class _Advice(_Shape):
+    choice: int
+    ids: list[str]
+    reason: str
+    model: str
+    usage: dict | None
+
+
 class _Nothing(_Shape):
     pass
 
@@ -253,10 +307,11 @@ STEPS: dict[str, type[BaseModel]] = {
     "consent": _Consent, "asked": _Asked, "proposal": _Proposal, "setup": InvestigationSetup, "choice": _Choice, "starting": _Starting,
     "started": _Started, "done": _Done, "decision": _Decision, "result": _Result, "graph_ready": _GraphReady, "text": _Text,
     "collected": _Collected, "described": _Described, "paused": _Paused, "continued": _Continued, "stopped": _Nothing, "finished": _Nothing,
-    "out_of_time": _Nothing, "retry": _Retry, "skipped": _Skipped, "no_text": _Why, "unusable": _Unusable}
+    "out_of_time": _Nothing, "retry": _Retry, "skipped": _Skipped, "no_text": _Why, "unusable": _Unusable,
+    "locked": _Locked, "trial": _TrialRan, "elsewhere": _Elsewhere, "advice": _Advice}
 NEEDS = {("done", "prompt"): ("job_id", "ok", "top", "output"), ("done", "graph"): ("job_id", "target_token_id"), ("done", "circuit"): ("job_id",),
-         ("done", "suggest"): ("job_id", "new"), ("started", "test"): ("plan_id",)}
-SCRUBBED = ("paused", "retry", "skipped", "unusable", "done", "result", "no_text")  # steps that can quote an error message
+         ("done", "suggest"): ("job_id", "new"), ("started", "test"): ("plan_id",), ("done", "words"): ("job_id",)}
+SCRUBBED = ("paused", "retry", "skipped", "unusable", "done", "result", "no_text", "trial")  # steps that can quote an error message
 
 
 # -- the parts of a file ----------------------------------------------------------------------------------

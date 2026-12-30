@@ -987,6 +987,7 @@ async function mockWorkspace(method: string, path: string, url: URL, init: Reque
   if (path === "/api/feature-quality") {
     return json(200, { "qwen3-0.6b-plt-lowl0": { date: "2026-12-30", words: 252000, average: { miss: 0.2, kl: 0.05, active: 30, never: 0.29, broad: 0.004, steady: 0.95, similar: 0.01 }, all_replaced_kl: 1.4, replacement_score: 0.45 } });
   }
+  if (path === "/api/watch") return json(200, { comparisons: [] });
   if (path === "/api/storage") {
     return json(200, { projects: [{ project_id: null, title: "Not in a project", results: 62e6, graphs: 1415e6, activations: 76e6, n_graphs: 34, n_activations: 5 }], unknown: { bytes: 0, files: 0 }, free: 1e11,
       after: { graphs: "Finding circuits needs the graph to be built again.", activations: "The activation view stops working until they are captured again." } });

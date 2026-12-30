@@ -19,6 +19,7 @@ import { Notes } from "./components/Notes";
 import { ProjectPanel } from "./components/ProjectPanel";
 import { Sidebar, type View } from "./components/Sidebar";
 import { QualityPanel } from "./components/QualityPanel";
+import { VersionsPanel } from "./components/VersionsPanel";
 import { StoragePanel } from "./components/StoragePanel";
 import { WorkerStatus } from "./components/WorkerStatus";
 import { ModeContext, ProgressContext, type ModeContextValue, type ReportProgress } from "./components/modeContext";
@@ -112,6 +113,7 @@ export default function App() {
   const [opening, setOpening] = useState(false);
   const [view, setView] = useState<View>("experiment");
   const [investigationId, setInvestigationId] = useState<string | null>(null);
+  const [asked, setAsked] = useState(""); // a question that another page suggests
   const runAbort = useRef<AbortController | null>(null);
 
   // ---- intervention laboratory (per experiment) ----
@@ -468,7 +470,7 @@ export default function App() {
           onProject={(id) => openProject(id)}
           onNewProject={(name) => { setFileError(null); api.createProject({ title: name }).then((p) => openProject(p.id)).catch(setFileError); }}
           onOpenFile={(f) => void openFile(f)}
-          onView={(v) => { if (v === "investigations") setInvestigationId(null); setView(v); refreshExperiments(); }}
+          onView={(v) => { if (v === "investigations") { setInvestigationId(null); setAsked(""); } setView(v); refreshExperiments(); }}
           onSelect={(id) => void openExperiment(id)}
           onSelectInvestigation={openInvestigation}
           onNew={newExperiment}
@@ -481,11 +483,12 @@ export default function App() {
             {fileError !== null && <ErrorBox error={fileError} onDismiss={() => setFileError(null)} />}
             {view === "storage" && <StoragePanel />}
             {view === "quality" && <QualityPanel models={models} sets={registry?.transcoder_sets ?? []} modelId={load.model_id} />}
+            {view === "versions" && <VersionsPanel onInvestigate={(q) => { setAsked(q); setInvestigationId(null); setView("investigations"); }} />}
             {view === "project" && projectDetail && (
               <ProjectPanel key={projectId ?? "none"} detail={projectDetail} projects={projects?.projects ?? []} messages={fileMessages} onChanged={refreshExperiments}
                 onDeleted={() => openProject(null)} onOpenInvestigation={openInvestigation} onOpenExperiment={(id) => void openExperiment(id)} />
             )}
-            {view === "investigations" && <InvestigationPanel key={projectId ?? "none"} registry={registry} projectId={projectId} openId={investigationId} onOpen={setInvestigationId} onNewExperiment={refreshExperiments} onOpenExperiment={(id) => { refreshExperiments(); void openExperiment(id); }} />}
+            {view === "investigations" && <InvestigationPanel key={projectId ?? "none"} registry={registry} projectId={projectId} asked={asked} openId={investigationId} onOpen={setInvestigationId} onNewExperiment={refreshExperiments} onOpenExperiment={(id) => { refreshExperiments(); void openExperiment(id); }} />}
           </main>
         )}
         <main className="main" hidden={view !== "experiment"}>

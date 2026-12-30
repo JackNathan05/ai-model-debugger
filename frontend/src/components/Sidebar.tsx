@@ -3,7 +3,7 @@ import type { Experiment, ModelSpec, ProjectDetail, ProjectList } from "../types
 import { STATUS_WORDS } from "../investigations";
 import { projectTree } from "../workspace";
 
-export type View = "experiment" | "investigations" | "project" | "storage" | "quality";
+export type View = "experiment" | "investigations" | "project" | "storage" | "quality" | "versions";
 
 interface Props {
   projects: ProjectList | null;
@@ -67,6 +67,7 @@ export function Sidebar(p: Props) {
           <button type="button" className="link-btn" onClick={() => file.current?.click()} disabled={disabled} title="A project file (.zip) or a setup file (.json)">Open a file</button>
           <button type="button" className="link-btn" onClick={() => p.onView("storage")} disabled={disabled} aria-current={view === "storage" ? "page" : undefined}>Storage</button>
           <button type="button" className="link-btn" onClick={() => p.onView("quality")} disabled={disabled} aria-current={view === "quality" ? "page" : undefined}>Feature sets</button>
+          <button type="button" className="link-btn" onClick={() => p.onView("versions")} disabled={disabled} aria-current={view === "versions" ? "page" : undefined}>Versions</button>
           <input ref={file} type="file" accept=".zip,.json" hidden aria-label="Project file or setup file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) p.onOpenFile(f); }} />
         </div>

@@ -456,3 +456,6 @@ fieldset.record { margin: 0; min-width: 0; }
 .compare-table .link-btn { text-align: left; }
 .compare-table .differs { background: var(--warn-soft); }
 .compare-note + .compare-note { margin-top: 4px; }
+.rival-choice { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rival-swap { display: inline-block; margin-right: 10px; }
+.rival-wrong { color: var(--danger, #b42318); font-weight: 600; }

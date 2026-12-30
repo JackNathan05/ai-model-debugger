@@ -697,6 +697,32 @@ export interface InvestigationSetup {
   fits_question?: boolean | null;
   /** Only with unattended: prompts approved in advance for a check on other prompts. */
   other_prompts?: string[];
+  /** Test competing explanations against each other (ADR-019). Missing in older ones. */
+  compare?: boolean;
+  explanations?: Explanation[];
+}
+
+export interface Explanation {
+  id: string;
+  kind: "feature" | "route" | "words" | "attention" | "habit";
+  /** Words of the prompt, split at spaces, from 0. */
+  words: number[];
+  features: SiteRef[];
+  text: string;
+}
+
+export interface RivalCandidate {
+  explanation: Explanation;
+  /** Versions of the prompt that will be read if this one is chosen. */
+  swaps: string[];
+  proposed: boolean;
+}
+
+export interface Rivals {
+  explanations: Explanation[];
+  tests: { id: string; kind: string; of: string; text: string; expects: Record<string, boolean | null>; prompts: string[]; result: { answer: boolean | null; measured: string } | null; as_noted: boolean; job_ids: string[] }[];
+  verdict: { kind: string; label: string; text: string; favoured: string | null; rows: { id: string; right: string[]; wrong: string[]; unclear: string[] }[] };
+  elsewhere: { prompt: string; holds: boolean; measured: string }[] | null;
 }
 
 /** One question the research agent works on (ADR-011). */
@@ -713,7 +739,7 @@ export interface Investigation {
   setup: InvestigationSetup | null;
   experiment_id: string | null;
   /** Its words come from the verdicts, by a fixed rule. */
-  conclusion: { kind: "repeated" | "found" | "lead" | "none" | "not_enough"; label: string; text: string; tests: number; single: number; luck: number; ended?: string | null } | null;
+  conclusion: { kind: "repeated" | "found" | "lead" | "none" | "not_enough" | "favoured" | "favoured_here" | "undecided" | "contradict" | "none_of_these"; label: string; text: string; tests: number; single: number; luck: number; ended?: string | null } | null;
   replay_of: string | null;
   finished_at: string | null;
   project_id?: string | null;
@@ -820,7 +846,8 @@ export interface ReplayCheck {
 }
 
 export interface InvestigationWaiting {
-  kind: "setup" | "round" | "prompts" | "question" | "wrong_answer";
+  kind: "setup" | "round" | "prompts" | "question" | "wrong_answer" | "explanations";
+  candidates?: RivalCandidate[];
   step?: number;
   setup?: InvestigationSetup;
   note?: string;
@@ -843,7 +870,7 @@ export interface InvestigationStep {
     by?: string; reason?: string; why?: string; text?: string; message?: string; label?: string; model?: string;
     actions?: { do: string }[]; options?: { id: string; text: string }[]; chosen?: string[];
     open_question?: string; if_true?: string; if_false?: string; purpose?: string; system?: string; prompt?: string;
-    kind?: string; approve?: Record<string, string>; prompts?: string[] | null; skip?: boolean; auto?: boolean; answer?: string | string[]; explanation?: string[];
+    kind?: string; approve?: Record<string, string>; prompts?: string[] | null; skip?: boolean; auto?: boolean; answer?: string | string[]; explanation?: string[]; explanations?: unknown[]; tests?: unknown[]; id?: string; measured?: string;
   };
 }
 
@@ -858,6 +885,9 @@ export interface InvestigationDetail extends Investigation {
   elsewhere: boolean;
   experiments: { id: string; prompt: string }[];
   unknowns: string[];
+  rivals?: Rivals | null;
+  /** Finished work on the same model and prompt or feature. Never counted as evidence. */
+  earlier?: { id: string; question: string; label: string; why: string }[];
   compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null; max_diff: number | null; numbers: boolean | null; rules_changed?: boolean }[] | null;
 }
 
@@ -868,6 +898,7 @@ export interface InvestigationDecision {
   skip?: boolean;
   answer?: string;
   do?: "model" | "expected" | "stop";
+  explanations?: Explanation[];
 }
 
 export interface PlanPrompt {
@@ -1080,4 +1111,39 @@ export interface DictionaryFeature {
   descriptions?: FeatureLabel[];
   /** Null until its firings have been collected on the GPU. */
   firings?: FiringsSummary | null;
+}
+
+// ---- Versions of a model (ADR-018) ---------------------------------------
+
+export interface WatchRow {
+  id: string; created_at: string; name: string; model_id: string; reference: string; new: string;
+  n: number; enough: boolean; uncertain: boolean; alarms: number; answers_changed: number;
+}
+
+export interface WatchAlarm {
+  layer: number; feature: number; before: number; after: number;
+  /** Prompts on which it fires in either version. */
+  prompts: number;
+  p: number;
+  /** Average change, as a share of its usual strength. Null: it never fired before. */
+  size: number | null;
+  chosen: boolean;
+  /** Prompts on which both the feature and the answer changed. */
+  wrong: number;
+  alarm: boolean;
+}
+
+export interface WatchMark { mark: "expected" | "not_important" | null; reason: string; at: string }
+
+export interface WatchDetail extends Omit<WatchRow, "alarms" | "answers_changed"> {
+  transcoder_set_id: string;
+  fit: { before: number; after: number; worse: boolean };
+  answers: { i: number; changed: boolean; before: { token: string; prob: number }; after: { token: string; prob: number }; wrong_before: boolean; wrong_after: boolean; moved: number }[];
+  layers: { layer: number; miss_before: number; miss_after: number; active_before: number; active_after: number }[];
+  tested: number;
+  alarms: WatchAlarm[];
+  others: WatchAlarm[];
+  saved: { before: { prompt: string }[]; after: { prompt: string }[] };
+  /** Every mark ever set, by "layer/feature". */
+  marks: Record<string, WatchMark[]>;
 }

@@ -15,9 +15,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from pydantic import TypeAdapter
+
 from aimd.api import agent_claude as cl
 from aimd.api import plans as tpl
-from aimd.api import verdicts
+from aimd.api import rivals, verdicts
 from aimd.api.errors import ApiError
 from aimd.api.plan_routes import PlanSupport
 from aimd.contracts import (
@@ -27,6 +29,7 @@ from aimd.contracts import (
     Experiment,
     ExperimentCreate,
     ExperimentPlan,
+    Explanation,
     FitCheckResponse,
     GenerateParams,
     GenerationSettings,
@@ -34,9 +37,11 @@ from aimd.contracts import (
     InvestigationSetup,
     InvestigationStep,
     JobInfo,
+    JobParams,
     JobStatus,
     LoadConfig,
     SuggestParams,
+    WordsParams,
 )
 from aimd.dictionary.label import LabelerUnavailable
 from aimd.filelock import FileLock
@@ -44,6 +49,7 @@ from aimd.ports import NotFoundError
 from aimd.registry import Registry
 
 log = logging.getLogger("aimd.api.agent")
+_params: TypeAdapter = TypeAdapter(JobParams)
 
 ROUND = 4  # tests in one round of approval
 PER_FEATURE = 3  # tests of one feature
@@ -611,12 +617,16 @@ class Agent:
         seconds = sum(max(0.0, ((j.finished_at or now) - j.started_at).total_seconds()) for j in jobs if j.started_at is not None)
         collected = every(steps, "started", what="collect")
         seconds += sum(s.data.get("seconds") or 0 for s in every(steps, "collected"))
-        return {"tests": len(self.plan_ids(steps)), "jobs": len(jobs) + len(collected), "minutes": round(seconds / 60, 1),
+        return {"tests": len(self.plan_ids(steps)) + len(every(steps, "trial")), "jobs": len(jobs) + len(collected), "minutes": round(seconds / 60, 1),
                 "prompts": len(self.experiments(inv)), "questions": len(every(steps, "asked"))}
 
     def _conclusion(self, inv: Investigation, steps: Steps) -> dict:
         wrong = last(steps, "decision", kind="wrong_answer")
         gave_up = last(steps, "choice")
+        if inv.setup is not None and inv.setup.compare and last(steps, "trial") is not None:
+            seen = self.rivals(steps)["verdict"]
+            return {**{k: seen[k] for k in ("kind", "label", "text", "favoured")}, "tests": len(every(steps, "trial")), "single": 0, "luck": 0, "verdicts": {},
+                    "ended": "You stopped it." if last(steps, "stopped") else gave_up.data["reason"] if gave_up and gave_up.data["actions"][0]["do"] == "finish" else None}
         ran = last(steps, "done", what="prompt")
         says = f" Its most likely next word is {tpl.show(ran.data['top'][0]['token'])} ({ran.data['top'][0]['prob'] * 100:.1f}%)." if ran and ran.data.get("top") else ""
         out = conclude(self.tests(steps),
@@ -696,6 +706,8 @@ class Agent:
     def _choose(self, inv: Investigation, steps: Steps) -> External | None:
         if last(steps, "out_of_time"):
             return self._save_choice(inv, [], [], "app", f"The limit of {inv.setup.limits.minutes} minutes of worker time is reached.", [{"do": "finish"}])
+        if inv.setup.compare:
+            return self._compare(inv, steps)
         done = {a["do"] for c in every(steps, "choice") for a in c.data["actions"]}
         for do, text in (("prompt", "Run the prompt."), ("graph", "Build the attribution graph."), ("circuit", "Look for a circuit."),
                          ("suggest", "Look for tests.")):
@@ -987,6 +999,18 @@ class Agent:
                 notes = self.plans.save(e, job.job_id)
                 new = sum(p.status == "suggested" for p in self.store.list_plans(e.id))
                 done(job_id=job.job_id, new=new, text=f"{new} tests suggested. {' '.join(notes)}".strip())
+        elif do == "words":
+            e, graph = self.plans.experiment(inv.experiment_id), last(steps, "done", what="graph").data
+            job = self._job(inv, steps, c, e, WordsParams(prompt=e.prompt, graph_job_id=graph["job_id"], target_token_id=graph["target_token_id"]))
+            if job:
+                self.load_result(job.job_id)
+                done(job_id=job.job_id, text="Each word was tested.")
+        elif do == "explain":
+            return self._do_explain(inv, steps, c, done)
+        elif do in ("trials", "reserve"):
+            self._do_trials(inv, steps, c, done)
+        elif do == "elsewhere":
+            self._do_elsewhere(inv, steps, c, done)
         elif do == "test":
             self._do_tests(inv, steps, c, done)
         elif do == "vary":
@@ -1205,6 +1229,163 @@ class Agent:
                             lambda r: self.store.add_step(inv.id, "described", {"choice": c.n, "label": r["label"], "label_id": r["id"]}) and None)
         return External(lambda: self.features.test(*at, written.data["label_id"]),
                         lambda r: done(text=f"{name}: {written.data['label']} (test: {str(r['status']).replace('_', ' ')})"))
+
+    # -- competing explanations (ADR-019) ----------------------------------------------------------
+    def _compare(self, inv: Investigation, steps: Steps) -> None:
+        """The fixed order of such an investigation. All tests that separate the explanations are run: stopping at the first good result would favour luck."""
+        did = {a["do"] for c in every(steps, "choice") for a in c.data["actions"]}
+        go = lambda do, text, why: self._save_choice(inv, [{"id": do.upper(), "text": text, "action": {"do": do}}], [do.upper()], "app", why)  # noqa: E731
+        stop = lambda why: self._save_choice(inv, [], [], "app", why, [{"do": "finish"}])  # noqa: E731
+        for do, text in (("prompt", "Run the prompt."), ("graph", "Build the attribution graph."), ("circuit", "Look for a circuit."), ("words", "Test each word."),
+                         ("explain", "Choose the explanations.")):
+            if do not in did:
+                if do == "graph" and self._check_answer(inv, steps):
+                    return None
+                return go(do, text, "Every comparison starts with these steps.")
+        if last(steps, "locked") is None:
+            return stop(last(steps, "done", what="explain").data["text"])
+        if "trials" not in did:
+            return go("trials", "Run the tests that tell the explanations apart.", "Each explanation said what it expects before any of them ran.")
+        limit = self._must_finish(inv, steps, [])
+        verdict = self.rivals(steps)["verdict"]
+        torn = [t["id"] for t in last(steps, "locked").data["reserve"] if t["of"] in rivals.needs_reserve(verdict)]
+        if torn and "reserve" not in did and not limit:
+            return go("reserve", "Run the test kept for this case.", "The results of one explanation contradict each other.")
+        if verdict["kind"] == "favoured_here" and "elsewhere" not in did and not limit:
+            return go("elsewhere", "Test it on other prompts.", "One explanation is left. The next step is to see whether it holds on other prompts.")
+        return stop(limit or "All tests that could tell the explanations apart are done.")
+
+    def _choices(self, inv: Investigation, steps: Steps) -> tuple[dict, dict, list[dict]]:
+        found = last(steps, "done", what="circuit").data
+        words = self.load_result(last(steps, "done", what="words").data["job_id"])
+        circuit = self._load(found.get("job_id")) or {"features": [], "pathways": []}
+        return words, circuit, rivals.candidates(words, circuit, inv.setup.other_prompts, inv.setup.prompt)
+
+    def _do_explain(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> External | None:
+        words, _, offered = self._choices(inv, steps)
+        if len(words["words"]) != len(rivals.split(inv.setup.prompt)):
+            return done(text="The model splits this prompt into other words than its spaces do, so words cannot be replaced one by one.")
+        decided = last(steps, "decision", choice=c.n)
+        if decided is None:
+            given = [e.model_dump(mode="json") for e in inv.setup.explanations]
+            if not given and inv.setup.unattended:
+                given = [x["explanation"] for x in offered if x["proposed"]]
+            if given:
+                self.store.add_step(inv.id, "decision", {"choice": c.n, "kind": "explanations", "auto": True, "explanations": given})
+                return None
+            if inv.chooser == "claude" and last(steps, "advice", choice=c.n) is None and self._tries(steps, "explain") < 2:
+                def then(answer: dict) -> None:
+                    ids, reason = cl.read_explanations(answer["structured"], [x["explanation"]["id"] for x in offered])
+                    self.store.add_step(inv.id, "advice", {"choice": c.n, "ids": ids, "reason": reason, "model": answer["model"], "usage": answer["usage"]})
+                return self._ask(inv, "explain", cl.explanations_question(inv.question, inv.setup.prompt, inv.setup.answer, [x["explanation"] for x in offered]), then)
+            advice = last(steps, "advice", choice=c.n)
+            if advice is not None:
+                offered = [{**x, "proposed": x["explanation"]["id"] in advice.data["ids"]} for x in offered]
+            return self._wait(inv, {"kind": "explanations", "step": c.n, "candidates": offered, "max": rivals.MOST, "note": advice.data["reason"] if advice else None})
+        chosen = self.numbered(decided.data["explanations"], words)
+        if (why := self.not_rivals(chosen, words)) is not None:
+            return done(text=why)
+        token = last(steps, "done", what="graph").data["target_token_id"]
+        tests, reserve = rivals.trials(chosen, words, inv.setup.prompt, inv.setup.other_prompts, token)
+        self.store.add_step(inv.id, "locked", {"choice": c.n, "explanations": [e.model_dump(mode="json") for e in chosen], "tests": tests, "reserve": reserve})
+        return done(text=f"{len(chosen)} explanations and {len(tests)} tests are locked, with what each explanation expects.")
+
+    def last_job(self, inv: Investigation, what: str) -> str:
+        return last(self.store.list_steps(inv.id), "done", what=what).data["job_id"]
+
+    @staticmethod
+    def numbered(explanations: list[dict], words: dict) -> list[Explanation]:
+        out = []
+        for i, e in enumerate(explanations):
+            e = Explanation.model_validate({**e, "id": f"E{i + 1}"})
+            out.append(e.model_copy(update={"text": rivals.text_of(e, words)}))
+        return out
+
+    @staticmethod
+    def not_rivals(chosen: list[Explanation], words: dict) -> str | None:
+        """Why these explanations cannot be compared, if so."""
+        if not 2 <= len(chosen) <= rivals.MOST:
+            return f"Choose 2 or {rivals.MOST} explanations."
+        if any(i >= len(words["words"]) for e in chosen for i in e.words) or any(rivals.word_at(words, f.position) is None for e in chosen for f in e.features):
+            return "An explanation names a word that this prompt does not have."
+        if same := rivals.agree(chosen, words):
+            text = {e.id: e.text for e in chosen}
+            return "No test can tell these apart, because both can be true: " + "; ".join(f"{text[a]} / {text[b]}" for a, b in same) + "."
+        return None
+
+    def _do_trials(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> None:
+        locked, e = last(steps, "locked").data, self.plans.experiment(inv.experiment_id)
+        todo = locked["tests"]
+        if c.data["actions"][0]["do"] == "reserve":
+            torn = rivals.needs_reserve(self.rivals(steps)["verdict"])
+            todo = [t for t in locked["reserve"] if t["of"] in torn]
+        for t in todo:
+            if last(steps, "trial", id=t["id"]) is not None:
+                continue
+            if last(steps, "starting", slot=f"{t['id']}.0") is None and self._must_finish(inv, steps, []):
+                return done(text="A limit was reached before all tests ran.")
+            results, jobs = [], []
+            for i, params in enumerate(t["jobs"]):
+                job = self._job(inv, steps, c, e, _params.validate_python(params), slot=f"{t['id']}.{i}", optional=True)
+                if job is None:
+                    return None
+                jobs.append(job.job_id)
+                if job.status is not JobStatus.succeeded:
+                    said = {"answer": None, "measured": f"It could not be run: {job.error.message if job.error else 'it was stopped'}"}
+                    break
+                results.append(self.load_result(job.job_id))
+            else:
+                said = rivals.read(t, results)
+            self.store.add_step(inv.id, "trial", {"choice": c.n, "id": t["id"], **said, "job_ids": jobs})
+            return None
+        done(text="These tests are finished.")
+
+    def _do_elsewhere(self, inv: Investigation, steps: Steps, c: InvestigationStep, done: Callable) -> None:
+        decided = last(steps, "decision", kind="prompts")
+        if decided is None:
+            if inv.setup.other_prompts:
+                self.store.add_step(inv.id, "decision", {"choice": c.n, "kind": "prompts", "auto": True, "prompts": inv.setup.other_prompts, "skip": False})
+                return None
+            return self._wait(inv, {"kind": "prompts", "step": c.n, "prompts": [], "min": rivals.OTHERS, "max": tpl.MAX_PROMPTS})
+        if decided.data.get("skip"):
+            return done(text="You skipped the check on other prompts.")
+        locked = last(steps, "locked").data
+        best = self.rivals(steps)["verdict"]["favoured"]
+        x = next(Explanation.model_validate(e) for e in locked["explanations"] if e["id"] == best)
+        words = self.load_result(last(steps, "done", what="words").data["job_id"])
+        params = rivals.elsewhere(x, inv.setup.prompt, decided.data["prompts"], words)
+        if params is None:
+            return done(text=f"It could not be tested on other prompts: this needs {rivals.OTHERS} prompts of the same form, with as many words and another word at that place.")
+        job = self._job(inv, steps, c, self.plans.experiment(inv.experiment_id), _params.validate_python(params), optional=True)
+        if job is None:
+            return None
+        if job.status is not JobStatus.succeeded:
+            return done(text=f"The check on other prompts could not be run: {job.error.message if job.error else 'it was stopped'}")
+        self.store.add_step(inv.id, "elsewhere", {"choice": c.n, "id": best, "rows": rivals.read_elsewhere(x, self.load_result(job.job_id)), "job_id": job.job_id})
+        return done(text="It was tested on other prompts.")
+
+    def rivals(self, steps: Steps) -> dict | None:
+        """The explanations, the tests with their answers, and what follows. Read again from the raw results each time, not from what was noted then."""
+        locked = last(steps, "locked")
+        if locked is None:
+            return None
+        chosen = [Explanation.model_validate(e) for e in locked.data["explanations"]]
+        tests, answers = [], {}
+        for t in [*locked.data["tests"], *locked.data["reserve"]]:
+            ran = last(steps, "trial", id=t["id"])
+            if ran is not None:
+                raw = [self._load(j) for j in ran.data["job_ids"]]
+                answers[t["id"]] = rivals.read(t, raw) if len(raw) == len(t["jobs"]) and all(raw) else {k: ran.data[k] for k in ("answer", "measured")}
+            if ran is not None or t["id"][0] == "X":
+                tests.append({**{k: t[k] for k in ("id", "kind", "of", "text", "expects")}, "prompts": t.get("prompts") or [], "result": answers.get(t["id"]),
+                              "as_noted": ran is None or answers[t["id"]]["answer"] == ran.data["answer"], "job_ids": ran.data["job_ids"] if ran else []})
+        again = last(steps, "elsewhere")
+        rows = None
+        if again is not None:
+            raw = self._load(again.data["job_id"])
+            rows = rivals.read_elsewhere(next(e for e in chosen if e.id == again.data["id"]), raw) if raw else again.data["rows"]
+        verdict = rivals.judge(chosen, locked.data["tests"], answers, {again.data["id"]: rows} if rows else None, locked.data["reserve"])
+        return {"explanations": [e.model_dump(mode="json") for e in chosen], "tests": tests, "verdict": verdict, "elsewhere": rows}
 
     # -- the end ----------------------------------------------------------------------------------
     def _do_finish(self, inv: Investigation, steps: Steps, c: InvestigationStep) -> External | None:

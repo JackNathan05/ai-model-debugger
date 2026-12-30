@@ -58,6 +58,7 @@ from aimd.contracts import (
     ReproMetadata,
     SoftwareVersions,
     TokenProb,
+    SwapsParams,
     WordsParams,
     WorkerCapabilities,
 )
@@ -542,6 +543,10 @@ class TorchRuntime:
 
             graph = circuit_graph(self._saved_graph(p.graph_job_id, ids, progress)[0])
             result = advanced.words(model, tokens, p, tc.width, graph, strs, progress)
+        elif isinstance(p, SwapsParams):
+            from aimd.worker import advanced
+
+            result = advanced.swaps(model, p, progress)
         else:  # pragma: no cover
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
         progress(1.0, "done")

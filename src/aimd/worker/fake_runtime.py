@@ -42,6 +42,7 @@ from aimd.contracts import (
     ExtractFeaturesParams,
     ExtractFeaturesResult,
     FeatureFirings,
+    FeatureSite,
     GenerateParams,
     GenerateResult,
     GraphEdge,
@@ -64,6 +65,10 @@ from aimd.contracts import (
     SoftwareVersions,
     SuggestParams,
     TokenProb,
+    SwapGroupResult,
+    SwapProb,
+    SwapsParams,
+    SwapsResult,
     WordEffect,
     WordsParams,
     WordsResult,
@@ -234,6 +239,8 @@ class FakeRuntime:
             result = self._advanced(ids, p, model, tc)
         elif isinstance(p, WordsParams):
             result = self._words(ids, p, model)
+        elif isinstance(p, SwapsParams):
+            result = self._swaps(p, model)
         else:  # pragma: no cover
             raise JobFailure(ErrorCode.invalid_request, f"Unknown job kind {p.kind!r}")
 
@@ -521,9 +528,22 @@ class FakeRuntime:
         tid = p.target_token_id if p.target_token_id is not None else max(base, key=base.get)
         words = {_vocab_id(w, model.vocab_size): w for w in VOCAB}
         now = round(base.get(tid, 0.0), 6)
-        rows = [WordEffect(text=text, positions=at, n_features=p.per_piece * len(at), moved=dict.fromkeys(("frozen", "free"), -round(now * 0.8 * (i + 1) / len(ids), 6)))
-                for i, (text, at) in enumerate(words_of([self._tok_str(t) for t in ids], 1))]
+        rows = [WordEffect(text=text, positions=at, n_features=p.per_piece * len(at), features=[FeatureSite(layer=1 + j % 5, position=pos, feature=_h("word", pos, j) % 1000) for pos in at for j in range(p.per_piece)], moved=dict.fromkeys(("frozen", "free"), -round(now * 0.8 * (i + 1) / len(ids), 6)))
+                for i, (text, at) in enumerate(words_of([f" {self._tok_str(t)}" for t in ids], 1))]
         return WordsResult(target=TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=now), words=rows, per_piece=p.per_piece, graph_job_id=p.graph_job_id)
+
+    def _swaps(self, p: SwapsParams, model) -> SwapsResult:
+        def ids_of(text: str) -> list[int]:
+            return [BOS_ID] + [_vocab_id(w if i == 0 else f" {w}", model.vocab_size) for i, w in enumerate(text.split())]
+
+        out = []
+        words = {_vocab_id(w, model.vocab_size): w for w in VOCAB}
+        for g in p.groups:
+            base = self._dist(ids_of(g.prompt), model.vocab_size)
+            tid = p.target_token_id if p.target_token_id is not None else max(base, key=base.get)
+            rows = [SwapProb(prompt=t, prob=round(self._dist(ids_of(t), model.vocab_size).get(tid, 0.0), 6)) for t in [g.prompt, *g.others]]
+            out.append(SwapGroupResult(prompt=g.prompt, target=TokenProb(token=words.get(tid, self._tok_str(tid)), token_id=tid, prob=rows[0].prob), prob=rows[0].prob, others=rows[1:]))
+        return SwapsResult(groups=out)
 
     def _advanced(self, ids, p, model, tc):
         """The stronger circuit tests (ADR-016) with made-up but repeatable numbers."""
