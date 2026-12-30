@@ -77,6 +77,7 @@ export function CircuitTests({ experimentId, prompt, id, circuit: c, summary, no
       {error !== null && <ErrorBox error={error} />}
 
       <h5>Is it enough alone? <Help term="enoughTest" /></h5>
+      <p className="small muted">Probably not: in our check on Qwen3 0.6B none of 18 circuits was. It took 500 to 1,000 features to bring an answer back.</p>
       {button("alone", "Switch everything else off", () => ({ kind: "alone", prompt, ...all }))}
       {answer(enough)}
 
