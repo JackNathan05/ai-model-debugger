@@ -13,7 +13,7 @@ Qwen3 0.6B on one rented L4, about 35 minutes including setup, deleted afterward
 | 4b. Two readers, all 12 reports each | One sentence claims something that was not measured | **Failed** |
 
 - **Answered: 6 of 8** (turkey, times, kitten, barcelona, aunt, chocolate; not picasso and powers).
-- **Turkey is the first of the 24 new questions since the third check whose result was repeated on other prompts:** switching L19:77691 off lowered the right capital as predicted on 4 of 5 other prompts.
+- **Turkey was repeated on other prompts.** In the two earlier sets of 12 new questions none was; in the first 16 questions munich and money were, under older, looser rules. Here, switching L19:77691 off lowered the right capital as predicted on 4 of 5 other prompts.
 - The wording stays "Sometimes finds one. Its main use is testing ideas and ruling them out".
 
 ## The sentence that failed
