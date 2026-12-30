@@ -1,6 +1,6 @@
 # Known Limitations
 
-What AI Model Debugger cannot do yet, or does only approximately, as of version 0.2.0 (Level 2, PRD Phase 2.7).
+What AI Model Debugger cannot do yet, or does only approximately, as of version 0.8.0 (Level 3, PRD Phase 3.7).
 Each item says where the limitation is recorded, what it means for you, and, where there is one,
 what would lift it. Nothing here is a bug report; these are known, accepted boundaries.
 

@@ -72,7 +72,15 @@ class Reader:
             rows.append([self.prefix, *ids[:PIECES - 1]])
             words.append(np.concatenate([[-1], np.where(w >= 0, w + n * per_text, -1)]))
         # One pass of the model; what every layer reads is kept in main memory (half precision), so each later pass only encodes.
-        at_all, kept = [], {i: [] for i in range(spec.n_layers)}
+        # The space is reserved once: collecting parts and joining them would need it twice (2 x 19 GB for Qwen3 0.6B and 250,000 words).
+        at_all, kept, total, done = [], {}, sum(int((w >= 0).sum()) for w in words), 0
+
+        def keep_rows(x: torch.Tensor, layer: int) -> None:
+            part = x[keep].half().cpu()
+            if layer not in kept:
+                kept[layer] = torch.empty(total, part.shape[1], dtype=torch.half)
+            kept[layer][done:done + len(part)] = part
+
         names = {f"blocks.{i}.{m.feature_input_hook}": i for i in range(spec.n_layers)}
         with torch.inference_mode():
             for i in range(0, len(rows), batch):
@@ -83,9 +91,10 @@ class Reader:
                     toks[j, :len(r)], at[j, :len(r)] = torch.tensor(r), torch.from_numpy(w)
                 keep = (at >= 0).to(dev)
                 at_all.append(at[at >= 0])
-                m.run_with_hooks(toks.to(dev), fwd_hooks=[(n, lambda x, hook: kept[names[hook.name]].append(x[keep].half().cpu())) for n in names], stop_at_layer=spec.n_layers)
+                m.run_with_hooks(toks.to(dev), fwd_hooks=[(n, lambda x, hook: keep_rows(x, names[hook.name])) for n in names], stop_at_layer=spec.n_layers)
+                done += len(at_all[-1])
         self.at = torch.cat(at_all).to(dev)
-        self.inputs = {i: torch.cat(v) for i, v in kept.items()}
+        self.inputs = kept
         if any(not torch.isfinite(x).all() for x in self.inputs.values()):
             raise ValueError(f"{set_id} reads values that are too large for half precision.")
 
