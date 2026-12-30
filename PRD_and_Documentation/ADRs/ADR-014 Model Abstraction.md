@@ -161,6 +161,25 @@ Steps 3, 5 and 6 need your PC to have more free memory than now (1.6 GB of 16 GB
 
 **Done means:** at least one Gemma 3 model and Llama 3.2 1B are "Checked" or "Runs correctly", Qwen3 0.6B is "Checked", and every unknown family is refused.
 
+## Results of the checks (2026-12-30)
+
+On a rented L4, in float32 (`config/model_checks.json`, limits in decision 3). All five models with seven feature sets passed all five checks:
+
+| Model and features | Average KL to the original | Graph within 5% | Random features "supported" (limit 5%) | GPU memory, measured / estimated |
+|---|---|---|---|---|
+| Qwen3 0.6B | below 0.00000001 | 20 of 20 | 1 of 120 | 4.1 / 4.3 GB |
+| Gemma 3 270M, small / big set | below 0.00000001 | 20 of 20 | 0 / 2 of 120 | 3.9 / 4.1 GB |
+| Gemma 3 1B, small / big set | below 0.00000001 | 20 of 20 | 1 / 0 of 120 | 9.9 / 10.0 GB |
+| Llama 3.2 1B | below 0.00000001 | 20 of 20 | 0 of 120 | 7.6 / 7.7 GB |
+| Gemma 2 2B | below 0.00000001 | 20 of 20 | 0 of 120 | 14.5 / 15.0 GB |
+
+- **The check works:** with the old mistake put back, Gemma 3 270M fails check 1 (same next word at only 69% of positions).
+- **Check 5 failed at first** for every model: the estimate left out a second copy of a large matrix. The estimate was corrected, not the limit, and measured again.
+- **What the checks missed:** a text that begins with a marker of its own, such as a chat text, was given to Gemma and Llama without the start marker. That changes answers completely.
+  Found with the planted rules of ADR-019, and corrected with a test. Finished work with ordinary prompts is not affected.
+- **12 new questions on Gemma 3 1B** (`experiments/results/new_model.json`): 6 of 8 answered, 2 of them on several prompts, 0 of 4 answered that must not be, 51 of 51 numbers match, all 12
+  ended by themselves, and `nothing_hidden.py` found no problem in 80 tests.
+
 ## Reasoning
 
 - **The largest danger is a quiet mistake.** A model that does not load is a nuisance. One that loads wrongly fills reports with false evidence. The Gemma 3 mistake shows that this happens.

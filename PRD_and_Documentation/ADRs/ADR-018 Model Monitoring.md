@@ -111,6 +111,21 @@ None, because it is a separate run.
 | **A planted change:** we alter one known feature's effect in a copy of the model | Found among the first 10 alarms, in at least 8 of 10 tries |
 | Qwen3 0.6B against its base version | No limit. Report what was found |
 
+## Results of the tests (2026-12-30)
+
+On Qwen3 0.6B, with 20 watch lists of 20 short texts (`experiments/watch_trial.py`, numbers in `experiments/results/watch_trial.json`):
+
+| Test | Result | |
+|---|---|---|
+| A model against itself | 0 alarms in 20 lists | **Passed** |
+| Half precision | 0 of 20 lists with an alarm | **Passed** |
+| A planted change | 10 of 10 among the first 10 alarms, but 8 of the 10 had drawn the same feature | Not a fair test |
+| The same with 10 different features | 8 of 10. The other two were not among the alarms at all | **Passed**, exactly at the limit |
+| Against the base version | 10 to 28 alarms per list, of about 3,900 features tested. 124 of 400 answers changed | Reported |
+
+**About the fourth row:** it was added after the first run. Few features of this set fire on many short texts, so the way they are drawn was loosened twice while it ran, because
+there was nothing left to draw. The limit stayed at 8. A change of a feature that seldom fires can be missed.
+
 ## Reasoning
 
 - **A live service is not what this app is.** The PRD allows monitoring only where the inside of the model can be read, and that is on your own machine.

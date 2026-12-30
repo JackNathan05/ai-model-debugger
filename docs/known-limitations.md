@@ -246,6 +246,8 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 - **"No match found"** is about these two feature sets and these texts. It does not mean that the other model lacks something. Even two feature sets for one model share only part of their features.
 - **An alarm is a change, not a fault.** That a feature changed on the same prompt as the answer does not make it the cause.
 - **The features were made for the old version.** If they fit the new one clearly worse, the app calls every change uncertain.
+- **A change can be missed.** In a check with 10 different changes that we planted in Qwen3 0.6B, 8 were among the first 10 alarms and 2 raised no alarm (2026-12-30). A model against itself, or rounded
+  to half precision, raised none in 20 lists.
 - **Not live:** both comparisons are commands that you start. The app can compare a new version, but not yet run its other tests on it.
 
 ## 2. Models and hardware
@@ -287,23 +289,19 @@ Hugging Face is about 20 GB ([user-guide.md](user-guide.md)).
 Gemma 2 2B with its transcoders is estimated at about 9 GB in fp16 before activations. With CPU
 offload on the RTX 2060 it crashed while loading, twice.
 
-- **The fit check is too optimistic for Gemma:** it estimates 11.4 GB, but the L4 run peaked at 14.3 GB.
-  A 12–14 GB GPU may be accepted and then run out of memory.
+- **The fit check** was too optimistic for Gemma and is corrected: it now estimates 14.8 to 15.0 GB, and 14.5 GB were measured on the L4 (2026-12-30).
 - **What it means for you:** the reference model can only be used through a worker on a rented
   GPU of 16–24 GB, which costs money per session. Batch the runs (cloud-worker.md).
 - **What would lift it:** a local GPU with at least 16 GB.
 
-### 2.4 Llama 3.2 1B is gated and untested
+### 2.4 Llama 3.2 1B and the Gemma models need a license
 
-**Source:** ADR-001 (Context, decision 2, Pending Evidence); `gated: true` in `config/models.yaml`.
+**Source:** `gated: true` in `config/models.yaml`; `config/model_checks.json`.
 
-Llama 3.2 1B (and Gemma 2 2B) require accepting a license on Hugging Face and logging in with your
-own token. Meta had not granted access when ADR-001 was written, so Llama has never been run in
-this project.
+Llama 3.2 1B and all Gemma models require accepting a license on Hugging Face and logging in with your own token.
 
-- **What it means for you:** expect a gated-model error until you have access; treat Llama
-  support as unverified.
-- **What would lift it:** Hugging Face access, then the memory test from ADR-001.
+- **What it means for you:** expect a gated-model error until you have access.
+- **Llama 3.2 1B passed the five checks** (2026-12-30) and needs 7.6 GB of GPU memory, so it does not fit a 6 GB GPU. How well investigations work on it is not known yet.
 
 ### 2.5 Attention heads are tested only one feature at a time
 
