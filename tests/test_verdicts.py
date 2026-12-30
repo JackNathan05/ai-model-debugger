@@ -591,7 +591,8 @@ def test_checking_a_supported_result_on_other_prompts(ready, passes, monkeypatch
     assert api.post(f"/api/plans/{p['id']}/across", json={"experiment_ids": others[:4]}).status_code == 400
     # The fake graphs share no feature.
     r = api.post(f"/api/plans/{p['id']}/across", json={"experiment_ids": others})
-    assert r.status_code == 400 and "nothing to switch off" in r.json()["error"]["message"]
+    assert r.status_code == 400 and "in none of the 5 graphs" in r.json()["error"]["message"]
+    assert "carry over" not in r.json()["error"]["message"]  # nothing was measured there
     first = []
 
     def shared(self, job_id, graph, layer, feature):

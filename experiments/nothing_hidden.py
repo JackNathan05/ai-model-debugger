@@ -11,7 +11,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-STRONG = ("less likely", "It stands", "could not be judged", "(not supported)")
+STRONG = ("less likely", "It stands", "could not be judged", "(not supported)",
+          "carry over", "may not hold", "may do something else")  # said about prompts or words on which nothing was measured
 
 
 def free(r: dict) -> dict:

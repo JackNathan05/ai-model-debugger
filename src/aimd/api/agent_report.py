@@ -25,11 +25,14 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
         out.append("Nobody compared the results with the wording of your question: the tests were chosen by rank. Judge that yourself.")
     if any((v.get("verdict") or {}).get("id") == "supported" for v in views) and not any(
             v["spec"]["template"] == "across" and (v.get("verdict") or {}).get("id") == "supported" for v in views):
-        # That none of them has the feature is a finding, and there is no test that would show it.
-        tried = [s.data["text"] for s in every(steps, "done", what="across") if "prepared" not in s.data["text"]]
+        # Only what was done. Nothing is said about a prompt on which nothing was switched off (ADR-013, the fifth failure).
+        # Investigations saved before that still have the sentence in their steps.
+        tried = [s.data["text"].replace(" The result does not carry over to them.", "") for s in every(steps, "done", what="across") if "prepared" not in s.data["text"]]
         checked = [t["id"] for t in tests if t["view"]["spec"]["template"] == "across"]
+        whole = [t["id"] for t in tests if t["view"]["spec"]["template"] == "two_prompts" and t["view"].get("outcome")]
         out.append(" ".join(["Whether any result holds on other prompts: " + (
-            f"{', '.join(checked)} did not show it for the feature tested there. No other result was tested on other prompts." if checked else "it was not tested."), *dict.fromkeys(tried)]))
+            f"{', '.join(checked)} did not show it for the feature tested there. No other result was tested on other prompts." if checked else
+            "it was not tested."), *([f"{listed(whole)} switched the whole circuit off on one other prompt."] if whole else []), *dict.fromkeys(tried)]))
     for kind, one, more in (("inconclusive", "That test is inconclusive", "Those tests are inconclusive"), ("invalid", "That test itself did not work", "Those tests themselves did not work"),
                             (None, "That test did not finish", "Those tests did not finish")):
         if ids := [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") == kind]:

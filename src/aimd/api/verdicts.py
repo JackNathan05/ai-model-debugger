@@ -160,7 +160,7 @@ def _words_shared(spec: PlanSpec, result: dict) -> str:
     """A random set takes its features from any word, also where the circuit hardly has any."""
     words = [i.position for i in spec.tests[0].params.interventions]
     same = [sum(i["position"] == w for i, w in zip(c["interventions"], words)) for c in result.get("controls") or [] if len(c.get("interventions") or []) == len(words)]
-    return f" (on average, {sum(same) / len(same):.0f} of their {len(words)} features are at the same word as the one they replace)" if same else ""
+    return f" (on average, {sum(same) / len(same):.2g} of their {len(words)} features are at the same word as the one they replace)" if same else ""
 
 
 def beat(spec: PlanSpec, result: dict) -> str:
@@ -478,6 +478,8 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
             reasons.append(TIGHT.format(token=show(spec.target.token), before=f"{before * 100:.1f}%", need=points(need), share=f"{need / room * 100:.0f}%", way="lose" if sign < 0 else "gain"))
         reasons += [f"Warning, {c['name'].lower()}: {c['text']}" for c in checks if c["status"] == "warning" and c["key"] not in ("half", "controls") and verdict == "supported"]
     conclusion = CONCLUSIONS[verdict]
+    if verdict == "not_supported" and spec.template == "two_prompts":
+        conclusion = "The prediction did not come true. It is about two prompts."
     if verdict == "supported":
         conclusion = SWAPPED if _by_circuits(spec) else (FAIR if _fair(results[0]) else conclusion).replace(
             "{alike}", alike(spec, results[0])).replace("{one}", "pair" if spec.template == "together" else "feature") + (
@@ -599,8 +601,7 @@ def assess_across(spec: PlanSpec, results: list[dict], halves: list[dict | None]
     was = spec.features[0]
     spots = sorted(len(t.params.interventions) for t in spec.tests)
     place = (f" On the first prompt it was switched off at {show(was.word)} (token {was.position}). The measured values name the tokens on these prompts"
-             + (f": {spots[0]}{f' to {spots[-1]}' if spots[-1] != spots[0] else ''} {'word' if spots[-1] == 1 else 'words'} on each. " if spots else ". ") +
-             "Where that is another word, it may do something else there.")
+             + (f": {spots[0]}{f' to {spots[-1]}' if spots[-1] != spots[0] else ''} {'word' if spots[-1] == 1 else 'words'} on each." if spots else "."))
     conclusions = {
         "supported": f"Switching the same feature off lowered the answer by at least {points(spec.prediction.min_change)}, by more than each comparison that was run there, and at half strength by at least a quarter as much, on {count['supported']} of the {n} prompts "
                      f"chosen before the test ({need} were needed). It was switched off at every "

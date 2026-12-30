@@ -186,6 +186,25 @@ def test_skipping_that_check_ends_with_found_on_this_prompt_only(w, monkeypatch)
     assert any("holds on other prompts" in x for x in v["unknowns"])
 
 
+def test_nothing_is_said_about_prompts_where_the_feature_could_not_be_switched_off(w, monkeypatch):
+    """The fifth failure of "too strong" (ADR-013): "The result does not carry over to them", although nothing was measured there."""
+    from aimd.api.plan_routes import PlanSupport
+    verdicts_as(w, monkeypatch, "supported")
+    monkeypatch.setattr(PlanSupport, "_places", lambda self, *a: [])
+    v = w.go(w.start())
+    w.approve(v)
+    v = w.go(v["id"])
+    while v["waiting"]:  # for more tests, or for the prompts of the next supported one
+        if v["waiting"]["kind"] == "prompts":
+            w.post(f"/{v['id']}/decide", {"step": v["waiting"]["step"], "prompts": OTHERS})
+        else:
+            w.approve(v)
+        v = w.go(v["id"])
+    said = next(x for x in v["unknowns"] if "holds on other prompts" in x)
+    assert "it was not tested." in said and "is in none of the 5 graphs of these prompts" in said and said.endswith("Nothing was measured on them.")
+    assert not any(x in w.api.get(f"/api/investigations/{v['id']}/report").text for x in ("carry over", "may not hold"))
+
+
 def test_another_answer_than_expected_is_reported_first(w):
     v = w.go(w.start(answer=" Atlantis"))
     assert v["waiting"]["kind"] == "wrong_answer" and v["waiting"]["expected_token_id"] is None and v["used"]["jobs"] == 1
@@ -737,7 +756,7 @@ def test_the_words_of_the_conclusion_come_from_the_verdicts():
     assert ag.conclude([t(1, "partial"), t(2, "invalid")])["kind"] == "lead"
     tried = ag.conclude([t(1, "supported"), t(2, "partial", "across")])
     assert tried["kind"] == "found" and "(T2) did not show that it holds there" in tried["text"]
-    assert "Nobody checked it on other prompts" in ag.conclude([t(1, "supported")])["text"]
+    assert "It was not tested on other prompts." in ag.conclude([t(1, "supported")])["text"]
     assert ag.conclude([t(1, "supported"), t(2, "supported", "across")])["kind"] == "repeated"
     assert ag.conclude([t(i, "not_supported") for i in range(8)])["luck"] == 30
 
@@ -756,6 +775,9 @@ def test_the_conclusion_names_the_prompt_and_the_answer_not_the_question():
     # A pair says nothing new when one of the two was already enough alone, and a test on other prompts names what it did not cover.
     pair = ag.conclude([t(1, "needed", 5), t(2, "together", 5, 6), t(3, "across", 5, verdict="not_supported")], setup=s)["text"]
     assert "depends on L22:5 (T1). T1, T2 were supported" in pair and "No such test was run for T2." in pair
+    assert "adds no finding: it changed a feature that" in pair
+    both = ag.conclude([t(1, "needed", 5), t(2, "needed", 6), t(3, "together", 5, 6)], setup=s)["text"]
+    assert "T3 adds no finding: both of its features were already supported by themselves." in both and "it changed a feature" not in both
     for none in ([], [t(1, "needed", 5, verdict="not_supported")]):
         assert "depends on" not in ag.conclude(none, setup=s)["text"]
 

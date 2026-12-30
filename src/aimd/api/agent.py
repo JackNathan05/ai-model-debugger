@@ -309,13 +309,15 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
         unchecked = [t["id"] for t, _ in done if t["id"] in answers and one(t) not in covered]
         text = depends_on(tests, answers, setup) if setup else ""
         alone = {one(t) for t, _ in done if t["id"] in answers}
-        extra = [t["id"] for t, _ in done if t["id"] in answers and one(t) is None and alone & feature_names(t)]
+        pairs = {t["id"]: len(alone & feature_names(t)) for t, _ in done if t["id"] in answers and one(t) is None and alone & feature_names(t)}
+        extra, both = [i for i, n in pairs.items() if n == 1], [i for i, n in pairs.items() if n > 1]
         text += f"{were(answers)} supported on this prompt." + (
             f" {', '.join(extra)} adds no finding: it changed a feature that was already supported by itself, together with another one." if extra else "") + (
+            f" {', '.join(both)} adds no finding: both of its features were already supported by themselves." if both else "") + (
             " ") + (
             f"The check on other prompts ({'; '.join(on_prompts(t) for t in checks)}) did not show that it holds there." + (
                 f" No such test was run for {', '.join(unchecked)}." if unchecked else "") if checks else
-            "Nobody checked it on other prompts, so it may not hold there.") + MEANING
+            "It was not tested on other prompts.") + MEANING
     elif links or by["partial"]:
         kind, label = "lead", "A lead, not an answer"
         text = " ".join(filter(None, [
