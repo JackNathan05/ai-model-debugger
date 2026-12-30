@@ -270,7 +270,8 @@ def main(argv: list[str] | None = None) -> int:
         signal.signal(signal.SIGINT, lambda *_: stop.update(now=True))
         last = min(len(examples) - SAMPLE_BATCHES, args.words // (BATCH * (CTX_LEN - 1)) + 1)  # the rest is for choosing the lowest value
         began = saved_at = time.monotonic() - spent
-        done = 0.0
+        progress = lambda: min(1.0, max(step / last, spent / 60 / args.minutes if args.minutes else 0.0))  # noqa: E731
+        done = progress()
         while done < 1:
             for g in opt.param_groups:
                 g["lr"] = full_rate * learning_rate(done, step)
@@ -288,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
             opt.zero_grad()
             step += 1
             spent = time.monotonic() - began
-            done = min(1.0, max(step / last, spent / 60 / args.minutes if args.minutes else 0.0))
+            done = progress()
             if step % 100 == 0 or done >= 1:
                 row = {"step": step, "words": step * BATCH * (CTX_LEN - 1), "minutes": round(spent / 60, 2),
                        "miss": round(float(torch.stack(list(miss.values())).mean()), 4), "asleep": round(float(torch.stack([(q > ASLEEP).float().mean() for q in quiet.values()]).mean()), 4)}
@@ -305,13 +306,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"stopped at step {step}. The same command continues.")
                 return 3
 
-        sample = [examples(len(examples) - 1 - j) for j in range(SAMPLE_BATCHES)]
+        save_state()  # if writing the set fails, the training is not lost
+        for i in layers:  # one layer at a time: all of them at once need more memory than the training
+            one = Examples(model, [i], tokens)
+            xs = [one(len(one) - 1 - j)[i][0] / scale[i][0] for j in range(SAMPLE_BATCHES)]
+            for s in seeds:
+                part = args.out / f"seed{s}.part"
+                part.mkdir(exist_ok=True)
+                save_file({k: v.contiguous().cpu() for k, v in convert(coders[i, s], scale[i], lowest_value(coders[i, s], xs, ks[i])).items()}, part / f"layer_{i}.safetensors")
+            del xs
         for s in seeds:
             part = args.out / f"seed{s}.part"
-            part.mkdir(exist_ok=True)
-            for i in layers:
-                xs = [g[i][0] / scale[i][0] for g in sample]
-                save_file({k: v.contiguous().cpu() for k, v in convert(coders[i, s], scale[i], lowest_value(coders[i, s], xs, ks[i])).items()}, part / f"layer_{i}.safetensors")
             spec = reg.model(like.model_id)
             (part / "set.json").write_text(json.dumps({
                 "model_id": spec.id, "model_revision": spec.revision, "like": like.id, "seed": s, "layers": layers, "n_layers": like.n_layers, "d_model": like.d_model, "width": like.width,
