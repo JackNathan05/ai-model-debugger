@@ -409,7 +409,7 @@ class PlanSupport:
             rows.append((e, found[0], self._places(found[1], found[2], f.layer, f.feature), found[1]))
         if not any(places for _, _, places, _ in rows):
             raise _bad(f"L{f.layer}:{f.feature} is in none of the {len(rows)} graphs of these prompts, so there is nothing to switch off. "
-                       "Nothing was measured on them.")
+                       "It was not measured on them.")
         spec = tpl.across(plan.spec, rows)
         with self.lock:
             existing = self.store.list_plans(base.id)

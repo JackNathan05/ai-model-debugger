@@ -770,7 +770,7 @@ def _other_reason(spec: dict, out: dict | None) -> str:
     if out and out["parts"] and out["parts"][0]["met"] is False and spec["template"] != "across":
         moved = float(out["parts"][0]["measured"].split()[0].rstrip("%"))
         if moved * (-1 if spec["prediction"]["direction"] == "down" else 1) <= -1:
-            return "It moved in the other direction instead."
+            return f"{'B' if spec['template'] == 'contributes' else 'It'} moved in the other direction instead."
     if out and (out.get("interaction") or {}).get("label") == "They pull in opposite directions":
         return "The two work against each other."
     return ""

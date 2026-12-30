@@ -172,13 +172,15 @@ def half_elsewhere(mine: dict, tests: list[dict]) -> str | None:
     """A test that ended before its second run, when another test made the same change at half strength."""
     v = mine["view"]
     a = (v.get("outcome") or {}).get("answer")
-    if len(v["spec"]["features"]) != 1 or not a or a.get("half") is not None:
+    if not a or a.get("half") is not None:
         return None
-    f = v["spec"]["features"][0]
+    alike = ("needed", "unexpected", "direct", "contributes") if len(v["spec"]["features"]) == 1 else ("circuit", "two_prompts")  # their first runs switch these off
+
+    def sites(spec: dict) -> set:
+        return {(f["layer"], f["position"], f["feature"]) for f in spec["features"]}
     for t in tests:
         other, w = (t["view"].get("outcome") or {}).get("answer") or {}, t["view"]["spec"]
-        if other.get("half") is not None and len(w["features"]) == 1 and w["template"] in ("needed", "unexpected", "direct", "contributes") and v["spec"]["template"] in (
-                "needed", "unexpected", "direct", "contributes") and all(w["features"][0][k] == f[k] for k in ("layer", "position", "feature")):
+        if other.get("half") is not None and w["template"] in alike and v["spec"]["template"] in alike and sites(w) == sites(v["spec"]):
             return f"The same change was made at half strength in {t['id']}: the answer moved {signed(other['half'])}, against {signed(a['moved'])} here."
     return None
 

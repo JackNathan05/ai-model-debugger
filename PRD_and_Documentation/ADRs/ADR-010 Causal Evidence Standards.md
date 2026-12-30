@@ -723,6 +723,7 @@ table of numbers stays. Then the limit is judged once more.
 - **Instead of "It stands"** the report says "Not excluded: 2 of its 10 comparisons ...", or "Not settled, because what did as much went the other way: ...".
 - **12 new questions (2026-12-29):** the error this amendment corrects did not come back (75 tests, no problems). "Too strong" still failed, on another sentence: "The result does not carry over to them", about
   prompts where nothing was tested (`experiments/results/level2_new2_reading.md`). That is the fifth failure, so the fixed end applies.
+- **The last round (2026-12-29):** that kind of sentence was taken out, and "too strong" passed on 12 new questions (`experiments/results/level2_new3_reading.md`).
 
 ### Decisions (Jack, 2026-12-29: yes to all)
 

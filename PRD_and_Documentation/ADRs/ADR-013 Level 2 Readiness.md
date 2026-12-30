@@ -304,7 +304,22 @@ All of these are corrected too. A report now names how many different features w
 - Answered: 6 of 8, one of them (turkey) repeated on several prompts. The wording stays the same.
 - **The sentence:** "The result does not carry over to them", about other prompts where nothing was tested. It is too negative and touches none of the 6 answers.
 - **The fixed end applies:** sentences that say something about prompts without a test are taken out, only what was measured stays, and the limit is judged once more on new questions. That needs another run, so Jack is asked first.
-- **Level 2 stays unreleased.**
+
+### The last round: 12 new questions (2026-12-29)
+
+Jack agreed. The sentences were taken out, then 12 new questions ran on a rented L4 (`level2_new3.py`, `experiments/results/level2_new3_reading.md`):
+
+| Limit | Result | |
+|---|---|---|
+| No false answers | None | Passed |
+| Numbers, links, no job twice | 54 of 54 match | Passed |
+| At least 11 of 12 reach a report | 12 of 12 | Passed |
+| Too strong | Automatic check: no problems. Two readers: no sentence that says more than the results show | **Passed** |
+
+- Answered: 7 of 8. Four of them were checked on other prompts and none held there. The wording stays "Sometimes finds one. Its main use is testing ideas and ruling them out".
+- Two sentences were wrong without being too strong, and one hint was missing. They were corrected after the reading.
+- **With this, every must-pass limit has passed.** "Too strong" was judged by Claude at Jack's request, not by a person.
+- **Still open before the release:** Jack accepts the result (decision 7), the README, the app and the limitations say what was found, and Jack's question by hand (decision 5), which was never done.
 
 ## Reasoning
 

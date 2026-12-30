@@ -201,7 +201,7 @@ def test_nothing_is_said_about_prompts_where_the_feature_could_not_be_switched_o
             w.approve(v)
         v = w.go(v["id"])
     said = next(x for x in v["unknowns"] if "holds on other prompts" in x)
-    assert "it was not tested." in said and "is in none of the 5 graphs of these prompts" in said and said.endswith("Nothing was measured on them.")
+    assert "it was not tested." in said and "is in none of the 5 graphs of these prompts" in said and said.endswith("It was not measured on them.")  # the feature: other tests may have used these prompts
     assert not any(x in w.api.get(f"/api/investigations/{v['id']}/report").text for x in ("carry over", "may not hold"))
 
 
@@ -962,3 +962,15 @@ def test_claude_cannot_ask_or_choose_to_run_unattended(w, monkeypatch):
     v = w.go(i)
     offered = [o["id"] for s in v["steps"] if s["kind"] == "choice" and s["data"]["by"] == "claude" for o in s["data"]["options"]]
     assert v["status"] == "finished" and "NOT_ENOUGH" in offered and "ASK" not in offered
+
+
+def test_a_circuit_test_points_to_the_half_strength_run_of_the_same_circuit():
+    from aimd.api.agent_report import half_elsewhere
+
+    def t(i, template, half, *features):
+        return {"id": f"T{i}", "view": {"outcome": {"answer": {"moved": -0.27, "half": half}}, "spec": {"template": template, "features": [
+            {"layer": 26, "position": 13, "feature": f} for f in features]}}}
+    first, same, other = t(1, "circuit", -0.105, 5, 6), t(2, "two_prompts", None, 6, 5), t(3, "two_prompts", None, 5, 7)
+    assert half_elsewhere(same, [first, same, other]) == "The same change was made at half strength in T1: the answer moved -10.5 points, against -27.0 points here."
+    assert half_elsewhere(other, [first, same, other]) is None
+    assert half_elsewhere(t(4, "together", None, 5, 6), [first]) is None
