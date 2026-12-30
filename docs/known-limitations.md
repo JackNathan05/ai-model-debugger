@@ -34,6 +34,9 @@ cross-layer ones would.
   much of that layer's computation is not described by any feature you can click. The app shows how
   much of what drives the outputs features explain (the replacement score): 38% to 41% on five
   prompts with Qwen3 0.6B. Graphs built before 2026-12-24 have no score until they are built again.
+- **Our own set misses more than the published one** (Gemma 3 270M: replacement score 0.54 instead of 0.67), and in its first layer 90% of the features never fire (2026-12-30).
+- **Features depend on the training.** When we trained the same three layers twice, only 8% to 11% of the features came back. For published sets we could not measure this. So a feature is a useful
+  handle for a test, not proof that the model has this part.
 - **What would lift it:** feature sets that miss less. A published set of cross-layer features did not (2.1).
 
 ### 1.2 Attribution edges are linear estimates, computed with attention frozen

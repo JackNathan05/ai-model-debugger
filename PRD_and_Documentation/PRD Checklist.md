@@ -31,12 +31,12 @@ Tracks progress through [PRD.md](PRD.md). Section numbers match the PRD.
 | | 2.6 Research workspace & reporting | ✅ | ✅ | [ADR-012](ADRs/ADR-012%20Research%20Workspace%20and%20Data.md) accepted 2026-12-27 and built: projects, notes, comparing, project report, project files, storage. All 5 checks passed. An investigation from the rented L4, repeated on the RTX 2060, gave the same 9 verdicts and numbers within 0.0000032 |
 | | 2.7 Level 2 validation & release | ✅ | ✅ | [ADR-013](ADRs/ADR-013%20Level%202%20Readiness.md) accepted 2026-12-28. The 16 questions and Dallas on Gemma ran 2026-12-28: no false claims, 6 of 11 answered. Repeats on another GPU passed with new questions, after two fixes. Reading of the 6 reports (by Claude, at Jack's request): main conclusions hold, but texts about single tests said too much, also in 12 other reports. Corrected. "Supported" now needs 5 different compared features (ADR-010 Amendment 3): 5 of 11 answered by that rule. Checked on 12 new questions (2026-12-29): 3 of 8 answered, no false answers, but the texts failed again, and some comparisons cannot act at all. ADR-010 Amendment 4 (fairer comparisons, numbers instead of strong words) accepted and built; its texts passed the reading of the 30 rebuilt reports in the fourth round. The new comparisons passed their check on the real model. 12 more new questions (2026-12-29): 6 of 8 answered, no false answers, 51 of 51 numbers match, 12 of 12 finished, but "too strong" failed again: a prediction that already failed is sometimes called "could not be judged". That rule is corrected (ADR-010 Amendment 5, accepted and built); four readers found nothing too strong in 34 rebuilt reports. 12 new questions (2026-12-29): 6 of 8 answered, one of them repeated on several prompts, no false answers, 49 of 49 numbers match, 12 of 12 finished. "Too strong" failed a fifth time, on one sentence about prompts that were not tested. That kind of sentence was taken out, and the last 12 new questions passed all limits (2026-12-29): 7 of 8 answered, none held on other prompts, no false answers, 54 of 54 numbers match, no sentence too strong. So every must-pass limit has passed. Jack accepted the result (2026-12-29). [v0.2.0](https://github.com/JackNathan05/ai-model-debugger/releases/tag/v0.2.0) is published (2026-12-29). Whether the app saves work was not measured |
 | **Level 3: General-Purpose Engine** | 3.1 Multi-architecture support | ✅ | ✅ | [ADR-014](ADRs/ADR-014%20Model%20Abstraction.md) accepted 2026-12-29, built 2026-12-30. Five models with seven feature sets (Qwen3 0.6B, Gemma 3 270M and 1B, Llama 3.2 1B, Gemma 2 2B) passed all five checks on a rented GPU; unknown families are refused. 12 new questions on Gemma 3 1B: 6 of 8 answered, 2 on several prompts, no false answers. Not built: other ways of running models, families outside these three makers |
-| | 3.2 Automated feature discovery | ⬜ | ✅ | [ADR-015](ADRs/ADR-015%20Feature%20Discovery.md) accepted 2026-12-29. Not built yet |
+| | 3.2 Automated feature discovery | ✅ | ✅ | [ADR-015](ADRs/ADR-015%20Feature%20Discovery.md) accepted 2026-12-29, built 2026-12-30. Three published sets measured the same way; our own full set for Gemma 3 270M passes all limits (KL 1.28 times the published set, 18.7% never fire, 5 of 5 checks). Only 8% to 11% of the features come back in a second training. Not built: the marks "stable" per feature, the description test of a set |
 | | 3.3 Advanced circuit discovery | ✅ | ✅ | [ADR-016](ADRs/ADR-016%20Advanced%20Circuits.md) accepted 2026-12-29, built 2026-12-30: circuits alone, on other prompts, two parts together, attention heads, separate routes. Tested on 18 circuits: 10 are needed, **none is enough**, so none is "well tested"; no random set is either. It takes 500 to 1,000 features to bring an answer back. Cross-layer features gain nothing on Gemma 2 2B and stay refused |
 | | 3.4 Cross-model comparison | ✅ | ✅ | [ADR-017](ADRs/ADR-017%20Cross-Model%20Comparison.md) accepted 2026-12-29, built 2026-12-30. The method passed its tests (itself 100%, mixed-up texts at most 0.8%). Between three models 23% to 35% of the features have a partner, but 0 of 218 pairs could be shown to have the same role. Not built: comparing groups of features, refusals |
 | | 3.5 Continuous monitoring | ✅ | ✅ | [ADR-018](ADRs/ADR-018%20Model%20Monitoring.md) accepted 2026-12-29, built 2026-12-30: comparing two versions of a model, started by you. No false alarms in 20 lists, 8 of 10 different planted changes found (limit 8), Qwen3 against its base version gives 10 to 28 alarms per list. Not built on purpose: live monitoring |
 | | 3.6 Advanced research agent | ✅ | ✅ | [ADR-019](ADRs/ADR-019%20Autonomous%20Research.md) accepted 2026-12-29, built 2026-12-30: two or three competing explanations, tests on which they disagree, "favoured", "not decided", "none of these", "contradict each other", and a list of earlier work. Tested on 20 models with a planted rule: a wrong explanation was favoured in 0 of 20, the right one in only 2, because the features seldom show the rule. Not built: Claude as second reader, questions about several models |
-| | 3.7 Level 3 validation & release | ⬜ | ✅ | [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) accepted 2026-12-29. Not built yet |
+| | 3.7 Level 3 validation & release | 🟨 | ✅ | [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) accepted 2026-12-29. All tests done 2026-12-30, notes for 0.8.0 ready. Open: publishing 0.8.0 (Jack), and a person from outside before 1.0 |
 | **Cross-cutting** | §8 Architecture · §9 Data structures · §10 NFRs · §11 Metrics · §12 Risks · §13 ADRs | ⬜ | n/a | |
 
 ---
@@ -975,7 +975,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 - [x] Sparsity
 - [x] Feature activation frequency
 - [ ] Interpretability _Not measured: needs readers_
-- [x] Stability _Two trainings with different random starts_
+- [x] Stability _Two trainings with different random starts, on 3 of 18 layers: 8% to 11% come back_
 - [ ] Feature completeness _Only through how much of each layer is missed_
 - [ ] Polysemanticity _Not measured_
 - [x] Consistency across contexts _Same frequency in both halves of the texts_
@@ -1194,7 +1194,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 
 ### Validation Criteria
 - [x] Model compatibility _Five models passed all five checks_
-- [ ] Feature discovery quality
+- [x] Feature discovery quality _Our own set passes all limits; few features come back in a second training_
 - [x] Circuit discovery quality _18 circuits: 10 needed, none enough_
 - [x] Intervention reproducibility _Level 2: 29 of 29 verdicts the same on another GPU. Level 3: every number matches the raw results_
 - [x] Cross-model comparison reliability _Itself 100%, mixed-up texts at most 0.8%_
@@ -1204,7 +1204,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 
 ### 🚦 Decision Gate 3.7: General-Purpose Readiness
 - [x] 1. Is the system genuinely architecture-independent where claimed? _For the five checked models. Unknown families are refused_
-- [ ] 2. Can it discover features without relying entirely on external dictionaries?
+- [x] 2. Can it discover features without relying entirely on external dictionaries? _For one small model. The set is usable, but weaker than the published one_
 - [x] 3. Are discovered circuits supported by causal experiments? _Partly: 10 of 18 are needed for the answer, none is enough. No random set is called well tested_
 - [x] 4. Are cross-model comparisons scientifically defensible? _Yes for "fires alike". "Same role" was never reached, and the app says so_
 - [x] 5. Can automated research operate reliably at scale? _50 investigations in a row on three models, none stopped or gave a false answer_
@@ -1214,7 +1214,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 **ADR:** [ADR-020](ADRs/ADR-020%20Level%203%20Readiness.md) (Accepted)
 
 ### ✅ Level 3 Exit Criteria
-- [ ] The platform supports a broad range of models and interpretability approaches, with automated feature discovery, circuit investigation, causal testing and research workflows
+- [ ] The platform supports a broad range of models and interpretability approaches, with automated feature discovery, circuit investigation, causal testing and research workflows _Everything named here is built and tested on five small models. Open: larger models, and a person from outside (ADR-020)_
 
 ---
 
@@ -1339,7 +1339,7 @@ _Pipeline built 2026-12-15 (aimd.dictionary.label: label, explanation, example c
 
 ### Level 3 Metrics (tracking set up)
 - [x] Number of supported model architectures _Four families, five models_
-- [ ] Feature discovery quality
+- [x] Feature discovery quality _KL 1.28 times the published set, 18.7% never fire, 8% to 11% come back_
 - [x] Cross-model comparison reliability _Itself 100%, mixed-up texts at most 0.8%_
 - [x] Circuit discovery quality _10 of 18 needed, 0 enough_
 - [x] Research agent completion rate _50 of 50_

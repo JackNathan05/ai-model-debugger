@@ -134,6 +134,39 @@ The page puts sets for different models side by side, but gives no single score 
 
 **Money limit (proposed):** at most 10 hours of a rented GPU for this phase, about $9 at the rate we noted in December. Each rental still needs your OK.
 
+## Results (2026-12-30)
+
+**We have our own full feature set for Gemma 3 270M (`own-g270m-seed0`). It passes every limit from section 3, but it is weaker than the published set, and most of its features do not come back in a second training.**
+
+All sets on the same texts (`config/feature_quality.json`):
+
+| | Our set | Published, small | Published, big | Qwen3 0.6B | Limit for ours |
+|---|---|---|---|---|---|
+| KL, one layer replaced at a time | **0.110** | 0.086 | 0.060 | 0.078 | 0.129 |
+| Never fire | **18.7%** | 6.1% | 0.8% | 26.7% | 30% |
+| MLP output missed | 15% | 11% | 7% | 43% | |
+| Active features per word | 34 | 32 | 143 | 13 | |
+| KL, all layers replaced | 3.7 | 3.2 | 1.9 | 4.1 | |
+| Replacement score of graphs | 0.54 | 0.67 | 0.79 | 0.37 | |
+
+- **Checks 3 and 4 of ADR-014: passed**, and the other three as well. The graph matched the real change for 20 of 20 features, and 0 of 120 random features were called "supported".
+- **The early layers are weak.** The limits are about the average of all layers. In layer 0, 90% of the features never fire, in layers 1 and 4 more than half.
+- **Stability: 8% to 11%** of the features came back in a second training (11% in layer 3, 11% in layer 9, 8% in layer 15; `experiments/results/own_stability.json`).
+- **Three questions with both sets** (`experiments/results/own_question.json`): one ended the same way ("a lead, not an answer"), one could not be asked because the model does not give the expected word,
+  and one was "repeated on several prompts" with the published set but only "a lead" with ours. Three questions are too few for a conclusion.
+
+**"Revisit if" has happened:** fewer than half of the features come back. Which single features our set has depends mostly on that one training. A finding about it says that
+switching off *this direction* changes the answer. It does not say that the model has such a part.
+
+**Different from the plan:**
+
+- **Our own training step.** It follows the method of sparsify, but the number of active features is an average over all words (BatchTopK) and not fixed per word. With a fixed number, the set did not survive the change to the format the app needs.
+- **The second training covers three layers, not 18,** to save rented time. So only for those layers is it known how much comes back.
+- **The marks "stable" and "seen in one training only" are not built.** With 8% to 11% found again in three layers, nearly every mark would be the second one. The warning above applies to the whole set.
+- **The description test** of 50 random features was not run.
+
+**Time:** 60 million words, 3.8 hours of training for the full set on an L4, partly with other work beside it.
+
 ## Reasoning
 
 - **Measuring comes first.** Without it, we could not say whether our own set is any good, and it is useful even if training fails.

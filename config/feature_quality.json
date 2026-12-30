@@ -987,6 +987,12 @@
   ],
   "all_replaced_kl": 3.7089192867279053,
   "replacement_score": 0.53865,
-  "replacement_prompts": 10
+  "replacement_prompts": 10,
+  "stable": 0.09824625651041667,
+  "stable_layers": [
+   3,
+   9,
+   15
+  ]
  }
 }

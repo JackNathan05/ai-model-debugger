@@ -16,7 +16,7 @@ export const QUALITY_ROWS: Row[] = [
   { key: "broad", name: "Fire very broadly", means: "The share that fires on more than 1% of all words. Such features often mean several things at once.", show: (q) => pct(q.average.broad) },
   { key: "steady", name: "Fire equally often in both halves", means: "Of the features that fired 20 times or more, the share whose counts in the two halves of the texts are within a factor of 2.", show: (q) => pct(q.average.steady) },
   { key: "similar", name: "Have a near twin", means: "The share with another feature in the same layer that reads and writes nearly the same. One idea may be split over them.", show: (q) => pct(q.average.similar, 1) },
-  { key: "stable", name: "Came back in a second training", means: "The share of features with a match in a training from another random start. Only known for sets trained here.", show: (q) => pct(q.stable) },
+  { key: "stable", name: "Came back in a second training", means: "The share of features with a match in a training from another random start. Only known for sets trained here.", show: (q) => (q.stable_layers ? `${pct(q.stable)} (${q.stable_layers.length} layers tested)` : pct(q.stable)) },
 ];
 
 /** The measured sets, the chosen model's first. */

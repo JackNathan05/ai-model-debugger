@@ -110,8 +110,8 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 
 | Gate question | Result | |
 |---|---|---|
-| 1. Independent where claimed? | All five models with seven feature sets passed all five checks, on slightly older code. Unknown families are refused | **Passed**, short check on the final code still to do |
-| 2. Own features? | One layer trained twice. The full set is in training | Open |
+| 1. Independent where claimed? | All five models with seven feature sets passed all five checks. The three main ones were repeated on the final code with five of the sets, one per model: all passed. Unknown families are refused | **Passed** |
+| 2. Own features? | A full set for Gemma 3 270M passes all limits of ADR-015 and all five checks. Only 8% to 11% of its features come back in a second training | **Passed**, for one small model |
 | 3. Circuits supported? | 0 of 20 random sets are called "well tested". Of 18 real circuits 10 are needed, none is enough | **Passed** |
 | 4. Comparisons defensible? | A set matches itself: 100%. Mixed-up texts: at most 0.8%. Three models compared: 23% to 35% of features have a partner, 0 of 218 pairs have the same tested role | **Passed**, with a negative result |
 | 5. Reliable at scale? | 50 of 50 ended, 251 of 251 numbers match, 0 of 10 false answers. 19 of 40 answered | **Passed** |
@@ -123,6 +123,7 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 
 - **One release instead of six.** The parts were built in one go, so they are offered together as 0.8.0.
 - **Qwen3 4B was not run.** Its feature set is over 100 GB.
+- **Rented time:** 19.7 hours for all of Level 3, about $17. The limit was 40 hours. The rentals were approved once for the whole sprint. The last machine and its disk copies were deleted on 2026-12-30.
 
 ## Reasoning
 

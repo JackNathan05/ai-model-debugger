@@ -74,6 +74,8 @@ export interface FeatureQuality {
   all_replaced_kl?: number;
   replacement_score?: number;
   stable?: number | null;
+  /** The layers trained twice, if not all of them. */
+  stable_layers?: number[];
 }
 
 /** What the app's own check found for a model with this feature set (ADR-014). */
