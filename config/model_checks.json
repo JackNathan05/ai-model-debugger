@@ -1,0 +1,262 @@
+{
+ "gemma-3-1b-scope2-16k-big": {
+  "date": "2026-12-30",
+  "model_revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+  "transcoder_revision": "0801cdc31cc68ebaca5739ebad3198fa40270e2d",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": 8.797123784153104e-10,
+    "max_kl": 5.105721356812865e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 5.078069540531693e-06
+   },
+   "random": {
+    "passed": true,
+    "supported": 0,
+    "of": 120,
+    "fell_5_points": 0,
+    "prompts": 10,
+    "enough_comparisons": 112
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 9.915,
+      "estimate_gb": 10.035
+     },
+     "extract_features": {
+      "measured_gb": 9.914,
+      "estimate_gb": 10.035
+     },
+     "attribute": {
+      "measured_gb": 9.915,
+      "estimate_gb": 10.16
+     },
+     "intervene": {
+      "measured_gb": 9.925,
+      "estimate_gb": 10.035
+     }
+    }
+   }
+  }
+ },
+ "gemma-3-1b-scope2-16k-small": {
+  "date": "2026-12-30",
+  "model_revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+  "transcoder_revision": "0801cdc31cc68ebaca5739ebad3198fa40270e2d",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": 8.797123784153104e-10,
+    "max_kl": 5.105721356812865e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 5.132162972487642e-06
+   },
+   "random": {
+    "passed": true,
+    "supported": 1,
+    "of": 120,
+    "fell_5_points": 2,
+    "prompts": 10,
+    "enough_comparisons": 106
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 9.916,
+      "estimate_gb": 10.035
+     },
+     "extract_features": {
+      "measured_gb": 9.915,
+      "estimate_gb": 10.035
+     },
+     "attribute": {
+      "measured_gb": 9.916,
+      "estimate_gb": 10.16
+     },
+     "intervene": {
+      "measured_gb": 9.926,
+      "estimate_gb": 10.035
+     }
+    }
+   }
+  }
+ },
+ "gemma-3-270m-scope2-16k-big": {
+  "date": "2026-12-30",
+  "model_revision": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+  "transcoder_revision": "c59a37d220f436b0bf1df012300826ed46a75504",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": -3.804196858944692e-09,
+    "max_kl": 5.694985816262488e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 7.903543878473585e-06
+   },
+   "random": {
+    "passed": true,
+    "supported": 2,
+    "of": 120,
+    "fell_5_points": 2,
+    "prompts": 10,
+    "enough_comparisons": 110
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 3.924,
+      "estimate_gb": 4.057
+     },
+     "extract_features": {
+      "measured_gb": 3.923,
+      "estimate_gb": 4.057
+     },
+     "attribute": {
+      "measured_gb": 3.924,
+      "estimate_gb": 4.682
+     },
+     "intervene": {
+      "measured_gb": 3.932,
+      "estimate_gb": 4.057
+     }
+    }
+   }
+  }
+ },
+ "gemma-3-270m-scope2-16k-small": {
+  "date": "2026-12-30",
+  "model_revision": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+  "transcoder_revision": "c59a37d220f436b0bf1df012300826ed46a75504",
+  "device": "NVIDIA L4",
+  "dtype": "float32",
+  "corpus": "NeelNanda/pile-10k@127bfedcd5047750df5ccf3a12979a47bfa0bafa",
+  "versions": {
+   "python": "3.11.18",
+   "torch": "2.14.1+cu126",
+   "cuda": "12.6",
+   "transformers": "5.27.1",
+   "transformer_lens": "3.9.0",
+   "circuit_tracer": "0.5.6"
+  },
+  "checks": {
+   "original": {
+    "passed": true,
+    "same_top": 1.0,
+    "mean_kl": -3.804196858944692e-09,
+    "max_kl": 5.694985816262488e-07,
+    "positions": 2560
+   },
+   "nothing": {
+    "passed": true,
+    "no_change": 0.0,
+    "repeat": 0.0
+   },
+   "graph": {
+    "passed": true,
+    "within_5_percent": 20,
+    "of": 20,
+    "worst_difference": 1.2020103685839167e-05
+   },
+   "random": {
+    "passed": true,
+    "supported": 0,
+    "of": 120,
+    "fell_5_points": 1,
+    "prompts": 10,
+    "enough_comparisons": 111
+   },
+   "memory": {
+    "passed": true,
+    "jobs": {
+     "generate": {
+      "measured_gb": 3.923,
+      "estimate_gb": 4.057
+     },
+     "extract_features": {
+      "measured_gb": 3.922,
+      "estimate_gb": 4.057
+     },
+     "attribute": {
+      "measured_gb": 3.923,
+      "estimate_gb": 4.682
+     },
+     "intervene": {
+      "measured_gb": 3.931,
+      "estimate_gb": 4.057
+     }
+    }
+   }
+  }
+ }
+}
