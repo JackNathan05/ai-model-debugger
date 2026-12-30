@@ -246,6 +246,10 @@ numbers (PoC Demo caveats). Interventions apply only at prompt tokens, never at 
 **Source:** [ADR-017](../PRD_and_Documentation/ADRs/ADR-017%20Cross-Model%20Comparison.md), [ADR-018](../PRD_and_Documentation/ADRs/ADR-018%20Model%20Monitoring.md).
 
 - **"No match found"** is about these two feature sets and these texts. It does not mean that the other model lacks something. Even two feature sets for one model share only part of their features.
+- **No two features of different models could be shown to do the same.** In a comparison of Qwen3 0.6B, Gemma 3 1B and Llama 3.2 1B on 20 easy prompts, 23% to 35% of the features had a partner that fires alike,
+  about as many as between two feature sets of one model (28%). Of 218 such pairs, 0 had the same tested role (2026-12-30, `experiments/results/compare_facts.json`). Most features do not fire
+  on most prompts of the same kind, and one feature alone seldom changes an answer. This does not show that the models work differently.
+- **"Which words matter" depends on the feature set.** It switches off what the graph finds at a word, not the word itself.
 - **An alarm is a change, not a fault.** That a feature changed on the same prompt as the answer does not make it the cause.
 - **The features were made for the old version.** If they fit the new one clearly worse, the app calls every change uncertain.
 - **A change can be missed.** In a check with 10 different changes that we planted in Qwen3 0.6B, 8 were among the first 10 alarms and 2 raised no alarm (2026-12-30). A model against itself, or rounded

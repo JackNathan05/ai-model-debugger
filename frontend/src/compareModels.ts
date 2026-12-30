@@ -19,5 +19,13 @@ export function circuitFacts(r: Pick<ComparedPrompt, "features" | "carried">, nL
 export const matchRows = (c: Pick<ModelComparison, "matches">) =>
   Object.entries(c.matches).map(([key, m]) => ({ key, a: m.a, b: m.b, asked: m.asked, matched: m.matched, share: m.share, luck: m.matched_on_mixed_up_texts }));
 
-/** The strongest statement first. */
-export const featureRows = (c: Pick<ModelComparison, "labels">) => [...c.labels].sort((x, y) => Number(y.label.startsWith("Same")) - Number(x.label.startsWith("Same")) || x.kind.localeCompare(y.kind));
+type Label = ModelComparison["labels"][number];
+export const isSame = (l: Label) => l.label.startsWith("Same");
+const effect = (l: Label) => l.supported.map(([n, of]) => n / Math.max(of, 1));
+
+/** The strongest statement first, then pairs in which both features have an effect, then pairs in which one has. */
+export const featureRows = (c: Pick<ModelComparison, "labels">) =>
+  [...c.labels].sort((x, y) => Number(isSame(y)) - Number(isSame(x)) || Math.min(...effect(y)) - Math.min(...effect(x)) || Math.max(...effect(y)) - Math.max(...effect(x)) || x.kind.localeCompare(y.kind));
+
+/** Did switching off either feature change an answer at all? */
+export const hasEffect = (l: Label) => l.supported.some(([n]) => n > 0);

@@ -112,6 +112,41 @@ ADR-014 describes each family. A part that one model lacks shows "not available"
 
 **Done means:** the tests in section 4 passed or their failure is reported, and the 10 facts have a report in which every claim has a label from section 3.
 
+## Results (2026-12-30)
+
+**The method passed its own tests. In the trial, no pair of features reached "same role".** Result: `experiments/results/compare_facts.json`, also shown on the page "Compare models".
+
+| Test | Limit | Result |
+|---|---|---|
+| A set against itself | at least 99% | **100%. Passed** |
+| Mixed-up texts | at most 1% | **0.0% to 0.8%** in all pairs. **Passed** |
+| Two feature sets of one model: the ceiling | none | 28% (the small and the big published set of Gemma 3 270M) |
+
+**The trial:** 20 prompts that at least two of the three models answer as expected: capitals, languages, opposites, and "what comes next". Gemma 3 1B answers " a" to four of the five capitals, so it was compared on 16.
+
+| Features from the circuits of | with a partner in | |
+|---|---|---|
+| Qwen3 0.6B | Gemma 3 1B / Llama 3.2 1B | 27% / 24% |
+| Gemma 3 1B | Qwen3 0.6B / Llama 3.2 1B | 23% / 34% |
+| Llama 3.2 1B | Qwen3 0.6B / Gemma 3 1B | 30% / 35% |
+
+- **Different models match about as well as two feature sets of one model** (28%). So a missing partner says little about the models.
+- **Same role: 0 of 218 pairs.** The closest: a feature for "The official language of ..." is needed on 5 of 5 prompts in Qwen3 (layer 22, 71219), and its partner in Llama on 3 of 5 (layer 11, 105416). 4 are needed.
+- **Why so few:** of 1,699 tests, 1,064 were on prompts where the feature does not fire. Only 36 showed a clear effect. In only 30 of the 218 pairs do both features fire on at least 4 of their prompts.
+  In the 45 capital pairs, 24 include Gemma, which had one usable prompt, so they could not reach the label.
+- **Words:** two models lose most at the same word in 5 of 16, 2 of 20 and 4 of 16 prompts. This measures what each feature set finds at a word, so part of the difference comes from the sets.
+
+**What this means:** the app can show that features in different models fire alike. It cannot show that these models answer a fact in the same way, and it does not show that they answer differently.
+
+**"Revisit if" has happened:** nothing reached "same role". Single features are probably too small a unit, as in Phase 3.3, where no circuit of 20 features was enough by itself.
+The next step would be to compare **groups** of features that fire alike. That is a new decision and is not built. The label and its limit stay as they are; I did not lower them after seeing the result.
+
+**Different from the plan:**
+
+- **250,000 words** were read for matching, not 1 million, to save rented time.
+- **The ceiling** comes from two published sets of different size, not from two trainings of our own.
+- **20 prompts of four kinds**, not 10 facts.
+
 ## Reasoning
 
 - **Two kinds of evidence fail in different ways.** Features can fire together by habit without doing the same. Features can have the same effect for different reasons. Both together say more.

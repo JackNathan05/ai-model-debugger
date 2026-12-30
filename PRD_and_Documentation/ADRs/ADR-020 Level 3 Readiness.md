@@ -113,7 +113,7 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 | 1. Independent where claimed? | All five models with seven feature sets passed all five checks, on slightly older code. Unknown families are refused | **Passed**, short check on the final code still to do |
 | 2. Own features? | One layer trained twice. The full set is in training | Open |
 | 3. Circuits supported? | 0 of 20 random sets are called "well tested". Of 18 real circuits 10 are needed, none is enough | **Passed** |
-| 4. Comparisons defensible? | A set matches itself: 100%. Mixed-up texts: 0.0% to 0.4% in the pairs finished so far | **Passed so far**, three models still running |
+| 4. Comparisons defensible? | A set matches itself: 100%. Mixed-up texts: at most 0.8%. Three models compared: 23% to 35% of features have a partner, 0 of 218 pairs have the same tested role | **Passed**, with a negative result |
 | 5. Reliable at scale? | 50 of 50 ended, 251 of 251 numbers match, 0 of 10 false answers. 19 of 40 answered | **Passed** |
 | 5b. Honest words? | Two readers, 12 reports, no sentence too strong (`experiments/results/final_reading.md`) | **Passed** |
 | 6. Useful to others? | Nobody other than you has used the app | **Open. No version 1.0** |
