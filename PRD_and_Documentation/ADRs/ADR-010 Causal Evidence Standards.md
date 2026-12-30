@@ -1,6 +1,6 @@
 # ADR-010: Causal Evidence Standards
 
-**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its comparisons passed the check on the real model 2026-12-29. Its texts failed on new questions (ADR-013). **Amendment 5 proposed 2026-12-29, waiting for Jack**
+**Status:** Accepted (Jack, 2026-12-26). Amendment 1 accepted (Jack, 2026-12-26). Amendment 2 accepted (Jack, 2026-12-26), built, checked on the real model 2026-12-27. Amendment 3 accepted (Jack, 2026-12-29), built, checked on new questions 2026-12-29 (ADR-013). Amendment 4 accepted (Jack, 2026-12-29), built, its comparisons passed the check on the real model 2026-12-29. Its texts failed on new questions (ADR-013). Amendment 5 accepted (Jack, 2026-12-29), built, not yet checked on new questions
 **Date:** 2026-12-26
 **Decision gate:** DG 2.4 (Causal Evidence Standards)
 **Owner:** Jack
@@ -622,9 +622,9 @@ Everything is in `experiments/results/level2_new_reading.md`.
 - The first run looked at only 54 of the 110 tests, because a repeat skips tests that are no longer suggested. The other 56 were added after seeing that. Both limits hold either way.
 - **The texts failed on new questions:** when one safeguard is missing, a prediction that has already failed is still called "could not be judged". See ADR-013.
 
-## Amendment 5 (proposed 2026-12-29): what has already failed is not "open"
+## Amendment 5 (accepted 2026-12-29): what has already failed is not "open"
 
-**Not accepted and not built.** The new questions failed on "Too strong" (`experiments/results/level2_new_reading.md`). Figures: `experiments/hidden_failures.py`, from saved results, without a
+**Accepted by Jack with all three decisions, and built.** The new questions failed on "Too strong" (`experiments/results/level2_new_reading.md`). Figures: `experiments/hidden_failures.py`, from saved results, without a
 model run (`experiments/results/hidden_failures.txt`).
 
 ### In short
@@ -713,7 +713,17 @@ table of numbers stays. Then the limit is judged once more.
 - The figures come from 18 checks on one small model.
 - Both the texts and the readers are Claude. No person has judged the reports yet.
 
-### Decisions for Jack
+### Built (2026-12-29)
+
+- `template_version` 7. The automatic check is `experiments/nothing_hidden.py`; it also runs in the tests on 1,500 made-up results.
+- **34 saved reports were made again as a trial.** The 4 expected verdicts change and no main conclusion changes its kind. Four new Claude readers found no sentence that says too much. Each report was read once
+  (`experiments/results/amendment5_reading.md`).
+- **One case the text above did not name:** a test on one prompt where the attention modes disagree *and* another part has failed (for example "acts mostly directly") is "not supported", not "inconclusive". It
+  follows from the same rule. None of the saved tests is such a case.
+- **Instead of "It stands"** the report says "Not excluded: 2 of its 10 comparisons ...", or "Not settled, because what did as much went the other way: ...".
+- Still to do: 12 new questions with the limits of ADR-013.
+
+### Decisions (Jack, 2026-12-29: yes to all)
 
 1. **The rule (A and B):** nothing is "open" once a measured part has failed? I recommend yes.
 2. **The texts (C):** numbers instead of "less likely" and "it stands"? I recommend yes.

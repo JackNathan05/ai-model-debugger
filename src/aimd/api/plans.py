@@ -206,7 +206,7 @@ class Builder:
              target: TokenProb | None = None) -> PlanSpec:
         checks = checks.model_copy(update={"estimated_seconds": checks.estimated_seconds + SECONDS_SHORT})
         spec = PlanSpec(
-            template_version=6, min_controls=CONTROLS if tests[0].params.circuit_job_id or not tests[0].params.controls else FEW, confirm=[half(tests[0])], baseline=self.found.target if target else None,
+            template_version=VERSION, min_controls=CONTROLS if tests[0].params.circuit_job_id or not tests[0].params.controls else FEW, confirm=[half(tests[0])], baseline=self.found.target if target else None,
             graph_job_id=graph_job_id or self.found.graph_job_id, suggest_job_id=self.job_id, template=template,
             hypothesis=hypothesis, features=off, tests=tests, target=target or self.found.target, watch=list(watch),
             prediction=PlanPrediction(direction=direction, min_change=min_change, beats_controls=tests[0].params.controls > 0, text="-"),
@@ -226,8 +226,8 @@ class Builder:
         if n is None:
             return "Only a little: the effect is compared with 10 random sets of other features, which are only loosely alike."
         if n >= FEW:
-            return (f"In part: the effect is compared with {min(n, CONTROLS)} similar features at the same word. If it is larger than all of theirs, this "
-                    "explanation is less likely, but not excluded.")
+            return (f"In part: the effect is compared with {min(n, CONTROLS)} similar features at the same word. Even if it is larger than all of theirs, "
+                    "this explanation is not excluded.")
         return f"No: only {n} similar features exist at this word to compare with, and {FEW} are needed."
 
     # -- templates -----------------------------------------------------------------------------
@@ -326,7 +326,7 @@ class Builder:
             self.checks(off, None, SECONDS_CIRCUIT + SECONDS_SHORT, notes=[LOOSE]), graph_job_id=c.graph_job_id,
             if_not="The two prompts share these features, or neither depends on them.",
             rival="The features do the same job in the other prompt, but other features there make up for them.",
-            ruled_out="No: this can show that the other prompt can do without them, not why.")
+            ruled_out="No: this compares how much each prompt loses, not why.")
 
     def together(self, a: SuggestCandidate, b: SuggestCandidate, shared: SuggestLink | None) -> PlanSpec:
         pa, pb = self.feature(a), self.feature(b)
@@ -463,7 +463,7 @@ def across(base: PlanSpec, prompts: list[tuple[Experiment, TokenProb, list[Featu
                     FeatureIntervention(layer=p.layer, position=p.position, feature=p.feature, op="suppress") for p in places]})))
     n = len(prompts)
     return with_text(base.model_copy(update={
-        "template": "across", "template_version": 6, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
+        "template": "across", "template_version": VERSION, "min_controls": ACROSS_CONTROLS, "tests": tests, "confirm": [half(t) for t in tests], "absent": absent, "watch": [],
         "hypothesis": f"{name(f)} is needed for the answer to prompts of this kind, not only to the first one.",
         "prediction": base.prediction.model_copy(update={"text": str(n)}),
         "if_not": "What was found on the first prompt does not hold for these prompts in general.",
@@ -566,6 +566,7 @@ def _part(text: str, met: bool | None, measured: str, part: str = "extra") -> di
     return {"part": part, "text": text, "met": met, "measured": measured}
 
 
+VERSION = 7  # of the rules a new test is approved under (``PlanSpec.template_version``)
 NOTHING = 0.00005  # a move that prints as 0.00 points
 STILL = 0.1  # a comparison that moved it by less than this share of the predicted size is counted separately
 
@@ -591,8 +592,22 @@ def in_place(tested: list[int], control: list) -> bool:
     return bool(control) and [i["position"] for i in control] == tested
 
 
-def hardly(n: int, of: int, size: str) -> str:
-    return f"{n} of the {of} moved it by less than {size}"
+def hardly(n: int, of: int, size: str, what: str) -> str:
+    return f"{n} of the {of} moved {what} by less than {size}"
+
+
+def thing(spec: PlanSpec) -> str:
+    """What the prediction is about, so that a report never has to say "it"."""
+    return "B" if spec.template == "contributes" else "the answer"
+
+
+def places(spec: PlanSpec, i: int) -> str:
+    n = len(spec.tests[i].params.interventions)
+    return f"{n} {'place' if n == 1 else 'places'}"
+
+
+def listed(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else f"{', '.join(xs[:-1])} and {xs[-1]}"
 
 
 def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dict:
@@ -613,8 +628,11 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
         text = f"{what} more than with any of the comparisons"
         still = sum(abs(o) < STILL * p.min_change for o in others)
         size = f"{p.min_change * STILL * 100:.2g}{'%' if spec.template == 'contributes' else ' points'}"
-        measured = f"larger than {beaten} of {len(others)}" + (f"; the {'closest' if beaten == len(others) else 'strongest'} one moved it {say(max(others, key=abs), mine)}" if others else "") + (
-            f"; {hardly(still, len(others), size)}" if still else "")
+        more = sorted((o for o in others if abs(o) >= abs(mine)), key=abs, reverse=True)
+        measured = f"larger than {beaten} of {len(others)}" + ("" if not others else f"; the closest one moved {thing(spec)} {say(max(others, key=abs), mine)}" if not more else
+            f"; as much or more: {listed([say(o, mine) for o in more])}") + (f"; {hardly(still, len(others), size, thing(spec))}" if still else "")
+        if more and spec.template_version >= 7:  # whatever is missing, this has failed (Amendment 5)
+            return _part(text, False, f"only {len(others)} {'comparison' if len(others) == 1 else 'comparisons'}, {measured}" if few else measured, "controls")
         if few:
             return _part(text, None, f"too few comparisons: {measured}", "controls")
         if sign * mine <= 0:
@@ -657,7 +675,7 @@ def outcome(spec: PlanSpec, results: list[dict], others: list[dict] = ()) -> dic
         there = free_run(results[1])
         mine, theirs = (-float(r["delta_target_prob"]) / max(float(r["target_prob_before"]), 1e-9) for r in (first, there))
         parts.append(_part("The other prompt loses less than half as large a share", None if mine <= 0 else theirs < mine / 2,
-                           f"here {mine * 100:.0f}% of the probability is lost, there {theirs * 100:.0f}%"))
+                           f"here {mine * 100:.0f}% of the probability is lost ({places(spec, 0)} switched off), there {theirs * 100:.0f}% ({places(spec, 1)} switched off)"))
     met = [x["met"] for x in parts]
     evidence = results[0].get("evidence") or {}
     return {"parts": parts, "all_met": False if False in met else None if None in met else True,
@@ -725,14 +743,14 @@ def interaction(results: list[dict]) -> dict:
     return {"label": "Together they do more than apart", "text": f"{numbers} For example, each may cover for the other."}
 
 
-def outcome_across(spec: PlanSpec, results: list[dict], verdicts: list[str], halves: list[dict | None] = ()) -> dict:
-    """One row per prompt. ``verdicts`` are the verdicts of the tests, in order, and ``halves`` their second runs."""
+def outcome_across(spec: PlanSpec, results: list[dict], answers: list[bool | None], halves: list[dict | None] = ()) -> dict:
+    """One row per prompt. ``answers``: whether each prompt supports it, None when that is open. ``halves``: their second runs."""
     parts = []
-    for t, r, v, h in zip(spec.tests, results, verdicts, halves or [None] * len(results)):
+    for t, r, v, h in zip(spec.tests, results, answers, halves or [None] * len(results)):
         parts.append(_part(f"{show(t.params.prompt)}: {show((t.target or spec.target).token)} depends on it",
-                           True if v == "supported" else False if v == "not_supported" else None,
-                           f"{signed(float(free_run(r)['delta_target_prob']))}, from {float(free_run(r)['target_prob_before']) * 100:.1f}%" + (
-                               f" ({signed(float(free_run(h)['delta_target_prob']))} at half strength)" if h else "") + (
+                           v, f"{signed(float(free_run(r)['delta_target_prob']))}, from {float(free_run(r)['target_prob_before']) * 100:.1f}%" + (
+                               f"; {signed(fixed)} with attention fixed" if (fixed := answer_move(r)["fixed"]) is not None else "") + (
+                               f"; {signed(float(free_run(h)['delta_target_prob']))} at half strength" if h else "") + (
                                f"; switched off at token {', '.join(str(i.position) for i in t.params.interventions)}")))
     parts += [_part(f"{show(p)}: the feature is in its graph", False, "not in the graph") for p in spec.absent]
     return {"parts": parts, "all_met": None, "evidence_level": None, "evidence_label": None, "interaction": None}

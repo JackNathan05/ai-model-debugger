@@ -34,7 +34,8 @@ describe("suggested experiments", () => {
   });
 
   it("says plainly when a part could not be checked", () => {
-    expect([true, false, null].map(metText)).toEqual(["Came true", "Did not come true", "Could not be checked"]);
+    expect([true, false, null].map((m) => metText(m))).toEqual(["Came true", "Did not come true", "Could not be checked"]);
+    expect([true, false, null].map((m) => metText(m, true))).toEqual(["Yes", "No", "Open"]);
   });
 
   it("formats times and reads thresholds", () => {

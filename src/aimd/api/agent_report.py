@@ -10,7 +10,7 @@ from aimd.api import agent_claude as cl
 from aimd.api.agent import ENDED, Agent, every, last, same_elsewhere
 from aimd.api.intervention_routes import REPRO_TOLERANCE, max_difference
 from aimd.api.report import MEASURED, OBSERVED, Report, Section, add_notes, plan_sections, slugify, stamp, tok
-from aimd.api.plans import signed
+from aimd.api.plans import listed, signed
 from aimd.contracts import Investigation
 from aimd.ports import NotFoundError, WorkspaceStore
 
@@ -30,9 +30,10 @@ def unknowns(agent: Agent, inv: Investigation, steps: list, tests: list[dict]) -
         checked = [t["id"] for t in tests if t["view"]["spec"]["template"] == "across"]
         out.append(" ".join(["Whether any result holds on other prompts: " + (
             f"{', '.join(checked)} did not show it for the feature tested there. No other result was tested on other prompts." if checked else "it was not tested."), *dict.fromkeys(tried)]))
-    unsure = [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") in ("inconclusive", "invalid", None)]
-    if unsure:
-        out.append(f"What {', '.join(unsure)} would have shown: {'it' if len(unsure) == 1 else 'they'} could not be judged.")
+    for kind, one, more in (("inconclusive", "That test is inconclusive", "Those tests are inconclusive"), ("invalid", "That test itself did not work", "Those tests themselves did not work"),
+                            (None, "That test did not finish", "Those tests did not finish")):
+        if ids := [t["id"] for t in tests if (t["view"].get("verdict") or {}).get("id") == kind]:
+            out.append(f"Whether the {'hypothesis' if len(ids) == 1 else 'hypotheses'} of {listed(ids)} {'holds' if len(ids) == 1 else 'hold'}. {one if len(ids) == 1 else more}.")
     for s in every(steps, "skipped"):
         out.append(f"One proposed test was not run. {s.data['why']}")
     if inv.setup is not None and inv.experiment_id is not None:
@@ -99,6 +100,7 @@ def compare(agent: Agent, inv: Investigation, tests: list[dict]) -> list[dict] |
         diff = None if m is None else difference(agent, t["view"], m["view"])
         out.append({"id": t["id"], "hypothesis": t["view"]["spec"]["hypothesis"], "before": cl.test_value(t["view"]),
                     "now": cl.test_value(m["view"]) if m else "Could not be repeated: this test was not suggested or not run here", "same": same,
+                    "rules_changed": m is not None and t["view"]["spec"]["template_version"] != m["view"]["spec"]["template_version"],
                     "max_diff": diff, "numbers": None if diff is None else diff <= REPRO_TOLERANCE})
     return out
 
@@ -203,8 +205,8 @@ def build_report(agent: Agent, inv: Investigation, generated_at: datetime, with_
     sections.append(Section("What we do not know").add("list", unknowns(agent, inv, steps, tests) or ["Nothing specific was recorded." if tests else "The whole question: nothing was tested."]))
     if (rows := compare(agent, inv, tests)) is not None:
         sections.append(Section("Compared with the first run", tag=OBSERVED).add("table", [
-            [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]], difference_text(r)]
-            for r in rows], headers=["Test", "Hypothesis", "Then", "Now", "Same verdict", "Largest difference"]))
+            [r["id"], r["hypothesis"], r["before"], r["now"], {True: "yes", False: "no", None: "not repeated"}[r["same"]] + (": the app's rules changed in between" if r["rules_changed"] and r["before"] != r["now"] else ""), difference_text(r)]
+            for r in rows], headers=["Test in the first run", "Hypothesis", "Then", "Now", "Same verdict", "Largest difference"]))
     if inv.setup is not None:
         l, s = inv.setup.load, inv.setup
         used, limits = agent.used(inv, steps), s.limits.model_dump()

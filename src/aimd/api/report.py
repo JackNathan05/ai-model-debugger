@@ -810,7 +810,7 @@ def plan_sections(p: dict) -> list[Section]:
     if out is None:
         observed.add("note", f"Status: {p['state']}." + (f" {p['message']}" if p.get("message") else ""))
     else:
-        said = {True: "yes", False: "no", None: "could not be checked"}
+        said = {True: "yes", False: "no", None: "open" if spec["template"] == "across" else "could not be checked"}
         observed.add("table", [[x["text"], x["measured"], said[x["met"]]] for x in out["parts"]],
                      headers=["Predicted", "Measured", "Came true"])
         if a := out.get("answer"):
@@ -833,7 +833,7 @@ def plan_sections(p: dict) -> list[Section]:
         *(n for n in spec["checks"]["notes"] if not n.startswith("It also shows whether")), "The cut-offs behind the verdict are provisional (ADR-010).",
         *(["Only the listed prompts were tested.",
            "Each prompt was tested with the answer that is shown for it. Where that is another kind of answer than on the first prompt, the "
-           "result says little about the question."] if spec["template"] == "across" else ["Only this prompt was tested."]),
+           "result says little about the question."] if spec["template"] == "across" else ["Only these two prompts were tested."] if spec["template"] == "two_prompts" else ["Only this prompt was tested."]),
         *(["\"Again at half strength\" in the prediction means at least a quarter of the full effect, not the full size again."]
           if "again at half strength" in spec["prediction"]["text"] else [])])
     end = Section("Conclusion", tag=OBSERVED)

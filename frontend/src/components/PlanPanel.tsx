@@ -212,7 +212,7 @@ function PlanCard({ plan: p, busy, error, act, vary, onOpenFeature }: CardProps)
                 <tr key={x.text}>
                   <td>{x.text}</td>
                   <td className="mono">{x.measured}</td>
-                  <td><span className={`badge ${x.met === null ? "" : x.met ? "badge-ev-2" : "badge-ood"}`}>{metText(x.met)}</span></td>
+                  <td><span className={`badge ${x.met === null ? "" : x.met ? "badge-ev-2" : "badge-ood"}`}>{metText(x.met, many)}</span></td>
                 </tr>
               ))}
             </tbody>

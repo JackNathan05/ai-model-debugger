@@ -220,8 +220,8 @@ function Detail({ d, busy, act, registry, onOpenExperiment, remove }: DetailProp
             <>
               <h4>Compared with the first run</h4>
               <table className="iv-table small">
-                <thead><tr><th>Test</th><th>Then</th><th>Now</th><th>Same verdict</th><th>Largest difference</th></tr></thead>
-                <tbody>{d.compared.map((c) => <tr key={c.id}><td title={c.hypothesis}>{c.id}</td><td>{c.before}</td><td>{c.now}</td><td>{c.same === null ? "not repeated" : c.same ? "yes" : "no"}</td><td>{differenceText(c)}</td></tr>)}</tbody>
+                <thead><tr><th>Test in the first run</th><th>Then</th><th>Now</th><th>Same verdict</th><th>Largest difference</th></tr></thead>
+                <tbody>{d.compared.map((c) => <tr key={c.id}><td title={c.hypothesis}>{c.id}</td><td>{c.before}</td><td>{c.now}</td><td>{c.same === null ? "not repeated" : `${c.same ? "yes" : "no"}${c.rules_changed && c.before !== c.now ? ": the app's rules changed in between" : ""}`}</td><td>{differenceText(c)}</td></tr>)}</tbody>
               </table>
             </>
           )}

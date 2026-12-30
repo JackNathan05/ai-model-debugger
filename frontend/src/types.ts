@@ -815,7 +815,7 @@ export interface InvestigationDetail extends Investigation {
   elsewhere: boolean;
   experiments: { id: string; prompt: string }[];
   unknowns: string[];
-  compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null; max_diff: number | null; numbers: boolean | null }[] | null;
+  compared: { id: string; hypothesis: string; before: string; now: string; same: boolean | null; max_diff: number | null; numbers: boolean | null; rules_changed?: boolean }[] | null;
 }
 
 export interface InvestigationDecision {

@@ -533,8 +533,7 @@ class PlanSupport:
                     return
         if many:
             out["verdict"] = verdicts.assess_across(spec, results, halves)
-            each = [verdicts.assess(s, r, h)["id"] for (s, r), h in zip(singles, halves)]
-            out["outcome"] = tpl.outcome_across(spec, results, each, halves)
+            out["outcome"] = tpl.outcome_across(spec, results, [m["says"] for m in out["verdict"]["prompts"]["moved"]], halves)
             if out["verdict"]["id"] == "supported":
                 out["outcome"] |= {"evidence_level": 3, "evidence_label": out["verdict"]["conclusion"]}
         else:

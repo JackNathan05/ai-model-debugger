@@ -66,7 +66,9 @@ export function minutes(seconds: number): string {
   return `about ${m} ${m === 1 ? "minute" : "minutes"}`;
 }
 
-export function metText(met: boolean | null): string {
+/** `many`: a row is one of several prompts, and says whether that prompt supports the hypothesis. */
+export function metText(met: boolean | null, many = false): string {
+  if (many) return met === null ? "Open" : met ? "Yes" : "No";
   return met === null ? "Could not be checked" : met ? "Came true" : "Did not come true";
 }
 

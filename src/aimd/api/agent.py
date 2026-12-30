@@ -129,7 +129,7 @@ def one(t: dict) -> str | None:
 def on_prompts(t: dict) -> str:
     n, absent = (t["view"].get("verdict") or {}).get("prompts"), len(t["view"]["spec"].get("absent") or [])
     return t["id"] + (f": {n['supported']} of {n['tested']} prompts, {n['needed']} needed" + "".join(
-        f", {m['answer']} {tpl.signed(m['moved']).removesuffix(' points')} of {m['before'] * 100:.1f}{'' if m['supported'] else ' (not supported)'}" for m in n.get("moved", [])) if n else "") + (
+        f", {m['answer']} {tpl.signed(m['moved']).removesuffix(' points')} of {m['before'] * 100:.1f} ({verdicts.SAYS[m.get('says', m['supported'])]})" for m in n.get("moved", [])) if n else "") + (
         f", {absent} not run because the feature is not in their graph" if absent else "")
 
 
@@ -144,10 +144,15 @@ def weak_comparisons(done: list[tuple], ids: list[str]) -> str:
           and t["view"]["spec"]["template"] not in ("circuit", "two_prompts", "swap")]
     thin = [f"{t['id']} had {c['telling']} of {c['runs']}" if t["view"]["spec"]["template"] != "across" else
             f"{t['id']} had fewer than {c['needed']} on {c['thin']} of the {c['prompts']} prompts that support it" for t, c in of if c["telling"] < c["needed"]]
-    near = [f"{c['reached']} of {c['runs']} in {t['id']}" if t["view"]["spec"]["template"] != "across" else f"up to {c['reached']} on a prompt in {t['id']}"
-            for t, c in of if c["reached"]]
+    near: dict[str, list[str]] = {}
+    for t, c in of:
+        if c["reached"] or c.get("away"):
+            kind, away = t["view"]["spec"]["template"], f", and {c['away']} the other way" if c.get("away") else ""
+            near.setdefault("B" if kind == "contributes" else "the answer", []).append(
+                f"{c['reached']} of {c['runs']}{away} in {t['id']}" if kind != "across" else
+                f"up to {c['reached']}" + (f", and up to {c['away']} the other way," if away else "") + f" on a prompt in {t['id']}")
     return (f" Few comparisons changed a different feature at the tested word, and a change elsewhere often does nothing: {', '.join(thin)}." if thin else "") + (
-        f" Some comparisons also moved it the same way by the predicted size, though each did less than the tested feature: {', '.join(near)}." if near else "")
+        "".join(f" Comparisons that moved {what} the same way by the predicted size, each by less than the tested feature: {'; '.join(x)}." for what, x in near.items()))
 
 
 def starts_low(done: list[tuple]) -> str:
@@ -170,19 +175,34 @@ def unsettled(done: list[tuple]) -> str:
 
 def partly(done: list[tuple]) -> str:
     """The partially supported ones, each with its size and every check that did not hold."""
-    rows = []
+    rows, many = [], [on_prompts(t) for t, v in done if v == "partial" and t["view"]["spec"]["template"] == "across"]
     for t, v in done:
-        if v == "partial":
+        if v == "partial" and t["view"]["spec"]["template"] != "across":
             checks = [c for c in t["view"]["verdict"].get("checks", []) if c["key"] in ("controls", "modes", "half", "range", "each")]
             failed, part, never = ([c["name"].lower() for c in checks if c["status"] == s] for s in ("failed", "partly", "not_possible"))
             why = "; ".join(filter(None, [failed and f"failed: {', '.join(failed)}", part and f"only in part: {', '.join(part)}", never and f"not possible: {', '.join(never)}"]))
             kind = t["view"]["spec"]["template"]
-            moved = two_modes(t) if kind not in ("contributes", "across") else t["id"]
+            moved = two_modes(t) if kind != "contributes" else t["id"]
             if kind == "contributes" and (parts := (t["view"].get("outcome") or {}).get("parts")):
                 moved += f", about a link between two features: B moved {parts[0]['measured']}"
             rows.append(f"{moved}{' (' + why + ')' if why else ''}")
-    return "" if not rows else (f"{'; '.join(rows)} {'was' if len(rows) == 1 else 'were'} partially supported: the change was as large as predicted, but at least one check did not hold "
-                                "or could not be made.")
+    return " ".join(filter(None, [rows and f"{'; '.join(rows)} {'was' if len(rows) == 1 else 'were'} partially supported: the change was as large as predicted, but at least one check did not hold "
+                                           "or could not be made.",
+                                  many and f"Partially supported, under the rules it was approved with: {'; '.join(many)}."]))
+
+
+def only_in_part(done: list[tuple], answers: list[str]) -> str:
+    """The answer fell as much as predicted, but another part of the prediction failed (most often: that the feature acts directly)."""
+    known, rows = {one(t) for t, _ in done if t["id"] in answers} - {None}, []
+    for t, v in done:
+        parts = (t["view"].get("outcome") or {}).get("parts") or []
+        if v == "not_supported" and t["view"]["spec"]["template"] in ("direct", "two_prompts") and parts and parts[0]["met"] and one(t) not in known:
+            no = [p for p in parts[1:] if p["met"] is False]
+            what = f"when {one(t)} was switched off, " if one(t) else ""
+            rows.append(f" {two_modes(t, always=True)}: {what}the answer fell by the predicted size with attention free, but this did not come true: "
+                        + "; ".join(f"{p['text'][0].lower() if not p['text'].startswith(chr(34)) else p['text'][0]}{p['text'][1:]} ({p['measured']})" for p in no)
+                        + ". So the verdict is not supported. This test was not repeated at half strength.")
+    return "".join(rows)
 
 
 def easily_moved(done: list[tuple]) -> str:
@@ -308,7 +328,7 @@ def conclude(tests: list[dict], ended: str | None = None, gave_up: bool = False,
             text += f" {were(links)} also supported, but only for a link between two features.{link_sizes(done, links)}"
         text += weak_comparisons(done, by["supported"]) + (f" {partly(done)}" if by["partial"] else "")
     if kind != "not_enough":
-        text += unsettled(done) + raised(done) + easily_moved(done) + second_choice(done, setup) + starts_low(done)
+        text += only_in_part(done, answers) + unsettled(done) + raised(done) + easily_moved(done) + second_choice(done, setup) + starts_low(done)
     if kind != "not_enough" and (hint := side_effects(done, answers)):
         text += f" {hint}"
     out = {"kind": kind, "label": label, "text": text, "tests": len(done), "single": singles, "luck": luck(singles),
@@ -869,7 +889,7 @@ class Agent:
                and c.data["actions"][0]["do"] in ("test", "vary", "across", "suggest")]
         i = len(every(steps, "choice", by="replay"))
         if i >= len(old):
-            return self._save_choice(inv, options, ["FINISH"], "app", "Every saved choice was repeated.", [{"do": "finish"}])
+            return self._save_choice(inv, options, ["FINISH"], "app", "Every saved choice that was possible here was repeated.", [{"do": "finish"}])
         c, chosen, missing = old[i], [], 0
         here = [(o["action"]["do"], o["action"].get("kind"), self.store.get_plan(o["action"]["plan_id"]), o["id"])
                 for o in options if o["action"].get("plan_id")]

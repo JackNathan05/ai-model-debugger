@@ -799,6 +799,17 @@ def test_a_link_test_that_also_moved_the_answer_is_a_hint():
         assert "also lowered" not in ag.conclude(quiet)["text"]
 
 
+def test_a_fall_that_failed_only_on_acting_directly_is_in_the_conclusion():
+    def t(i, verdict, template, feature, stays):
+        parts = [{"part": "effect", "text": '" x" falls by at least 5 points', "met": True, "measured": "-8.2 points"},
+                 {"part": "extra", "text": "At least half of the effect stays when the later features are held", "met": stays, "measured": "-3.6 points with them held"}]
+        return {"id": f"T{i}", "view": {"verdict": {"id": verdict}, "outcome": {"parts": parts, "answer": {"before": 0.8, "moved": -0.082, "fixed": -0.095}},
+                                        "spec": {"template": template, "features": [{"layer": 24, "feature": feature}]}}}
+    text = ag.conclude([t(1, "not_supported", "direct", 7, False)])["text"]
+    assert "when L24:7 was switched off, the answer fell by the predicted size" in text and "at least half of the effect stays" in text and "the verdict is not supported" in text
+    assert "did not come true" not in ag.conclude([t(1, "not_supported", "direct", 7, False), t(2, "supported", "needed", 7, True)])["text"]  # already a finding
+
+
 def test_the_schemas_use_only_what_structured_outputs_allow(w):
     f = cl.Facts("q", ag.InvestigationSetup.model_validate(w.setup()), [], None, None, None, [])
     for q in (cl.setup_question("q", ["a"]), cl.choice_question(f, [{"id": "FINISH", "text": "x"}]), cl.text_question(f, {"label": "a", "text": "b"})):

@@ -44,7 +44,7 @@ def spec_of(g, template="needed"):  # noqa: F811
     (res(-0.2), res(-0.04), "partial", "Half strength"),
     (res(-0.2), res(0.1), "partial", "Half strength"),
     (res(-0.2), None, "partial", "Half strength"),
-    (res(-0.2, controls=[-0.01] * 9 + [0.3]), None, "partial", "1 of its 10 comparisons moved it as much"),
+    (res(-0.2, controls=[-0.01] * 9 + [0.3]), None, "partial", "1 of its 10 comparisons moved the answer as much"),
     (res(-0.2, controls=[-0.01] * 4), res(-0.1), "partial", "Only 4"),
     (res(-0.2, applied=[off(9.5, op="scale", out=True)]), res(-0.1), "partial", "outside"),
     (res(-0.2, applied=[off(4, op="scale", ref=None)]), res(-0.1), "partial", "not known"),
@@ -93,7 +93,7 @@ def test_contributes_is_judged_on_b_and_direct_on_the_held_run(g):  # noqa: F811
 def test_warnings_do_not_change_the_verdict_and_the_graph_can_be_wrong(g):  # noqa: F811
     v = vd.assess(spec_of(g), [res(-0.2, controls=[0.06] * 3 + [0.0] * 7)], res(-0.1))
     assert v["id"] == "supported" and [c["key"] for c in v["checks"] if c["status"] == "warning"] == ["fragile"]
-    assert v["rival"].startswith("It did more than each of 10") and "does not exclude it" in v["rival"] and v["against_graph"] is None
+    assert v["rival"].startswith("It did more than each of 10") and "This does not exclude the other explanation" in v["rival"] and v["against_graph"] is None
     assert "against the graph" in vd.assess(spec_of(g), [res(0.02)])["against_graph"]
     assert "against the graph" in vd.assess(spec_of(g), [res(-0.2, disagrees=True)])["against_graph"]
     assert vd.assess(spec_of(g), [res(0.005)])["against_graph"] is None
@@ -165,7 +165,7 @@ def test_supported_needs_enough_different_features(g, different, further, verdic
     for i, c in enumerate(r["controls"]):
         c["interventions"] = [{"layer": 1, "feature": i % different, "position": s.features[0].position}]
     v = vd.assess(s, [r], res(-0.1))
-    assert s.template_version == 6 and v["id"] == verdict
+    assert s.template_version == tpl.VERSION and v["id"] == verdict
     assert vd.wants_confirmation(s, [r])  # half strength still runs, so the report is complete
     r["controls"][0]["interventions"] = [{"layer": f.layer, "feature": f.feature, "position": 1} for f in s.features]
     assert vd.compared(s, r)["different"] == different - (different == 10)  # the tested feature at another word does not count
@@ -182,7 +182,10 @@ def test_the_report_gives_numbers_instead_of_strong_words(g):  # noqa: F811
     v = vd.assess(spec_of(g), [res(-0.083, controls=[-0.064] + [0.01] * 9)], res(-0.05))
     assert v["id"] == "supported" and "The closest one: -6.4 points, against -8.3 points." in v["rival"]
     lost = vd.assess(spec_of(g), [res(-0.083, controls=[0.09] + [0.0] * 9)])
-    assert lost["rival"].startswith("It stands. 1 of its 10 comparisons") and "It went the other way. 9 of the 10 moved it by less than 0.5 points" in lost["rival"]
+    assert lost["rival"].startswith("Not settled, because what did as much went the other way: 1 of its 10 comparisons moved the answer as much or more")
+    assert "It moved the answer +9.0 points, against -8.3 points. 0 of the 10 moved the answer the same way by the predicted size, and 1 the other way. 9 of the 10" in lost["rival"]
+    two = vd.assess(spec_of(g), [res(-0.083, controls=[0.09, -0.1] + [0.0] * 8)])
+    assert two["rival"].startswith("Not excluded: 2 of its 10") and "They moved the answer -10.0 points and +9.0 points" in two["rival"]
     assert vd.assess(spec_of(g), [res(-0.02, controls=[0.09] * 10)])["rival"].startswith("Does not apply")  # no effect to explain
     s = spec_of(g)
     s = s.model_copy(update={"target": s.target.model_copy(update={"prob": 0.061})})
@@ -261,7 +264,7 @@ def _swap(g, n, **found):  # noqa: F811
 def test_a_swap_is_compared_with_random_sets_of_its_source(g, n, others, says):  # noqa: F811
     s, top = _swap(g, n)
     run = lambda d: res(d, (), before=0.01, top=top)  # noqa: E731
-    assert s.source_experiment_id == "e0" and s.template_version == 6
+    assert s.source_experiment_id == "e0" and s.template_version == tpl.VERSION
     assert len(s.confirm) == 1 + n and all(t.params.target_token_id == 90 and t.params.modes == ["free"] for t in s.confirm[1:])
     if n:
         # This prompt's own circuit is off in every comparison, as in the swap itself.
@@ -354,9 +357,11 @@ def test_further_prompts_need_four_comparisons_each(g):  # noqa: F811
     few, less = res(-0.2, controls=(-0.01,) * 4), res(-0.2, controls=(-0.01,) * 3)
     good = vd.assess_across(s, [few] * 5, [h] * 5)
     assert good["id"] == "supported" and "did more than each of 4 similar features" in good["reasons"][0]
-    assert vd.assess_across(s, [few] * 3 + [less] * 2, [h] * 5)["id"] == "partial"
+    assert vd.assess_across(s, [few] * 3 + [less] * 2, [h] * 5)["id"] == "inconclusive"  # 2 are open: too few comparisons
     beaten = res(-0.2, controls=(-0.01, -0.01, -0.01, -0.3))
-    assert vd.assess_across(s, [few] * 3 + [beaten] * 2, [h] * 5)["id"] == "partial"
+    assert vd.assess_across(s, [few] * 3 + [beaten] * 2, [h] * 5)["id"] == "not_supported"
+    six = s.model_copy(update={"template_version": 6})  # finished ones keep their verdict
+    assert [vd.assess_across(six, [few] * 3 + [x] * 2, [h] * 5)["id"] for x in (less, beaten)] == ["partial"] * 2
     old = s.model_copy(update={"template_version": 2, "min_controls": 10})
     assert vd.assess_across(old, [few] * 5, [h] * 5)["id"] == "partial"  # approved before Amendment 1
     assert vd.assess(spec_of(g), [few], h)["id"] == "partial"  # the first prompt needs 5
@@ -374,9 +379,55 @@ def test_several_prompts(g):  # noqa: F811
     verdict = lambda rs, hs: vd.assess_across(s, rs, hs)["id"]  # noqa: E731
     assert verdict([yes] * 4, [h] * 4) == "supported"
     assert verdict([yes, yes, yes, no], [h, h, h, None]) == "not_supported"  # the absent prompt counts too
-    assert verdict([yes, yes, yes, odd], [h, h, h, None]) == "inconclusive"
-    assert verdict([yes] * 4, [h, h, h, None]) == "partial"
+    assert verdict([yes, yes, yes, odd], [h, h, h, None]) == "not_supported"  # only one attention mode: it can never become a yes
+    assert verdict([yes] * 4, [h, h, h, res(-0.01)]) == "not_supported"  # less than a quarter at half strength
+    assert verdict([yes] * 4, [h, h, h, None]) == "inconclusive"
+    six = s.model_copy(update={"template_version": 6})
+    old = vd.assess_across(six, [yes, yes, yes, odd], [h, h, h, None])
+    assert old["id"] == "inconclusive" and "Under the rules this test was approved with" in old["conclusion"]
+    assert [m["says"] for m in old["prompts"]["moved"]] == [True, True, True, False]  # what is said about each prompt is right in any case
     assert [vd.needed_prompts(n) for n in (5, 6, 7, 10)] == [4, 5, 6, 8]
+
+
+def test_a_failed_part_is_never_called_open(g):  # noqa: F811
+    """ADR-010 Amendment 5, over many made-up results, by a check that does not use the app's own rules."""
+    import importlib.util
+    import random
+    spec = importlib.util.spec_from_file_location("nothing_hidden", Path(__file__).parents[1] / "experiments/nothing_hidden.py")
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    rng, seen = random.Random(5), set()
+    move = lambda: rng.choice([0.0, 0.02, -0.02, 0.06, -0.06, -0.06, -0.2, -0.2, -0.2])  # noqa: E731
+
+    def one(before=0.5):
+        return res(max(move(), -before), [rng.choice([0.0, 0.01, -0.01, 0.01, move()]) for _ in range(rng.choice([0, 1, 3, 4, 5, 10]))], max(move(), -before), before=before)
+
+    rows = [(Experiment(id=f"e{i}", prompt=f"p{i}", load=LOAD, created_at="2026-12-29T00:00:00Z"), TokenProb(token=" x", token_id=5, prob=0.5),
+             [FeatureSite(layer=0, position=1, feature=10)], "g") for i in range(5)]
+    many = tpl.across(spec_of(g), rows)
+    needed, direct = spec_of(g), spec_of(g, "direct")
+    for i in range(1500):
+        s = (many, needed, direct)[i % 3]
+        if s is many:
+            low = i % 7 == 0
+            results = [res(-0.2, (-0.01,) * 5) if rng.random() < 0.6 else one() for _ in range(5)]
+            if low:
+                results[0] = one(0.04)
+                s = s.model_copy(update={"tests": [s.tests[0].model_copy(update={"target": TokenProb(token=" x", token_id=5, prob=0.04)}), *s.tests[1:]]})
+            halves = [res(rng.choice([-0.1, -0.1, -0.1, -0.001])) if vd.wants_confirmation(vd.one_prompt(s, t), [r]) else None for t, r in zip(s.tests, results)]
+            v = vd.assess_across(s, results, halves)
+            out = tpl.outcome_across(s, results, [m["says"] for m in v["prompts"]["moved"]], halves)
+        else:
+            results = [one() for _ in s.tests]
+            halves = [res(-0.1)] if vd.wants_confirmation(s, results) else [None]
+            v, out = vd.assess(s, results, halves[0]), tpl.outcome(s, results)
+        seen.add((s.template, v["id"]))
+        if s is needed and 0 < len(results[0]["controls"]) < 5:  # the check itself does see the error of the earlier rules
+            six = s.model_copy(update={"template_version": 6})
+            before = {"spec": six.model_dump(mode="json"), "verdict": vd.assess(six, results), "outcome": tpl.outcome(six, results)}
+            seen.add(("caught", bool(check.problems(before, results, [None]))))
+        assert check.problems({"spec": s.model_dump(mode="json"), "verdict": v, "outcome": out}, results, halves) == [], (v, results)
+    assert {("across", x) for x in ("supported", "not_supported", "inconclusive")} | {("direct", x) for x in ("supported", "partial", "not_supported", "inconclusive")} | {("caught", True)} <= seen
 
 
 # --- through the API ---------------------------------------------------------------------------------

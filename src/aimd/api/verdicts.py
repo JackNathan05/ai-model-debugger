@@ -20,13 +20,16 @@ from aimd.api.plans import (
     free_run,
     hardly,
     in_place,
+    listed,
     others_text,
     outcome,
     percent,
+    places,
     points,
     show,
     signed,
     site,
+    thing,
 )
 from aimd.contracts import PlanSpec, PlanTest
 
@@ -56,6 +59,7 @@ FAIR = (CONCLUSIONS["supported"] + " The 10 features the graph rates highest for
 LINK = " It is about the link from A to B. It does not show that the answer depends on A or on B."
 TIGHT = "{token} starts at {before}, so the predicted {need} are {share} of all it can {way}."
 NOT_DIRECT = "The fall itself was as large as predicted. Only the part about acting directly did not come true."
+ONE_MODE = "The fall itself was as large as predicted with attention free, but not with attention fixed. The part about acting directly did not come true."
 HALF_OPEN = " It was not checked at half strength here."
 ALONE = "This is about the feature alone. Its group may still matter."
 SINGLE = ("needed", "unexpected", "direct", "amplify")
@@ -74,12 +78,18 @@ def compared(spec: PlanSpec, result: dict) -> dict:
     return {"runs": len(controls), "different": len(different) if all(controls) else len(controls),
             "at_word": sum(in_place(words, c) for c in controls), "known": all(controls), "needed": enough_different(spec),
             "itself": sum(any((i["layer"], i["feature"]) in {(t.layer, t.feature) for t in tested} for i in c) for c in controls),
-            "telling": telling(spec, result), "reached": _reached(spec, _moves(spec, result))}
+            "telling": telling(spec, result), "reached": _reached(spec, _moves(spec, result)),
+            "away": _away(spec, _moves(spec, result))}
 
 
 def _reached(spec: PlanSpec, moves: list[float]) -> int:
     """How many moved it the predicted way by the predicted size. A rise explains no part of a fall."""
     return sum(m * (-1 if spec.prediction.direction == "down" else 1) >= spec.prediction.min_change for m in moves)
+
+
+def _away(spec: PlanSpec, moves: list[float]) -> int:
+    """How many moved it the other way by that size."""
+    return _reached(spec, [-m for m in moves])
 
 
 def _moves(spec: PlanSpec, result: dict) -> list[float]:
@@ -132,14 +142,18 @@ def closest(spec: PlanSpec, result: dict) -> str:
     near = max(moves, key=abs)
     words = [i.position for i in spec.tests[0].params.interventions]
     here = [m for c in result.get("controls") or [] if in_place(words, c.get("interventions") or []) and (m := measure(spec, c)) is not None]
-    text = f" {'The strongest' if more else 'The closest'} one: {_say(spec, near, effect)}, against {_say(spec, effect, near)}."
-    if near and near * effect < 0:
+    text = f" The closest one: {_say(spec, near, effect)}, against {_say(spec, effect, near)}."
+    if more:
+        won = sorted((m for m in moves if abs(m) >= abs(effect)), key=abs, reverse=True)
+        text = f" {'They' if more > 1 else 'It'} moved {thing(spec)} {listed([_say(spec, m, effect) for m in won])}, against {_say(spec, effect, won[-1])}."
+    elif near and near * effect < 0:
         text += " It went the other way."
-    if reached and not more and _reached(spec, [effect]):
-        text += f" {reached} of the {len(moves)} also moved it the same way by the predicted size, so part of this can be what any such change does."
+    away = _away(spec, moves)
+    if (reached or away) and _reached(spec, [effect]):
+        text += f" {reached} of the {len(moves)} moved {thing(spec)} the same way by the predicted size, and {away} the other way."
         text += f" Of the {len(here)} {_spot(spec)}, {_reached(spec, here)} did." if here and len(here) < len(moves) else ""
     size = f"{spec.prediction.min_change * STILL * 100:.2g}{'%' if spec.template == 'contributes' else ' points'}"
-    return text + (f" {hardly(still, len(moves), size)}." if still else "")
+    return text + (f" {hardly(still, len(moves), size, thing(spec))}." if still else "")
 
 
 def _words_shared(spec: PlanSpec, result: dict) -> str:
@@ -156,7 +170,7 @@ def beat(spec: PlanSpec, result: dict) -> str:
     as_much = sum(effect is not None and abs(m) >= abs(effect) for m in moves)
     sets = f"{len(moves)} random sets of features, which are only loosely alike{_words_shared(spec, result)}"
     if as_much:
-        return (f"{as_much} of its {len(moves)} comparisons moved it as much or more (compared with "
+        return (f"{as_much} of its {len(moves)} comparisons moved {thing(spec)} as much or more (compared with "
                 f"{sets if spec.tests[0].params.circuit_job_id else alike(spec, result)}).") + closest(spec, result)
     return f"It did more than each of {sets if spec.tests[0].params.circuit_job_id else alike(spec, result)}." + closest(spec, result)
 
@@ -277,6 +291,10 @@ def _checks(spec: PlanSpec, results: list[dict], half: dict | None, sign: int, e
     elif not spec.prediction.beats_controls:
         out.append(_check("controls", "Compared with other features", "not_possible",
                           "There is no tested way to choose comparable features for this experiment."))
+    elif spec.template_version >= 7 and len(moves) < spec.min_controls and effect is not None and any(abs(m) >= abs(effect) for m in moves):
+        # More comparisons could not repair this (Amendment 5).
+        out.append(_check("controls", "Compared with other features", "failed",
+                          f"Only {len(moves)} {'comparison was' if len(moves) == 1 else 'comparisons were'} possible, and {spec.min_controls} are needed. {beat(spec, first)}"))
     elif len(moves) < spec.min_controls or effect is None:
         out.append(_check("controls", "Compared with other features", "not_possible",
                           f"Only {len(moves)} {'comparison was' if len(moves) == 1 else 'comparisons were'} possible, and {spec.min_controls} are needed."
@@ -380,32 +398,36 @@ def _against_graph(spec: PlanSpec, result: dict, sign: int) -> str | None:
     return None
 
 
-NOT_EXCLUDED = " That makes the other explanation less likely, but does not exclude it."
+NOT_EXCLUDED = " This does not exclude the other explanation."
 LOOSELY = " They are too loosely alike to say much about the other explanation."
 
 
-def _rival(spec: PlanSpec, checks: list[dict], appeared: bool, first: dict, direct: bool = True) -> str:
+def _rival(spec: PlanSpec, checks: list[dict], appeared: bool, results: list[dict], direct: bool = True) -> str:
     """What the comparisons say about the other explanation. Never that it is excluded: a few similar changes cannot show that."""
-    controls = next(c for c in checks if c["key"] == "controls")
+    controls, first = next(c for c in checks if c["key"] == "controls"), results[0]
     if not appeared and any(c["key"] == "modes" and c["status"] == "failed" for c in checks):
         return "Cannot be said: the predicted effect appeared only with attention fixed, and the comparisons were run with attention free."
     if not appeared:
         return "Does not apply: the predicted effect did not appear, so there is nothing to explain."
     if _by_circuits(spec):
         new = spec.template_version >= 4
-        return {"failed": f"It stands: {'a random set' if new else 'another circuit'} raised it as much.",
+        return {"failed": f"Not excluded: {'a random set' if new else 'another circuit'} raised the answer as much.",
                 "not_possible": "Not tested: there was not enough to compare with.",
                 "skipped": "Not tested: the first run already settled the verdict."}.get(controls["status"], controls["text"] + (LOOSELY if new else NOT_EXCLUDED))
     if controls["status"] == "not_possible":
         return "Not tested: there was not enough to compare with."
     if spec.template == "two_prompts":
-        return "Not tested: this can show that the other prompt can do without these features, not why."
+        here, there = (-float(free_run(r)["delta_target_prob"]) / max(float(free_run(r)["target_prob_before"]), 1e-9) for r in results[:2])
+        return (f"Not tested. The answer lost {here * 100:.0f}% of its probability here ({places(spec, 0)} switched off) and {there * 100:.0f}% on the other prompt "
+                f"({places(spec, 1)} switched off). That does not show why.")
     if spec.template == "direct":
         if not direct:
             return "Does not apply: most of the effect went away when the later features were held, so it does not act mostly directly."
         return "Not excluded: only the features that were held are covered. Routes the graph does not show stay open."
     if controls["status"] == "failed":
-        return "It stands. " + beat(spec, first)
+        effect, moves = measure(spec, free_run(first)), _moves(spec, first)
+        same = any(abs(m) >= abs(effect) and m * effect > 0 for m in moves)
+        return ("Not excluded: " if same else "Not settled, because what did as much went the other way: ") + beat(spec, first)
     if controls["status"] == "partly" and spec.template not in STRICT:
         return beat(spec, first) + LOOSELY
     if poor := weak(spec, first):
@@ -431,6 +453,9 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
     room = before if sign < 0 else 1 - before
     if problem:
         verdict, reasons = "invalid", [problem]
+    elif "modes" in failed and spec.template_version >= 7 and main[0]["met"] and any(p["met"] is False for p in main):
+        verdict = "not_supported"  # the attention modes disagree about the fall, but another part has failed anyway (Amendment 5)
+        reasons = [f"Did not come true: {p['text']}. Measured: {p['measured']}." for p in main if p["met"] is False] + [f"{failed['modes']['name']}: {failed['modes']['text']}"]
     elif "modes" in failed:
         verdict, reasons = "inconclusive", ["The effect moves the predicted way by the predicted size in only one attention mode. " + failed["modes"]["text"]]
     elif spec.template != "contributes" and room < need:
@@ -469,11 +494,11 @@ def assess(spec: PlanSpec, results: list[dict], half: dict | None = None, others
         if (held := float(free_run(results[1])["delta_target_prob"])) < effect - ADDS_UP:
             conclusion += f" In that run the fall was larger ({signed(held)}, against {signed(effect)}), so the later features work against {points(effect - held)} of it."
     if verdict == "not_supported" and spec.template in (*SINGLE, "contributes"):
-        conclusion = f"{conclusion} {NOT_DIRECT + (HALF_OPEN if half is None else '') if spec.template == 'direct' and main[0]['met'] else ALONE}"
+        conclusion = f"{conclusion} {(NOT_DIRECT if 'modes' not in failed else ONE_MODE) + (HALF_OPEN if half is None else '') if spec.template == 'direct' and main[0]['met'] else ALONE}"
         if spec.template == "direct" and not main[0]["met"]:
             conclusion += " There was no fall as large as predicted, so it does not show whether the feature acts directly or through later features."
     return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusion, "checks": checks, "compared": compared(spec, results[0]),
-            "rival": _rival(spec, checks, main[0]["met"] is True, results[0], main[-1]["met"] is not False), "against_graph": _against_graph(spec, results[0], sign)}
+            "rival": _rival(spec, checks, main[0]["met"] is True, results, main[-1]["met"] is not False), "against_graph": _against_graph(spec, results[0], sign)}
 
 
 def effect_label(outcome: dict, verdict: dict) -> str | None:
@@ -507,6 +532,9 @@ def wants_confirmation(spec: PlanSpec, results: list[dict]) -> bool:
 # -- several prompts (level 3) ---------------------------------------------------------------------
 
 
+SAYS = {True: "yes", False: "no", None: "open"}
+
+
 def one_prompt(spec: PlanSpec, test: PlanTest) -> PlanSpec:
     """One prompt of a several-prompts check, as the ordinary experiment it is."""
     return spec.model_copy(update={"template": "needed", "tests": [test], "target": test.target or spec.target})
@@ -516,13 +544,43 @@ def needed_prompts(n: int) -> int:
     return math.ceil(ROBUST_SHARE * n - 1e-9)
 
 
+def on_prompt(spec: PlanSpec, result: dict, half: dict | None, v: dict) -> tuple[bool | None, str]:
+    """Whether one of several prompts supports the hypothesis, and why not. Open (None) only if nothing that was measured has ruled it
+    out (ADR-010 Amendment 5). ``spec`` and ``v`` are those of this prompt alone."""
+    if v["id"] == "supported":
+        return True, ""
+    if v["id"] == "invalid":
+        return None, v["reasons"][0]
+    status = {c["key"]: c for c in v["checks"]}
+    run, need = free_run(result), spec.prediction.min_change
+    effect, moves = float(run["delta_target_prob"]), _moves(spec, result)
+    low = float(run["target_prob_before"]) < need
+    failed = []
+    if effect > -need and not low:
+        failed.append(f"The answer moved {signed(effect)}, and a fall of {points(need)} was needed.")
+    if more := sorted((m for m in moves if abs(m) >= abs(effect)), key=abs, reverse=True):
+        failed.append(f"{len(more)} of {len(moves)} comparisons moved the answer as much or more: {listed([signed(m, effect) for m in more])}, against {signed(effect, more[-1])}.")
+    if effect <= -need and status["modes"]["status"] == "failed":
+        failed.append(f"The answer fell enough in only one attention mode: {status['modes']['text']}")
+    failed += [status[k]["text"] for k in ("half", "range") if status[k]["status"] == "failed"]
+    if failed:
+        return False, " ".join(failed)
+    if low:
+        return None, v["reasons"][0]
+    return None, next((c["text"] for k in ("controls", "range", "half") if (c := status[k])["status"] != "passed"), v["reasons"][0])
+
+
 def assess_across(spec: PlanSpec, results: list[dict], halves: list[dict | None]) -> dict:
     each = [assess(one_prompt(spec, t), [r], h) for t, r, h in zip(spec.tests, results, halves)]
     n = len(each) + len(spec.absent)
     need = needed_prompts(n)
     count = {k: sum(v["id"] == k for v in each) for k in LABELS}
     undecided = count["inconclusive"] + count["invalid"]
-    if count["supported"] >= need:
+    says = [on_prompt(one_prompt(spec, t), r, h, v) for t, r, h, v in zip(spec.tests, results, halves, each)]
+    left = sum(x is None for x, _ in says)
+    if spec.template_version >= 7:
+        verdict = "supported" if count["supported"] >= need else "inconclusive" if count["supported"] + left >= need else "not_supported"
+    elif count["supported"] >= need:
         verdict = "supported"
     elif count["supported"] + undecided >= need:
         verdict = "inconclusive"
@@ -539,34 +597,38 @@ def assess_across(spec: PlanSpec, results: list[dict], halves: list[dict | None]
                  "the same feature was used at several words.")
     asked = ", ".join(dict.fromkeys(show((t.target or spec.target).token) for t in spec.tests))
     was = spec.features[0]
-    place = (f" On the first prompt it was switched off at {show(was.word)} (token {was.position}). The measured values name the tokens on these prompts. "
+    spots = sorted(len(t.params.interventions) for t in spec.tests)
+    place = (f" On the first prompt it was switched off at {show(was.word)} (token {was.position}). The measured values name the tokens on these prompts"
+             + (f": {spots[0]}{f' to {spots[-1]}' if spots[-1] != spots[0] else ''} {'word' if spots[-1] == 1 else 'words'} on each. " if spots else ". ") +
              "Where that is another word, it may do something else there.")
     conclusions = {
         "supported": f"Switching the same feature off lowered the answer by at least {points(spec.prediction.min_change)}, by more than each comparison that was run there, and at half strength by at least a quarter as much, on {count['supported']} of the {n} prompts "
                      f"chosen before the test ({need} were needed). It was switched off at every "
                      f"word where a prompt's graph has it.{place}{thin} Other kinds of prompt were not tested.",
-        "partial": f"Too few prompts passed every safeguard: {need} of {n} were needed.",
-        "inconclusive": f"Too many prompts could not be judged to say whether {need} of {n} support it.",
-        "not_supported": f"The feature was shown to be needed on {count['supported']} of the {n} prompts, and {need} were needed. So this check did not "
+        "partial": f"Too few prompts passed every safeguard: {count['supported']} of the {n} did, and {need} were needed.{place}{thin}",
+        "inconclusive": (f"{count['supported']} of the {n} prompts support it and {left} {'is' if left == 1 else 'are'} open. {need} were needed, so this check cannot say." if spec.template_version >= 7 else
+                         f"Under the rules this test was approved with, a prompt counts as undecided also when a part of it failed. So this is not \"not supported\", although {count['supported']} of the {n} prompts "
+                         f"support it, {left} {'is' if left == 1 else 'are'} open and {need} were needed.") + place + thin,
+        "not_supported": f"The feature was shown to be needed on {count['supported']} of the {n} prompts{f', {left} ' + ('is' if left == 1 else 'are') + ' open' if left else ''}, and {need} were needed. So this check did not "
                          f"show that it holds for these prompts.{place}{thin}" + (f" {len(spec.absent)} of them {'was' if len(spec.absent) == 1 else 'were'} not run." if spec.absent else "") + (
                              f" The answers measured were {asked}. A prompt with another kind of answer than the first one says little." if asked else ""),
     }
 
-    def why(t: PlanTest, r: dict, h: dict | None, v: dict) -> str:
+    def why(r: dict, h: dict | None, v: dict, no: str) -> str:
         if v["id"] != "supported" or h is None:
-            return v["reasons"][0]
+            return no or v["reasons"][0]
         full, weak = (signed(float(free_run(x)["delta_target_prob"])) for x in (r, h))
         return f"The answer moved {full}, and {weak} at half strength, where at least a quarter of the full effect was needed."
 
-    reasons = [f"{show(t.params.prompt)}: {v['label'].lower()}. {why(t, r, h, v)}" + (
+    reasons = [f"{show(t.params.prompt)}: {SAYS[x]}. {why(r, h, v, no)}" + (
         f" {beat(one_prompt(spec, t), r)}" if v["id"] == "supported" and spec.template_version >= 3 else "")
-        for t, r, h, v in zip(spec.tests, results, halves, each)]
+        for t, r, h, v, (x, no) in zip(spec.tests, results, halves, each, says)]
     reasons += [f"{show(p)}: not tested, and counted against the hypothesis. The feature is not in this prompt's graph." for p in spec.absent]
     against = [v["against_graph"] for v in each if v["against_graph"]]
     # Of the prompts that support it, the worst in each respect.
-    weakest = {k: (max if k in ("reached", "itself") else min)(c[k] for c in good) for k in good[0]} | {"thin": poor, "prompts": len(good)} if good else None
+    weakest = {k: (max if k in ("reached", "away", "itself") else min)(c[k] for c in good) for k in good[0]} | {"thin": poor, "prompts": len(good)} if good else None
     moved = [{"answer": show((t.target or spec.target).token), "before": float(free_run(r)["target_prob_before"]), "moved": float(free_run(r)["delta_target_prob"]),
-              "supported": v["id"] == "supported"} for t, r, v in zip(spec.tests, results, each)]
+              "supported": x is True, "says": x} for t, r, (x, _) in zip(spec.tests, results, says)]
     return {"id": verdict, "label": LABELS[verdict], "reasons": reasons, "conclusion": conclusions[verdict], "checks": [], "compared": weakest,
             "rival": "Judged for each prompt separately.", "against_graph": " ".join(against) or None,
-            "prompts": {"supported": count["supported"], "tested": n, "needed": need, "moved": moved}}
+            "prompts": {"supported": count["supported"], "open": left, "tested": n, "needed": need, "moved": moved}}

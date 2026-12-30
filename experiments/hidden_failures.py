@@ -90,7 +90,7 @@ def main() -> None:
                     from aimd.api.plans import outcome
                     if any(p["met"] is False for p in outcome(spec, results)["parts"] if p["part"] == "extra"):
                         both.append(f"{where} {kind}")
-                if "less likely" in v["rival"]:
+                if "does not exclude the other explanation" in v["rival"]:  # said "less likely" when this was measured
                     moves = [m for c in results[0].get("controls") or [] if (m := measure(spec, c)) is not None]
                     big = sum(abs(m) >= spec.prediction.min_change for m in moves)
                     rivals.append((where, kind, big, len(moves)))

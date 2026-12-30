@@ -77,8 +77,8 @@ token after the prompt**, not later tokens of a generated continuation (ADR-003 
 - **The strongest effects may have nothing to compare with.** New tests compare only at the tested word, in the same layer or up to 2 layers away, with a
   similar strength (ADR-010 Amendment 4). On Qwen3 0.6B, 1.8% of random features passed the first test, but 18 of 110 tests had fewer than 5 comparisons.
   Those cannot be "supported", even at -69 points. "Similar" is about how large the change is, not about what the feature stands for.
-- **"Could not be judged" can hide a failure.** In tests on several prompts and tests of a link between two features, the report can say that something could not be checked although
-  another part of the prediction had already failed. Read the numbers of each prompt.
+- **"Not supported" on several prompts means "not shown".** A prompt counts as "no" as soon as anything measured rules it out: also when the answer fell enough but one comparison did as much, or it fell enough in
+  only one attention mode (ADR-010 Amendment 5). Tests on several prompts approved before that keep their verdict, which can be "inconclusive" or "partially supported" where the new rules say "not supported".
 - **Comparison features can matter themselves.** The 10 features the graph rates highest are therefore left out of the comparison.
   So "supported" does not show that a feature matters more than its strongest neighbours, and it relies on the graph's estimate.
   Others that matter can still be in the comparison, and then a real effect can end as "partially supported".

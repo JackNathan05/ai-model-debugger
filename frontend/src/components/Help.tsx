@@ -60,7 +60,7 @@ export const GLOSSARY = {
   evidence:
     "How much a result shows, on this one prompt. 0: no measurable effect (the measured token moves less than 5 points and KL is below 0.01). 1: it changes the output. 2: the measured token moves at least 5 points, not against the direction the attribution graph predicts, and more than in every comparison (at least 5 similar features at the same word). 3: supported on at least 4 of 5 other prompts you picked. Values outside the feature's usual range count as level 1 at most.",
   matchedControls:
-    "The same kind of change applied to up to 10 other features at the same word, in the same layer or up to 2 layers away. They are picked at random among those with a similar strength (activation times the length of the feature's output direction, within 50%). If this feature moves the output more than all of them, it is less likely that any change this strong would do the same. That is not excluded. They run with attention free and a recorded seed. Older runs compared at other words too, where a change often does little.",
+    "The same kind of change applied to up to 10 other features at the same word, in the same layer or up to 2 layers away. They are picked at random among those with a similar strength (activation times the length of the feature's output direction, within 50%). Even if this feature moves the output more than all of them, another change this strong could still do the same. They run with attention free and a recorded seed. Older runs compared at other words too, where a change often does little.",
   targetToken:
     "The next token whose probability change is measured and judged for evidence. By default the model's most likely next token.",
   patch:

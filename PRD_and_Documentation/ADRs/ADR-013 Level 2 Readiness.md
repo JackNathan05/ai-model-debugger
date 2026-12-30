@@ -285,7 +285,9 @@ All of these are corrected too. A report now names how many different features w
 
 - Answered: 6 of 8, all only on their own prompt. The wording stays "Sometimes finds one. Its main use is testing ideas and ruling them out".
 - **The cause is one rule, not many sentences:** a missing safeguard hides that another part has already failed. Correcting it changes verdicts of several-prompt tests from "inconclusive" or
-  "partially supported" to "not supported", so it needs an amendment to ADR-010 (Amendment 5, proposed 2026-12-29).
+  "partially supported" to "not supported", so it needs an amendment to ADR-010 (Amendment 5, accepted and built 2026-12-29).
+  On 34 saved reports made again, four readers found no sentence that says too much (`experiments/results/amendment5_reading.md`).
+- **If the limit fails a fifth time** (Jack, 2026-12-29): the kind of sentence that failed is taken out, only the table of numbers stays, and the limit is judged once more.
 - **Level 2 stays unreleased.** After the correction the limit is judged again on new questions.
 
 ## Reasoning
