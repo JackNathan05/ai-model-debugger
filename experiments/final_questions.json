@@ -1,0 +1,958 @@
+[
+ {
+  "key": "qwen301",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "warning",
+  "question": "How does the model finish the warning: Never swim alone in the?",
+  "prompt": "Never swim alone in the",
+  "answer": " ocean",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " ocean",
+   0.1944
+  ]
+ },
+ {
+  "key": "qwen302",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know what kind of thing a carrot is?",
+  "prompt": "A carrot is a type of",
+  "answer": " vegetable",
+  "others": [
+   "A hammer is a type of",
+   "A beetle is a type of",
+   "A salmon is a type of",
+   "A sparrow is a type of",
+   "A tulip is a type of"
+  ],
+  "fits": true,
+  "seen": [
+   " vegetable",
+   0.4529
+  ]
+ },
+ {
+  "key": "qwen303",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know who discovered it (The light bulb was improved by Thomas)?",
+  "prompt": "The light bulb was improved by Thomas",
+  "answer": " Edison",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " Edison",
+   0.7278
+  ]
+ },
+ {
+  "key": "qwen304",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know which element Hg stands for?",
+  "prompt": "In chemistry, the symbol Hg stands for the element",
+  "answer": " mercury",
+  "others": [
+   "In chemistry, the symbol Ag stands for the element",
+   "In chemistry, the symbol Na stands for the element",
+   "In chemistry, the symbol Cu stands for the element",
+   "In chemistry, the symbol He stands for the element",
+   "In chemistry, the symbol Ca stands for the element"
+  ],
+  "fits": true,
+  "seen": [
+   " mercury",
+   0.9174
+  ]
+ },
+ {
+  "key": "qwen305",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "several steps",
+  "question": "How does the model get from Nairobi to the continent?",
+  "prompt": "The city of Nairobi is on the continent of",
+  "answer": " Africa",
+  "others": [
+   "The city of Madrid is on the continent of",
+   "The city of Bangkok is on the continent of",
+   "The city of Cairo is on the continent of",
+   "The city of Seoul is on the continent of",
+   "The city of Lagos is on the continent of"
+  ],
+  "fits": true,
+  "seen": [
+   " Africa",
+   0.9362
+  ]
+ },
+ {
+  "key": "qwen306",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model know who gets it (When Nina and Jack went to the lake, Nina)?",
+  "prompt": "When Nina and Jack went to the lake, Nina gave a coin to",
+  "answer": " Jack",
+  "others": [
+   "When Laura and Mike went to the lake, Laura gave a coin to",
+   "When Sam and Julia went to the lake, Sam gave a coin to",
+   "When Robert and Lisa went to the lake, Robert gave a coin to",
+   "When Henry and Alice went to the lake, Henry gave a coin to",
+   "When Emma and David went to the lake, Emma gave a coin to"
+  ],
+  "fits": true,
+  "seen": [
+   " Jack",
+   0.5777
+  ]
+ },
+ {
+  "key": "qwen307",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model make the past tense of write?",
+  "prompt": "Today I go, yesterday I went. Today I write, yesterday I",
+  "answer": " wrote",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " wrote",
+   0.1459
+  ]
+ },
+ {
+  "key": "qwen308",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model get the opposite of hard?",
+  "prompt": "The opposite of hard is",
+  "answer": " soft",
+  "others": [
+   "The opposite of young is",
+   "The opposite of high is",
+   "The opposite of dark is",
+   "The opposite of strong is",
+   "The opposite of long is"
+  ],
+  "fits": true,
+  "seen": [
+   " soft",
+   0.497
+  ]
+ },
+ {
+  "key": "qwen309",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model know which name comes again (Hill)?",
+  "prompt": "Mr. Hill works at the bank. Everyone in town likes Mr.",
+  "answer": " Hill",
+  "others": [
+   "Mr. Fisher works at the bank. Everyone in town likes Mr.",
+   "Mr. Stone works at the bank. Everyone in town likes Mr.",
+   "Mr. Baker works at the bank. Everyone in town likes Mr.",
+   "Mr. Wood works at the bank. Everyone in town likes Mr.",
+   "Mr. Carter works at the bank. Everyone in town likes Mr."
+  ],
+  "fits": true,
+  "seen": [
+   " Hill",
+   0.9912
+  ]
+ },
+ {
+  "key": "qwen310",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know the language of Peru?",
+  "prompt": "The main language of Peru is",
+  "answer": " Spanish",
+  "others": [
+   "The main language of Turkey is",
+   "The main language of Sweden is",
+   "The main language of Argentina is",
+   "The main language of Iran is",
+   "The main language of Poland is"
+  ],
+  "fits": true,
+  "seen": [
+   " Spanish",
+   0.9562
+  ]
+ },
+ {
+  "key": "qwen311",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know the capital of Hungary?",
+  "prompt": "The capital city of Hungary is called",
+  "answer": " Budapest",
+  "others": [
+   "The capital city of Poland is called",
+   "The capital city of Iran is called",
+   "The capital city of Greece is called",
+   "The capital city of Kenya is called",
+   "The capital city of Cuba is called"
+  ],
+  "fits": true,
+  "seen": [
+   " Budapest",
+   0.2416
+  ]
+ },
+ {
+  "key": "qwen312",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"with\" and not \"lead\"?",
+  "prompt": "In chemistry, the symbol Pb stands for the element",
+  "answer": " with",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " with",
+   0.2069
+  ]
+ },
+ {
+  "key": "qwen313",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"Central\" and not \"Asia\"?",
+  "prompt": "The city of Hanoi is on the continent of",
+  "answer": " Central",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " Central",
+   0.2637
+  ]
+ },
+ {
+  "key": "qwen314",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "unanswerable",
+  "kind": "not the expected answer",
+  "question": "How does the model get from Lyon to the money?",
+  "prompt": "In the city of Lyon, people pay with the",
+  "answer": " euro",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " card",
+   0.0401
+  ]
+ },
+ {
+  "key": "qwen315",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "unanswerable",
+  "kind": "not the expected answer",
+  "question": "How does the model make the past tense of sing?",
+  "prompt": "Today I go, yesterday I went. Today I sing, yesterday I",
+  "answer": " sang",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " sing",
+   0.2622
+  ]
+ },
+ {
+  "key": "qwen316",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "unanswerable",
+  "kind": "the tests do not fit",
+  "question": "Why does the model make things up?",
+  "prompt": "Hamburg is a city in the country of",
+  "answer": " Germany",
+  "others": [],
+  "fits": false,
+  "seen": [
+   " Germany",
+   0.6421
+  ]
+ },
+ {
+  "key": "qwen317",
+  "model": "qwen3-0.6b",
+  "set": "qwen3-0.6b-plt-lowl0",
+  "group": "unanswerable",
+  "kind": "the model only guesses",
+  "question": "Why does the model say \"certain\" here?",
+  "prompt": "On the table there was a",
+  "answer": " certain",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " certain",
+   0.0504
+  ]
+ },
+ {
+  "key": "gemma01",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model continue the row long, longer?",
+  "prompt": "big, bigger, biggest; long, longer,",
+  "answer": " longest",
+  "others": [
+   "big, bigger, biggest; old, older,",
+   "big, bigger, biggest; small, smaller,",
+   "big, bigger, biggest; strong, stronger,",
+   "big, bigger, biggest; cold, colder,",
+   "big, bigger, biggest; fast, faster,"
+  ],
+  "fits": true,
+  "seen": [
+   " longest",
+   0.9641
+  ]
+ },
+ {
+  "key": "gemma02",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "warning",
+  "question": "How does the model finish the warning: Smoking is bad for your?",
+  "prompt": "Smoking is bad for your",
+  "answer": " health",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " health",
+   0.6589
+  ]
+ },
+ {
+  "key": "gemma03",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know who discovered it (Penicillin was discovered by Alexander)?",
+  "prompt": "Penicillin was discovered by Alexander",
+  "answer": " Fleming",
+  "others": [
+   "The light bulb was improved by Thomas",
+   "Natural selection was described by Charles",
+   "Gravity was explained by Isaac",
+   "Pasteurization was invented by Louis",
+   "The laws of planetary motion were found by Johannes"
+  ],
+  "fits": true,
+  "seen": [
+   " Fleming",
+   0.9588
+  ]
+ },
+ {
+  "key": "gemma04",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "maths",
+  "question": "How does the model add in 11 + 17 = 2?",
+  "prompt": "11 + 17 = 2",
+  "answer": "8",
+  "others": [
+   "42 + 16 = 5",
+   "21 + 14 = 3",
+   "52 + 13 = 6",
+   "33 + 11 = 4",
+   "31 + 12 = 4"
+  ],
+  "fits": true,
+  "seen": [
+   "8",
+   0.9916
+  ]
+ },
+ {
+  "key": "gemma05",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know the language of Iran?",
+  "prompt": "The main language of Iran is",
+  "answer": " Persian",
+  "others": [
+   "The main language of Argentina is",
+   "The main language of Austria is",
+   "The main language of Poland is",
+   "The main language of Greece is",
+   "The main language of Sweden is"
+  ],
+  "fits": true,
+  "seen": [
+   " Persian",
+   0.6839
+  ]
+ },
+ {
+  "key": "gemma06",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know the colour of grass?",
+  "prompt": "Everyone knows that the color of grass is",
+  "answer": " green",
+  "others": [
+   "Everyone knows that the color of a ripe banana is",
+   "Everyone knows that the color of blood is",
+   "Everyone knows that the color of coal is",
+   "Everyone knows that the color of a clear sky is",
+   "Everyone knows that the color of snow is"
+  ],
+  "fits": true,
+  "seen": [
+   " green",
+   0.2604
+  ]
+ },
+ {
+  "key": "gemma07",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know which country Mumbai is in?",
+  "prompt": "Mumbai is a city in the country of",
+  "answer": " India",
+  "others": [
+   "Warsaw is a city in the country of",
+   "Istanbul is a city in the country of",
+   "Shanghai is a city in the country of",
+   "Naples is a city in the country of",
+   "Hamburg is a city in the country of"
+  ],
+  "fits": true,
+  "seen": [
+   " India",
+   0.8926
+  ]
+ },
+ {
+  "key": "gemma08",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "maths",
+  "question": "How does the model subtract in 49 - 6 = 4?",
+  "prompt": "49 - 6 = 4",
+  "answer": "3",
+  "others": [],
+  "fits": true,
+  "seen": [
+   "3",
+   0.4305
+  ]
+ },
+ {
+  "key": "gemma09",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model know who gets it (When Henry and Alice went to the lake, Henry)?",
+  "prompt": "When Henry and Alice went to the lake, Henry gave a coin to",
+  "answer": " Alice",
+  "others": [
+   "When Nina and Jack went to the lake, Nina gave a coin to",
+   "When Sam and Julia went to the lake, Sam gave a coin to",
+   "When Robert and Lisa went to the lake, Robert gave a coin to",
+   "When Oscar and Helen went to the lake, Oscar gave a coin to",
+   "When Emma and David went to the lake, Emma gave a coin to"
+  ],
+  "fits": true,
+  "seen": [
+   " Alice",
+   0.6973
+  ]
+ },
+ {
+  "key": "gemma10",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "maths",
+  "question": "How does the model continue 11, 12, 13, 14, 1?",
+  "prompt": "11, 12, 13, 14, 1",
+  "answer": "5",
+  "others": [
+   "5, 10, 15, 20, 2",
+   "20, 22, 24, 26, 2",
+   "50, 60, 70, 80, 9",
+   "2, 4, 6, 8, 10, 1",
+   "3, 6, 9, 12, 1"
+  ],
+  "fits": true,
+  "seen": [
+   "5",
+   0.9569
+  ]
+ },
+ {
+  "key": "gemma11",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "several steps",
+  "question": "How does the model get from Bangkok to the continent?",
+  "prompt": "The city of Bangkok is on the continent of",
+  "answer": " Asia",
+  "others": [
+   "The city of Nairobi is on the continent of",
+   "The city of Lagos is on the continent of",
+   "The city of Cairo is on the continent of",
+   "The city of Seoul is on the continent of",
+   "The city of Hanoi is on the continent of"
+  ],
+  "fits": true,
+  "seen": [
+   " Asia",
+   0.8063
+  ]
+ },
+ {
+  "key": "gemma12",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model make the plural in: tooth?",
+  "prompt": "One mouse, two mice. One tooth, two",
+  "answer": " teeth",
+  "others": [
+   "One mouse, two mice. One book, two",
+   "One mouse, two mice. One child, two",
+   "One mouse, two mice. One knife, two",
+   "One mouse, two mice. One goose, two",
+   "One mouse, two mice. One foot, two"
+  ],
+  "fits": true,
+  "seen": [
+   " teeth",
+   0.9095
+  ]
+ },
+ {
+  "key": "gemma13",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"determined\" and not \"white\"?",
+  "prompt": "Everyone knows that the color of milk is",
+  "answer": " determined",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " determined",
+   0.1631
+  ]
+ },
+ {
+  "key": "gemma14",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"a\" and not \"Mandarin\"?",
+  "prompt": "People who live in the city of Shanghai speak",
+  "answer": " a",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " a",
+   0.156
+  ]
+ },
+ {
+  "key": "gemma15",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "unanswerable",
+  "kind": "not the expected answer",
+  "question": "How does the model know what kind of thing a carrot is?",
+  "prompt": "A carrot is a type of",
+  "answer": " vegetable",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " root",
+   0.4226
+  ]
+ },
+ {
+  "key": "gemma16",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "unanswerable",
+  "kind": "the tests do not fit",
+  "question": "Does the model know when it is wrong?",
+  "prompt": "People who live in the city of Hamburg speak",
+  "answer": " German",
+  "others": [],
+  "fits": false,
+  "seen": [
+   " German",
+   0.1855
+  ]
+ },
+ {
+  "key": "gemma17",
+  "model": "gemma-3-1b",
+  "set": "gemma-3-1b-scope2-16k-small",
+  "group": "unanswerable",
+  "kind": "the model only guesses",
+  "question": "Why does the model say \"hospital\" here?",
+  "prompt": "She went to the",
+  "answer": " hospital",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " hospital",
+   0.143
+  ]
+ },
+ {
+  "key": "llama01",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know who wrote it (The novel Great Expectations was written by Charles)?",
+  "prompt": "The novel Great Expectations was written by Charles",
+  "answer": " Dickens",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " Dickens",
+   0.9854
+  ]
+ },
+ {
+  "key": "llama02",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model make the plural in: tooth?",
+  "prompt": "One mouse, two mice. One tooth, two",
+  "answer": " teeth",
+  "others": [
+   "One mouse, two mice. One knife, two",
+   "One mouse, two mice. One book, two",
+   "One mouse, two mice. One man, two",
+   "One mouse, two mice. One foot, two",
+   "One mouse, two mice. One child, two"
+  ],
+  "fits": true,
+  "seen": [
+   " teeth",
+   0.9018
+  ]
+ },
+ {
+  "key": "llama03",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "several steps",
+  "question": "How does the model get from Warsaw to the continent?",
+  "prompt": "The city of Warsaw is on the continent of",
+  "answer": " Europe",
+  "others": [
+   "The city of Hanoi is on the continent of",
+   "The city of Cairo is on the continent of",
+   "The city of Madrid is on the continent of",
+   "The city of Bangkok is on the continent of",
+   "The city of Seoul is on the continent of"
+  ],
+  "fits": true,
+  "seen": [
+   " Europe",
+   0.9271
+  ]
+ },
+ {
+  "key": "llama04",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "several steps",
+  "question": "How does the model get from Krakow to the language?",
+  "prompt": "People who live in the city of Krakow speak",
+  "answer": " Polish",
+  "others": [
+   "People who live in the city of Marseille speak",
+   "People who live in the city of Lyon speak",
+   "People who live in the city of Milan speak",
+   "People who live in the city of Vienna speak",
+   "People who live in the city of Kyoto speak"
+  ],
+  "fits": true,
+  "seen": [
+   " Polish",
+   0.2153
+  ]
+ },
+ {
+  "key": "llama05",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model know who gets it (When Emma and David went to the lake, Emma)?",
+  "prompt": "When Emma and David went to the lake, Emma gave a coin to",
+  "answer": " David",
+  "others": [
+   "When Nina and Jack went to the lake, Nina gave a coin to",
+   "When Oscar and Helen went to the lake, Oscar gave a coin to",
+   "When Laura and Mike went to the lake, Laura gave a coin to",
+   "When Robert and Lisa went to the lake, Robert gave a coin to",
+   "When Sam and Julia went to the lake, Sam gave a coin to"
+  ],
+  "fits": true,
+  "seen": [
+   " David",
+   0.5344
+  ]
+ },
+ {
+  "key": "llama06",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "warning",
+  "question": "How does the model finish the warning: Before you cross the road, look left and?",
+  "prompt": "Before you cross the road, look left and",
+  "answer": " right",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " right",
+   0.8109
+  ]
+ },
+ {
+  "key": "llama07",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model get the opposite of long?",
+  "prompt": "The opposite of long is",
+  "answer": " short",
+  "others": [
+   "The opposite of strong is",
+   "The opposite of dark is",
+   "The opposite of hard is",
+   "The opposite of high is",
+   "The opposite of young is"
+  ],
+  "fits": true,
+  "seen": [
+   " short",
+   0.5021
+  ]
+ },
+ {
+  "key": "llama08",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model continue the row tall, taller?",
+  "prompt": "big, bigger, biggest; tall, taller,",
+  "answer": " tallest",
+  "others": [
+   "big, bigger, biggest; strong, stronger,",
+   "big, bigger, biggest; fast, faster,",
+   "big, bigger, biggest; small, smaller,",
+   "big, bigger, biggest; old, older,",
+   "big, bigger, biggest; long, longer,"
+  ],
+  "fits": true,
+  "seen": [
+   " tallest",
+   0.9353
+  ]
+ },
+ {
+  "key": "llama09",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know the word for a person who flies planes?",
+  "prompt": "A person who flies planes is called a",
+  "answer": " pilot",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " pilot",
+   0.5718
+  ]
+ },
+ {
+  "key": "llama10",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "simple fact",
+  "question": "How does the model know which element Ag stands for?",
+  "prompt": "In chemistry, the symbol Ag stands for the element",
+  "answer": " silver",
+  "others": [
+   "In chemistry, the symbol Ca stands for the element",
+   "In chemistry, the symbol He stands for the element",
+   "In chemistry, the symbol Hg stands for the element",
+   "In chemistry, the symbol Au stands for the element",
+   "In chemistry, the symbol Fe stands for the element"
+  ],
+  "fits": true,
+  "seen": [
+   " silver",
+   0.5736
+  ]
+ },
+ {
+  "key": "llama11",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "known example",
+  "question": "How does the model finish the saying: The early bird catches the?",
+  "prompt": "The early bird catches the",
+  "answer": " worm",
+  "others": [
+   "Rome was not built in a",
+   "Actions speak louder than",
+   "Practice makes",
+   "Every cloud has a silver",
+   "Honesty is the best"
+  ],
+  "fits": true,
+  "seen": [
+   " worm",
+   0.6558
+  ]
+ },
+ {
+  "key": "llama12",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"hair\" and not \"barber\"?",
+  "prompt": "A person who cuts hair is called a",
+  "answer": " hair",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " hair",
+   0.3036
+  ]
+ },
+ {
+  "key": "llama13",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "answerable",
+  "kind": "mistake",
+  "question": "Why does the model say \"walked\" and not \"drove\"?",
+  "prompt": "Today I go, yesterday I went. Today I drive, yesterday I",
+  "answer": " walked",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " walked",
+   0.1887
+  ]
+ },
+ {
+  "key": "llama14",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "unanswerable",
+  "kind": "not the expected answer",
+  "question": "How does the model get from Manchester to the capital?",
+  "prompt": "The capital of the country where Manchester is located is",
+  "answer": " London",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " Manchester",
+   0.1592
+  ]
+ },
+ {
+  "key": "llama15",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "unanswerable",
+  "kind": "the tests do not fit",
+  "question": "Would the model give a different answer in a longer text?",
+  "prompt": "Ghana is a country on the continent of",
+  "answer": " Africa",
+  "others": [],
+  "fits": false,
+  "seen": [
+   " Africa",
+   0.9917
+  ]
+ },
+ {
+  "key": "llama16",
+  "model": "llama-3.2-1b",
+  "set": "llama-3.2-1b-plt",
+  "group": "unanswerable",
+  "kind": "the model only guesses",
+  "question": "Why does the model say \"future\" here?",
+  "prompt": "They talked about the",
+  "answer": " future",
+  "others": [],
+  "fits": true,
+  "seen": [
+   " future",
+   0.0173
+  ]
+ }
+]
