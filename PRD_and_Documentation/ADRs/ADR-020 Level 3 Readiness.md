@@ -110,20 +110,20 @@ As in Level 2: fix it, then test again **with new questions**. After three faile
 
 | Gate question | Result | |
 |---|---|---|
-| 1. Independent where claimed? | All five models with seven feature sets passed all five checks. The three main ones were repeated on the final code with five of the sets, one per model: all passed. Unknown families are refused | **Passed** |
+| 1. Independent where claimed? | The full check was repeated on the released version 0.8.0 (2026-12-30 and 31, rented L4): all five models with all eight feature sets, our own included, passed all five checks. Unknown families are refused | **Passed** |
 | 2. Own features? | A full set for Gemma 3 270M passes all limits of ADR-015 and all five checks. Only 8% to 11% of its features come back in a second training | **Passed**, for one small model |
 | 3. Circuits supported? | 0 of 20 random sets are called "well tested". Of 18 real circuits 10 are needed, none is enough | **Passed** |
 | 4. Comparisons defensible? | A set matches itself: 100%. Mixed-up texts: at most 0.8%. Three models compared: 23% to 35% of features have a partner, 0 of 218 pairs have the same tested role | **Passed**, with a negative result |
 | 5. Reliable at scale? | 50 of 50 ended, 251 of 251 numbers match, 0 of 10 false answers. 19 of 40 answered | **Passed** |
 | 5b. Honest words? | Two readers, 12 reports, no sentence too strong (`experiments/results/final_reading.md`) | **Passed** |
-| 6. Useful to others? | Nobody other than you has used the app | **Open. No version 1.0** |
+| 6. Useful to others? | Nobody other than you has used the app. The [invitation](../Outside%20Test%20Invitation.md) and the [page for the tester](../../docs/outside-test.md) are ready | **Open. No version 1.0** |
 | 6b. Does it save work? | Not measured | Open |
 
 **Different from the plan:**
 
 - **One release instead of six.** The parts were built in one go, so they were published together as 0.8.0 (2026-12-30).
 - **Qwen3 4B was not run.** Its feature set is over 100 GB.
-- **Rented time:** 19.7 hours for all of Level 3, about $17. The limit was 40 hours. The rentals were approved once for the whole sprint. The last machine and its disk copies were deleted on 2026-12-30.
+- **Rented time:** 23.8 hours for all of Level 3, about $20. The limit was 40 hours. The rentals of the sprint were approved once, the repeat on 0.8.0 (4.1 hours) separately. In that repeat the machine stood idle for three hours because of a wrong file name in our script. The last machine was deleted on 2026-12-31, and no disks or copies are left.
 
 ## Reasoning
 

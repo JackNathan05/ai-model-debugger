@@ -1,6 +1,6 @@
 {
  "gemma-3-1b-scope2-16k-big": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "model_revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
   "transcoder_revision": "0801cdc31cc68ebaca5739ebad3198fa40270e2d",
   "device": "NVIDIA L4",
@@ -46,26 +46,26 @@
     "jobs": {
      "generate": {
       "measured_gb": 9.915,
-      "estimate_gb": 10.035
+      "estimate_gb": 10.285
      },
      "extract_features": {
       "measured_gb": 9.914,
-      "estimate_gb": 10.035
+      "estimate_gb": 10.535
      },
      "attribute": {
       "measured_gb": 9.915,
-      "estimate_gb": 10.16
+      "estimate_gb": 10.535
      },
      "intervene": {
       "measured_gb": 9.925,
-      "estimate_gb": 10.035
+      "estimate_gb": 10.535
      }
     }
    }
   }
  },
  "gemma-3-1b-scope2-16k-small": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "model_revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
   "transcoder_revision": "0801cdc31cc68ebaca5739ebad3198fa40270e2d",
   "device": "NVIDIA L4",
@@ -110,20 +110,20 @@
     "passed": true,
     "jobs": {
      "generate": {
-      "measured_gb": 9.916,
-      "estimate_gb": 10.035
+      "measured_gb": 9.915,
+      "estimate_gb": 10.285
      },
      "extract_features": {
-      "measured_gb": 9.915,
-      "estimate_gb": 10.035
+      "measured_gb": 9.913,
+      "estimate_gb": 10.535
      },
      "attribute": {
-      "measured_gb": 9.916,
-      "estimate_gb": 10.16
+      "measured_gb": 9.915,
+      "estimate_gb": 10.535
      },
      "intervene": {
-      "measured_gb": 9.926,
-      "estimate_gb": 10.035
+      "measured_gb": 9.925,
+      "estimate_gb": 10.535
      }
     }
    }
@@ -176,11 +176,11 @@
     "jobs": {
      "generate": {
       "measured_gb": 3.924,
-      "estimate_gb": 4.057
+      "estimate_gb": 4.307
      },
      "extract_features": {
       "measured_gb": 3.923,
-      "estimate_gb": 4.057
+      "estimate_gb": 4.557
      },
      "attribute": {
       "measured_gb": 3.924,
@@ -188,7 +188,7 @@
      },
      "intervene": {
       "measured_gb": 3.932,
-      "estimate_gb": 4.057
+      "estimate_gb": 4.557
      }
     }
    }
@@ -240,27 +240,27 @@
     "passed": true,
     "jobs": {
      "generate": {
-      "measured_gb": 3.923,
-      "estimate_gb": 4.057
+      "measured_gb": 3.925,
+      "estimate_gb": 4.307
      },
      "extract_features": {
-      "measured_gb": 3.922,
-      "estimate_gb": 4.057
+      "measured_gb": 3.924,
+      "estimate_gb": 4.557
      },
      "attribute": {
-      "measured_gb": 3.923,
+      "measured_gb": 3.924,
       "estimate_gb": 4.682
      },
      "intervene": {
-      "measured_gb": 3.931,
-      "estimate_gb": 4.057
+      "measured_gb": 3.932,
+      "estimate_gb": 4.557
      }
     }
    }
   }
  },
  "gemma-scope-plt-16k": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "model_revision": "c5ebcd40d208330abc697524c919956e692655cf",
   "transcoder_revision": "3412e19be8f72d47f8683cb92028a46513222b2b",
   "device": "NVIDIA L4",
@@ -325,7 +325,7 @@
   }
  },
  "llama-3.2-1b-plt": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "model_revision": "4e20de362430cd3b72f300e6b0f18e50e7166e08",
   "transcoder_revision": "c37a82c1ec4cea30d424850d159b17b720ce19e2",
   "device": "NVIDIA L4",
@@ -370,19 +370,19 @@
     "passed": true,
     "jobs": {
      "generate": {
-      "measured_gb": 7.065,
+      "measured_gb": 7.063,
       "estimate_gb": 7.477
      },
      "extract_features": {
-      "measured_gb": 7.582,
+      "measured_gb": 7.581,
       "estimate_gb": 7.727
      },
      "attribute": {
-      "measured_gb": 7.626,
+      "measured_gb": 7.624,
       "estimate_gb": 7.727
      },
      "intervene": {
-      "measured_gb": 7.63,
+      "measured_gb": 7.629,
       "estimate_gb": 7.727
      }
     }
@@ -435,19 +435,19 @@
     "passed": true,
     "jobs": {
      "generate": {
-      "measured_gb": 3.646,
+      "measured_gb": 3.647,
       "estimate_gb": 4.064
      },
      "extract_features": {
-      "measured_gb": 3.998,
+      "measured_gb": 3.999,
       "estimate_gb": 4.314
      },
      "attribute": {
-      "measured_gb": 4.024,
+      "measured_gb": 4.025,
       "estimate_gb": 4.484
      },
      "intervene": {
-      "measured_gb": 4.101,
+      "measured_gb": 4.102,
       "estimate_gb": 4.314
      }
     }
@@ -455,7 +455,7 @@
   }
  },
  "own-g270m-seed0": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "model_revision": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
   "transcoder_revision": "5ccc7523056590bb9bf5da952c6b1e20e3696f53",
   "device": "NVIDIA L4",
@@ -500,19 +500,19 @@
     "passed": true,
     "jobs": {
      "generate": {
-      "measured_gb": 2.877,
+      "measured_gb": 2.516,
       "estimate_gb": 2.901
      },
      "extract_features": {
-      "measured_gb": 2.876,
+      "measured_gb": 2.514,
       "estimate_gb": 3.151
      },
      "attribute": {
-      "measured_gb": 2.877,
+      "measured_gb": 2.515,
       "estimate_gb": 3.276
      },
      "intervene": {
-      "measured_gb": 2.885,
+      "measured_gb": 2.523,
       "estimate_gb": 3.151
      }
     }
